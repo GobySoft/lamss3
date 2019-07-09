@@ -44,9 +44,9 @@
 class CiDurip :
 #if GOBY_VERSION_MAJOR < 2
     public TesMoosApp {
-    typedef TesMoosApp GobyMOOSApp;
+    typedef TesMoosApp goby::moos::GobyMOOSApp;
 #else
-    public GobyMOOSApp  {       
+    public goby::moos::GobyMOOSApp  {       
 #endif
   public:
     static CiDurip* get_instance();
@@ -58,7 +58,7 @@ class CiDurip :
     void read_configuration();
 
     void subscribe(const std::string& var)
-    { GobyMOOSApp::subscribe(var, &CiDurip::inbox, this); }
+    { goby::moos::GobyMOOSApp::subscribe(var, &CiDurip::inbox, this); }
 
     void inbox(const CMOOSMsg& msg) { }
     

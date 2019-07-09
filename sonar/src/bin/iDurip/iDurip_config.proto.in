@@ -1,12 +1,12 @@
-import "@GOBY_MOOS_APP_PROTO@";
-import "@GOBY_OPTION_EXTENSIONS_PROTO@";
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
 
 import "durip_config.proto";
 
 
 message iDuripConfig
 {
-  optional @GOBY_MOOS_APP_NAME@Config common = 1 [@GOBY_FIELD_DESCRIPTION@="Configuration common to all Goby MOOS applications"]; // see tes_moos_app.proto
+  optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [(goby.field).description="Configuration common to all Goby MOOS applications"]; // see tes_moos_app.proto
 
   required DuripDriverConfig durip_config = 2;
 
