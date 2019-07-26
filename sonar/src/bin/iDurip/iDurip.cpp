@@ -32,7 +32,7 @@
 #include "iDurip.h"
 
 
-using goby::util::glogger;
+using goby::glog;
 
 
 boost::shared_ptr<iDuripConfig> pcfg;
@@ -63,13 +63,13 @@ CiDurip* CiDurip::get_instance()
 }
 
 CiDurip::CiDurip(iDuripConfig& cfg)
-    : GobyMOOSApp(&cfg),
+    : goby::moos::GobyMOOSApp(&cfg),
       cfg_(cfg),
       driver_started_(false)
 {
-    glogger() << "reading our configuration..." << std::endl;
+    glog << "reading our configuration..." << std::endl;
     read_configuration();
-    glogger() << "\t...success." << std::endl;
+    glog << "\t...success." << std::endl;
 
     subscribe("NAV_HEADING");
     subscribe("NAV_X");
@@ -83,7 +83,7 @@ void CiDurip::read_configuration()
 {
     (*cfg_.mutable_durip_config()) = DM7820DuripController::set_cfg(cfg_.durip_config());
     
-    glogger() << "publishing directory [" << cfg_.durip_config().file_write_directory() << "] to variable [" << cfg_.directory_moos_var() << "]" << std::endl;
+    glog << "publishing directory [" << cfg_.durip_config().file_write_directory() << "] to variable [" << cfg_.directory_moos_var() << "]" << std::endl;
     
     publish(cfg_.directory_moos_var(), cfg_.durip_config().file_write_directory());
     DM7820DuripController::signal_new_file.connect(boost::bind(&CiDurip::new_frame, this, _1, _2));
@@ -117,7 +117,7 @@ void CiDurip::loop()
     }
     catch(std::exception& e)
     {
-        glogger() << goby::common::logger::warn
+        glog << goby::util::logger::warn
                   << " caught exception in lib_durip: "
                   << e.what() << std::endl;
     }        
@@ -126,14 +126,14 @@ void CiDurip::loop()
 
 void CiDurip::new_frame(unsigned frame_number, const std::string& aco_file_name)
 {
-    glogger() << "publishing frame number [" << frame_number << "] to variable [" << cfg_.frame_moos_var() << "]" << std::endl;
+    glog << "publishing frame number [" << frame_number << "] to variable [" << cfg_.frame_moos_var() << "]" << std::endl;
     publish(cfg_.frame_moos_var(), static_cast<double>(frame_number));
     publish(cfg_.aco_file_name_moos_var(), aco_file_name);
 }
 
 void CiDurip::new_nas(const NASSample nas)
 {
-    glogger() << "Got new NAS sample: " << nas.DebugString() << std::endl;    
+    glog << "Got new NAS sample: " << nas.DebugString() << std::endl;    
 
 
     // calibrate the NAS samples
