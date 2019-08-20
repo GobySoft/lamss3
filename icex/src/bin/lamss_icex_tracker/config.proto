@@ -1,6 +1,7 @@
 import "goby/middleware/protobuf/app_config.proto";
 import "goby/zeromq/protobuf/interprocess_config.proto";
 import "goby/acomms/protobuf/driver_base.proto";
+import "goby/middleware/protobuf/udp_config.proto";
 
 package lamss.protobuf;
 
@@ -9,8 +10,13 @@ message ICEXTrackerConfig
     optional goby.middleware.protobuf.AppConfig app = 1;
     optional goby.zeromq.protobuf.InterProcessPortalConfig interprocess = 2;
 
+    // topside modem id
+    required uint32 topside_modem_id = 5;
+
+    repeated uint32 vehicle_modem_id = 6;
+    
     // UDP driver connection to pAcommsHandler
-    required goby.acomms.protobuf.DriverConfig udp_driver_cfg = 10;
+    required goby.middleware.protobuf.UDPPointToPointConfig udp = 10;
     
     // Micro-Modem driver configuration
     repeated goby.acomms.protobuf.DriverConfig mm_driver_cfg = 11;
