@@ -93,7 +93,8 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                     goby::glog.is_debug1() && goby::glog
                                                   << group(glog_thread_group_)
                                                   << "Received ACK (ignoring, as this is handled "
-                        "directly by the MicroModem drivers)" << std::endl;
+                                                     "directly by the MicroModem drivers)"
+                                                  << std::endl;
                     return;
                 }
 
