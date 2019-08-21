@@ -3,6 +3,8 @@
 #include "goby/middleware/io/udp_point_to_point.h"
 #include "goby/zeromq/application/multi_thread.h"
 
+#include "lamss/lib_goby3_lamss_gateway/groups.h"
+
 #include "config.pb.h"
 #include "groups.h"
 #include "micromodem_thread.h"
@@ -57,6 +59,11 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     std::set<int> vehicle_modem_ids_;
     int current_tx_mm_index_;
     std::uint32_t last_udp_frame_start_{0};
+
+    // map of vehicle ID to map of range ID to latest one-way travel times
+    std::map<int, std::map<int, double>> latest_travel_times_;
+
+    std::string glog_tracker_group_{"tracker"};
 };
 } // namespace lamss
 
@@ -67,6 +74,8 @@ int main(int argc, char* argv[])
 
 lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
 {
+    goby::glog.add_group(glog_tracker_group_, goby::util::Colors::lt_green);
+
     for (auto id : cfg().vehicle_modem_id()) vehicle_modem_ids_.insert(id);
 
     // forward incoming data from Micro-Modems to the UDP Driver
@@ -76,6 +85,17 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
     // forward incoming data from the UDP Driver to the appropriate Tx Micro-Modem
     interthread().subscribe<groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
         [this](const goby::middleware::protobuf::IOData& io_msg) { data_to_micromodem(io_msg); });
+
+    interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
+        [this](const ModemTransmission& msg) {
+            if (vehicle_modem_ids_.count(msg.src()))
+            {
+                glog.is_debug1() && glog << group(glog_tracker_group_)
+                                         << "Detected start of transmission slot for id: "
+                                         << msg.src() << ", clearing travel times map" << std::endl;
+                latest_travel_times_.erase(msg.src());
+            }
+        });
 
     launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().mm_driver_cfg(0));
     usleep(100000); // for cleanliness of display
@@ -133,6 +153,23 @@ void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_mes
 
             goby::glog.is_debug2() &&
                 goby::glog << "Full msg (after rewrite): " << msg.ShortDebugString() << std::endl;
+        }
+
+        // record travel time (if applicable)
+        if (msg.HasExtension(goby::acomms::micromodem::protobuf::transmission))
+        {
+            const auto& transmission =
+                msg.GetExtension(goby::acomms::micromodem::protobuf::transmission);
+            if (transmission.has_ranging_reply() &&
+                transmission.ranging_reply().one_way_travel_time_size() > 0)
+            {
+                auto rx_id = cfg().mm_driver_cfg(indexed_message.mm_index).modem_id();
+                latest_travel_times_[msg.src()][rx_id] =
+                    transmission.ranging_reply().one_way_travel_time(0);
+                glog.is_debug1() &&
+                    glog << group(glog_tracker_group_) << "New OWTT [" << msg.src() << "->" << rx_id
+                         << "]: " << latest_travel_times_[msg.src()][rx_id] << " s" << std::endl;
+            }
         }
 
         auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
