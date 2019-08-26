@@ -4,6 +4,7 @@
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
+#include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
 
 #include "config.pb.h"
 #include "groups.h"
@@ -61,7 +62,9 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     std::uint32_t last_udp_frame_start_{0};
 
     // map of vehicle ID to map of range ID to latest one-way travel times
-    std::map<int, std::map<int, double>> latest_travel_times_;
+    std::map<int, std::map<int, goby::time::MicroTime>> latest_travel_times_;
+
+    std::map<int, goby::time::MicroTime> last_tx_time_;
 
     std::string glog_tracker_group_{"tracker"};
 };
@@ -86,6 +89,7 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
     interthread().subscribe<groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
         [this](const goby::middleware::protobuf::IOData& io_msg) { data_to_micromodem(io_msg); });
 
+    // record expect start of vehicle transmit
     interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
         [this](const ModemTransmission& msg) {
             if (vehicle_modem_ids_.count(msg.src()))
@@ -94,8 +98,26 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
                                          << "Detected start of transmission slot for id: "
                                          << msg.src() << ", clearing travel times map" << std::endl;
                 latest_travel_times_.erase(msg.src());
+
+                // actual transmit will occur on next PPS following MAC slot start
+                last_tx_time_[msg.src()] =
+                    msg.time_with_units() + goby::time::MicroTime(1 * boost::units::si::seconds);
             }
         });
+
+    interprocess()
+        .subscribe<lamss::groups::lamss_status_in, LAMSS_STATUS,
+                   goby::middleware::MarshallingScheme::PROTOBUF>(
+            [this](const LAMSS_STATUS& status) {
+                if (vehicle_modem_ids_.count(status.node()) &&
+                    latest_travel_times_.count(status.node()))
+                {
+                    glog.is_debug1() &&
+                        glog << group(glog_tracker_group_)
+                             << "Received LAMSS_STATUS: " << status.ShortDebugString() << std::endl;
+                    latest_travel_times_.erase(status.node());
+                }
+            });
 
     launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().mm_driver_cfg(0));
     usleep(100000); // for cleanliness of display
@@ -160,15 +182,20 @@ void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_mes
         {
             const auto& transmission =
                 msg.GetExtension(goby::acomms::micromodem::protobuf::transmission);
-            if (transmission.has_ranging_reply() &&
+            if (transmission.receive_stat_size() > 0 &&
+                (transmission.receive_stat(0).clock_mode() ==
+                 goby::acomms::micromodem::protobuf::SYNC_TO_PPS_AND_CCCLK_GOOD) &&
+                last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
                 transmission.ranging_reply().one_way_travel_time_size() > 0)
             {
                 auto rx_id = cfg().mm_driver_cfg(indexed_message.mm_index).modem_id();
+
                 latest_travel_times_[msg.src()][rx_id] =
-                    transmission.ranging_reply().one_way_travel_time(0);
-                glog.is_debug1() &&
-                    glog << group(glog_tracker_group_) << "New OWTT [" << msg.src() << "->" << rx_id
-                         << "]: " << latest_travel_times_[msg.src()][rx_id] << " s" << std::endl;
+                    transmission.receive_stat(0).time_with_units() - last_tx_time_[msg.src()];
+                glog.is_debug1() && glog << group(glog_tracker_group_) << "New OWTT [" << msg.src()
+                                         << "->" << rx_id
+                                         << "]: " << latest_travel_times_[msg.src()][rx_id].value()
+                                         << " us" << std::endl;
             }
         }
 
