@@ -45,8 +45,11 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
 
     driver_->signal_receive.connect([this](
                                         const goby::acomms::protobuf::ModemTransmission& message) {
+        auto index_msg = std::make_shared<IndexedModemTransmission>();
+        index_msg->mm_index = mm_index;
+        index_msg->msg = message;
         this->interthread().template publish<groups::icex_tracker_mm_rx, IndexedModemTransmission>(
-            {mm_index, message});
+            index_msg);
     });
 
     driver_->signal_data_request.connect([this](goby::acomms::protobuf::ModemTransmission* msg) {
