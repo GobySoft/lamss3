@@ -19,6 +19,6 @@ message ICEXTrackerConfig
     required goby.middleware.protobuf.UDPPointToPointConfig udp = 10;
     
     // Micro-Modem driver configuration
-    repeated goby.acomms.protobuf.DriverConfig mm_driver_cfg = 11;
+    repeated goby.acomms.protobuf.DriverConfig driver_cfg = 11;
     optional uint32 tx_mm_index = 12 [default = 0];
 }

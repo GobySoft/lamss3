@@ -26,7 +26,7 @@ class ICEXTrackerMicroModemThread
     void loop() override;
 
   private:
-    std::unique_ptr<goby::acomms::MMDriver> driver_;
+    std::unique_ptr<goby::acomms::ModemDriverBase> driver_;
     std::string glog_thread_group_{"MicroModemThread::" + std::to_string(mm_index + 1)};
 
     std::string data_buffer_;
@@ -41,7 +41,15 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
 {
     goby::glog.add_group(glog_thread_group_, goby::util::Colors::yellow);
 
-    driver_.reset(new goby::acomms::MMDriver);
+    switch (cfg().driver_type())
+    {
+        default: throw(std::runtime_error("Invalid driver_type")); break;
+        case goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM:
+            driver_.reset(new goby::acomms::MMDriver);
+            break;
+
+        case goby::acomms::protobuf::DRIVER_UDP: driver_.reset(new goby::acomms::UDPDriver); break;
+    }
 
     driver_->signal_receive.connect([this](
                                         const goby::acomms::protobuf::ModemTransmission& message) {
