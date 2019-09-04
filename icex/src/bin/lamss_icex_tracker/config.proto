@@ -1,3 +1,4 @@
+import "dccl/option_extensions.proto";
 import "goby/middleware/protobuf/app_config.proto";
 import "goby/zeromq/protobuf/interprocess_config.proto";
 import "goby/acomms/protobuf/driver_base.proto";
@@ -7,6 +8,8 @@ package lamss.protobuf;
 
 message ICEXTrackerConfig
 {
+    option (dccl.msg).unit_system = "si";
+
     optional goby.middleware.protobuf.AppConfig app = 1;
     optional goby.zeromq.protobuf.InterProcessPortalConfig interprocess = 2;
 
@@ -14,11 +17,21 @@ message ICEXTrackerConfig
     required uint32 topside_modem_id = 5;
 
     repeated uint32 vehicle_modem_id = 6;
-    
+
     // UDP driver connection to pAcommsHandler
     required goby.middleware.protobuf.UDPPointToPointConfig udp = 10;
-    
+
     // Micro-Modem driver configuration
     repeated goby.acomms.protobuf.DriverConfig driver_cfg = 11;
     optional uint32 tx_mm_index = 12 [default = 0];
+
+    // how long to accept beacon position report (seconds)
+    optional double beacon_position_expire = 20
+        [default = 60, (dccl.field).units = {base_dimensions: "T"}];
+
+    optional double avg_sound_speed = 30
+        [default = 1500, (dccl.field).units = {base_dimensions: "LT^-1"}];
+
+    // number of hydrohole position reports to average for drift heading and speed
+    optional int32 hydrohole_history_elements = 40 [default = 5];
 }

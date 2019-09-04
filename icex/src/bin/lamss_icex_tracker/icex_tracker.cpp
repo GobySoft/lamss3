@@ -1,10 +1,19 @@
+#include <numeric>
+
 #include "goby/middleware/marshalling/protobuf.h"
 
 #include "goby/middleware/io/udp_point_to_point.h"
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
+#include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
+#include "lamss/lib_lamss_protobuf/node_status.pb.h"
+#include "lamss/lib_lamss_protobuf/view_circle.pb.h"
+
+#include <boost/bimap.hpp>
+#include <boost/circular_buffer.hpp>
+#include <boost/units/io.hpp>
 
 #include "config.pb.h"
 #include "groups.h"
@@ -12,6 +21,9 @@
 
 using goby::glog;
 using goby::acomms::protobuf::ModemTransmission;
+
+namespace si = boost::units::si;
+using boost::units::quantity;
 
 namespace lamss
 {
@@ -54,11 +66,34 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
   public:
     ICEXTracker();
 
+    struct XY
+    {
+        quantity<si::length> x{std::numeric_limits<double>::quiet_NaN() * si::meters};
+        quantity<si::length> y{std::numeric_limits<double>::quiet_NaN() * si::meters};
+    };
+
+    struct XYError
+    {
+        quantity<si::length> x_stdev{std::numeric_limits<double>::quiet_NaN() * si::meters};
+        quantity<si::length> y_stdev{std::numeric_limits<double>::quiet_NaN() * si::meters};
+        double xy_corr{std::numeric_limits<double>::quiet_NaN()};
+    };
+
+    struct BeaconPosTime
+    {
+        XY pos;
+        XYError pos_err;
+        quantity<si::time> owtt{std::numeric_limits<double>::quiet_NaN() * si::seconds};
+    };
+
   private:
     void data_to_udp(const IndexedModemTransmission& indexed_message);
     void data_to_micromodem(const goby::middleware::protobuf::IOData& io_msg);
 
     void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
+    void do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status);
+    std::tuple<XY, XYError> compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+                                                 XY estimated_auv_pos);
 
   private:
     std::set<int> vehicle_modem_ids_;
@@ -68,11 +103,44 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     // map of vehicle ID to map of range ID to latest one-way travel times
     std::map<int, std::map<int, goby::time::MicroTime>> latest_travel_times_;
 
+    // map of vehicle ID to number of beacons used in last calculation
+    std::map<int, int> last_beacon_count_;
+
+    // map of vehicle ID to its expected last transmit time
     std::map<int, goby::time::MicroTime> last_tx_time_;
+
+    // map modem id (10,11,12,13) to driver index (0,1,2,3) (left) and vice-versa (right)
+    boost::bimap<int, int> modem_id_to_driver_;
+
+    // map of modem id to last node report
+    std::map<int, lamss::protobuf::LegacyNodeReport> beacon_node_reports_;
+
+    boost::circular_buffer<lamss::protobuf::LegacyNodeReport> hydrohole_node_reports_;
 
     std::string glog_tracker_group_{"tracker"};
     bool is_micromodem_{true};
+
+    static constexpr int min_beacon_count{2};
+    static constexpr int max_beacon_count{4};
 };
+
+inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XY& xy)
+{
+    return (os << "x: " << xy.x << ", y: " << xy.y);
+}
+
+inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYError& xy_err)
+{
+    return (os << "std x: " << xy_err.x_stdev << ", std y: " << xy_err.y_stdev
+               << ", corr xy: " << xy_err.xy_corr);
+}
+
+inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::BeaconPosTime& beacon)
+{
+    return (os << "pos: [" << beacon.pos << "], error: [" << beacon.pos_err << "], "
+               << "owtt: " << beacon.owtt);
+}
+
 } // namespace lamss
 
 int main(int argc, char* argv[])
@@ -80,7 +148,9 @@ int main(int argc, char* argv[])
     return goby::run<lamss::ICEXTracker>(lamss::ICEXTrackerConfigurator(argc, argv));
 }
 
-lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
+lamss::ICEXTracker::ICEXTracker()
+    : current_tx_mm_index_(cfg().tx_mm_index()),
+      hydrohole_node_reports_(cfg().hydrohole_history_elements())
 {
     goby::glog.add_group(glog_tracker_group_, goby::util::Colors::lt_green);
 
@@ -88,6 +158,9 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
         is_micromodem_ = false;
 
     for (auto id : cfg().vehicle_modem_id()) vehicle_modem_ids_.insert(id);
+
+    for (int i = 0, n = cfg().driver_cfg_size(); i < n; ++i)
+        modem_id_to_driver_.left.insert(std::make_pair(cfg().driver_cfg(i).modem_id(), i));
 
     // forward incoming data from Micro-Modems to the UDP Driver
     interthread().subscribe<groups::icex_tracker_mm_rx, IndexedModemTransmission>(
@@ -106,6 +179,7 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
                                          << "Detected start of transmission slot for id: "
                                          << msg.src() << ", clearing travel times map" << std::endl;
                 latest_travel_times_.erase(msg.src());
+                last_beacon_count_.erase(msg.src());
 
                 // actual transmit will occur on next PPS following MAC slot start
                 last_tx_time_[msg.src()] =
@@ -120,11 +194,29 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
                 if (vehicle_modem_ids_.count(status.node()) &&
                     latest_travel_times_.count(status.node()))
                 {
-                    glog.is_debug1() &&
+                    glog.is_debug3() &&
                         glog << group(glog_tracker_group_)
                              << "Received LAMSS_STATUS: " << status.ShortDebugString() << std::endl;
-                    latest_travel_times_.erase(status.node());
+
+                    if (latest_travel_times_[status.node()].size() >= min_beacon_count)
+                        do_lbl_computation(status.node(), status);
                 }
+            });
+
+    interprocess()
+        .subscribe<lamss::groups::node_report, lamss::protobuf::LegacyNodeReport,
+                   goby::middleware::MarshallingScheme::PROTOBUF>(
+            [this](const lamss::protobuf::LegacyNodeReport& nr) {
+                if (nr.name() == "h1")
+                    beacon_node_reports_[modem_id_to_driver_.right.at(0)] = nr;
+                else if (nr.name() == "h2")
+                    beacon_node_reports_[modem_id_to_driver_.right.at(1)] = nr;
+                else if (nr.name() == "h3")
+                    beacon_node_reports_[modem_id_to_driver_.right.at(2)] = nr;
+                else if (nr.name() == "h4")
+                    beacon_node_reports_[modem_id_to_driver_.right.at(3)] = nr;
+                else if (nr.name() == "hydrohole")
+                    hydrohole_node_reports_.push_back(nr);
             });
 
     launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(0));
@@ -133,7 +225,7 @@ lamss::ICEXTracker::ICEXTracker() : current_tx_mm_index_(cfg().tx_mm_index())
     usleep(100000);
     launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(2));
 
-    if (cfg().driver_cfg_size() == 4)
+    if (cfg().driver_cfg_size() == max_beacon_count)
     {
         usleep(100000);
         launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(3));
@@ -196,7 +288,7 @@ void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_mes
                 last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
                 transmission.ranging_reply().one_way_travel_time_size() > 0)
             {
-                auto rx_id = cfg().driver_cfg(indexed_message.mm_index).modem_id();
+                auto rx_id = modem_id_to_driver_.right.at(indexed_message.mm_index);
 
                 record_travel_time(msg.src(), rx_id,
                                    transmission.receive_stat(0).time_with_units() -
@@ -206,7 +298,8 @@ void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_mes
             if (!is_micromodem_ && transmission.has_ranging_reply() &&
                 transmission.ranging_reply().one_way_travel_time_size() > 0)
             {
-                auto rx_id = cfg().driver_cfg(indexed_message.mm_index).modem_id();
+                auto rx_id = modem_id_to_driver_.right.at(indexed_message.mm_index);
+
                 // UDP netsim directly writes OWTT into this field
                 record_travel_time(msg.src(), rx_id,
                                    transmission.ranging_reply()
@@ -239,4 +332,211 @@ void lamss::ICEXTracker::data_to_micromodem(const goby::middleware::protobuf::IO
     last_udp_frame_start_ = msg.frame_start();
     interthread().publish<groups::icex_tracker_mm_tx, IndexedModemTransmission>(
         {current_tx_mm_index_, msg});
+}
+
+void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status)
+{
+    // gather beacon information
+    std::map<int, goby::time::MicroTime>& owtts = latest_travel_times_[vehicle_id];
+
+    if (owtts.size() < min_beacon_count)
+    {
+        glog.is_warn() &&
+            glog << group(glog_tracker_group_) << "Must have at least " << min_beacon_count
+                 << " travel times to compute LBL solution. Not performing computation."
+                 << std::endl;
+        return;
+    }
+    else if (owtts.size() > max_beacon_count)
+    {
+        glog.is_warn() &&
+            glog << group(glog_tracker_group_) << "Received more than the expected maximum of "
+                 << max_beacon_count
+                 << " travel times to compute LBL solution. Not performing computation."
+                 << std::endl;
+        return;
+    }
+
+    std::map<int, BeaconPosTime> beacons;
+    for (const auto& id_time_p : owtts)
+    {
+        int beacon_id = id_time_p.first;
+        goby::time::MicroTime owtt = id_time_p.second;
+
+        if (!beacon_node_reports_.count(beacon_id))
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_)
+                                   << "Non-existent node report for beacon id: " << beacon_id
+                                   << ". Skipping beacon. " << std::endl;
+            continue;
+        }
+
+        const auto& nr = beacon_node_reports_[beacon_id];
+        auto now = goby::time::SystemClock::now<goby::time::SITime>();
+        decltype(now) expire_time(cfg().beacon_position_expire_with_units());
+        decltype(now) nr_time(nr.utc_time_with_units());
+
+        // make sure we have a valid node report for this id
+        if (nr_time + expire_time < now)
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_)
+                                   << "Stale node report for beacon id: " << beacon_id << "."
+                                   << nr.ShortDebugString() << ". Skipping beacon." << std::endl;
+            continue;
+        }
+
+        beacons.emplace(
+            std::make_pair(beacon_id, BeaconPosTime{{quantity<si::length>(nr.x_with_units()),
+                                                     quantity<si::length>(nr.y_with_units())},
+                                                    {/* to do fill in GPS errors */},
+                                                    decltype(BeaconPosTime::owtt)(owtt)}));
+
+        lamss::protobuf::ViewCircle circle;
+        circle.set_label("h" + std::to_string(modem_id_to_driver_.left.at(beacon_id) + 1) + "_veh" +
+                         std::to_string(vehicle_id));
+        circle.set_center_x_with_units(nr.x_with_units());
+        circle.set_center_y_with_units(nr.y_with_units());
+        circle.set_radius_with_units(owtt * cfg().avg_sound_speed_with_units());
+
+        interprocess().publish<lamss::groups::view_geometry>(circle);
+    }
+
+    if (beacons.size() < min_beacon_count)
+    {
+        glog.is_warn() &&
+            glog << group(glog_tracker_group_) << "Must have at least " << min_beacon_count
+                 << " travel times to compute LBL solution. Not performing computation."
+                 << std::endl;
+        return;
+    }
+
+    quantity<si::length> est_nav_x(status.nav_x_with_units());
+    quantity<si::length> est_nav_y(status.nav_y_with_units());
+    XY estimated_auv_pos({est_nav_x, est_nav_y});
+
+    // check if we already computed this result for this number of beacons
+    if (last_beacon_count_.count(vehicle_id) == 0 ||
+        beacons.size() > last_beacon_count_[vehicle_id])
+    {
+        auto result = compute_lbl_position(beacons, estimated_auv_pos);
+        last_beacon_count_[vehicle_id] = beacons.size();
+
+        auto& auv_pos = std::get<0>(result);
+        auto& auv_pos_error = std::get<1>(result);
+
+        glog.is_debug1() && glog << group(glog_tracker_group_) << "Result: " << auv_pos
+                                 << ", error: " << auv_pos_error << std::endl;
+
+        lamss::icex::protobuf::TrackingResult dccl_result;
+        dccl_result.set_vehicle_tx_time_with_units(status.timestamp_with_units());
+        dccl_result.set_dest(vehicle_id);
+        dccl_result.mutable_vehicle_pos()->set_dx_with_units(auv_pos.x - status.nav_x_with_units());
+        dccl_result.mutable_vehicle_pos()->set_dy_with_units(auv_pos.y - status.nav_y_with_units());
+
+        if (hydrohole_node_reports_.size() >= 1)
+        {
+            dccl_result.mutable_hydrohole_pos()->set_x_with_units(
+                hydrohole_node_reports_.back().x_with_units());
+            dccl_result.mutable_hydrohole_pos()->set_y_with_units(
+                hydrohole_node_reports_.back().y_with_units());
+        }
+        else
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_)
+                                   << "No valid hydrohole node reports available, setting "
+                                      "hydrohole position to 0,0"
+                                   << std::endl;
+
+            dccl_result.mutable_hydrohole_pos()->set_x(0);
+            dccl_result.mutable_hydrohole_pos()->set_y(0);
+        }
+
+        if (hydrohole_node_reports_.size() >= 2)
+        {
+            std::vector<quantity<si::velocity>> drift_speeds;
+            std::vector<quantity<si::plane_angle>> drift_headings;
+
+            for (int i = 1, n = hydrohole_node_reports_.size(); i < n; ++i)
+            {
+                auto& nr0 = hydrohole_node_reports_[i - 1];
+                auto& nr1 = hydrohole_node_reports_[i];
+
+                auto dy = nr1.y_with_units() - nr0.y_with_units();
+                auto dx = nr1.x_with_units() - nr0.x_with_units();
+                auto dt = nr1.utc_time_with_units() - nr0.utc_time_with_units();
+
+                auto ninety_degrees(90. * boost::units::degree::degrees);
+                decltype(ninety_degrees) drift_angle(boost::units::atan2(dy, dx));
+
+                drift_speeds.push_back(boost::units::sqrt(dy * dy + dx * dx) / dt);
+                drift_headings.push_back(quantity<si::plane_angle>(ninety_degrees - drift_angle));
+
+            }
+
+            auto heading_sum = std::accumulate(drift_headings.begin(), drift_headings.end(),
+                                               0. * boost::units::si::radians);
+            auto speed_sum = std::accumulate(drift_speeds.begin(), drift_speeds.end(),
+                                               0. * boost::units::si::meters_per_second);
+
+
+            dccl_result.mutable_hydrohole_drift()->set_heading_with_units(heading_sum/quantity<si::dimensionless>(drift_headings.size()));
+            dccl_result.mutable_hydrohole_drift()->set_speed_with_units(speed_sum/quantity<si::dimensionless>(drift_speeds.size()));
+        }
+        else
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_)
+                                   << "Less than two valid hydrohole node reports available, "
+                                      "setting drift vector to 0 deg, 0 m/s"
+                                   << std::endl;
+
+            dccl_result.mutable_hydrohole_drift()->set_heading(0);
+            dccl_result.mutable_hydrohole_drift()->set_speed(0);
+        }
+
+        for (const auto& beacon_p : beacon_node_reports_)
+        {
+            auto& xyz_modem_pos = *dccl_result.add_modem_pos();
+            xyz_modem_pos.set_x_with_units(beacon_p.second.x_with_units());
+            xyz_modem_pos.set_y_with_units(beacon_p.second.y_with_units());
+            xyz_modem_pos.set_z_with_units(-beacon_p.second.depth_with_units());
+
+            int current_tx_modem_id = modem_id_to_driver_.right.at(current_tx_mm_index_);
+            if (beacon_p.first == current_tx_modem_id)
+                dccl_result.set_tx_modem_index(dccl_result.modem_pos_size() - 1);
+        }
+
+        glog.is_debug1() && glog << group(glog_tracker_group_)
+                                 << "DCCL Result: " << dccl_result.ShortDebugString() << std::endl;
+
+        // publish to pAcommsHandler
+        interprocess()
+            .publish<lamss::groups::pAcommsHandler_multiplex, lamss::icex::protobuf::TrackingResult,
+                     goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
+    }
+    else
+    {
+        glog.is_debug2() && glog << group(glog_tracker_group_) << "Not recalculating result for "
+                                 << beacons.size() << " beacons" << std::endl;
+    }
+}
+
+std::tuple<lamss::ICEXTracker::XY, lamss::ICEXTracker::XYError>
+lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, XY estimated_auv_pos)
+{
+    glog.is_debug1() && glog << group(glog_tracker_group_) << "Computing LBL position with "
+                             << beacons.size() << " beacons:" << std::endl;
+    for (const auto& beacon_p : beacons)
+        glog.is_debug1() && glog << group(glog_tracker_group_) << "\t" << beacon_p.first << ": "
+                                 << beacon_p.second << std::endl;
+
+    glog.is_debug1() && glog << group(glog_tracker_group_)
+                             << "\tinitial estimated auv position: " << estimated_auv_pos
+                             << std::endl;
+
+    XY auv_pos;
+    XYError auv_pos_error;
+
+    // INSERT LBL calculation here!
+
+    return std::make_tuple(auv_pos, auv_pos_error);
 }
