@@ -6,13 +6,14 @@
 #include "goby/acomms/modemdriver/mm_driver.h"
 #include "goby/zeromq/application/multi_thread.h"
 
+#include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
+
 namespace lamss
 {
-struct IndexedModemTransmission
+inline std::string beacon_name_from_driver_index(int index)
 {
-    int mm_index;
-    goby::acomms::protobuf::ModemTransmission msg;
-};
+    return "h" + std::to_string(index + 1);
+}
 
 template <int mm_index>
 class ICEXTrackerMicroModemThread
@@ -24,6 +25,7 @@ class ICEXTrackerMicroModemThread
 
   private:
     void loop() override;
+    std::string beacon_name() { return beacon_name_from_driver_index(mm_index); }
 
   private:
     std::unique_ptr<goby::acomms::ModemDriverBase> driver_;
@@ -51,13 +53,29 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
         case goby::acomms::protobuf::DRIVER_UDP: driver_.reset(new goby::acomms::UDPDriver); break;
     }
 
-    driver_->signal_receive.connect([this](
-                                        const goby::acomms::protobuf::ModemTransmission& message) {
-        auto index_msg = std::make_shared<IndexedModemTransmission>();
-        index_msg->mm_index = mm_index;
-        index_msg->msg = message;
-        this->interthread().template publish<groups::icex_tracker_mm_rx, IndexedModemTransmission>(
-            index_msg);
+    driver_->signal_receive.connect(
+        [this](const goby::acomms::protobuf::ModemTransmission& message) {
+            auto index_msg = std::make_shared<lamss::protobuf::NamedModemTransmission>();
+            index_msg->set_index(mm_index);
+            index_msg->set_name(beacon_name());
+            *index_msg->mutable_msg() = message;
+            this->interprocess().template publish<groups::icex_tracker_mm_rx>(index_msg);
+        });
+
+    driver_->signal_raw_outgoing.connect([this](const goby::acomms::protobuf::ModemRaw& message) {
+        auto index_msg = std::make_shared<lamss::protobuf::NamedModemRaw>();
+        index_msg->set_index(mm_index);
+        index_msg->set_name(beacon_name());
+        *index_msg->mutable_msg() = message;
+        this->interprocess().template publish<groups::acomms_raw_out>(index_msg);
+    });
+
+    driver_->signal_raw_incoming.connect([this](const goby::acomms::protobuf::ModemRaw& message) {
+        auto index_msg = std::make_shared<lamss::protobuf::NamedModemRaw>();
+        index_msg->set_index(mm_index);
+        index_msg->set_name(beacon_name());
+        *index_msg->mutable_msg() = message;
+        this->interprocess().template publish<groups::acomms_raw_in>(index_msg);
     });
 
     driver_->signal_data_request.connect([this](goby::acomms::protobuf::ModemTransmission* msg) {
@@ -95,62 +113,65 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                        << "Message after data request: " << msg->ShortDebugString() << std::endl;
     });
 
-    this->interthread().template subscribe<groups::icex_tracker_mm_tx, IndexedModemTransmission>(
-        [this](const IndexedModemTransmission& indexed_message) {
-            if (indexed_message.mm_index == mm_index)
-            {
-                if (indexed_message.msg.type() == goby::acomms::protobuf::ModemTransmission::ACK)
+    this->interthread()
+        .template subscribe<groups::icex_tracker_mm_tx, lamss::protobuf::NamedModemTransmission>(
+            [this](const lamss::protobuf::NamedModemTransmission& indexed_message) {
+                if (indexed_message.index() == mm_index)
                 {
-                    goby::glog.is_debug1() && goby::glog
-                                                  << group(glog_thread_group_)
-                                                  << "Received ACK (ignoring, as this is handled "
-                                                     "directly by the MicroModem drivers)"
-                                                  << std::endl;
-                    return;
+                    if (indexed_message.msg().type() ==
+                        goby::acomms::protobuf::ModemTransmission::ACK)
+                    {
+                        goby::glog.is_debug1() &&
+                            goby::glog << group(glog_thread_group_)
+                                       << "Received ACK (ignoring, as this is handled "
+                                          "directly by the MicroModem drivers)"
+                                       << std::endl;
+                        return;
+                    }
+
+                    goby::glog.is_debug1() && goby::glog << group(glog_thread_group_)
+                                                         << "Received data to transmit"
+                                                         << std::endl;
+                    goby::acomms::protobuf::ModemTransmission msg = indexed_message.msg();
+                    goby::glog.is_debug2() && goby::glog << group(glog_thread_group_)
+                                                         << "Data: " << msg.ShortDebugString()
+                                                         << std::endl;
+
+                    // rewrite src
+                    msg.set_src(cfg().modem_id());
+
+                    // we have to use signal_data_request with MMDriver in application ACK mode, so buffer this here
+                    if (msg.frame_size() == 1)
+                    {
+                        data_buffer_ = msg.frame(0);
+                    }
+                    else if (msg.frame_size() == 0)
+                    {
+                        goby::glog.is_warn() && goby::glog << "Received transmit with no data"
+                                                           << std::endl;
+                        return;
+                    }
+                    else
+                    {
+                        goby::glog.is_warn() && goby::glog
+                                                    << "Received transmit with more than one data "
+                                                       "frame: not supported by icex_tracker"
+                                                    << std::endl;
+                        return;
+                    }
+
+                    const int max_mm_app_ack_size =
+                        21; // bytes, max size of goby.acomms.micromodem.protobuf.MMApplicationAck
+
+                    msg.set_max_frame_bytes(msg.max_frame_bytes() + max_mm_app_ack_size);
+
+                    // remove the frame - we'll add it back when the data request is called
+                    msg.clear_frame();
+
+                    if (driver_)
+                        driver_->handle_initiate_transmission(msg);
                 }
-
-                goby::glog.is_debug1() && goby::glog << group(glog_thread_group_)
-                                                     << "Received data to transmit" << std::endl;
-                goby::acomms::protobuf::ModemTransmission msg = indexed_message.msg;
-                goby::glog.is_debug2() && goby::glog << group(glog_thread_group_)
-                                                     << "Data: " << msg.ShortDebugString()
-                                                     << std::endl;
-
-                // rewrite src
-                msg.set_src(cfg().modem_id());
-
-                // we have to use signal_data_request with MMDriver in application ACK mode, so buffer this here
-                if (msg.frame_size() == 1)
-                {
-                    data_buffer_ = msg.frame(0);
-                }
-                else if (msg.frame_size() == 0)
-                {
-                    goby::glog.is_warn() && goby::glog << "Received transmit with no data"
-                                                       << std::endl;
-                    return;
-                }
-                else
-                {
-                    goby::glog.is_warn() && goby::glog
-                                                << "Received transmit with more than one data "
-                                                   "frame: not supported by icex_tracker"
-                                                << std::endl;
-                    return;
-                }
-
-                const int max_mm_app_ack_size =
-                    21; // bytes, max size of goby.acomms.micromodem.protobuf.MMApplicationAck
-
-                msg.set_max_frame_bytes(msg.max_frame_bytes() + max_mm_app_ack_size);
-
-                // remove the frame - we'll add it back when the data request is called
-                msg.clear_frame();
-
-                if (driver_)
-                    driver_->handle_initiate_transmission(msg);
-            }
-        });
+            });
 
     driver_->startup(cfg());
 }

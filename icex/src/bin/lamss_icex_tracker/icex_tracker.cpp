@@ -87,13 +87,17 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     };
 
   private:
-    void data_to_udp(const IndexedModemTransmission& indexed_message);
+    void data_to_udp(const lamss::protobuf::NamedModemTransmission& indexed_message);
     void data_to_micromodem(const goby::middleware::protobuf::IOData& io_msg);
 
     void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
     void do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status);
     std::tuple<XY, XYError> compute_lbl_position(std::map<int, BeaconPosTime> beacons,
                                                  XY estimated_auv_pos);
+    std::string beacon_name_from_modem_id(int beacon_id)
+    {
+        return beacon_name_from_driver_index(modem_id_to_driver_.left.at(beacon_id));
+    }
 
   private:
     std::set<int> vehicle_modem_ids_;
@@ -163,8 +167,10 @@ lamss::ICEXTracker::ICEXTracker()
         modem_id_to_driver_.left.insert(std::make_pair(cfg().driver_cfg(i).modem_id(), i));
 
     // forward incoming data from Micro-Modems to the UDP Driver
-    interthread().subscribe<groups::icex_tracker_mm_rx, IndexedModemTransmission>(
-        [this](const IndexedModemTransmission& indexed_message) { data_to_udp(indexed_message); });
+    interthread().subscribe<groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
+        [this](const lamss::protobuf::NamedModemTransmission& indexed_message) {
+            data_to_udp(indexed_message);
+        });
 
     // forward incoming data from the UDP Driver to the appropriate Tx Micro-Modem
     interthread().subscribe<groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
@@ -207,16 +213,20 @@ lamss::ICEXTracker::ICEXTracker()
         .subscribe<lamss::groups::node_report, lamss::protobuf::LegacyNodeReport,
                    goby::middleware::MarshallingScheme::PROTOBUF>(
             [this](const lamss::protobuf::LegacyNodeReport& nr) {
-                if (nr.name() == "h1")
-                    beacon_node_reports_[modem_id_to_driver_.right.at(0)] = nr;
-                else if (nr.name() == "h2")
-                    beacon_node_reports_[modem_id_to_driver_.right.at(1)] = nr;
-                else if (nr.name() == "h3")
-                    beacon_node_reports_[modem_id_to_driver_.right.at(2)] = nr;
-                else if (nr.name() == "h4")
-                    beacon_node_reports_[modem_id_to_driver_.right.at(3)] = nr;
-                else if (nr.name() == "hydrohole")
+                for (int i = 0; i < max_beacon_count; ++i)
+                {
+                    if (nr.name() == beacon_name_from_driver_index(i))
+                    {
+                        beacon_node_reports_[modem_id_to_driver_.right.at(i)] = nr;
+                        return;
+                    }
+                }
+
+                if (nr.name() == "hydrohole")
+                {
                     hydrohole_node_reports_.push_back(nr);
+                    return;
+                }
             });
 
     launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(0));
@@ -238,31 +248,31 @@ lamss::ICEXTracker::ICEXTracker()
         goby::middleware::io::PubSubLayer::INTERTHREAD>>(cfg().udp());
 }
 
-void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_message)
+void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmission& indexed_message)
 {
-    std::string type =
-        (indexed_message.msg.type() == ModemTransmission::DRIVER_SPECIFIC)
-            ? goby::acomms::micromodem::protobuf::TransmissionType_Name(
-                  indexed_message.msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
-                      .type())
-            : ModemTransmission::TransmissionType_Name(indexed_message.msg.type());
+    std::string type = (indexed_message.msg().type() == ModemTransmission::DRIVER_SPECIFIC)
+                           ? goby::acomms::micromodem::protobuf::TransmissionType_Name(
+                                 indexed_message.msg()
+                                     .GetExtension(goby::acomms::micromodem::protobuf::transmission)
+                                     .type())
+                           : ModemTransmission::TransmissionType_Name(indexed_message.msg().type());
 
     goby::glog.is_verbose() && goby::glog << "Received " << type
-                                          << " from Micro-Modem index: " << indexed_message.mm_index
+                                          << " from Micro-Modem index: " << indexed_message.index()
                                           << std::endl;
 
     goby::glog.is_debug2() && goby::glog << "Full msg (from MMDriver): "
-                                         << indexed_message.msg.ShortDebugString() << std::endl;
+                                         << indexed_message.msg().ShortDebugString() << std::endl;
 
-    if (vehicle_modem_ids_.count(indexed_message.msg.dest()))
+    if (vehicle_modem_ids_.count(indexed_message.msg().dest()))
     {
         goby::glog.is_debug1() && goby::glog << "Not forwarded via UDP as it is not "
                                                 "directed to the vehicle(s): (dest id: "
-                                             << indexed_message.msg.dest() << ")" << std::endl;
+                                             << indexed_message.msg().dest() << ")" << std::endl;
     }
     else
     {
-        ModemTransmission msg = indexed_message.msg;
+        ModemTransmission msg = indexed_message.msg();
 
         // rewrite dest (if necessary)
         msg.set_dest(cfg().topside_modem_id());
@@ -288,7 +298,7 @@ void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_mes
                 last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
                 transmission.ranging_reply().one_way_travel_time_size() > 0)
             {
-                auto rx_id = modem_id_to_driver_.right.at(indexed_message.mm_index);
+                auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
                 record_travel_time(msg.src(), rx_id,
                                    transmission.receive_stat(0).time_with_units() -
@@ -298,7 +308,7 @@ void lamss::ICEXTracker::data_to_udp(const IndexedModemTransmission& indexed_mes
             if (!is_micromodem_ && transmission.has_ranging_reply() &&
                 transmission.ranging_reply().one_way_travel_time_size() > 0)
             {
-                auto rx_id = modem_id_to_driver_.right.at(indexed_message.mm_index);
+                auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
                 // UDP netsim directly writes OWTT into this field
                 record_travel_time(msg.src(), rx_id,
@@ -327,11 +337,16 @@ void lamss::ICEXTracker::data_to_micromodem(const goby::middleware::protobuf::IO
         goby::glog << "Received data from UDP, transmitting from Micro-Modem index: "
                    << current_tx_mm_index_ << std::endl;
 
-    ModemTransmission msg;
+    lamss::protobuf::NamedModemTransmission named_tx;
+    ModemTransmission& msg = *named_tx.mutable_msg();
     msg.ParseFromString(io_msg.data());
     last_udp_frame_start_ = msg.frame_start();
-    interthread().publish<groups::icex_tracker_mm_tx, IndexedModemTransmission>(
-        {current_tx_mm_index_, msg});
+
+    named_tx.set_index(current_tx_mm_index_);
+    named_tx.set_name(beacon_name_from_driver_index(named_tx.index()));
+
+    interprocess().publish<groups::icex_tracker_mm_tx, lamss::protobuf::NamedModemTransmission>(
+        named_tx);
 }
 
 void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status)
@@ -392,7 +407,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                                                     decltype(BeaconPosTime::owtt)(owtt)}));
 
         lamss::protobuf::ViewCircle circle;
-        circle.set_label("h" + std::to_string(modem_id_to_driver_.left.at(beacon_id) + 1) + "_veh" +
+        circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
                          std::to_string(vehicle_id));
         circle.set_center_x_with_units(nr.x_with_units());
         circle.set_center_y_with_units(nr.y_with_units());
@@ -470,17 +485,17 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
                 drift_speeds.push_back(boost::units::sqrt(dy * dy + dx * dx) / dt);
                 drift_headings.push_back(quantity<si::plane_angle>(ninety_degrees - drift_angle));
-
             }
 
             auto heading_sum = std::accumulate(drift_headings.begin(), drift_headings.end(),
                                                0. * boost::units::si::radians);
             auto speed_sum = std::accumulate(drift_speeds.begin(), drift_speeds.end(),
-                                               0. * boost::units::si::meters_per_second);
+                                             0. * boost::units::si::meters_per_second);
 
-
-            dccl_result.mutable_hydrohole_drift()->set_heading_with_units(heading_sum/quantity<si::dimensionless>(drift_headings.size()));
-            dccl_result.mutable_hydrohole_drift()->set_speed_with_units(speed_sum/quantity<si::dimensionless>(drift_speeds.size()));
+            dccl_result.mutable_hydrohole_drift()->set_heading_with_units(
+                heading_sum / quantity<si::dimensionless>(drift_headings.size()));
+            dccl_result.mutable_hydrohole_drift()->set_speed_with_units(
+                speed_sum / quantity<si::dimensionless>(drift_speeds.size()));
         }
         else
         {
