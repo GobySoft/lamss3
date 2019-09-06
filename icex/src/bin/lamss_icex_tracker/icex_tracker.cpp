@@ -102,7 +102,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
   private:
     std::set<int> vehicle_modem_ids_;
     int current_tx_mm_index_;
-    std::uint32_t last_udp_frame_start_{0};
+    //    std::uint32_t last_udp_frame_start_{0};
 
     // map of vehicle ID to map of range ID to latest one-way travel times
     std::map<int, std::map<int, goby::time::MicroTime>> latest_travel_times_;
@@ -158,8 +158,7 @@ lamss::ICEXTracker::ICEXTracker()
 {
     goby::glog.add_group(glog_tracker_group_, goby::util::Colors::lt_green);
 
-    if (cfg().driver_cfg(0).driver_type() != goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM)
-        is_micromodem_ = false;
+    is_micromodem_ = (cfg().driver_cfg(0).driver_type() == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM);
 
     for (auto id : cfg().vehicle_modem_id()) vehicle_modem_ids_.insert(id);
 
@@ -186,6 +185,18 @@ lamss::ICEXTracker::ICEXTracker()
                                          << msg.src() << ", clearing travel times map" << std::endl;
                 latest_travel_times_.erase(msg.src());
                 last_beacon_count_.erase(msg.src());
+
+                // clear view circles
+                for (auto it = modem_id_to_driver_.right.begin(),
+                          end = modem_id_to_driver_.right.end();
+                     it != end; ++it)
+                {
+                    lamss::protobuf::ViewCircle circle;
+                    circle.set_label(beacon_name_from_driver_index(it->first) + "_veh" +
+                                     std::to_string(msg.src()));
+                    circle.set_active(false);
+                    interprocess().publish<lamss::groups::view_geometry>(circle);
+                }
 
                 // actual transmit will occur on next PPS following MAC slot start
                 last_tx_time_[msg.src()] =
@@ -226,6 +237,32 @@ lamss::ICEXTracker::ICEXTracker()
                 {
                     hydrohole_node_reports_.push_back(nr);
                     return;
+                }
+            });
+
+    interprocess()
+        .subscribe<lamss::groups::icex_selection_request, lamss::icex::protobuf::TransmitSelection>(
+            [this](const lamss::icex::protobuf::TransmitSelection& selection) {
+                switch (selection.mode())
+                {
+                    case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
+                        if(selection.has_beacon())
+                        {
+                            if(modem_id_to_driver_.right.count(selection.beacon()))
+                            {
+                                current_tx_mm_index_ = selection.beacon();
+                                lamss::icex::protobuf::TransmitChangeNotification change_notification;
+                                change_notification.set_mode(lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL);
+                                change_notification.set_beacon(static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
+                                interprocess().publish<groups::icex_transmit_change_notification>(change_notification);
+                            }
+                            else
+                            {
+                                glog.is_warn() && glog << "Received manual selection for modem index not in use: " << selection.beacon() << std::endl;
+                            } 
+                        }
+                        
+                        break;
                 }
             });
 
@@ -278,11 +315,11 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
         msg.set_dest(cfg().topside_modem_id());
 
         // rewrite ack frame numbers for Micro-Modem (UDP frame number just passes through)
-        if (msg.type() == ModemTransmission::ACK && is_micromodem_)
-        {
-            for (int i = 0, n = msg.acked_frame_size(); i < n; ++i)
-                msg.set_acked_frame(i, msg.acked_frame(i) + last_udp_frame_start_);
-        }
+        // if (msg.type() == ModemTransmission::ACK && is_micromodem_)
+        // {
+        //     for (int i = 0, n = msg.acked_frame_size(); i < n; ++i)
+        //         msg.set_acked_frame(i, msg.acked_frame(i) + last_udp_frame_start_);
+        // }
 
         goby::glog.is_debug2() &&
             goby::glog << "Full msg (after rewrite): " << msg.ShortDebugString() << std::endl;
@@ -340,7 +377,7 @@ void lamss::ICEXTracker::data_to_micromodem(const goby::middleware::protobuf::IO
     lamss::protobuf::NamedModemTransmission named_tx;
     ModemTransmission& msg = *named_tx.mutable_msg();
     msg.ParseFromString(io_msg.data());
-    last_udp_frame_start_ = msg.frame_start();
+    //    last_udp_frame_start_ = msg.frame_start();
 
     named_tx.set_index(current_tx_mm_index_);
     named_tx.set_name(beacon_name_from_driver_index(named_tx.index()));

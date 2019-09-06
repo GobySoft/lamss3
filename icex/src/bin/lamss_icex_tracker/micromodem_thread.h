@@ -32,6 +32,9 @@ class ICEXTrackerMicroModemThread
     std::string glog_thread_group_{"MicroModemThread::" + std::to_string(mm_index + 1)};
 
     std::string data_buffer_;
+
+    std::uint32_t last_udp_frame_start_{0};
+    std::uint32_t last_micromodem_frame_start_{0};
 };
 } // namespace lamss
 
@@ -40,6 +43,7 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
     const goby::acomms::protobuf::DriverConfig& config)
     : goby::middleware::SimpleThread<goby::acomms::protobuf::DriverConfig>(
           config, 10 * boost::units::si::hertz)
+
 {
     goby::glog.add_group(glog_thread_group_, goby::util::Colors::yellow);
 
@@ -53,14 +57,20 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
         case goby::acomms::protobuf::DRIVER_UDP: driver_.reset(new goby::acomms::UDPDriver); break;
     }
 
-    driver_->signal_receive.connect(
-        [this](const goby::acomms::protobuf::ModemTransmission& message) {
-            auto index_msg = std::make_shared<lamss::protobuf::NamedModemTransmission>();
-            index_msg->set_index(mm_index);
-            index_msg->set_name(beacon_name());
-            *index_msg->mutable_msg() = message;
-            this->interprocess().template publish<groups::icex_tracker_mm_rx>(index_msg);
-        });
+    driver_->signal_receive.connect([this](
+                                        const goby::acomms::protobuf::ModemTransmission& message) {
+        auto index_msg = std::make_shared<lamss::protobuf::NamedModemTransmission>();
+        index_msg->set_index(mm_index);
+        index_msg->set_name(beacon_name());
+        *index_msg->mutable_msg() = message;
+
+        // re-align frame counts between udp driver and micromodem driver
+        for (int i = 0, n = message.acked_frame_size(); i < n; ++i)
+            index_msg->mutable_msg()->set_acked_frame(
+                i, message.acked_frame(i) + last_udp_frame_start_ - last_micromodem_frame_start_);
+
+        this->interprocess().template publish<groups::icex_tracker_mm_rx>(index_msg);
+    });
 
     driver_->signal_raw_outgoing.connect([this](const goby::acomms::protobuf::ModemRaw& message) {
         auto index_msg = std::make_shared<lamss::protobuf::NamedModemRaw>();
@@ -95,6 +105,7 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
             }
             else
             {
+                last_micromodem_frame_start_ = msg->frame_start();
                 *msg->mutable_frame(0) += data_buffer_;
                 data_buffer_.clear();
             }
@@ -132,7 +143,12 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                     goby::glog.is_debug1() && goby::glog << group(glog_thread_group_)
                                                          << "Received data to transmit"
                                                          << std::endl;
+
                     goby::acomms::protobuf::ModemTransmission msg = indexed_message.msg();
+
+                    // record udp frame start
+                    last_udp_frame_start_ = msg.frame_start();
+
                     goby::glog.is_debug2() && goby::glog << group(glog_thread_group_)
                                                          << "Data: " << msg.ShortDebugString()
                                                          << std::endl;
