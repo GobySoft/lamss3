@@ -10,14 +10,13 @@ message TrackingResult
         codec_version: 3
     };
 
-    
     // time of the LAMSS_STATUS message used to calculate this position
     required double vehicle_tx_time = 1
         [(dccl.field) =
              {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];
 
-    required int32 dest = 2 [(dccl.field) = { min: 0 max: 31 in_head: true }];
-    
+    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31 in_head: true}];
+
     message VehicleCorrection
     {
         required double dx = 1
@@ -81,15 +80,40 @@ message TrackingResult
             max: 20000
             precision: 0
         }];
-        required double z = 3 [(dccl.field) = {
-            units {unit: "si::meter"}
-            min: -200
-            max: 0
-            precision: 0
-        }];
+        required double z = 3
+            [(dccl.field) =
+                 {units {unit: "si::meter"} min: -200 max: 0 precision: 0}];
     }
     // hydrophone positions: z is that of the tx hydrophone
     repeated XYZPoint modem_pos = 30 [(dccl.field) = {max_repeat: 4}];
-    // index into the previous position vector for which hydrophone made this transmission
+    // index into the previous position vector for which hydrophone made this
+    // transmission
     required uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 3}];
+}
+
+enum SelectionMode
+{
+    TRANSMIT_SELECTION_MANUAL = 1;
+    // add back in when implemented
+    //    TRANSMIT_SELECTION_AUTOMATIC = 2;
+}
+
+enum TransmitBeacon
+{
+    TRANSMIT_H1 = 0;
+    TRANSMIT_H2 = 1;
+    TRANSMIT_H3 = 2;
+    TRANSMIT_H4 = 3;
+}
+
+message TransmitSelection
+{
+    optional SelectionMode mode = 1 [default = TRANSMIT_SELECTION_MANUAL];
+    optional TransmitBeacon beacon = 2 [default = TRANSMIT_H1];
+}
+
+message TransmitChangeNotification
+{
+    required SelectionMode mode = 1;
+    required TransmitBeacon beacon = 2;
 }
