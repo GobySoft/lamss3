@@ -390,24 +390,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 {
     // gather beacon information
     std::map<int, goby::time::MicroTime>& owtts = latest_travel_times_[vehicle_id];
-
-    if (owtts.size() < min_beacon_count)
-    {
-        glog.is_warn() &&
-            glog << group(glog_tracker_group_) << "Must have at least " << min_beacon_count
-                 << " travel times to compute LBL solution. Not performing computation."
-                 << std::endl;
-        return;
-    }
-    else if (owtts.size() > max_beacon_count)
-    {
-        glog.is_warn() &&
-            glog << group(glog_tracker_group_) << "Received more than the expected maximum of "
-                 << max_beacon_count
-                 << " travel times to compute LBL solution. Not performing computation."
-                 << std::endl;
-        return;
-    }
+    
 
     std::map<int, BeaconPosTime> beacons;
     for (const auto& id_time_p : owtts)
@@ -461,7 +444,15 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                  << std::endl;
         return;
     }
-
+    else if (beacons.size() > max_beacon_count)
+    {
+        glog.is_warn() &&
+            glog << group(glog_tracker_group_) << "Received more than the expected maximum of "
+                 << max_beacon_count
+                 << " travel times to compute LBL solution. Not performing computation."
+                 << std::endl;
+        return;
+    }
     quantity<si::length> est_nav_x(status.nav_x_with_units());
     quantity<si::length> est_nav_y(status.nav_y_with_units());
     XY estimated_auv_pos({est_nav_x, est_nav_y});
