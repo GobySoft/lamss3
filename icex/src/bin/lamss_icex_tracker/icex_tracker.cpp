@@ -590,6 +590,13 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, X
     XYError auv_pos_error;
 
     // INSERT LBL calculation here!
+    
+    // Calculate beacon to AUV range
+    // Calculate sigma of beacon to AUV range
+    // Compensate for depth and get planer X-Y range
+    // 
+    
+    
     try {
         	Py_Initialize();
         	py::object main_module = py::import("__main__");
@@ -600,6 +607,8 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, X
         	PyErr_PrintEx(0);
 //        	return(true);
     	}
+    	
+    // INSERT LBL calculation here! - END
 
     return std::make_tuple(auv_pos, auv_pos_error);
 }
