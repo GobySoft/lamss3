@@ -19,6 +19,14 @@
 #include "groups.h"
 #include "micromodem_thread.h"
 
+#include <boost/python/exec.hpp>
+#include <boost/python/import.hpp>
+#include <boost/python.hpp>
+#include <iostream>
+#include <frameobject.h>
+
+namespace py = boost::python;
+
 using goby::glog;
 using goby::acomms::protobuf::ModemTransmission;
 
@@ -183,6 +191,7 @@ lamss::ICEXTracker::ICEXTracker()
                 glog.is_debug1() && glog << group(glog_tracker_group_)
                                          << "Detected start of transmission slot for id: "
                                          << msg.src() << ", clearing travel times map" << std::endl;
+                
                 latest_travel_times_.erase(msg.src());
                 last_beacon_count_.erase(msg.src());
 
@@ -218,6 +227,7 @@ lamss::ICEXTracker::ICEXTracker()
                     if (latest_travel_times_[status.node()].size() >= min_beacon_count)
                         do_lbl_computation(status.node(), status);
                 }
+                goby::glog.is_verbose() && goby::glog << "Supun TESTING :1 "<< std::endl;
             });
 
     interprocess()
@@ -589,6 +599,16 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, X
     XYError auv_pos_error;
 
     // INSERT LBL calculation here!
+    try {
+        	Py_Initialize();
+        	py::object main_module = py::import("__main__");
+        	py::dict main_namespace = py::extract<py::dict>(main_module.attr("__dict__"));
+        	py::exec_file("/home/supun/LAMSS/lamss-shared/src/goby/icex_tracker/visualize_test.py",main_namespace, main_namespace);
+    	}
+    catch (py::error_already_set& e) {
+        	PyErr_PrintEx(0);
+//        	return(true);
+    	}
 
     return std::make_tuple(auv_pos, auv_pos_error);
 }
