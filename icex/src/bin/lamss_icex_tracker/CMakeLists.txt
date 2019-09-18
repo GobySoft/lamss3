@@ -19,7 +19,6 @@ add_executable(lamss_icex_tracker
   
 include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${Boost_INCLUDE_DIRS} ${PYTHON_INCLUDE_DIRS})
 
-
 target_link_libraries(lamss_icex_tracker
   goby
   goby_zeromq
@@ -28,3 +27,4 @@ target_link_libraries(lamss_icex_tracker
   ${LAMSS_PROTOBUF_LIBRARY})
 
 configure_file(sim_position_socat.in ${project_BIN_DIR}/icex_sim_position_socat @ONLY)
+FILE(COPY icex_tracker_trilateration.py DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/../../../../missions-lamss/topside/)

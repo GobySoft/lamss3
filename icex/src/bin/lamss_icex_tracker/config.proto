@@ -34,4 +34,7 @@ message ICEXTrackerConfig
 
     // number of hydrohole position reports to average for drift heading and speed
     optional int32 hydrohole_history_elements = 40 [default = 5];
+
+    // plotting the beacon positions, AUV positions, ranges, particles etc. to troubleshoot trilateration
+    optional bool visualize_trilateration = 50 [default = true];
 }

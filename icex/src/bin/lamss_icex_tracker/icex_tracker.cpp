@@ -19,17 +19,12 @@
 #include "groups.h"
 #include "micromodem_thread.h"
 
-#include <boost/python/exec.hpp>
-#include <boost/python/import.hpp>
 #include <boost/python.hpp>
-#include <iostream>
-#include <frameobject.h>
-
-namespace py = boost::python;
 
 using goby::glog;
 using goby::acomms::protobuf::ModemTransmission;
 
+namespace py = boost::python;
 namespace si = boost::units::si;
 using boost::units::quantity;
 
@@ -227,7 +222,6 @@ lamss::ICEXTracker::ICEXTracker()
                     if (latest_travel_times_[status.node()].size() >= min_beacon_count)
                         do_lbl_computation(status.node(), status);
                 }
-                goby::glog.is_verbose() && goby::glog << "Supun TESTING :1 "<< std::endl;
             });
 
     interprocess()
@@ -589,26 +583,86 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, X
     XY auv_pos;
     XYError auv_pos_error;
 
-    // INSERT LBL calculation here!
+    // INSERT LBL calculation here! - START -------------------------------------------------------
+
+    //----------------------------------------------------------------------------------
+    double auv_depth = 20;   // TO DO - ADD AUV DEPTH (i.e. -Z)
+    //----------------------------------------------------------------------------------
+    double to_py_visualize_trilateration;
+    if (cfg().visualize_trilateration()==true)
+        to_py_visualize_trilateration = 1;
+    else
+        to_py_visualize_trilateration = 0;
     
-    // Calculate beacon to AUV range
-    // Calculate sigma of beacon to AUV range
-    // Compensate for depth and get planer X-Y range
-    // 
-    
-    
+
+    // Initializing the python environment
+    Py_Initialize();
+    py::object trilaterate_module = py::import("__main__");
+    py::dict trilaterate_namespace = py::extract<py::dict>(trilaterate_module.attr("__dict__"));
+
+    //converting the "estimated_auv_pos" and "beacons" to strings in order to pass to python
+    std::string to_py_estimated_auv_pos = "x=" + std::to_string(estimated_auv_pos.x.value()) + ",y=" + std::to_string(estimated_auv_pos.y.value()) + ",depth=" + std::to_string(auv_depth);
+    double to_py_number_of_beacons = beacons.size();
+    //converting "beacons" to seperate strings in order to pass to python
+    std::string to_py_beacons;
+    int i=0;
+    for (const auto& beacon_p : beacons)
+    {
+         // to_py_beacons = std::to_string(beacon_p.first)
+         i+=1;
+         int beacon_id = beacon_p.first; 
+         BeaconPosTime beacon_details = beacon_p.second;
+         to_py_beacons = ("beacon_id=");
+         to_py_beacons.append(std::to_string(beacon_id));
+         to_py_beacons.append(", x=");
+         to_py_beacons.append(std::to_string(beacon_details.pos.x.value()));
+         to_py_beacons.append(", y=");
+         to_py_beacons.append(std::to_string(beacon_details.pos.y.value()));
+         //----------------------------------------------------------------------------------
+         to_py_beacons.append(", beacon_depth=");       // TO DO - ADD BEACON DEPTH (i.e. -Z)
+         to_py_beacons.append(std::to_string(100));     // TO DO - ADD BEACON DEPTH (i.e. -Z)
+         to_py_beacons.append(", auv_depth=");          // TO DO - ADD AUV DEPTH (i.e. -Z)
+         to_py_beacons.append(std::to_string(20));      // TO DO - ADD AUV DEPTH (i.e. -Z)
+         //----------------------------------------------------------------------------------
+         to_py_beacons.append(", stdev_x=");
+         to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev.value()));
+         to_py_beacons.append(", stdev_y=");
+         to_py_beacons.append(std::to_string(beacon_details.pos_err.y_stdev.value()));
+         to_py_beacons.append(", corr_xy=");
+         to_py_beacons.append(std::to_string(beacon_details.pos_err.xy_corr));
+         to_py_beacons.append(", owtt=");
+         to_py_beacons.append(std::to_string(beacon_details.owtt.value()));
+
+         // TO DO - BELOW TWO LINES ARE TO BE REPLACED WITH EESH'S CODE
+         double temp_range = beacon_details.owtt.value() * cfg().avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+         double temp_stdev_range = temp_range * 1/100; // assuming stdev is 0.05% of the range for now (to be changed with Eesh's code)
+         // -----------------------------------------------------------
+
+         to_py_beacons.append(", range=");
+         to_py_beacons.append(std::to_string(temp_range));
+         to_py_beacons.append(", stdev_range=");
+         to_py_beacons.append(std::to_string(temp_stdev_range));
+         trilaterate_namespace["beacon_" + std::to_string(i)] =  to_py_beacons;
+    }
+    glog.is_debug1() && glog << group(glog_tracker_group_) << "Trilateration code is running :" << to_py_beacons << std::endl;
     try {
-        	Py_Initialize();
-        	py::object main_module = py::import("__main__");
-        	py::dict main_namespace = py::extract<py::dict>(main_module.attr("__dict__"));
-        	py::exec_file("/home/supun/LAMSS/lamss-shared/src/goby/icex_tracker/visualize_test.py",main_namespace, main_namespace);
+            trilaterate_namespace["estimated_auv_pos"] =  to_py_estimated_auv_pos;
+            trilaterate_namespace["number_of_beacons"] =  to_py_number_of_beacons;
+            trilaterate_namespace["visualize_trilateration"] =  to_py_visualize_trilateration;
+            // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect. 
+            py::exec_file("icex_tracker_trilateration.py",trilaterate_namespace, trilaterate_namespace); 
+        	double auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
+            double auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
+            double auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
+            double auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
+            double auv_pos_cov_xy = py::extract<double>(trilaterate_namespace["p_auv_pos_cov_xy"]); // This will be changed to corr
     	}
     catch (py::error_already_set& e) {
-        	PyErr_PrintEx(0);
-//        	return(true);
+        	glog.is_debug1() && glog << group(glog_tracker_group_) << "Error occured! Trilaterating python script aborted!"<< std::endl;
     	}
-    	
-    // INSERT LBL calculation here! - END
+    // TO DO - CONNECT THE RETURN VALUES TO COMPLETE THE LOOP
+
+    // INSERT LBL calculation here! - END -------------------------------------------------------
 
     return std::make_tuple(auv_pos, auv_pos_error);
 }
