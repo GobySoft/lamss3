@@ -69,10 +69,11 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
   public:
     ICEXTracker();
 
-    struct XY
+    struct XYZ
     {
         quantity<si::length> x{std::numeric_limits<double>::quiet_NaN() * si::meters};
         quantity<si::length> y{std::numeric_limits<double>::quiet_NaN() * si::meters};
+        quantity<si::length> z{std::numeric_limits<double>::quiet_NaN() * si::meters};
     };
 
     struct XYError
@@ -84,7 +85,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
 
     struct BeaconPosTime
     {
-        XY pos;
+        XYZ pos;
         XYError pos_err;
         quantity<si::time> owtt{std::numeric_limits<double>::quiet_NaN() * si::seconds};
     };
@@ -95,8 +96,8 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
 
     void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
     void do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status);
-    std::tuple<XY, XYError> compute_lbl_position(std::map<int, BeaconPosTime> beacons,
-                                                 XY estimated_auv_pos);
+    std::tuple<XYZ, XYError> compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+                                                  XYZ estimated_auv_pos);
     std::string beacon_name_from_modem_id(int beacon_id)
     {
         return beacon_name_from_driver_index(modem_id_to_driver_.left.at(beacon_id));
@@ -131,9 +132,9 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     static constexpr int max_beacon_count{4};
 };
 
-inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XY& xy)
+inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYZ& xyz)
 {
-    return (os << "x: " << xy.x << ", y: " << xy.y);
+    return (os << "x: " << xyz.x << ", y: " << xyz.y << ", z: " << xyz.z);
 }
 
 inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYError& xy_err)
@@ -161,7 +162,8 @@ lamss::ICEXTracker::ICEXTracker()
 {
     goby::glog.add_group(glog_tracker_group_, goby::util::Colors::lt_green);
 
-    is_micromodem_ = (cfg().driver_cfg(0).driver_type() == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM);
+    is_micromodem_ =
+        (cfg().driver_cfg(0).driver_type() == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM);
 
     for (auto id : cfg().vehicle_modem_id()) vehicle_modem_ids_.insert(id);
 
@@ -186,7 +188,7 @@ lamss::ICEXTracker::ICEXTracker()
                 glog.is_debug1() && glog << group(glog_tracker_group_)
                                          << "Detected start of transmission slot for id: "
                                          << msg.src() << ", clearing travel times map" << std::endl;
-                
+
                 latest_travel_times_.erase(msg.src());
                 last_beacon_count_.erase(msg.src());
 
@@ -250,22 +252,29 @@ lamss::ICEXTracker::ICEXTracker()
                 switch (selection.mode())
                 {
                     case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
-                        if(selection.has_beacon())
+                        if (selection.has_beacon())
                         {
-                            if(modem_id_to_driver_.right.count(selection.beacon()))
+                            if (modem_id_to_driver_.right.count(selection.beacon()))
                             {
                                 current_tx_mm_index_ = selection.beacon();
-                                lamss::icex::protobuf::TransmitChangeNotification change_notification;
-                                change_notification.set_mode(lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL);
-                                change_notification.set_beacon(static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
-                                interprocess().publish<groups::icex_transmit_change_notification>(change_notification);
+                                lamss::icex::protobuf::TransmitChangeNotification
+                                    change_notification;
+                                change_notification.set_mode(
+                                    lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL);
+                                change_notification.set_beacon(
+                                    static_cast<lamss::icex::protobuf::TransmitBeacon>(
+                                        current_tx_mm_index_));
+                                interprocess().publish<groups::icex_transmit_change_notification>(
+                                    change_notification);
                             }
                             else
                             {
-                                glog.is_warn() && glog << "Received manual selection for modem index not in use: " << selection.beacon() << std::endl;
-                            } 
+                                glog.is_warn() &&
+                                    glog << "Received manual selection for modem index not in use: "
+                                         << selection.beacon() << std::endl;
+                            }
                         }
-                        
+
                         break;
                 }
             });
@@ -394,7 +403,6 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 {
     // gather beacon information
     std::map<int, goby::time::MicroTime>& owtts = latest_travel_times_[vehicle_id];
-    
 
     std::map<int, BeaconPosTime> beacons;
     for (const auto& id_time_p : owtts)
@@ -426,7 +434,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
         beacons.emplace(
             std::make_pair(beacon_id, BeaconPosTime{{quantity<si::length>(nr.x_with_units()),
-                                                     quantity<si::length>(nr.y_with_units())},
+                                                     quantity<si::length>(nr.y_with_units()),
+                                                     quantity<si::length>(-nr.depth_with_units())},
                                                     {/* to do fill in GPS errors */},
                                                     decltype(BeaconPosTime::owtt)(owtt)}));
 
@@ -459,7 +468,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
     }
     quantity<si::length> est_nav_x(status.nav_x_with_units());
     quantity<si::length> est_nav_y(status.nav_y_with_units());
-    XY estimated_auv_pos({est_nav_x, est_nav_y});
+    quantity<si::length> est_nav_z(-status.depth_with_units());
+    XYZ estimated_auv_pos({est_nav_x, est_nav_y, est_nav_z});
 
     // check if we already computed this result for this number of beacons
     if (last_beacon_count_.count(vehicle_id) == 0 ||
@@ -567,8 +577,9 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
     }
 }
 
-std::tuple<lamss::ICEXTracker::XY, lamss::ICEXTracker::XYError>
-lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, XY estimated_auv_pos)
+std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError>
+lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+                                         XYZ estimated_auv_pos)
 {
     glog.is_debug1() && glog << group(glog_tracker_group_) << "Computing LBL position with "
                              << beacons.size() << " beacons:" << std::endl;
@@ -580,20 +591,19 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, X
                              << "\tinitial estimated auv position: " << estimated_auv_pos
                              << std::endl;
 
-    XY auv_pos;
+    XYZ auv_pos;
     XYError auv_pos_error;
 
     // INSERT LBL calculation here! - START -------------------------------------------------------
 
     //----------------------------------------------------------------------------------
-    double auv_depth = 20;   // TO DO - ADD AUV DEPTH (i.e. -Z)
+    double auv_depth = -estimated_auv_pos.z/si::meters; // TO DO - ADD AUV DEPTH (i.e. -Z)
     //----------------------------------------------------------------------------------
     double to_py_visualize_trilateration;
-    if (cfg().visualize_trilateration()==true)
+    if (cfg().visualize_trilateration() == true)
         to_py_visualize_trilateration = 1;
     else
         to_py_visualize_trilateration = 0;
-    
 
     // Initializing the python environment
     Py_Initialize();
@@ -601,65 +611,79 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons, X
     py::dict trilaterate_namespace = py::extract<py::dict>(trilaterate_module.attr("__dict__"));
 
     //converting the "estimated_auv_pos" and "beacons" to strings in order to pass to python
-    std::string to_py_estimated_auv_pos = "x=" + std::to_string(estimated_auv_pos.x.value()) + ",y=" + std::to_string(estimated_auv_pos.y.value()) + ",depth=" + std::to_string(auv_depth);
+    std::string to_py_estimated_auv_pos = "x=" + std::to_string(estimated_auv_pos.x/si::meters) +
+                                          ",y=" + std::to_string(estimated_auv_pos.y/si::meters) +
+                                          ",depth=" + std::to_string(auv_depth);
     double to_py_number_of_beacons = beacons.size();
     //converting "beacons" to seperate strings in order to pass to python
     std::string to_py_beacons;
-    int i=0;
+    int i = 0;
     for (const auto& beacon_p : beacons)
     {
-         // to_py_beacons = std::to_string(beacon_p.first)
-         i+=1;
-         int beacon_id = beacon_p.first; 
-         BeaconPosTime beacon_details = beacon_p.second;
-         to_py_beacons = ("beacon_id=");
-         to_py_beacons.append(std::to_string(beacon_id));
-         to_py_beacons.append(", x=");
-         to_py_beacons.append(std::to_string(beacon_details.pos.x.value()));
-         to_py_beacons.append(", y=");
-         to_py_beacons.append(std::to_string(beacon_details.pos.y.value()));
-         //----------------------------------------------------------------------------------
-         to_py_beacons.append(", beacon_depth=");       // TO DO - ADD BEACON DEPTH (i.e. -Z)
-         to_py_beacons.append(std::to_string(100));     // TO DO - ADD BEACON DEPTH (i.e. -Z)
-         to_py_beacons.append(", auv_depth=");          // TO DO - ADD AUV DEPTH (i.e. -Z)
-         to_py_beacons.append(std::to_string(20));      // TO DO - ADD AUV DEPTH (i.e. -Z)
-         //----------------------------------------------------------------------------------
-         to_py_beacons.append(", stdev_x=");
-         to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev.value()));
-         to_py_beacons.append(", stdev_y=");
-         to_py_beacons.append(std::to_string(beacon_details.pos_err.y_stdev.value()));
-         to_py_beacons.append(", corr_xy=");
-         to_py_beacons.append(std::to_string(beacon_details.pos_err.xy_corr));
-         to_py_beacons.append(", owtt=");
-         to_py_beacons.append(std::to_string(beacon_details.owtt.value()));
+        // to_py_beacons = std::to_string(beacon_p.first)
+        i += 1;
+        int beacon_id = beacon_p.first;
+        BeaconPosTime beacon_details = beacon_p.second;
+        to_py_beacons = ("beacon_id=");
+        to_py_beacons.append(std::to_string(beacon_id));
+        to_py_beacons.append(", x=");
+        to_py_beacons.append(std::to_string(beacon_details.pos.x/si::meters));
+        to_py_beacons.append(", y=");
+        to_py_beacons.append(std::to_string(beacon_details.pos.y/si::meters));
+        //----------------------------------------------------------------------------------
+        to_py_beacons.append(", beacon_depth=");   // TO DO - ADD BEACON DEPTH (i.e. -Z)
+        to_py_beacons.append(std::to_string(-beacon_details.pos.z/si::meters)); // TO DO - ADD BEACON DEPTH (i.e. -Z)
+        to_py_beacons.append(", auv_depth=");      // TO DO - ADD AUV DEPTH (i.e. -Z)
+        to_py_beacons.append(std::to_string(auv_depth));  // TO DO - ADD AUV DEPTH (i.e. -Z)
+        //----------------------------------------------------------------------------------
+        to_py_beacons.append(", stdev_x=");
+        to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev/si::meters));
+        to_py_beacons.append(", stdev_y=");
+        to_py_beacons.append(std::to_string(beacon_details.pos_err.y_stdev/si::meters));
+        to_py_beacons.append(", corr_xy=");
+        to_py_beacons.append(std::to_string(beacon_details.pos_err.xy_corr));
+        to_py_beacons.append(", owtt=");
+        to_py_beacons.append(std::to_string(beacon_details.owtt/si::seconds));
 
-         // TO DO - BELOW TWO LINES ARE TO BE REPLACED WITH EESH'S CODE
-         double temp_range = beacon_details.owtt.value() * cfg().avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
-         double temp_stdev_range = temp_range * 1/100; // assuming stdev is 0.05% of the range for now (to be changed with Eesh's code)
-         // -----------------------------------------------------------
+        // TO DO - BELOW TWO LINES ARE TO BE REPLACED WITH EESH'S CODE
+        double temp_range =
+            beacon_details.owtt/si::seconds *
+            cfg()
+                .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+        double temp_stdev_range =
+            temp_range * 1 /
+            100; // assuming stdev is 0.05% of the range for now (to be changed with Eesh's code)
+        // -----------------------------------------------------------
 
-         to_py_beacons.append(", range=");
-         to_py_beacons.append(std::to_string(temp_range));
-         to_py_beacons.append(", stdev_range=");
-         to_py_beacons.append(std::to_string(temp_stdev_range));
-         trilaterate_namespace["beacon_" + std::to_string(i)] =  to_py_beacons;
+        to_py_beacons.append(", range=");
+        to_py_beacons.append(std::to_string(temp_range));
+        to_py_beacons.append(", stdev_range=");
+        to_py_beacons.append(std::to_string(temp_stdev_range));
+        trilaterate_namespace["beacon_" + std::to_string(i)] = to_py_beacons;
+        glog.is_debug1() && glog << group(glog_tracker_group_)
+                                 << "Trilateration code is running :" << to_py_beacons << std::endl;
     }
-    glog.is_debug1() && glog << group(glog_tracker_group_) << "Trilateration code is running :" << to_py_beacons << std::endl;
-    try {
-            trilaterate_namespace["estimated_auv_pos"] =  to_py_estimated_auv_pos;
-            trilaterate_namespace["number_of_beacons"] =  to_py_number_of_beacons;
-            trilaterate_namespace["visualize_trilateration"] =  to_py_visualize_trilateration;
-            // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect. 
-            py::exec_file("icex_tracker_trilateration.py",trilaterate_namespace, trilaterate_namespace); 
-        	double auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
-            double auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
-            double auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
-            double auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
-            double auv_pos_cov_xy = py::extract<double>(trilaterate_namespace["p_auv_pos_cov_xy"]); // This will be changed to corr
-    	}
-    catch (py::error_already_set& e) {
-        	glog.is_debug1() && glog << group(glog_tracker_group_) << "Error occured! Trilaterating python script aborted!"<< std::endl;
-    	}
+    try
+    {
+        trilaterate_namespace["estimated_auv_pos"] = to_py_estimated_auv_pos;
+        trilaterate_namespace["number_of_beacons"] = to_py_number_of_beacons;
+        trilaterate_namespace["visualize_trilateration"] = to_py_visualize_trilateration;
+        // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect.
+        py::exec_file("icex_tracker_trilateration.py", trilaterate_namespace,
+                      trilaterate_namespace);
+        double auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
+        double auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
+        double auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
+        double auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
+        double auv_pos_cov_xy = py::extract<double>(
+            trilaterate_namespace["p_auv_pos_cov_xy"]); // This will be changed to corr
+    }
+    catch (py::error_already_set& e)
+    {
+        glog.is_debug1() && glog << group(glog_tracker_group_)
+                                 << "Error occured! Trilaterating python script aborted!"
+                                 << std::endl;
+    }
     // TO DO - CONNECT THE RETURN VALUES TO COMPLETE THE LOOP
 
     // INSERT LBL calculation here! - END -------------------------------------------------------
