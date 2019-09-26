@@ -7,12 +7,15 @@ from scipy.optimize import least_squares
 import matplotlib.pyplot as plt
 import os, os.path
 
+# # This is for standalone troubleshooting of the python code ---------------------
 # estimated_auv_pos = "x=-154,y=-22,depth=20" 
 # beacon_1 = "beacon_id=11, x=-1013.45, y=960.109, beacon_depth=100, auv_depth=20, stdev_x=nan, stdev_y=nan, corr_xy=nan, owtt=0.902062, range=1353.093, stdev_range=2.54534"
 # beacon_2 = "beacon_id=12, x=-1016.73, y=-1040.06, beacon_depth=100, auv_depth=20, stdev_x=nan, stdev_y=nan, corr_xy=nan, owtt=0.928929, range=1393.3935, stdev_range=2.54534"
 # beacon_3 = "beacon_id=13, x=983.231, y=-1043.33, beacon_depth=100, auv_depth=20, stdev_x=nan, stdev_y=nan, corr_xy=nan, owtt=1.0554, range=1583.1, stdev_range=2.54534"
 # number_of_beacons = 3
-# visualize_trilateration = True
+# visualize_trilateration = False
+# log_trilateration = False
+# # -------------------------------------------------------------------------------
 
 # Config parameters
 particle_net_extents = 50.0 # in meters 
@@ -123,7 +126,14 @@ dev_particles = particles_pos - mean_particles
 cov_particles = factor*np.dot((dev_particles*p_weights), dev_particles.T)
 p_auv_pos_stdev_x = np.sqrt(cov_particles[0][0])
 p_auv_pos_stdev_y = np.sqrt(cov_particles[1][1])
-p_auv_pos_cov_xy = cov_particles[1][0]	#This should be changed to corr
+p_auv_pos_cov_xy = cov_particles[1][0]
+#covariance to correlation conversion
+mat_var = np.diag(cov_particles)
+mat_stdev = np.sqrt(mat_var)
+mat_diag_stdev = np.diag(mat_stdev)
+mat_inv_stdev = np.linalg.inv(mat_diag_stdev)
+mat_corr = np.dot(np.dot(mat_inv_stdev, cov_particles), mat_inv_stdev)
+p_auv_pos_corr_xy = cov_particles[1][0]
 
 # VISUALIZATION
 if visualize_trilateration == 1:
@@ -163,11 +173,12 @@ if visualize_trilateration == 1:
 	fig.canvas.draw()
 	
 # Logging - This assumes that icex-tracker is launched at missions-lamss/topside
-log_path = os.path.join(os.getcwd(), '../logs/simulation/lamss_icextracker_trilateration_log.txt')
-log = open(log_path,"a") 
-log.write("Last AUV pos: x=%f, y=%f, " % (estimated_auv_x, estimated_auv_y)) 
-log.write("LSQ based AUV pos: x=%f, y=%f, " % (lsq_auv_pos_x, lsq_auv_pos_y)) 
-log.write("Particle est AUV pos: x=%f, y=%f, " % (p_auv_pos_x, p_auv_pos_y))
-log.write("Beacon count = %f, " % (number_of_beacons)) 
-log.write("Est error: stdev x=%f, stdev y=%f, cov xy=%f \n" % (p_auv_pos_stdev_x, p_auv_pos_stdev_y, p_auv_pos_cov_xy))
-log.close() 
+if log_trilateration == 1:
+	log_path = os.path.join(os.getcwd(), '../logs/simulation/lamss_icextracker_trilateration_log.txt')
+	log = open(log_path,"a") 
+	log.write("Last AUV pos: x=%f, y=%f, " % (estimated_auv_x, estimated_auv_y)) 
+	log.write("LSQ based AUV pos: x=%f, y=%f, " % (lsq_auv_pos_x, lsq_auv_pos_y)) 
+	log.write("Particle est AUV pos: x=%f, y=%f, " % (p_auv_pos_x, p_auv_pos_y))
+	log.write("Beacon count = %f, " % (number_of_beacons)) 
+	log.write("Est error: stdev x=%f, stdev y=%f, cov xy=%f \n" % (p_auv_pos_stdev_x, p_auv_pos_stdev_y, p_auv_pos_cov_xy))
+	log.close() 

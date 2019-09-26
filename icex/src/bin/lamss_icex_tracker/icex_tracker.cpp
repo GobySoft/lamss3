@@ -593,17 +593,23 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
 
     XYZ auv_pos;
     XYError auv_pos_error;
+    double auv_pos_x;
+    double auv_pos_y;
+    double auv_pos_stdev_x;
+    double auv_pos_stdev_y;
+    double auv_pos_corr_xy;
 
     // INSERT LBL calculation here! - START -------------------------------------------------------
-
-    //----------------------------------------------------------------------------------
-    double auv_depth = -estimated_auv_pos.z/si::meters; // TO DO - ADD AUV DEPTH (i.e. -Z)
-    //----------------------------------------------------------------------------------
     double to_py_visualize_trilateration;
     if (cfg().visualize_trilateration() == true)
         to_py_visualize_trilateration = 1;
     else
         to_py_visualize_trilateration = 0;
+    double to_py_log_trilateration;
+    if (cfg().log_trilateration() == true)
+        to_py_log_trilateration = 1;
+    else
+        to_py_log_trilateration = 0;
 
     // Initializing the python environment
     Py_Initialize();
@@ -613,7 +619,7 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
     //converting the "estimated_auv_pos" and "beacons" to strings in order to pass to python
     std::string to_py_estimated_auv_pos = "x=" + std::to_string(estimated_auv_pos.x/si::meters) +
                                           ",y=" + std::to_string(estimated_auv_pos.y/si::meters) +
-                                          ",depth=" + std::to_string(auv_depth);
+                                          ",depth=" + std::to_string(-estimated_auv_pos.z/si::meters);
     double to_py_number_of_beacons = beacons.size();
     //converting "beacons" to seperate strings in order to pass to python
     std::string to_py_beacons;
@@ -633,9 +639,9 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         //----------------------------------------------------------------------------------
         to_py_beacons.append(", beacon_depth=");   // TO DO - ADD BEACON DEPTH (i.e. -Z)
         to_py_beacons.append(std::to_string(-beacon_details.pos.z/si::meters)); // TO DO - ADD BEACON DEPTH (i.e. -Z)
-        to_py_beacons.append(", auv_depth=");      // TO DO - ADD AUV DEPTH (i.e. -Z)
-        to_py_beacons.append(std::to_string(auv_depth));  // TO DO - ADD AUV DEPTH (i.e. -Z)
         //----------------------------------------------------------------------------------
+        to_py_beacons.append(", auv_depth=");   
+        to_py_beacons.append(std::to_string(-estimated_auv_pos.z/si::meters)); 
         to_py_beacons.append(", stdev_x=");
         to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev/si::meters));
         to_py_beacons.append(", stdev_y=");
@@ -652,7 +658,7 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
                 .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
         double temp_stdev_range =
             temp_range * 1 /
-            100; // assuming stdev is 0.05% of the range for now (to be changed with Eesh's code)
+            100; // assuming stdev is 1% of the range for now (to be changed with Eesh's code)
         // -----------------------------------------------------------
 
         to_py_beacons.append(", range=");
@@ -661,13 +667,14 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         to_py_beacons.append(std::to_string(temp_stdev_range));
         trilaterate_namespace["beacon_" + std::to_string(i)] = to_py_beacons;
         glog.is_debug1() && glog << group(glog_tracker_group_)
-                                 << "Trilateration code is running :" << to_py_beacons << std::endl;
+                                 << "Trilateration code is running" << std::endl;
     }
     try
     {
         trilaterate_namespace["estimated_auv_pos"] = to_py_estimated_auv_pos;
         trilaterate_namespace["number_of_beacons"] = to_py_number_of_beacons;
         trilaterate_namespace["visualize_trilateration"] = to_py_visualize_trilateration;
+        trilaterate_namespace["log_trilateration"] = to_py_log_trilateration;
         // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect.
         py::exec_file("icex_tracker_trilateration.py", trilaterate_namespace,
                       trilaterate_namespace);
@@ -675,8 +682,8 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         double auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
         double auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
         double auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
-        double auv_pos_cov_xy = py::extract<double>(
-            trilaterate_namespace["p_auv_pos_cov_xy"]); // This will be changed to corr
+        double auv_pos_corr_xy = py::extract<double>(
+            trilaterate_namespace["p_auv_pos_corr_xy"]); // This will be changed to corr
     }
     catch (py::error_already_set& e)
     {
@@ -684,7 +691,12 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
                                  << "Error occured! Trilaterating python script aborted!"
                                  << std::endl;
     }
-    // TO DO - CONNECT THE RETURN VALUES TO COMPLETE THE LOOP
+    auv_pos.x = (auv_pos_x * si::meters);
+    auv_pos.y = (auv_pos_y * si::meters);
+    auv_pos.z = (0.0 * si::meters);
+    auv_pos_error.x_stdev = (auv_pos_stdev_x * si::meters);
+    auv_pos_error.y_stdev = (auv_pos_stdev_y * si::meters);
+    auv_pos_error.xy_corr = (auv_pos_corr_xy);
 
     // INSERT LBL calculation here! - END -------------------------------------------------------
 
