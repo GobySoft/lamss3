@@ -593,11 +593,11 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
 
     XYZ auv_pos;
     XYError auv_pos_error;
-    double auv_pos_x;
-    double auv_pos_y;
-    double auv_pos_stdev_x;
-    double auv_pos_stdev_y;
-    double auv_pos_corr_xy;
+    double auv_pos_x{std::numeric_limits<double>::quiet_NaN()};
+    double auv_pos_y{std::numeric_limits<double>::quiet_NaN()};
+    double auv_pos_stdev_x{std::numeric_limits<double>::quiet_NaN()};
+    double auv_pos_stdev_y{std::numeric_limits<double>::quiet_NaN()};
+    double auv_pos_corr_xy{std::numeric_limits<double>::quiet_NaN()};
 
     // INSERT LBL calculation here! - START -------------------------------------------------------
     double to_py_visualize_trilateration;
@@ -678,22 +678,23 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect.
         py::exec_file("icex_tracker_trilateration.py", trilaterate_namespace,
                       trilaterate_namespace);
-        double auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
-        double auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
-        double auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
-        double auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
-        double auv_pos_corr_xy = py::extract<double>(
+        auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
+        auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
+        auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
+        auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
+        auv_pos_corr_xy = py::extract<double>(
             trilaterate_namespace["p_auv_pos_corr_xy"]); // This will be changed to corr
+        
     }
     catch (py::error_already_set& e)
     {
-        glog.is_debug1() && glog << group(glog_tracker_group_)
+        glog.is_warn() && glog << group(glog_tracker_group_)
                                  << "Error occured! Trilaterating python script aborted!"
                                  << std::endl;
     }
     auv_pos.x = (auv_pos_x * si::meters);
     auv_pos.y = (auv_pos_y * si::meters);
-    auv_pos.z = (0.0 * si::meters);
+    auv_pos.z = (std::numeric_limits<double>::quiet_NaN() * si::meters);
     auv_pos_error.x_stdev = (auv_pos_stdev_x * si::meters);
     auv_pos_error.y_stdev = (auv_pos_stdev_y * si::meters);
     auv_pos_error.xy_corr = (auv_pos_corr_xy);
