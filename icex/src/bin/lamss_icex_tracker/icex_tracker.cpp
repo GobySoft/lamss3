@@ -123,7 +123,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     // map of modem id to last node report
     std::map<int, lamss::protobuf::LegacyNodeReport> beacon_node_reports_;
 
-    boost::circular_buffer<lamss::protobuf::LegacyNodeReport> hydrohole_node_reports_;
+    boost::circular_buffer<lamss::protobuf::LegacyNodeReport> camp_node_reports_;
 
     std::string glog_tracker_group_{"tracker"};
     bool is_micromodem_{true};
@@ -157,8 +157,7 @@ int main(int argc, char* argv[])
 }
 
 lamss::ICEXTracker::ICEXTracker()
-    : current_tx_mm_index_(cfg().tx_mm_index()),
-      hydrohole_node_reports_(cfg().hydrohole_history_elements())
+    : current_tx_mm_index_(cfg().tx_mm_index()), camp_node_reports_(cfg().camp_history_elements())
 {
     goby::glog.add_group(glog_tracker_group_, goby::util::Colors::lt_green);
 
@@ -239,9 +238,9 @@ lamss::ICEXTracker::ICEXTracker()
                     }
                 }
 
-                if (nr.name() == "hydrohole")
+                if (nr.name() == cfg().camp_name())
                 {
-                    hydrohole_node_reports_.push_back(nr);
+                    camp_node_reports_.push_back(nr);
                     return;
                 }
             });
@@ -493,18 +492,18 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
         vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
         vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr);
-        
-        if (hydrohole_node_reports_.size() >= 1)
+
+        if (camp_node_reports_.size() >= 1)
         {
             dccl_result.mutable_hydrohole_pos()->set_x_with_units(
-                hydrohole_node_reports_.back().x_with_units());
+                camp_node_reports_.back().x_with_units() + cfg().hydrohole_dx_with_units());
             dccl_result.mutable_hydrohole_pos()->set_y_with_units(
-                hydrohole_node_reports_.back().y_with_units());
+                camp_node_reports_.back().y_with_units() + cfg().hydrohole_dy_with_units());
         }
         else
         {
             glog.is_warn() && glog << group(glog_tracker_group_)
-                                   << "No valid hydrohole node reports available, setting "
+                                   << "No valid camp node reports available, setting "
                                       "hydrohole position to 0,0"
                                    << std::endl;
 
@@ -512,15 +511,15 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
             dccl_result.mutable_hydrohole_pos()->set_y(0);
         }
 
-        if (hydrohole_node_reports_.size() >= 2)
+        if (camp_node_reports_.size() >= 2)
         {
             std::vector<quantity<si::velocity>> drift_speeds;
             std::vector<quantity<si::plane_angle>> drift_headings;
 
-            for (int i = 1, n = hydrohole_node_reports_.size(); i < n; ++i)
+            for (int i = 1, n = camp_node_reports_.size(); i < n; ++i)
             {
-                auto& nr0 = hydrohole_node_reports_[i - 1];
-                auto& nr1 = hydrohole_node_reports_[i];
+                auto& nr0 = camp_node_reports_[i - 1];
+                auto& nr1 = camp_node_reports_[i];
 
                 auto dy = nr1.y_with_units() - nr0.y_with_units();
                 auto dx = nr1.x_with_units() - nr0.x_with_units();
@@ -546,7 +545,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         else
         {
             glog.is_warn() && glog << group(glog_tracker_group_)
-                                   << "Less than two valid hydrohole node reports available, "
+                                   << "Less than two valid camp node reports available, "
                                       "setting drift vector to 0 deg, 0 m/s"
                                    << std::endl;
 
@@ -576,7 +575,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
         // provide a node report for the track solution
         lamss::protobuf::LegacyNodeReport track_nr;
-        track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" + std::to_string(beacons.size()) + "bcn");
+        track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" +
+                          std::to_string(beacons.size()) + "bcn");
         track_nr.set_type("auv");
         track_nr.set_x_with_units(auv_pos.x);
         track_nr.set_y_with_units(auv_pos.y);
@@ -590,6 +590,28 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         track_nr.set_lon_with_units(latlon.lon);
         interprocess().publish<lamss::groups::node_report_out>(track_nr);
 
+        // provide a node report for the hydrohole
+        lamss::protobuf::LegacyNodeReport hydrohole_nr;
+        hydrohole_nr.set_name("hydrohole");
+        hydrohole_nr.set_type("icehole");
+        hydrohole_nr.set_x_with_units(dccl_result.hydrohole_pos().x_with_units());
+        hydrohole_nr.set_y_with_units(dccl_result.hydrohole_pos().y_with_units());
+
+        auto hydrohole_time = goby::time::SystemClock::now<goby::time::MicroTime>();
+        if (camp_node_reports_.size() >= 1)
+            hydrohole_time = decltype(hydrohole_time)(camp_node_reports_.back().time_with_units());
+
+        hydrohole_nr.set_time_with_units(hydrohole_time);
+        hydrohole_nr.set_utc_time_with_units(hydrohole_time);
+
+        hydrohole_nr.set_spd_with_units(dccl_result.hydrohole_drift().speed_with_units());
+        hydrohole_nr.set_hdg_with_units(dccl_result.hydrohole_drift().heading_with_units());
+        hydrohole_nr.set_depth(0);
+        auto hh_latlon =
+            this->geodesy().convert({hydrohole_nr.x_with_units(), hydrohole_nr.y_with_units()});
+        hydrohole_nr.set_lat_with_units(hh_latlon.lat);
+        hydrohole_nr.set_lon_with_units(hh_latlon.lon);
+        interprocess().publish<lamss::groups::node_report_out>(hydrohole_nr);
     }
     else
     {

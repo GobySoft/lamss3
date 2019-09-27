@@ -33,11 +33,15 @@ message ICEXTrackerConfig
         [default = 1500, (dccl.field).units = {base_dimensions: "LT^-1"}];
 
     // number of hydrohole position reports to average for drift heading and speed
-    optional int32 hydrohole_history_elements = 40 [default = 5];
+    optional int32 camp_history_elements = 40 [default = 5];
+    optional string camp_name = 41 [default = "sea_dragon"];
 
+    // relative to the camp
+    required double hydrohole_dx = 42 [(dccl.field).units = {base_dimensions: "L"}];
+    required double hydrohole_dy = 43 [(dccl.field).units = {base_dimensions: "L"}];
+    
     // plotting the beacon positions, AUV positions, ranges, particles etc. to troubleshoot trilateration
     optional bool visualize_trilateration = 50 [default = true];
-
     // logging the lsq and particle based AUV position, stdev etc. to troubleshoot trilateration
-    optional bool log_trilateration = 60 [default = false];
+    optional bool log_trilateration = 51 [default = false];
 }
