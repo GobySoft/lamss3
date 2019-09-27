@@ -1,0 +1,130 @@
+#include "goby/time/legacy.h"
+#include "goby/util/constants.h"
+
+#include <boost/algorithm/string.hpp>
+#include <boost/units/base_units/imperial/yard.hpp>
+#include <boost/units/cmath.hpp>
+#include <boost/units/io.hpp>
+#include <boost/units/systems/angle/degrees.hpp>
+#include <boost/units/systems/si.hpp>
+
+#include "ivp/NodeRecord.h"
+
+#include "uSimICEXMotion.h"
+
+using goby::glog;
+using namespace goby::util::logger;
+namespace si = boost::units::si;
+using boost::units::quantity;
+
+boost::shared_ptr<SimICEXMotionConfig> master_config;
+SimICEXMotion* SimICEXMotion::inst_ = 0;
+
+int main(int argc, char* argv[]) { return goby::moos::run<SimICEXMotion>(argc, argv); }
+
+SimICEXMotion* SimICEXMotion::get_instance()
+{
+    if (!inst_)
+    {
+        master_config.reset(new SimICEXMotionConfig);
+        inst_ = new SimICEXMotion(*master_config);
+    }
+    return inst_;
+}
+
+void SimICEXMotion::delete_instance() { delete inst_; }
+
+SimICEXMotion::SimICEXMotion(SimICEXMotionConfig& cfg)
+    : goby::moos::GobyMOOSApp(&cfg),
+      cfg_(cfg),
+      camp_x_(0),
+      camp_y_(0),
+      camp_azimuth_(0),
+      camp_lat_(0),
+      camp_lon_(0),
+      last_camp_line_t_(0)
+{
+    if (!geodesy_.Initialise(cfg_.common().lat_origin(), cfg_.common().lon_origin()))
+        glog.is(DIE) && glog << "could not initialize MOOS geodesy" << std::endl;
+}
+
+SimICEXMotion::~SimICEXMotion() {}
+
+void SimICEXMotion::loop()
+{
+    double now = goby::time::SystemClock::now<goby::time::SITime>().value();
+    if (now > last_camp_line_t_ + CAMP_LINE_PERIOD)
+    {
+        write_camp_line();
+        last_camp_line_t_ = now;
+    }
+}
+
+void SimICEXMotion::write_camp_line()
+{
+    // move camp from prior update
+    double translation_angle = (90 - cfg_.camp_drift_heading()) * goby::util::pi<double> / 180;
+    camp_x_ += CAMP_LINE_PERIOD * cfg_.camp_drift_speed() * std::cos(translation_angle);
+    camp_y_ += CAMP_LINE_PERIOD * cfg_.camp_drift_speed() * std::sin(translation_angle);
+    camp_azimuth_ += CAMP_LINE_PERIOD * cfg_.camp_rotation_ang_vel();
+
+    NodeRecord node_report(cfg_.camp_name(), "icecamp");
+
+    quantity<si::plane_angle> th(camp_azimuth_ * boost::units::degree::degrees);
+
+    auto now = goby::time::SystemClock::now<goby::time::SITime>();
+
+    for (int hydrophone_i = 0; hydrophone_i < 4; ++hydrophone_i)
+    {
+        std::pair<quantity<si::length>, quantity<si::length>> hydrophone_en =
+            rotate(std::make_pair(cfg_.hydrophone_dx(hydrophone_i) * si::meters,
+                                  cfg_.hydrophone_dy(hydrophone_i) * si::meters),
+                   th);
+
+        NodeRecord node_report_hydrophone("h" + goby::util::as<std::string>(hydrophone_i + 1),
+                                          "hydrophone");
+        auto hp_x = camp_x_ * si::meters + hydrophone_en.first;
+        auto hp_y = camp_y_ * si::meters + hydrophone_en.second;
+        double hp_lat, hp_lon;
+        if (geodesy_.UTM2LatLong(hp_x / si::meters, hp_y / si::meters, hp_lat, hp_lon))
+        {
+            node_report_hydrophone.setX(hp_x / si::meters);
+            node_report_hydrophone.setY(hp_y / si::meters);
+            node_report_hydrophone.setLat(hp_lat);
+            node_report_hydrophone.setLon(hp_lon);
+            node_report_hydrophone.setTimeStamp(now / boost::units::si::seconds);
+            node_report_hydrophone.setDepth(cfg_.hydrophone_depth());
+            node_report_hydrophone.setSpeed(cfg_.camp_drift_speed());
+            node_report_hydrophone.setHeading(cfg_.camp_drift_heading());
+            publish("NODE_REPORT_HYDROPHONE_" + goby::util::as<std::string>(hydrophone_i + 1),
+                    node_report_hydrophone.getSpec());
+        }
+    }
+
+    node_report.setX(camp_x_);
+    node_report.setY(camp_y_);
+
+    if (geodesy_.UTM2LatLong(camp_x_, camp_y_, camp_lat_, camp_lon_))
+    {
+        node_report.setLat(camp_lat_);
+        node_report.setLon(camp_lon_);
+    }
+
+    node_report.setTimeStamp(now / boost::units::si::seconds);
+    node_report.setDepth(cfg_.camp_modem_depth());
+    node_report.setSpeed(cfg_.camp_drift_speed());
+    node_report.setHeading(cfg_.camp_drift_heading());
+    publish("NODE_REPORT", node_report.getSpec());
+}
+
+// th is azimuth angle (positive clockwise)
+std::pair<quantity<si::length>, quantity<si::length>>
+SimICEXMotion::rotate(std::pair<quantity<si::length>, quantity<si::length>> xy,
+                      quantity<si::plane_angle> th)
+{
+    using boost::units::cos;
+    using boost::units::sin;
+
+    return std::make_pair(xy.first * cos(th) + xy.second * sin(th),
+                          -xy.first * sin(th) + xy.second * cos(th));
+}

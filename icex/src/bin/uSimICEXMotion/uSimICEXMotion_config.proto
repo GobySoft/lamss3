@@ -1,0 +1,27 @@
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+
+
+message SimICEXMotionConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [(goby.field).description="Configuration common to all Goby MOOS applications"]; // see goby_moos_app.proto
+
+    optional string camp_name = 10 [default="camp_sargo"];
+    optional double camp_modem_depth = 11 [ default = 33 ];
+
+    optional double camp_drift_speed = 20 [(goby.field).description="Speed in m/s to simulate the camp drifting"];
+    optional double camp_drift_heading = 21 [(goby.field).description="Heading for camp drift in degrees"];
+    optional double camp_rotation_ang_vel = 22 [(goby.field).description="Rotation velocity for camp in degrees/second; clockwise positive"];
+
+    
+    optional double hydrohole_dx = 40 [(goby.field).description="Eastings from ice camp position"];
+    optional double hydrohole_dy = 41 [(goby.field).description="Northings from ice camp position"];
+    optional double hydrohole_dbearing = 42 [(goby.field).description="Relative bearing to ice camp azimuth in degrees (positive clockwise)"];    
+
+    optional double hydrophone_depth = 43 [ default = 33.0 ];
+    repeated double hydrophone_dx = 44 [(goby.field).description="Eastings from ice camp position"];
+    repeated double hydrophone_dy = 45 [(goby.field).description="Northings from ice camp position"];
+
+
+}
+
