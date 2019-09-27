@@ -1,13 +1,30 @@
 protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${CMAKE_CURRENT_BINARY_DIR}
   config.proto)
+  
+find_package(PythonLibs)
+if(PYTHONLIBS_FOUND)
+  include_directories("${PYTHON_INCLUDE_DIRS}")
+else()
+  message(FATAL_ERROR "Unable to find PythonLibs.")
+endif()
+
+find_package(Boost REQUIRED python3)
+set(Boost_USE_STATIC_LIBS     ON)
+set(Boost_USE_MULTITHREADED    ON)
+set(Boost_USE_STATIC_RUNTIME     ON)
 
 add_executable(lamss_icex_tracker
   icex_tracker.cpp
   ${PROTO_SRCS} ${PROTO_HDRS})
+  
+include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${Boost_INCLUDE_DIRS} ${PYTHON_INCLUDE_DIRS})
 
 target_link_libraries(lamss_icex_tracker
   goby
   goby_zeromq
+  ${Boost_LIBRARIES}
+  ${PYTHON_LIBRARIES}
   ${LAMSS_PROTOBUF_LIBRARY})
 
 configure_file(sim_position_socat.in ${project_BIN_DIR}/icex_sim_position_socat @ONLY)
+FILE(COPY icex_tracker_trilateration.py DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/../../../../missions-lamss/topside/)
