@@ -492,7 +492,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         vehicle_correction.set_dy_with_units(auv_pos.y - status.nav_y_with_units());
         vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
         vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
-        vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr); 
+        vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr);
         
         if (hydrohole_node_reports_.size() >= 1)
         {
@@ -573,6 +573,23 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         interprocess()
             .publish<lamss::groups::pAcommsHandler_multiplex, lamss::icex::protobuf::TrackingResult,
                      goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
+
+        // provide a node report for the track solution
+        lamss::protobuf::LegacyNodeReport track_nr;
+        track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" + std::to_string(beacons.size()) + "bcn");
+        track_nr.set_type("auv");
+        track_nr.set_x_with_units(auv_pos.x);
+        track_nr.set_y_with_units(auv_pos.y);
+        track_nr.set_time_with_units(status.timestamp_with_units());
+        track_nr.set_utc_time_with_units(status.timestamp_with_units());
+        track_nr.set_spd(0);
+        track_nr.set_hdg(0);
+        track_nr.set_depth(0);
+        auto latlon = this->geodesy().convert({auv_pos.x, auv_pos.y});
+        track_nr.set_lat_with_units(latlon.lat);
+        track_nr.set_lon_with_units(latlon.lon);
+        interprocess().publish<lamss::groups::node_report_out>(track_nr);
+
     }
     else
     {
@@ -620,9 +637,10 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
     py::dict trilaterate_namespace = py::extract<py::dict>(trilaterate_module.attr("__dict__"));
 
     //converting the "estimated_auv_pos" and "beacons" to strings in order to pass to python
-    std::string to_py_estimated_auv_pos = "x=" + std::to_string(estimated_auv_pos.x/si::meters) +
-                                          ",y=" + std::to_string(estimated_auv_pos.y/si::meters) +
-                                          ",depth=" + std::to_string(-estimated_auv_pos.z/si::meters);
+    std::string to_py_estimated_auv_pos =
+        "x=" + std::to_string(estimated_auv_pos.x / si::meters) +
+        ",y=" + std::to_string(estimated_auv_pos.y / si::meters) +
+        ",depth=" + std::to_string(-estimated_auv_pos.z / si::meters);
     double to_py_number_of_beacons = beacons.size();
     //converting "beacons" to seperate strings in order to pass to python
     std::string to_py_beacons;
@@ -636,27 +654,28 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         to_py_beacons = ("beacon_id=");
         to_py_beacons.append(std::to_string(beacon_id));
         to_py_beacons.append(", x=");
-        to_py_beacons.append(std::to_string(beacon_details.pos.x/si::meters));
+        to_py_beacons.append(std::to_string(beacon_details.pos.x / si::meters));
         to_py_beacons.append(", y=");
-        to_py_beacons.append(std::to_string(beacon_details.pos.y/si::meters));
+        to_py_beacons.append(std::to_string(beacon_details.pos.y / si::meters));
         //----------------------------------------------------------------------------------
-        to_py_beacons.append(", beacon_depth=");   // TO DO - ADD BEACON DEPTH (i.e. -Z)
-        to_py_beacons.append(std::to_string(-beacon_details.pos.z/si::meters)); // TO DO - ADD BEACON DEPTH (i.e. -Z)
+        to_py_beacons.append(", beacon_depth="); // TO DO - ADD BEACON DEPTH (i.e. -Z)
+        to_py_beacons.append(std::to_string(-beacon_details.pos.z /
+                                            si::meters)); // TO DO - ADD BEACON DEPTH (i.e. -Z)
         //----------------------------------------------------------------------------------
-        to_py_beacons.append(", auv_depth=");   
-        to_py_beacons.append(std::to_string(-estimated_auv_pos.z/si::meters)); 
+        to_py_beacons.append(", auv_depth=");
+        to_py_beacons.append(std::to_string(-estimated_auv_pos.z / si::meters));
         to_py_beacons.append(", stdev_x=");
-        to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev/si::meters));
+        to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev / si::meters));
         to_py_beacons.append(", stdev_y=");
-        to_py_beacons.append(std::to_string(beacon_details.pos_err.y_stdev/si::meters));
+        to_py_beacons.append(std::to_string(beacon_details.pos_err.y_stdev / si::meters));
         to_py_beacons.append(", corr_xy=");
         to_py_beacons.append(std::to_string(beacon_details.pos_err.xy_corr));
         to_py_beacons.append(", owtt=");
-        to_py_beacons.append(std::to_string(beacon_details.owtt/si::seconds));
+        to_py_beacons.append(std::to_string(beacon_details.owtt / si::seconds));
 
         // TO DO - BELOW TWO LINES ARE TO BE REPLACED WITH EESH'S CODE
         double temp_range =
-            beacon_details.owtt/si::seconds *
+            beacon_details.owtt / si::seconds *
             cfg()
                 .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
         double temp_stdev_range =
@@ -669,8 +688,8 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         to_py_beacons.append(", stdev_range=");
         to_py_beacons.append(std::to_string(temp_stdev_range));
         trilaterate_namespace["beacon_" + std::to_string(i)] = to_py_beacons;
-        glog.is_debug1() && glog << group(glog_tracker_group_)
-                                 << "Trilateration code is running" << std::endl;
+        glog.is_debug1() && glog << group(glog_tracker_group_) << "Trilateration code is running"
+                                 << std::endl;
     }
     try
     {
@@ -687,13 +706,12 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
         auv_pos_corr_xy = py::extract<double>(
             trilaterate_namespace["p_auv_pos_corr_xy"]); // This will be changed to corr
-        
     }
     catch (py::error_already_set& e)
     {
         glog.is_warn() && glog << group(glog_tracker_group_)
-                                 << "Error occured! Trilaterating python script aborted!"
-                                 << std::endl;
+                               << "Error occured! Trilaterating python script aborted!"
+                               << std::endl;
     }
     auv_pos.x = (auv_pos_x * si::meters);
     auv_pos.y = (auv_pos_y * si::meters);
