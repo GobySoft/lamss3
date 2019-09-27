@@ -21,10 +21,21 @@ message TrackingResult
     {
         required double dx = 1
             [(dccl.field) =
-                 {units {unit: "si::meter"} min: -1000 max: 1000 precision: 0}];
+                 {units {unit: "si::meter"} min: -1000 max: 1000 precision: 1}];
+        required double x_stdev = 2 [(dccl.field) = {
+                units { unit: "si::meter" }
+                min: 0 max: 250 precision: 1}];
+
         required double dy = 3
             [(dccl.field) =
-                 {units {unit: "si::meter"} min: -1000 max: 1000 precision: 0}];
+                 {units {unit: "si::meter"} min: -1000 max: 1000 precision: 1}];       
+        required double y_stdev = 4 [(dccl.field) = {
+                units { unit: "si::meter" }
+                min: 0 max: 250 precision: 1}];
+        
+        required double corr_xy = 5 [(dccl.field) = {
+                units { system: "si" base_dimensions: "-" }
+                min: -1 max: 1 precision: 4 }];
     }
 
     // differences from nav_x and nav_y of the LAMSS_STATUS
