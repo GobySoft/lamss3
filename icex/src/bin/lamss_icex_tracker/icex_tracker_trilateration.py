@@ -133,7 +133,7 @@ mat_stdev = np.sqrt(mat_var)
 mat_diag_stdev = np.diag(mat_stdev)
 mat_inv_stdev = np.linalg.inv(mat_diag_stdev)
 mat_corr = np.dot(np.dot(mat_inv_stdev, cov_particles), mat_inv_stdev)
-p_auv_pos_corr_xy = cov_particles[1][0]
+p_auv_pos_corr_xy = cov_particles[1][0]/(p_auv_pos_stdev_x*p_auv_pos_stdev_y)
 
 # VISUALIZATION
 if visualize_trilateration == 1:

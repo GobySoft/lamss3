@@ -487,9 +487,13 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         lamss::icex::protobuf::TrackingResult dccl_result;
         dccl_result.set_vehicle_tx_time_with_units(status.timestamp_with_units());
         dccl_result.set_dest(vehicle_id);
-        dccl_result.mutable_vehicle_pos()->set_dx_with_units(auv_pos.x - status.nav_x_with_units());
-        dccl_result.mutable_vehicle_pos()->set_dy_with_units(auv_pos.y - status.nav_y_with_units());
-
+        auto& vehicle_correction = *dccl_result.mutable_vehicle_pos();
+        vehicle_correction.set_dx_with_units(auv_pos.x - status.nav_x_with_units());
+        vehicle_correction.set_dy_with_units(auv_pos.y - status.nav_y_with_units());
+        vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
+        vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
+        vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr); 
+        
         if (hydrohole_node_reports_.size() >= 1)
         {
             dccl_result.mutable_hydrohole_pos()->set_x_with_units(
@@ -599,7 +603,6 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
     double auv_pos_stdev_y{std::numeric_limits<double>::quiet_NaN()};
     double auv_pos_corr_xy{std::numeric_limits<double>::quiet_NaN()};
 
-    // INSERT LBL calculation here! - START -------------------------------------------------------
     double to_py_visualize_trilateration;
     if (cfg().visualize_trilateration() == true)
         to_py_visualize_trilateration = 1;
