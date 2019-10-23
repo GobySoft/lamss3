@@ -728,20 +728,28 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
         auv_pos_corr_xy = py::extract<double>(
             trilaterate_namespace["p_auv_pos_corr_xy"]); // This will be changed to corr
+
+        auv_pos.x = (auv_pos_x * si::meters);
+        auv_pos.y = (auv_pos_y * si::meters);
+        auv_pos.z = (std::numeric_limits<double>::quiet_NaN() * si::meters);
+        auv_pos_error.x_stdev = (auv_pos_stdev_x * si::meters);
+        auv_pos_error.y_stdev = (auv_pos_stdev_y * si::meters);
+        auv_pos_error.xy_corr = (auv_pos_corr_xy);
     }
     catch (py::error_already_set& e)
     {
         glog.is_warn() && glog << group(glog_tracker_group_)
                                << "Error occured! Trilaterating python script aborted!"
                                << std::endl;
-    }
-    auv_pos.x = (auv_pos_x * si::meters);
-    auv_pos.y = (auv_pos_y * si::meters);
-    auv_pos.z = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-    auv_pos_error.x_stdev = (auv_pos_stdev_x * si::meters);
-    auv_pos_error.y_stdev = (auv_pos_stdev_y * si::meters);
-    auv_pos_error.xy_corr = (auv_pos_corr_xy);
 
+        auv_pos.x = (std::numeric_limits<double>::quiet_NaN() * si::meters);
+        auv_pos.y = (std::numeric_limits<double>::quiet_NaN() * si::meters);
+        auv_pos.z = (std::numeric_limits<double>::quiet_NaN() * si::meters);
+        auv_pos_error.x_stdev = (std::numeric_limits<double>::quiet_NaN() * si::meters);
+        auv_pos_error.y_stdev = (std::numeric_limits<double>::quiet_NaN() * si::meters);
+        auv_pos_error.xy_corr = std::numeric_limits<double>::quiet_NaN();
+    }
+    
     // INSERT LBL calculation here! - END -------------------------------------------------------
 
     return std::make_tuple(auv_pos, auv_pos_error);
