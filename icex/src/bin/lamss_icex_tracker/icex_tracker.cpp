@@ -487,11 +487,20 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         dccl_result.set_vehicle_tx_time_with_units(status.timestamp_with_units());
         dccl_result.set_dest(vehicle_id);
         auto& vehicle_correction = *dccl_result.mutable_vehicle_pos();
-        vehicle_correction.set_dx_with_units(auv_pos.x - status.nav_x_with_units());
-        vehicle_correction.set_dy_with_units(auv_pos.y - status.nav_y_with_units());
-        vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
+
+        auto dx = auv_pos.x - status.nav_x_with_units(), dy = auv_pos.y - status.nav_y_with_units();
+
+        // leave fields unset if they are NaN, as the default is NaN in the .proto message
+        if(!std::isnan(dx.value()))
+            vehicle_correction.set_dx_with_units(dx);
+        if(!std::isnan(dy.value()))
+            vehicle_correction.set_dy_with_units(dy);
+        if(!std::isnan(auv_pos_error.x_stdev.value()))
+            vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
+        if(!std::isnan(auv_pos_error.y_stdev.value()))
         vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
-        vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr);
+        if(!std::isnan(auv_pos_error.xy_corr))
+            vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr);
 
         if (camp_node_reports_.size() >= 1)
         {
