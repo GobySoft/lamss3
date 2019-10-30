@@ -5,7 +5,7 @@ package lamss.icex.protobuf;
 message TrackingResult
 {
     option (dccl.msg) = {
-        id: 0x1403
+        id: 0x1406
         max_bytes: 64
         codec_version: 3
     };
@@ -13,16 +13,44 @@ message TrackingResult
     // time of the LAMSS_STATUS message used to calculate this position
     required double vehicle_tx_time = 1
         [(dccl.field) =
-             {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];    
+             {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];
+
+    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31 in_head: true}];
 
     message VehicleCorrection
     {
-        required double dx = 1
-            [(dccl.field) =
-                 {units {unit: "si::meter"} min: -1000 max: 1000 precision: 0}];
-        required double dy = 3
-            [(dccl.field) =
-                 {units {unit: "si::meter"} min: -1000 max: 1000 precision: 0}];
+        optional double dx = 1 [
+            default = nan,
+            (dccl.field) =
+                {units {unit: "si::meter"} min: -1000 max: 1000 precision: 1}
+        ];
+        optional double x_stdev = 2 [
+            default = nan,
+            (dccl.field) =
+                {units {unit: "si::meter"} min: 0 max: 250 precision: 1}
+        ];
+
+        optional double dy = 3 [
+            default = nan,
+            (dccl.field) =
+                {units {unit: "si::meter"} min: -1000 max: 1000 precision: 1}
+        ];
+
+        optional double y_stdev = 4 [
+            default = nan,
+            (dccl.field) =
+                {units {unit: "si::meter"} min: 0 max: 250 precision: 1}
+        ];
+
+        optional double corr_xy = 5 [
+            default = nan,
+            (dccl.field) = {
+                units {system: "si" base_dimensions: "-"}
+                min: -1
+                max: 1
+                precision: 4
+            }
+        ];
     }
 
     // differences from nav_x and nav_y of the LAMSS_STATUS
@@ -78,15 +106,40 @@ message TrackingResult
             max: 20000
             precision: 0
         }];
-        required double z = 3 [(dccl.field) = {
-            units {unit: "si::meter"}
-            min: -200
-            max: 0
-            precision: 0
-        }];
+        required double z = 3
+            [(dccl.field) =
+                 {units {unit: "si::meter"} min: -200 max: 0 precision: 0}];
     }
     // hydrophone positions: z is that of the tx hydrophone
     repeated XYZPoint modem_pos = 30 [(dccl.field) = {max_repeat: 4}];
-    // index into the previous position vector for which hydrophone made this transmission
+    // index into the previous position vector for which hydrophone made this
+    // transmission
     required uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 3}];
+}
+
+enum SelectionMode
+{
+    TRANSMIT_SELECTION_MANUAL = 1;
+    // add back in when implemented
+    //    TRANSMIT_SELECTION_AUTOMATIC = 2;
+}
+
+enum TransmitBeacon
+{
+    TRANSMIT_H1 = 0;
+    TRANSMIT_H2 = 1;
+    TRANSMIT_H3 = 2;
+    TRANSMIT_H4 = 3;
+}
+
+message TransmitSelection
+{
+    optional SelectionMode mode = 1 [default = TRANSMIT_SELECTION_MANUAL];
+    optional TransmitBeacon beacon = 2 [default = TRANSMIT_H1];
+}
+
+message TransmitChangeNotification
+{
+    required SelectionMode mode = 1;
+    required TransmitBeacon beacon = 2;
 }
