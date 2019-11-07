@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+  <!-- Basic Page Needs
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <meta charset="utf-8">
+  <title>LAMSS DISPLAY CENTER</title>
+  <meta name="description" content="">
+  <meta name="author" content="">
+
+  <!-- Mobile Specific Metas
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- FONT
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <link href="//fonts.googleapis.com/css?family=Raleway:400,300,600" rel="stylesheet" type="text/css">
+
+  <!-- CSS
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <link rel="stylesheet" href="css/normalize.css">
+  <link rel="stylesheet" href="css/skeleton.css">
+  <link rel="stylesheet" href="css/custom.css">
+
+  <!-- Favicon
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <link rel="icon" type="image/png" href="images/favicon.png">
+
+</head>
+<body>
+
+  <!-- Primary Page Layout
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <div class="container">
+
+    <div class="section" id="banner">
+      <h3>LAMSS DISPLAY CENTER</h3>
+    </div>
+
+    <div class="section" id="navbar">
+      <div class="row">
+        <div class="two columns">&nbsp;</div>
+        <div class="two columns"><span onclick="nav()" id="btn-home">   Home   </span></div>
+        <div class="two columns"><span onclick="nav()" id="btn-tda">    TDA    </span></div>
+        <div class="two columns"><span onclick="nav()" id="btn-tloss">  TLoss  </span></div>
+        <div class="two columns"><span onclick="nav()" id="btn-btr">    BTR    </span></div>
+      </div>
+    </div>
+
+    <div id="snackbar">
+        Switching Display Target!        
+    </div>
+
+    <div class="section panel" id="panel-home" style="display: block;">
+      <div style="margin-top: 10%">
+        <h4>Welcome!</h4>
+        <p>This site serves as a prototype display interface for LAMSS topside and simulation plots.</p>
+      </div>
+    </div>
+
+    <div class="section panel" id="panel-tda">
+      <div style="margin-top: 10%">
+        <h4>TDA Panel</h4>
+        <p>This index.html page is a placeholder with the CSS, font and favicon. It's just waiting for you to add some content! If you need some help hit up the.</p>
+      </div>
+
+      <div style="margin-top: 5rem">
+        <h5>Recommended EOF Weights</h5>
+        <div class="row" id="eofs">
+          <div class="one column">&nbsp;</div>
+          <div class="ten columns">
+            <table class="u-full-width">
+              <thead>
+                <tr>
+                  <th>#1</th>
+                  <th>#2</th>
+                  <th>#3</th>
+                  <th>#4</th>
+                  <th>#5</th>
+                  <th>#6</th>
+                  <th>#7</th>
+                  <th>#8</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td id="eof1">--</td>
+                  <td id="eof2">--</td>
+                  <td id="eof3">--</td>
+                  <td id="eof4">--</td>
+                  <td id="eof5">--</td>
+                  <td id="eof6">--</td>
+                  <td id="eof7">--</td>
+                  <td id="eof8">--</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>        
+        <!-- <div class="row" id="eofs"> -->
+          <!-- <div class="two columns">&nbsp;</div> -->
+          <!-- <div class="one column"><span>#1<br><span id="eof1">--</span></span></div> -->
+          <!-- <div class="one column"><span>#2<br><span id="eof2">--</span></span></div> -->
+          <!-- <div class="one column"><span>#3<br><span id="eof3">--</span></span></div> -->
+          <!-- <div class="one column"><span>#4<br><span id="eof4">--</span></span></div> -->
+          <!-- <div class="one column"><span>#5<br><span id="eof5">--</span></span></div> -->
+          <!-- <div class="one column"><span>#6<br><span id="eof6">--</span></span></div> -->
+          <!-- <div class="one column"><span>#7<br><span id="eof7">--</span></span></div> -->
+          <!-- <div class="one column"><span>#8<br><span id="eof8">--</span></span></div> -->
+        <!-- </div> -->
+      </div>
+      <!-- <div class="container"> -->
+      <!-- <div class="row"> -->
+      <!-- <div class="one-half column" style="margin-top: 25%"> -->
+      <!-- </div> -->
+      <!-- </div> -->
+    </div>
+
+    <div class="section panel" id="panel-tloss">
+      <div class="row nav2">
+        <div class="two columns">&nbsp;</div>
+        <div class="two columns"><span onclick="nav()" id="btn-tloss1" class="active">TLoss 1</span></div>
+        <div class="two columns"><span onclick="nav()" id="btn-tloss2">TLoss 2</span></div>
+        <div class="two columns"><span onclick="nav()" id="btn-tloss3">TLoss 3</span></div>
+      </div>
+
+      <div class="panel" id="tloss1" style="display: block;">
+        <!-- <h4>TLoss Panel 1</h4> -->
+        <!-- <p>This index.html page is a placeholder with the CSS, font and favicon. It's just waiting for you to add some content! If you need some help hit up the <a href="http://www.getskeleton.com">Skeleton documentation</a>.</p> -->
+        <img src="images/blank_tloss_1.png">
+      </div>
+
+      <div class="panel" id="tloss2">
+        <img src="images/blank_tloss_2.png">
+      </div>
+
+      <div class="panel" id="tloss3">
+        <img src="images/blank_tloss_3.png">
+      </div>
+    </div>
+
+    <div class="section panel" id="panel-btr">
+      <div class="row nav2">
+        <div class="two columns">&nbsp;</div>
+        <div class="two columns"><span onclick="nav()" id="btn-btr1" class="active">BTR 1</span></div>
+        <div class="two columns"><span onclick="nav()" id="btn-btr2">BTR 2</span></div>
+      </div>
+
+      <div class="panel" id="btr1" style="display: block;">
+        <img src="images/blank_small_uVis_1.png">
+      </div>
+
+      <div class="panel" id="btr2">
+        <img src="images/blank_small_uVis_2.png">
+      </div>
+    </div>
+
+    <div id="debug-in"></div>
+
+  </div>
+
+  <script src="scripts/nav.js"></script>
+  <script src="scripts/server-sent.js"></script>
+<!-- End Document
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+</body>
+</html>
