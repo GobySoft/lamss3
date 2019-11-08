@@ -1,9 +1,10 @@
 
 if(typeof(EventSource) !== "undefined") {
 	var source = new EventSource("scripts/lamss_display_updater.php");
+
 	source.onmessage = function(event) {
-		console.log("message received!");
-		console.log(event.data);
+		// console.log("message received!");
+		console.log("RECEIVED: " +event.data);
 
 		if (event.data.substr(0,4) === "img:") {
 			var img_stats = JSON.parse(event.data.substr(4));
@@ -33,8 +34,12 @@ if(typeof(EventSource) !== "undefined") {
 
 			// console.log(json_in);
 
+		} else if (event.data.substr(0,4) === "dbm:") {
+			document.getElementById("debug-in").innerHTML += "Debug Msg:   " + event.data.substr(4) + "<br>";
 		} else if (event.data.substr(0,4) === "msg:") {
-			document.getElementById("debug-in").innerHTML += event.data.substr(4) + "<br>";
+			document.getElementById("debug-in").innerHTML += "Msg:   " + event.data.substr(4) + "<br>";
+		} else if (event.data.substr(0,4) === "log:") {
+			console.log(event.data.substr(4));
 		} else {
 			document.getElementById("debug-in").innerHTML += "unknown : "+ event.data + "<br>";
 		}
