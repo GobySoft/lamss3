@@ -64,17 +64,10 @@
     </div>
 
     <div class="section panel" id="panel-tda">
-      <div style="margin-top: 10%">
-        <h4>TDA Panel</h4>
-        <p>This index.html page is a placeholder with the CSS, font and favicon. It's just waiting for you to add some content! If you need some help hit up the.</p>
-      </div>
-      <div class="panel" id="tda1" style="display: block;">
-        <img src="images/blank_tda_1.png">
-      </div>
-
-
-      <div style="margin-top: 5rem">
-        <h5>Recommended EOF Weights</h5>
+      <p>This panel contains information relevant to the "Tactical Decision Aid" (TDA) framework. This includes the Utility function produced by <code>pDepthAdapt</code>, and the EOF weight recommendations posted by <code>[the CTD data processing program]</code>.</p>
+      
+      <div style="margin-top: 2rem">
+        <h5>TDA :   Recommended EOF Weights</h5>
         <div class="row" id="eofs">
           <div class="one column">&nbsp;</div>
           <div class="ten columns">
@@ -105,27 +98,18 @@
               </tbody>
             </table>
           </div>
-        </div>        
-        <!-- <div class="row" id="eofs"> -->
-          <!-- <div class="two columns">&nbsp;</div> -->
-          <!-- <div class="one column"><span>#1<br><span id="eof1">--</span></span></div> -->
-          <!-- <div class="one column"><span>#2<br><span id="eof2">--</span></span></div> -->
-          <!-- <div class="one column"><span>#3<br><span id="eof3">--</span></span></div> -->
-          <!-- <div class="one column"><span>#4<br><span id="eof4">--</span></span></div> -->
-          <!-- <div class="one column"><span>#5<br><span id="eof5">--</span></span></div> -->
-          <!-- <div class="one column"><span>#6<br><span id="eof6">--</span></span></div> -->
-          <!-- <div class="one column"><span>#7<br><span id="eof7">--</span></span></div> -->
-          <!-- <div class="one column"><span>#8<br><span id="eof8">--</span></span></div> -->
-        <!-- </div> -->
+        </div>
       </div>
-      <!-- <div class="container"> -->
-      <!-- <div class="row"> -->
-      <!-- <div class="one-half column" style="margin-top: 25%"> -->
-      <!-- </div> -->
-      <!-- </div> -->
+
+      <div class="panel" id="tda1" style="display: block;">
+        <h5>TDA :   Utility Function</h5>
+        <img src="images/blank_tda_1.png">
+      </div>
+
     </div>
 
     <div class="section panel" id="panel-tloss">
+      <p>This panel captures the various figures produced by the <code>tloss-display</code> utility.</p>
       <div class="row nav2">
         <div class="two columns">&nbsp;</div>
         <div class="two columns"><span onclick="nav()" id="btn-tloss1" class="active">TLoss 1</span></div>
@@ -136,19 +120,23 @@
       <div class="panel" id="tloss1" style="display: block;">
         <!-- <h4>TLoss Panel 1</h4> -->
         <!-- <p>This index.html page is a placeholder with the CSS, font and favicon. It's just waiting for you to add some content! If you need some help hit up the <a href="http://www.getskeleton.com">Skeleton documentation</a>.</p> -->
+        <h5>TLoss 1 :   Topside at range = 0</h5>
         <img src="images/blank_tloss_1.png">
       </div>
 
       <div class="panel" id="tloss2">
+        <h5>TLoss 2 :   Sound Speed Profile</h5>
         <img src="images/blank_tloss_2.png">
       </div>
 
       <div class="panel" id="tloss3">
+        <h5>TLoss 3 :   Vehicle at range = 0 </h5>
         <img src="images/blank_tloss_3.png">
       </div>
     </div>
 
     <div class="section panel" id="panel-btr">
+      <p>This panel captures the various figures produced by the <code>small_uVis</code> utility.</p>
       <div class="row nav2">
         <div class="two columns">&nbsp;</div>
         <div class="two columns"><span onclick="nav()" id="btn-btr1" class="active">BTR 1</span></div>
