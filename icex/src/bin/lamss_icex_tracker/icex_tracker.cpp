@@ -1,6 +1,7 @@
 #include <numeric>
 
 #include "goby/middleware/marshalling/protobuf.h"
+#include "goby/util/constants.h"
 
 #include "goby/middleware/io/udp_point_to_point.h"
 #include "goby/zeromq/application/multi_thread.h"
@@ -10,6 +11,7 @@
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
+#include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
 
 #include <boost/bimap.hpp>
 #include <boost/circular_buffer.hpp>
@@ -20,6 +22,8 @@
 #include "micromodem_thread.h"
 
 #include <boost/python.hpp>
+
+#include <opencv2/core/core.hpp>
 
 using goby::glog;
 using goby::acomms::protobuf::ModemTransmission;
@@ -102,6 +106,10 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     {
         return beacon_name_from_driver_index(modem_id_to_driver_.left.at(beacon_id));
     }
+
+    void
+    publish_error_ellipse(int vehicle_id, int num_beacons,
+                          std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result);
 
   private:
     std::set<int> vehicle_modem_ids_;
@@ -191,7 +199,7 @@ lamss::ICEXTracker::ICEXTracker()
                 latest_travel_times_.erase(msg.src());
                 last_beacon_count_.erase(msg.src());
 
-                // clear view circles
+                // clear view circles and error ellipse
                 for (auto it = modem_id_to_driver_.right.begin(),
                           end = modem_id_to_driver_.right.end();
                      it != end; ++it)
@@ -203,6 +211,16 @@ lamss::ICEXTracker::ICEXTracker()
                     interprocess().publish<lamss::groups::view_geometry>(circle);
                 }
 
+                for(int num_beacons = 2; num_beacons <= 4; ++num_beacons)
+                {
+                    VIEW_SEGLIST seglist;
+                    seglist.set_label("veh" + std::to_string(msg.src()) + "_track_" +
+                                      std::to_string(num_beacons) + "bcn_error");
+                    interprocess()
+                        .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
+                                 goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
+                }
+                
                 // actual transmit will occur on next PPS following MAC slot start
                 last_tx_time_[msg.src()] =
                     msg.time_with_units() + goby::time::MicroTime(1 * boost::units::si::seconds);
@@ -483,6 +501,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         glog.is_debug1() && glog << group(glog_tracker_group_) << "Result: " << auv_pos
                                  << ", error: " << auv_pos_error << std::endl;
 
+        publish_error_ellipse(vehicle_id, beacons.size(), result);
+
         lamss::icex::protobuf::TrackingResult dccl_result;
         dccl_result.set_vehicle_tx_time_with_units(status.timestamp_with_units());
         dccl_result.set_dest(vehicle_id);
@@ -491,15 +511,15 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         auto dx = auv_pos.x - status.nav_x_with_units(), dy = auv_pos.y - status.nav_y_with_units();
 
         // leave fields unset if they are NaN, as the default is NaN in the .proto message
-        if(!std::isnan(dx.value()))
+        if (!std::isnan(dx.value()))
             vehicle_correction.set_dx_with_units(dx);
-        if(!std::isnan(dy.value()))
+        if (!std::isnan(dy.value()))
             vehicle_correction.set_dy_with_units(dy);
-        if(!std::isnan(auv_pos_error.x_stdev.value()))
+        if (!std::isnan(auv_pos_error.x_stdev.value()))
             vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
-        if(!std::isnan(auv_pos_error.y_stdev.value()))
-        vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
-        if(!std::isnan(auv_pos_error.xy_corr))
+        if (!std::isnan(auv_pos_error.y_stdev.value()))
+            vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
+        if (!std::isnan(auv_pos_error.xy_corr))
             vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr);
 
         if (camp_node_reports_.size() >= 1)
@@ -758,8 +778,67 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         auv_pos_error.y_stdev = (std::numeric_limits<double>::quiet_NaN() * si::meters);
         auv_pos_error.xy_corr = std::numeric_limits<double>::quiet_NaN();
     }
-    
+
     // INSERT LBL calculation here! - END -------------------------------------------------------
 
     return std::make_tuple(auv_pos, auv_pos_error);
+}
+
+// publish error ellipse as MOOS-IvP XYPolygon
+void lamss::ICEXTracker::publish_error_ellipse(
+    int vehicle_id, int num_beacons, std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result)
+{
+    auto& auv_pos = std::get<0>(result);
+    auto& auv_pos_error = std::get<1>(result);
+
+    double x_stdev = auv_pos_error.x_stdev / si::meters;
+    double y_stdev = auv_pos_error.y_stdev / si::meters;
+    double cov_xy = auv_pos_error.xy_corr * x_stdev * y_stdev;
+
+    cv::Mat covmat =
+        (cv::Mat_<double>(2, 2) << x_stdev * x_stdev, cov_xy, cov_xy, y_stdev * y_stdev);
+    cv::Mat eigenvalues, eigenvectors;
+    cv::eigen(covmat, eigenvalues, eigenvectors);
+
+    // 95% confidence interval chisquare for 2 degrees of freedom
+    const double chisquare_val = 5.99;
+
+    double major_axis = 2 * sqrt(chisquare_val * eigenvalues.at<double>(0));
+    double minor_axis = 2 * sqrt(chisquare_val * eigenvalues.at<double>(1));
+
+    // rot_angle between the largest eigenvector and the x axis
+    double rot_angle = atan2(eigenvectors.at<double>(0, 1), eigenvectors.at<double>(0, 0));
+
+    auto pi = goby::util::pi<double>;
+    glog.is_debug2() && glog << "Error ellipse (95% confidence): major axis: " << major_axis
+                             << ", minor axis: " << minor_axis
+                             << ", rotation angle: " << rot_angle * 180 / pi << " deg" << std::endl;
+
+    std::vector<std::pair<double, double>> ellipse_points;
+
+    for (double sweep_angle = 0; sweep_angle < 2 * pi;
+         sweep_angle += 2 * pi / cfg().ellipse_num_points())
+    {
+        double center_x = auv_pos.x / si::meters;
+        double center_y = auv_pos.y / si::meters;
+
+        double x = major_axis / 2 * cos(rot_angle) * cos(sweep_angle) +
+                   minor_axis / 2 * cos(rot_angle + pi / 2) * sin(sweep_angle) + center_x;
+        double y = major_axis / 2 * sin(rot_angle) * cos(sweep_angle) +
+                   minor_axis / 2 * sin(rot_angle + pi / 2) * sin(sweep_angle) + center_y;
+
+        ellipse_points.push_back(std::make_pair(x, y));
+    }
+
+    VIEW_SEGLIST seglist;
+    seglist.set_label("veh" + std::to_string(vehicle_id) + "_track_" +
+                      std::to_string(num_beacons) + "bcn_error");
+    for (auto xy : ellipse_points)
+    {
+        seglist.add_point_x(xy.first);
+        seglist.add_point_y(xy.second);
+    }
+    interprocess()
+        .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
+                 goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
 }

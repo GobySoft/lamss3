@@ -44,4 +44,6 @@ message ICEXTrackerConfig
     optional bool visualize_trilateration = 50 [default = true];
     // logging the lsq and particle based AUV position, stdev etc. to troubleshoot trilateration
     optional bool log_trilateration = 51 [default = false];
+
+    optional int32 ellipse_num_points = 60 [default = 60];
 }

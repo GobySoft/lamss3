@@ -24,7 +24,8 @@ target_link_libraries(lamss_icex_tracker
   goby_zeromq
   ${Boost_LIBRARIES}
   ${PYTHON_LIBRARIES}
-  ${LAMSS_PROTOBUF_LIBRARY})
+  ${LAMSS_PROTOBUF_LIBRARY}
+  opencv_core)
 
 configure_file(sim_position_socat.in ${project_BIN_DIR}/icex_sim_position_socat @ONLY)
 FILE(COPY icex_tracker_trilateration.py DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/../../../../missions-lamss/topside/)
