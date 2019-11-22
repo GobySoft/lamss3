@@ -42,7 +42,7 @@ using namespace std;
 using namespace goby::util::logger;
 using namespace goby::util::logger_lock;
 namespace gpb = goby::moos::protobuf;
-using goby::common::goby_time;
+//using goby::common::goby_time;
 using goby::glog;
 
 const double pi = 3.14159;
@@ -152,7 +152,7 @@ double SimModemRange::travel_time(  ImpulseResponse impulse_response)
 	  max_indx = i;
 	}
     }
-  return(impulse_response.raytrace(max_indx).delay());
+  return(impulse_response.raytrace(max_indx).element(0).delay());
 }
 
 void SimModemRange::loop()

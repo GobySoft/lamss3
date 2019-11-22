@@ -52,10 +52,10 @@ class SimModemRange : public goby::moos::GobyMOOSApp
   protected:
 
     bool createAcousticTransmission(std::string source, 
-				    std::string receiver)
+				    std::string receiver);
 
     void request_impulse_response(int i);
-    
+    double travel_time(ImpulseResponse impulse_response);
     int transmit_count;
     std::vector<CAcousticTransmission> transmission;
 };

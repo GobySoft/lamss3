@@ -7,23 +7,10 @@ import "modem_sim.proto";
 message SimModemRangeConfig
 {
   optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [(goby.field).description="Configuration common to all Goby MOOS applications"]; // see goby_moos_app.proto
-  optional double acomms_frequency = 10 [default = 4000];
-  optional double acomms_bandwidth = 11 [default = 2000];
-  optional double sampling_frequency = 12 [default =20000];
-  optional int32 nfft_power = 13 [default = 12];
-  optional double noise_level = 14 [default = 40];
-  optional double source_calibration_db = 15 [default = 180]; // Source calibration dB(muPa/V)
-  optional double receiver_calibration_db = 16 [default = 60]; // receiver calibration dB(V/muPa)
-  optional bool save_files = 17 [default = false]; // file names will be given time stamps if true
-  optional ArrayGain array_gain = 18; // Array vs elevation
-  optional double surface_rms_roughness = 20  [default = 0]; // Surface RMS roughness 
-  optional double surface_roughness_loss = 21 [default = 0]; // coherence loss in dB per bounce
-  optional double bottom_rms_roughness = 22 [default = 0];  // Bottom RMS roughness 
-  optional double bottom_roughness_loss = 23 [default = 0]; // coherence loss in dB per bounce
-  optional double impulse_response_interval = 24 [default = 5]; // impulse response update interval
-  optional double file_duration = 25 [default = 6]; // duration of output files
-  optional bool   continuous = 30 [default = false]; // Continuous or discrete mode
 
+repeated string mobile_nodes = 10 ;
+
+repeated string modem_moorings = 11;
 
 }
 
