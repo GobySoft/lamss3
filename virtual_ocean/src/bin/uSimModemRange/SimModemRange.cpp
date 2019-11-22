@@ -104,6 +104,17 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
       if (MOOSStrCmp(transmission[i].source,impulse_response.source()) &&
 	  MOOSStrCmp(transmission[i].receiver,impulse_response.receiver()))
 	{
+	  /*
+	  glog.is(DEBUG2) && glog << "Updating impulse response, source: "
+				  << impulse_response.source()
+				  << ", receiver: "
+				  << impulse_response.receiver()
+				  << ", i: "
+				  << i
+				  << " rays: "
+				  << impulse_response.raytrace_size()
+				  << endl;
+	  */
 	  int num_elem = impulse_response.number_array_elements();
 	  if (impulse_response.raytrace_size() > 0)
 	    {
@@ -114,12 +125,23 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		       << impulse_response.raytrace(0).element_size()
 		       << endl;
 		  throw(std::runtime_error(
-					   "number_array_elements inconsistency in ImpulseResponse"));
+		     "number_array_elements inconsistency in ImpulseResponse"));
 		}
+
+		  
 	      double range = transmission[i].impulse_response.range();
 	      double delay = travel_time(transmission[i].impulse_response);
 	      transmission[i].timestamp = impulse_response.request_time();
 	      transmission[i].group_velocity = range/delay;
+	      /*
+	      glog.is(DEBUG2) && glog
+		<< "received impulse response, source: "
+		<< transmission[i].source
+		<< ", receiver: "
+		<< transmission[i].receiver
+		<< ", group velocity: " << transmission[i].group_velocity 
+		<< endl;
+	      */
 	      TransmitGroupVelocity msg;
 	      msg.set_source(transmission[i].source);
 	      msg.set_receiver(transmission[i].receiver);
@@ -141,18 +163,22 @@ double SimModemRange::travel_time(  ImpulseResponse impulse_response)
   // returns delay for strongest direct ray 
   double max_amp = 0;
   int max_indx = 0;
+  double delay;
   for (int i=0; i<impulse_response.raytrace_size(); i++)
     {
       double amp = fabs(impulse_response.raytrace(i).amplitude());
       int bounces = impulse_response.raytrace(i).surface_bounces() +
 	impulse_response.raytrace(i).bottom_bounces(); 	
-      if ( amp > max_amp && bounces == 0)
+      if ( amp > max_amp && bounces == 0 )
 	{
 	  max_amp = amp;
 	  max_indx = i;
+	  delay = impulse_response.raytrace(i).element(0).delay();
 	}
     }
-  return(impulse_response.raytrace(max_indx).element(0).delay());
+  glog.is(DEBUG2) && glog << "travel_time: max_indx " << max_indx
+			  << endl;
+  return(delay);
 }
 
 void SimModemRange::loop()
@@ -164,7 +190,8 @@ void SimModemRange::loop()
   if (transmit_count >= transmission.size())
     transmit_count = 0;
   request_impulse_response(transmit_count);
-  
+  transmit_count++;
+
   // process some events at a slower rate
   //const int slow_loop_period = 10;
   
@@ -218,5 +245,14 @@ void SimModemRange::request_impulse_response(int i)
   impulse_request.set_request_time(MOOSTime());
   serialize_for_moos(&serialized_impulse_request, impulse_request);
   publish("IMPULSE_REQUEST", serialized_impulse_request);
+  transmission[i].ready_impulse_response = false;
+  /*
+  glog.is(DEBUG1) && glog
+    << "requesting impulse response, source: "
+    << transmission[i].source
+    << ", receiver: "
+    << transmission[i].receiver
+    << endl;
+  */
 }
 
