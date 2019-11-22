@@ -597,11 +597,19 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         glog.is_debug1() && glog << group(glog_tracker_group_)
                                  << "DCCL Result: " << dccl_result.ShortDebugString() << std::endl;
 
-        // publish to pAcommsHandler
-        interprocess()
-            .publish<lamss::groups::pAcommsHandler_multiplex, lamss::icex::protobuf::TrackingResult,
-                     goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
 
+        if(dccl_result.vehicle_pos().has_dx() && dccl_result.vehicle_pos().has_dy())
+        {
+            // publish to pAcommsHandler
+            interprocess()
+                .publish<lamss::groups::pAcommsHandler_multiplex, lamss::icex::protobuf::TrackingResult,
+                         goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
+        }
+        else
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_) << "Not publishing DCCL result because the trilateration returned no dx, dy" << std::endl;
+        }
+        
         // provide a node report for the track solution
         lamss::protobuf::LegacyNodeReport track_nr;
         track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" +
