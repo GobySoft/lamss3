@@ -143,6 +143,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		<< endl;
 	      */
 	      TransmitGroupVelocity msg;
+              msg.set_timestamp(goby::time::SystemClock::now<goby::time::SITime>() / boost::units::si::seconds);
 	      msg.set_source(transmission[i].source);
 	      msg.set_receiver(transmission[i].receiver);
 	      msg.set_range(range);
