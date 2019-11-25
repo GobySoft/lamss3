@@ -22,6 +22,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${Boost_INCLUDE_DIRS} ${PYTHON_I
 target_link_libraries(lamss_icex_tracker
   goby
   goby_zeromq
+  goby_moos
   ${Boost_LIBRARIES}
   ${PYTHON_LIBRARIES}
   ${LAMSS_PROTOBUF_LIBRARY}

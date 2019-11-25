@@ -4,11 +4,13 @@
 #include "goby/util/constants.h"
 
 #include "goby/middleware/io/udp_point_to_point.h"
+#include "goby/moos/modem_id_convert.h"
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
+#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
 #include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
@@ -100,7 +102,8 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
 
     void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
     void do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status);
-    std::tuple<XYZ, XYError> compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+    std::tuple<XYZ, XYError> compute_lbl_position(int vehicle_id,
+                                                  std::map<int, BeaconPosTime> beacons,
                                                   XYZ estimated_auv_pos);
     std::string beacon_name_from_modem_id(int beacon_id)
     {
@@ -138,6 +141,11 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
 
     static constexpr int min_beacon_count{2};
     static constexpr int max_beacon_count{4};
+
+    // map vehicle name to modem id
+    goby::moos::ModemIdConvert modem_lookup_;
+    // map modem id pair to group velocity
+    std::map<int, std::map<int, quantity<boost::units::si::velocity>>> group_velocities_;
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYZ& xyz)
@@ -177,6 +185,12 @@ lamss::ICEXTracker::ICEXTracker()
     for (int i = 0, n = cfg().driver_cfg_size(); i < n; ++i)
         modem_id_to_driver_.left.insert(std::make_pair(cfg().driver_cfg(i).modem_id(), i));
 
+    if (cfg().has_modem_id_lookup_path())
+    {
+        std::string id_lookup_output = modem_lookup_.read_lookup_file(cfg().modem_id_lookup_path());
+        glog.is_debug1() && glog << id_lookup_output << std::flush;
+    }
+
     // forward incoming data from Micro-Modems to the UDP Driver
     interthread().subscribe<groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
         [this](const lamss::protobuf::NamedModemTransmission& indexed_message) {
@@ -211,7 +225,7 @@ lamss::ICEXTracker::ICEXTracker()
                     interprocess().publish<lamss::groups::view_geometry>(circle);
                 }
 
-                for(int num_beacons = 2; num_beacons <= 4; ++num_beacons)
+                for (int num_beacons = 2; num_beacons <= 4; ++num_beacons)
                 {
                     VIEW_SEGLIST seglist;
                     seglist.set_label("veh" + std::to_string(msg.src()) + "_track_" +
@@ -220,7 +234,7 @@ lamss::ICEXTracker::ICEXTracker()
                         .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
                                  goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
                 }
-                
+
                 // actual transmit will occur on next PPS following MAC slot start
                 last_tx_time_[msg.src()] =
                     msg.time_with_units() + goby::time::MicroTime(1 * boost::units::si::seconds);
@@ -295,6 +309,23 @@ lamss::ICEXTracker::ICEXTracker()
                         break;
                 }
             });
+
+    interprocess().subscribe<lamss::groups::transmission_grp_vel, TransmitGroupVelocity>(
+        [this](const TransmitGroupVelocity& msg) {
+            glog.is_debug3() && glog << "Received group velocity update: " << msg.ShortDebugString()
+                                     << std::endl;
+            int id1 = modem_lookup_.get_id_from_name(msg.source());
+            int id2 = modem_lookup_.get_id_from_name(msg.receiver());
+
+            group_velocities_[id1][id2] =
+                msg.group_velocity() * boost::units::si::meters_per_second;
+            // reciprocal
+            group_velocities_[id2][id1] =
+                msg.group_velocity() * boost::units::si::meters_per_second;
+
+            glog.is_debug3() && glog << "Updated table for " << id1 << "-" << id2
+                                     << ", group vel: " << msg.group_velocity() << std::endl;
+        });
 
     launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(0));
     usleep(100000); // for cleanliness of display
@@ -492,7 +523,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
     if (last_beacon_count_.count(vehicle_id) == 0 ||
         beacons.size() > last_beacon_count_[vehicle_id])
     {
-        auto result = compute_lbl_position(beacons, estimated_auv_pos);
+        auto result = compute_lbl_position(vehicle_id, beacons, estimated_auv_pos);
         last_beacon_count_[vehicle_id] = beacons.size();
 
         auto& auv_pos = std::get<0>(result);
@@ -597,19 +628,22 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         glog.is_debug1() && glog << group(glog_tracker_group_)
                                  << "DCCL Result: " << dccl_result.ShortDebugString() << std::endl;
 
-
-        if(dccl_result.vehicle_pos().has_dx() && dccl_result.vehicle_pos().has_dy())
+        if (dccl_result.vehicle_pos().has_dx() && dccl_result.vehicle_pos().has_dy())
         {
             // publish to pAcommsHandler
             interprocess()
-                .publish<lamss::groups::pAcommsHandler_multiplex, lamss::icex::protobuf::TrackingResult,
+                .publish<lamss::groups::pAcommsHandler_multiplex,
+                         lamss::icex::protobuf::TrackingResult,
                          goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
         }
         else
         {
-            glog.is_warn() && glog << group(glog_tracker_group_) << "Not publishing DCCL result because the trilateration returned no dx, dy" << std::endl;
+            glog.is_warn() &&
+                glog << group(glog_tracker_group_)
+                     << "Not publishing DCCL result because the trilateration returned no dx, dy"
+                     << std::endl;
         }
-        
+
         // provide a node report for the track solution
         lamss::protobuf::LegacyNodeReport track_nr;
         track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" +
@@ -658,7 +692,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 }
 
 std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError>
-lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPosTime> beacons,
                                          XYZ estimated_auv_pos)
 {
     glog.is_debug1() && glog << group(glog_tracker_group_) << "Computing LBL position with "
@@ -732,11 +766,30 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         to_py_beacons.append(", owtt=");
         to_py_beacons.append(std::to_string(beacon_details.owtt / si::seconds));
 
-        // TO DO - BELOW TWO LINES ARE TO BE REPLACED WITH EESH'S CODE
-        double temp_range =
-            beacon_details.owtt / si::seconds *
-            cfg()
-                .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+        // TO DO - BELOW LINES ARE TO BE REPLACED WITH EESH'S CODE
+        double temp_range = 0;
+        // using uSimModemRange values
+        if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
+        {
+            glog.is_debug3() &&
+                glog << group(glog_tracker_group_) << "Using group velocity: "
+                     << group_velocities_[vehicle_id][beacon_id] << " for "
+                     << vehicle_id << "->" << beacon_id << std::endl;
+            temp_range =
+                (beacon_details.owtt * group_velocities_[vehicle_id][beacon_id]) / si::meters;
+        }
+        else
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_) << "No group velocity value for "
+                                   << vehicle_id << "->" << beacon_id
+                                   << ", using default of: " << cfg().avg_sound_speed()
+                                   << std::endl;
+            temp_range =
+                beacon_details.owtt / si::seconds *
+                cfg()
+                    .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+        }
+
         double temp_stdev_range =
             temp_range * 1 /
             100; // assuming stdev is 1% of the range for now (to be changed with Eesh's code)
@@ -794,7 +847,8 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
 
 // publish error ellipse as MOOS-IvP XYPolygon
 void lamss::ICEXTracker::publish_error_ellipse(
-    int vehicle_id, int num_beacons, std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result)
+    int vehicle_id, int num_beacons,
+    std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result)
 {
     auto& auv_pos = std::get<0>(result);
     auto& auv_pos_error = std::get<1>(result);
@@ -839,8 +893,8 @@ void lamss::ICEXTracker::publish_error_ellipse(
     }
 
     VIEW_SEGLIST seglist;
-    seglist.set_label("veh" + std::to_string(vehicle_id) + "_track_" +
-                      std::to_string(num_beacons) + "bcn_error");
+    seglist.set_label("veh" + std::to_string(vehicle_id) + "_track_" + std::to_string(num_beacons) +
+                      "bcn_error");
     for (auto xy : ellipse_points)
     {
         seglist.add_point_x(xy.first);

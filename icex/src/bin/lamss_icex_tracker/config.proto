@@ -46,4 +46,6 @@ message ICEXTrackerConfig
     optional bool log_trilateration = 51 [default = false];
 
     optional int32 ellipse_num_points = 60 [default = 60];
+
+    optional string modem_id_lookup_path = 70;
 }
