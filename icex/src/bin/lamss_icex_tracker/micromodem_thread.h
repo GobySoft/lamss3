@@ -12,7 +12,10 @@ namespace lamss
 {
 inline std::string beacon_name_from_driver_index(int index)
 {
-    return "h" + std::to_string(index + 1);
+    if(index == 0)
+        return "hydrohole";
+    else
+        return "h" + std::to_string(index);
 }
 
 template <int mm_index>

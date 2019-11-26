@@ -23,8 +23,9 @@ message ICEXTrackerConfig
 
     // Micro-Modem driver configuration
     repeated goby.acomms.protobuf.DriverConfig driver_cfg = 11;
-    optional uint32 tx_mm_index = 12 [default = 0];
-
+    optional uint32 tx_mm_index = 12 [default = 1];
+    repeated uint32 omit_range_index = 13;
+    
     // how long to accept beacon position report (seconds)
     optional double beacon_position_expire = 20
         [default = 60, (dccl.field).units = {base_dimensions: "T"}];
@@ -47,4 +48,8 @@ message ICEXTrackerConfig
     optional bool visualize_trilateration = 50 [default = true];
     // logging the lsq and particle based AUV position, stdev etc. to troubleshoot trilateration
     optional bool log_trilateration = 51 [default = false];
+
+    optional int32 ellipse_num_points = 60 [default = 60];
+
+    optional string modem_id_lookup_path = 70;
 }

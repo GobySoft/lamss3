@@ -1,15 +1,19 @@
 #include <numeric>
 
 #include "goby/middleware/marshalling/protobuf.h"
+#include "goby/util/constants.h"
 
 #include "goby/middleware/io/udp_point_to_point.h"
+#include "goby/moos/modem_id_convert.h"
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
+#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
+#include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
 
 #include <boost/bimap.hpp>
 #include <boost/circular_buffer.hpp>
@@ -20,6 +24,8 @@
 #include "micromodem_thread.h"
 
 #include <boost/python.hpp>
+
+#include <opencv2/core/core.hpp>
 
 using goby::glog;
 using goby::acomms::protobuf::ModemTransmission;
@@ -39,9 +45,9 @@ class ICEXTrackerConfigurator
     {
         protobuf::ICEXTrackerConfig& cfg = mutable_cfg();
 
-        if (cfg.driver_cfg_size() < 3 || cfg.driver_cfg_size() > 4)
+        if (cfg.driver_cfg_size() < 4 || cfg.driver_cfg_size() > 5)
         {
-            std::cerr << "Must define 3 or 4 modems in driver_cfg" << std::endl;
+            std::cerr << "Must define 4 or 5 modems in driver_cfg" << std::endl;
             exit(EXIT_FAILURE);
         }
 
@@ -96,16 +102,22 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
 
     void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
     void do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status);
-    std::tuple<XYZ, XYError> compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+    std::tuple<XYZ, XYError> compute_lbl_position(int vehicle_id,
+                                                  std::map<int, BeaconPosTime> beacons,
                                                   XYZ estimated_auv_pos);
     std::string beacon_name_from_modem_id(int beacon_id)
     {
         return beacon_name_from_driver_index(modem_id_to_driver_.left.at(beacon_id));
     }
 
+    void
+    publish_error_ellipse(int vehicle_id, int num_beacons,
+                          std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result);
+
   private:
     std::set<int> vehicle_modem_ids_;
     int current_tx_mm_index_;
+    std::set<int> omit_range_index_;
     //    std::uint32_t last_udp_frame_start_{0};
 
     // map of vehicle ID to map of range ID to latest one-way travel times
@@ -117,7 +129,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     // map of vehicle ID to its expected last transmit time
     std::map<int, goby::time::MicroTime> last_tx_time_;
 
-    // map modem id (10,11,12,13) to driver index (0,1,2,3) (left) and vice-versa (right)
+    // map modem id (15,10,11,12,13) to driver index (0,1,2,3,4) (left) and vice-versa (right)
     boost::bimap<int, int> modem_id_to_driver_;
 
     // map of modem id to last node report
@@ -129,7 +141,12 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     bool is_micromodem_{true};
 
     static constexpr int min_beacon_count{2};
-    static constexpr int max_beacon_count{4};
+    static constexpr int max_beacon_count{5};
+
+    // map vehicle name to modem id
+    goby::moos::ModemIdConvert modem_lookup_;
+    // map modem id pair to group velocity
+    std::map<int, std::map<int, quantity<boost::units::si::velocity>>> group_velocities_;
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYZ& xyz)
@@ -169,6 +186,14 @@ lamss::ICEXTracker::ICEXTracker()
     for (int i = 0, n = cfg().driver_cfg_size(); i < n; ++i)
         modem_id_to_driver_.left.insert(std::make_pair(cfg().driver_cfg(i).modem_id(), i));
 
+    for (auto omit : cfg().omit_range_index()) omit_range_index_.insert(omit);
+
+    if (cfg().has_modem_id_lookup_path())
+    {
+        std::string id_lookup_output = modem_lookup_.read_lookup_file(cfg().modem_id_lookup_path());
+        glog.is_debug1() && glog << id_lookup_output << std::flush;
+    }
+
     // forward incoming data from Micro-Modems to the UDP Driver
     interthread().subscribe<groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
         [this](const lamss::protobuf::NamedModemTransmission& indexed_message) {
@@ -191,7 +216,7 @@ lamss::ICEXTracker::ICEXTracker()
                 latest_travel_times_.erase(msg.src());
                 last_beacon_count_.erase(msg.src());
 
-                // clear view circles
+                // clear view circles and error ellipse
                 for (auto it = modem_id_to_driver_.right.begin(),
                           end = modem_id_to_driver_.right.end();
                      it != end; ++it)
@@ -201,6 +226,16 @@ lamss::ICEXTracker::ICEXTracker()
                                      std::to_string(msg.src()));
                     circle.set_active(false);
                     interprocess().publish<lamss::groups::view_geometry>(circle);
+                }
+
+                for (int num_beacons = 2; num_beacons <= 4; ++num_beacons)
+                {
+                    VIEW_SEGLIST seglist;
+                    seglist.set_label("veh" + std::to_string(msg.src()) + "_track_" +
+                                      std::to_string(num_beacons) + "bcn_error");
+                    interprocess()
+                        .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
+                                 goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
                 }
 
                 // actual transmit will occur on next PPS following MAC slot start
@@ -220,8 +255,7 @@ lamss::ICEXTracker::ICEXTracker()
                         glog << group(glog_tracker_group_)
                              << "Received LAMSS_STATUS: " << status.ShortDebugString() << std::endl;
 
-                    if (latest_travel_times_[status.node()].size() >= min_beacon_count)
-                        do_lbl_computation(status.node(), status);
+                    do_lbl_computation(status.node(), status);
                 }
             });
 
@@ -278,16 +312,36 @@ lamss::ICEXTracker::ICEXTracker()
                 }
             });
 
-    launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(0));
+    interprocess().subscribe<lamss::groups::transmission_grp_vel, TransmitGroupVelocity>(
+        [this](const TransmitGroupVelocity& msg) {
+            glog.is_debug3() && glog << "Received group velocity update: " << msg.ShortDebugString()
+                                     << std::endl;
+            int id1 = modem_lookup_.get_id_from_name(msg.source());
+            int id2 = modem_lookup_.get_id_from_name(msg.receiver());
+
+            group_velocities_[id1][id2] =
+                msg.group_velocity() * boost::units::si::meters_per_second;
+            // reciprocal
+            group_velocities_[id2][id1] =
+                msg.group_velocity() * boost::units::si::meters_per_second;
+
+            glog.is_debug3() && glog << "Updated table for " << id1 << "-" << id2
+                                     << ", group vel: " << msg.group_velocity() << std::endl;
+        });
+
+    int driver_index = 0;
+    launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(driver_index++));
     usleep(100000); // for cleanliness of display
-    launch_thread<lamss::ICEXTrackerMicroModemThread<1>>(cfg().driver_cfg(1));
+    launch_thread<lamss::ICEXTrackerMicroModemThread<1>>(cfg().driver_cfg(driver_index++));
     usleep(100000);
-    launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(2));
+    launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(driver_index++));
+    usleep(100000);
+    launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(driver_index++));
 
     if (cfg().driver_cfg_size() == max_beacon_count)
     {
         usleep(100000);
-        launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(3));
+        launch_thread<lamss::ICEXTrackerMicroModemThread<4>>(cfg().driver_cfg(driver_index++));
     }
 
     usleep(100000);
@@ -336,36 +390,39 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
         goby::glog.is_debug2() &&
             goby::glog << "Full msg (after rewrite): " << msg.ShortDebugString() << std::endl;
 
-        // record travel time (if applicable)
-        if (msg.HasExtension(goby::acomms::micromodem::protobuf::transmission))
+        if(!omit_range_index_.count(indexed_message.index()))
         {
-            const auto& transmission =
-                msg.GetExtension(goby::acomms::micromodem::protobuf::transmission);
-            if (transmission.receive_stat_size() > 0 &&
-                (transmission.receive_stat(0).clock_mode() ==
-                 goby::acomms::micromodem::protobuf::SYNC_TO_PPS_AND_CCCLK_GOOD) &&
-                last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
-                transmission.ranging_reply().one_way_travel_time_size() > 0)
+            // record travel time (if applicable)
+            if (msg.HasExtension(goby::acomms::micromodem::protobuf::transmission))
             {
-                auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
+                const auto& transmission =
+                    msg.GetExtension(goby::acomms::micromodem::protobuf::transmission);
+                if (transmission.receive_stat_size() > 0 &&
+                    (transmission.receive_stat(0).clock_mode() ==
+                     goby::acomms::micromodem::protobuf::SYNC_TO_PPS_AND_CCCLK_GOOD) &&
+                    last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
+                    transmission.ranging_reply().one_way_travel_time_size() > 0)
+                {
+                    auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
-                record_travel_time(msg.src(), rx_id,
-                                   transmission.receive_stat(0).time_with_units() -
+                    record_travel_time(msg.src(), rx_id,
+                                       transmission.receive_stat(0).time_with_units() -
                                        last_tx_time_[msg.src()]);
-            }
+                }
 
-            if (!is_micromodem_ && transmission.has_ranging_reply() &&
-                transmission.ranging_reply().one_way_travel_time_size() > 0)
-            {
-                auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
+                if (!is_micromodem_ && transmission.has_ranging_reply() &&
+                    transmission.ranging_reply().one_way_travel_time_size() > 0)
+                {
+                    auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
-                // UDP netsim directly writes OWTT into this field
-                record_travel_time(msg.src(), rx_id,
-                                   transmission.ranging_reply()
+                    // UDP netsim directly writes OWTT into this field
+                    record_travel_time(msg.src(), rx_id,
+                                       transmission.ranging_reply()
                                        .one_way_travel_time_with_units<goby::time::MicroTime>(0));
+                }
             }
         }
-
+        
         auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
         msg.SerializeToString(io_msg->mutable_data());
         interthread().publish<groups::icex_tracker_udp_tx>(io_msg);
@@ -474,7 +531,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
     if (last_beacon_count_.count(vehicle_id) == 0 ||
         beacons.size() > last_beacon_count_[vehicle_id])
     {
-        auto result = compute_lbl_position(beacons, estimated_auv_pos);
+        auto result = compute_lbl_position(vehicle_id, beacons, estimated_auv_pos);
         last_beacon_count_[vehicle_id] = beacons.size();
 
         auto& auv_pos = std::get<0>(result);
@@ -482,6 +539,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
         glog.is_debug1() && glog << group(glog_tracker_group_) << "Result: " << auv_pos
                                  << ", error: " << auv_pos_error << std::endl;
+
+        publish_error_ellipse(vehicle_id, beacons.size(), result);
 
         lamss::icex::protobuf::TrackingResult dccl_result;
         dccl_result.set_vehicle_tx_time_with_units(status.timestamp_with_units());
@@ -491,15 +550,15 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         auto dx = auv_pos.x - status.nav_x_with_units(), dy = auv_pos.y - status.nav_y_with_units();
 
         // leave fields unset if they are NaN, as the default is NaN in the .proto message
-        if(!std::isnan(dx.value()))
+        if (!std::isnan(dx.value()))
             vehicle_correction.set_dx_with_units(dx);
-        if(!std::isnan(dy.value()))
+        if (!std::isnan(dy.value()))
             vehicle_correction.set_dy_with_units(dy);
-        if(!std::isnan(auv_pos_error.x_stdev.value()))
+        if (!std::isnan(auv_pos_error.x_stdev.value()))
             vehicle_correction.set_x_stdev_with_units(auv_pos_error.x_stdev);
-        if(!std::isnan(auv_pos_error.y_stdev.value()))
-        vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
-        if(!std::isnan(auv_pos_error.xy_corr))
+        if (!std::isnan(auv_pos_error.y_stdev.value()))
+            vehicle_correction.set_y_stdev_with_units(auv_pos_error.y_stdev);
+        if (!std::isnan(auv_pos_error.xy_corr))
             vehicle_correction.set_corr_xy_with_units(auv_pos_error.xy_corr);
 
         if (camp_node_reports_.size() >= 1)
@@ -577,10 +636,21 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         glog.is_debug1() && glog << group(glog_tracker_group_)
                                  << "DCCL Result: " << dccl_result.ShortDebugString() << std::endl;
 
-        // publish to pAcommsHandler
-        interprocess()
-            .publish<lamss::groups::pAcommsHandler_multiplex, lamss::icex::protobuf::TrackingResult,
-                     goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
+        if (dccl_result.vehicle_pos().has_dx() && dccl_result.vehicle_pos().has_dy())
+        {
+            // publish to pAcommsHandler
+            interprocess()
+                .publish<lamss::groups::pAcommsHandler_multiplex,
+                         lamss::icex::protobuf::TrackingResult,
+                         goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
+        }
+        else
+        {
+            glog.is_warn() &&
+                glog << group(glog_tracker_group_)
+                     << "Not publishing DCCL result because the trilateration returned no dx, dy"
+                     << std::endl;
+        }
 
         // provide a node report for the track solution
         lamss::protobuf::LegacyNodeReport track_nr;
@@ -630,7 +700,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 }
 
 std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError>
-lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
+lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPosTime> beacons,
                                          XYZ estimated_auv_pos)
 {
     glog.is_debug1() && glog << group(glog_tracker_group_) << "Computing LBL position with "
@@ -704,11 +774,29 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         to_py_beacons.append(", owtt=");
         to_py_beacons.append(std::to_string(beacon_details.owtt / si::seconds));
 
-        // TO DO - BELOW TWO LINES ARE TO BE REPLACED WITH EESH'S CODE
-        double temp_range =
-            beacon_details.owtt / si::seconds *
-            cfg()
-                .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+        // TO DO - BELOW LINES ARE TO BE REPLACED WITH EESH'S CODE
+        double temp_range = 0;
+        // using uSimModemRange values
+        if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
+        {
+            glog.is_debug3() && glog << group(glog_tracker_group_) << "Using group velocity: "
+                                     << group_velocities_[vehicle_id][beacon_id] << " for "
+                                     << vehicle_id << "->" << beacon_id << std::endl;
+            temp_range =
+                (beacon_details.owtt * group_velocities_[vehicle_id][beacon_id]) / si::meters;
+        }
+        else
+        {
+            glog.is_warn() && glog << group(glog_tracker_group_) << "No group velocity value for "
+                                   << vehicle_id << "->" << beacon_id
+                                   << ", using default of: " << cfg().avg_sound_speed()
+                                   << std::endl;
+            temp_range =
+                beacon_details.owtt / si::seconds *
+                cfg()
+                    .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+        }
+
         double temp_stdev_range =
             temp_range * 1 /
             100; // assuming stdev is 1% of the range for now (to be changed with Eesh's code)
@@ -758,8 +846,68 @@ lamss::ICEXTracker::compute_lbl_position(std::map<int, BeaconPosTime> beacons,
         auv_pos_error.y_stdev = (std::numeric_limits<double>::quiet_NaN() * si::meters);
         auv_pos_error.xy_corr = std::numeric_limits<double>::quiet_NaN();
     }
-    
+
     // INSERT LBL calculation here! - END -------------------------------------------------------
 
     return std::make_tuple(auv_pos, auv_pos_error);
+}
+
+// publish error ellipse as MOOS-IvP XYPolygon
+void lamss::ICEXTracker::publish_error_ellipse(
+    int vehicle_id, int num_beacons,
+    std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result)
+{
+    auto& auv_pos = std::get<0>(result);
+    auto& auv_pos_error = std::get<1>(result);
+
+    double x_stdev = auv_pos_error.x_stdev / si::meters;
+    double y_stdev = auv_pos_error.y_stdev / si::meters;
+    double cov_xy = auv_pos_error.xy_corr * x_stdev * y_stdev;
+
+    cv::Mat covmat =
+        (cv::Mat_<double>(2, 2) << x_stdev * x_stdev, cov_xy, cov_xy, y_stdev * y_stdev);
+    cv::Mat eigenvalues, eigenvectors;
+    cv::eigen(covmat, eigenvalues, eigenvectors);
+
+    // 95% confidence interval chisquare for 2 degrees of freedom
+    const double chisquare_val = 5.99;
+
+    double major_axis = 2 * sqrt(chisquare_val * eigenvalues.at<double>(0));
+    double minor_axis = 2 * sqrt(chisquare_val * eigenvalues.at<double>(1));
+
+    // rot_angle between the largest eigenvector and the x axis
+    double rot_angle = atan2(eigenvectors.at<double>(0, 1), eigenvectors.at<double>(0, 0));
+
+    auto pi = goby::util::pi<double>;
+    glog.is_debug2() && glog << "Error ellipse (95% confidence): major axis: " << major_axis
+                             << ", minor axis: " << minor_axis
+                             << ", rotation angle: " << rot_angle * 180 / pi << " deg" << std::endl;
+
+    std::vector<std::pair<double, double>> ellipse_points;
+
+    for (double sweep_angle = 0; sweep_angle < 2 * pi;
+         sweep_angle += 2 * pi / cfg().ellipse_num_points())
+    {
+        double center_x = auv_pos.x / si::meters;
+        double center_y = auv_pos.y / si::meters;
+
+        double x = major_axis / 2 * cos(rot_angle) * cos(sweep_angle) +
+                   minor_axis / 2 * cos(rot_angle + pi / 2) * sin(sweep_angle) + center_x;
+        double y = major_axis / 2 * sin(rot_angle) * cos(sweep_angle) +
+                   minor_axis / 2 * sin(rot_angle + pi / 2) * sin(sweep_angle) + center_y;
+
+        ellipse_points.push_back(std::make_pair(x, y));
+    }
+
+    VIEW_SEGLIST seglist;
+    seglist.set_label("veh" + std::to_string(vehicle_id) + "_track_" + std::to_string(num_beacons) +
+                      "bcn_error");
+    for (auto xy : ellipse_points)
+    {
+        seglist.add_point_x(xy.first);
+        seglist.add_point_y(xy.second);
+    }
+    interprocess()
+        .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
+                 goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
 }
