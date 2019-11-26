@@ -615,7 +615,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
         hydrohole_nr.set_spd_with_units(dccl_result.hydrohole_drift().speed_with_units());
         hydrohole_nr.set_hdg_with_units(dccl_result.hydrohole_drift().heading_with_units());
-        hydrohole_nr.set_depth(0);
+        hydrohole_nr.set_depth_with_units(cfg().hydrohole_depth_with_units());
         auto hh_latlon =
             this->geodesy().convert({hydrohole_nr.x_with_units(), hydrohole_nr.y_with_units()});
         hydrohole_nr.set_lat_with_units(hh_latlon.lat);
