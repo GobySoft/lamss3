@@ -45,9 +45,9 @@ class ICEXTrackerConfigurator
     {
         protobuf::ICEXTrackerConfig& cfg = mutable_cfg();
 
-        if (cfg.driver_cfg_size() < 3 || cfg.driver_cfg_size() > 4)
+        if (cfg.driver_cfg_size() < 4 || cfg.driver_cfg_size() > 5)
         {
-            std::cerr << "Must define 3 or 4 modems in driver_cfg" << std::endl;
+            std::cerr << "Must define 4 or 5 modems in driver_cfg" << std::endl;
             exit(EXIT_FAILURE);
         }
 
@@ -117,6 +117,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
   private:
     std::set<int> vehicle_modem_ids_;
     int current_tx_mm_index_;
+    std::set<int> omit_range_index_;
     //    std::uint32_t last_udp_frame_start_{0};
 
     // map of vehicle ID to map of range ID to latest one-way travel times
@@ -128,7 +129,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     // map of vehicle ID to its expected last transmit time
     std::map<int, goby::time::MicroTime> last_tx_time_;
 
-    // map modem id (10,11,12,13) to driver index (0,1,2,3) (left) and vice-versa (right)
+    // map modem id (15,10,11,12,13) to driver index (0,1,2,3,4) (left) and vice-versa (right)
     boost::bimap<int, int> modem_id_to_driver_;
 
     // map of modem id to last node report
@@ -140,7 +141,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     bool is_micromodem_{true};
 
     static constexpr int min_beacon_count{2};
-    static constexpr int max_beacon_count{4};
+    static constexpr int max_beacon_count{5};
 
     // map vehicle name to modem id
     goby::moos::ModemIdConvert modem_lookup_;
@@ -184,6 +185,8 @@ lamss::ICEXTracker::ICEXTracker()
 
     for (int i = 0, n = cfg().driver_cfg_size(); i < n; ++i)
         modem_id_to_driver_.left.insert(std::make_pair(cfg().driver_cfg(i).modem_id(), i));
+
+    for (auto omit : cfg().omit_range_index()) omit_range_index_.insert(omit);
 
     if (cfg().has_modem_id_lookup_path())
     {
@@ -252,8 +255,7 @@ lamss::ICEXTracker::ICEXTracker()
                         glog << group(glog_tracker_group_)
                              << "Received LAMSS_STATUS: " << status.ShortDebugString() << std::endl;
 
-                    if (latest_travel_times_[status.node()].size() >= min_beacon_count)
-                        do_lbl_computation(status.node(), status);
+                    do_lbl_computation(status.node(), status);
                 }
             });
 
@@ -327,16 +329,19 @@ lamss::ICEXTracker::ICEXTracker()
                                      << ", group vel: " << msg.group_velocity() << std::endl;
         });
 
-    launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(0));
+    int driver_index = 0;
+    launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(driver_index++));
     usleep(100000); // for cleanliness of display
-    launch_thread<lamss::ICEXTrackerMicroModemThread<1>>(cfg().driver_cfg(1));
+    launch_thread<lamss::ICEXTrackerMicroModemThread<1>>(cfg().driver_cfg(driver_index++));
     usleep(100000);
-    launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(2));
+    launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(driver_index++));
+    usleep(100000);
+    launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(driver_index++));
 
     if (cfg().driver_cfg_size() == max_beacon_count)
     {
         usleep(100000);
-        launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(3));
+        launch_thread<lamss::ICEXTrackerMicroModemThread<4>>(cfg().driver_cfg(driver_index++));
     }
 
     usleep(100000);
@@ -385,36 +390,39 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
         goby::glog.is_debug2() &&
             goby::glog << "Full msg (after rewrite): " << msg.ShortDebugString() << std::endl;
 
-        // record travel time (if applicable)
-        if (msg.HasExtension(goby::acomms::micromodem::protobuf::transmission))
+        if(!omit_range_index_.count(indexed_message.index()))
         {
-            const auto& transmission =
-                msg.GetExtension(goby::acomms::micromodem::protobuf::transmission);
-            if (transmission.receive_stat_size() > 0 &&
-                (transmission.receive_stat(0).clock_mode() ==
-                 goby::acomms::micromodem::protobuf::SYNC_TO_PPS_AND_CCCLK_GOOD) &&
-                last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
-                transmission.ranging_reply().one_way_travel_time_size() > 0)
+            // record travel time (if applicable)
+            if (msg.HasExtension(goby::acomms::micromodem::protobuf::transmission))
             {
-                auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
+                const auto& transmission =
+                    msg.GetExtension(goby::acomms::micromodem::protobuf::transmission);
+                if (transmission.receive_stat_size() > 0 &&
+                    (transmission.receive_stat(0).clock_mode() ==
+                     goby::acomms::micromodem::protobuf::SYNC_TO_PPS_AND_CCCLK_GOOD) &&
+                    last_tx_time_.count(msg.src()) && transmission.has_ranging_reply() &&
+                    transmission.ranging_reply().one_way_travel_time_size() > 0)
+                {
+                    auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
-                record_travel_time(msg.src(), rx_id,
-                                   transmission.receive_stat(0).time_with_units() -
+                    record_travel_time(msg.src(), rx_id,
+                                       transmission.receive_stat(0).time_with_units() -
                                        last_tx_time_[msg.src()]);
-            }
+                }
 
-            if (!is_micromodem_ && transmission.has_ranging_reply() &&
-                transmission.ranging_reply().one_way_travel_time_size() > 0)
-            {
-                auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
+                if (!is_micromodem_ && transmission.has_ranging_reply() &&
+                    transmission.ranging_reply().one_way_travel_time_size() > 0)
+                {
+                    auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
-                // UDP netsim directly writes OWTT into this field
-                record_travel_time(msg.src(), rx_id,
-                                   transmission.ranging_reply()
+                    // UDP netsim directly writes OWTT into this field
+                    record_travel_time(msg.src(), rx_id,
+                                       transmission.ranging_reply()
                                        .one_way_travel_time_with_units<goby::time::MicroTime>(0));
+                }
             }
         }
-
+        
         auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
         msg.SerializeToString(io_msg->mutable_data());
         interthread().publish<groups::icex_tracker_udp_tx>(io_msg);
@@ -771,10 +779,9 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         // using uSimModemRange values
         if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
         {
-            glog.is_debug3() &&
-                glog << group(glog_tracker_group_) << "Using group velocity: "
-                     << group_velocities_[vehicle_id][beacon_id] << " for "
-                     << vehicle_id << "->" << beacon_id << std::endl;
+            glog.is_debug3() && glog << group(glog_tracker_group_) << "Using group velocity: "
+                                     << group_velocities_[vehicle_id][beacon_id] << " for "
+                                     << vehicle_id << "->" << beacon_id << std::endl;
             temp_range =
                 (beacon_details.owtt * group_velocities_[vehicle_id][beacon_id]) / si::meters;
         }
