@@ -39,6 +39,9 @@ message ICEXTrackerConfig
     // relative to the camp
     required double hydrohole_dx = 42 [(dccl.field).units = {base_dimensions: "L"}];
     required double hydrohole_dy = 43 [(dccl.field).units = {base_dimensions: "L"}];
+
+    // depth of the hydrohole modem
+    optional double hydrohole_depth = 44 [(dccl.field).units = {base_dimensions: "L"}];
     
     // plotting the beacon positions, AUV positions, ranges, particles etc. to troubleshoot trilateration
     optional bool visualize_trilateration = 50 [default = true];
