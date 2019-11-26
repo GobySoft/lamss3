@@ -111,10 +111,10 @@ message TrackingResult
                  {units {unit: "si::meter"} min: -200 max: 0 precision: 0}];
     }
     // hydrophone positions: z is that of the tx hydrophone
-    repeated XYZPoint modem_pos = 30 [(dccl.field) = {max_repeat: 4}];
+    repeated XYZPoint modem_pos = 30 [(dccl.field) = {max_repeat: 5}];
     // index into the previous position vector for which hydrophone made this
     // transmission
-    required uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 3}];
+    optional uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 4}];
 }
 
 enum SelectionMode
@@ -126,10 +126,11 @@ enum SelectionMode
 
 enum TransmitBeacon
 {
-    TRANSMIT_H1 = 0;
-    TRANSMIT_H2 = 1;
-    TRANSMIT_H3 = 2;
-    TRANSMIT_H4 = 3;
+    TRANSMIT_HYDROHOLE = 0;
+    TRANSMIT_H1 = 1;
+    TRANSMIT_H2 = 2;
+    TRANSMIT_H3 = 3;
+    TRANSMIT_H4 = 4;
 }
 
 message TransmitSelection
