@@ -144,3 +144,25 @@ message TransmitChangeNotification
     required SelectionMode mode = 1;
     required TransmitBeacon beacon = 2;
 }
+
+message VehicleTransmitSelection
+{
+    option (dccl.msg) = {
+        id: 0x1407
+        max_bytes: 32
+        codec_version: 3
+    };
+
+    enum TransmitModem
+    {
+        TRANSMIT_10KHZ = 0;
+        TRANSMIT_25KHZ = 1;
+    }
+    
+    required double time = 1
+        [(dccl.field) =
+             {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];
+
+    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31 in_head: true}];
+    optional TransmitModem modem = 10 [default = TRANSMIT_10KHZ];
+}
