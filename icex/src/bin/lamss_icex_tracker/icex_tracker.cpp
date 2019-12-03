@@ -147,6 +147,10 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     goby::moos::ModemIdConvert modem_lookup_;
     // map modem id pair to group velocity
     std::map<int, std::map<int, quantity<boost::units::si::velocity>>> group_velocities_;
+
+    quantity<boost::units::si::velocity> drift_speed_{0*boost::units::si::meters_per_second};
+    quantity<boost::units::degree::plane_angle> drift_heading_{0*boost::units::degree::degrees};
+    
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYZ& xyz)
@@ -275,6 +279,28 @@ lamss::ICEXTracker::ICEXTracker()
                 if (nr.name() == cfg().camp_name())
                 {
                     camp_node_reports_.push_back(nr);
+
+                    // provide a node report for the hydrohole
+                    lamss::protobuf::LegacyNodeReport hydrohole_nr;
+                    hydrohole_nr.set_name("hydrohole");
+                    hydrohole_nr.set_type("icehole");
+                    hydrohole_nr.set_x_with_units(nr.x_with_units() + cfg().hydrohole_dx_with_units());
+                    hydrohole_nr.set_y_with_units(nr.y_with_units() + cfg().hydrohole_dy_with_units());
+
+                    auto hydrohole_time = nr.time_with_units();
+
+                    hydrohole_nr.set_time_with_units(hydrohole_time);
+                    hydrohole_nr.set_utc_time_with_units(hydrohole_time);
+
+                    hydrohole_nr.set_spd_with_units(drift_speed_);
+                    hydrohole_nr.set_hdg_with_units(drift_heading_);
+                    hydrohole_nr.set_depth_with_units(cfg().hydrohole_depth_with_units());
+                    auto hh_latlon = this->geodesy().convert(
+                        {hydrohole_nr.x_with_units(), hydrohole_nr.y_with_units()});
+                    hydrohole_nr.set_lat_with_units(hh_latlon.lat);
+                    hydrohole_nr.set_lon_with_units(hh_latlon.lon);
+                    interprocess().publish<lamss::groups::node_report_out>(hydrohole_nr);
+
                     return;
                 }
             });
@@ -390,7 +416,7 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
         goby::glog.is_debug2() &&
             goby::glog << "Full msg (after rewrite): " << msg.ShortDebugString() << std::endl;
 
-        if(!omit_range_index_.count(indexed_message.index()))
+        if (!omit_range_index_.count(indexed_message.index()))
         {
             // record travel time (if applicable)
             if (msg.HasExtension(goby::acomms::micromodem::protobuf::transmission))
@@ -407,7 +433,7 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
 
                     record_travel_time(msg.src(), rx_id,
                                        transmission.receive_stat(0).time_with_units() -
-                                       last_tx_time_[msg.src()]);
+                                           last_tx_time_[msg.src()]);
                 }
 
                 if (!is_micromodem_ && transmission.has_ranging_reply() &&
@@ -416,13 +442,14 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
                     auto rx_id = modem_id_to_driver_.right.at(indexed_message.index());
 
                     // UDP netsim directly writes OWTT into this field
-                    record_travel_time(msg.src(), rx_id,
-                                       transmission.ranging_reply()
-                                       .one_way_travel_time_with_units<goby::time::MicroTime>(0));
+                    record_travel_time(
+                        msg.src(), rx_id,
+                        transmission.ranging_reply()
+                            .one_way_travel_time_with_units<goby::time::MicroTime>(0));
                 }
             }
         }
-        
+
         auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
         msg.SerializeToString(io_msg->mutable_data());
         interthread().publish<groups::icex_tracker_udp_tx>(io_msg);
@@ -605,10 +632,10 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
             auto speed_sum = std::accumulate(drift_speeds.begin(), drift_speeds.end(),
                                              0. * boost::units::si::meters_per_second);
 
-            dccl_result.mutable_hydrohole_drift()->set_heading_with_units(
-                heading_sum / quantity<si::dimensionless>(drift_headings.size()));
-            dccl_result.mutable_hydrohole_drift()->set_speed_with_units(
-                speed_sum / quantity<si::dimensionless>(drift_speeds.size()));
+            drift_heading_ = decltype(drift_heading_)(heading_sum / quantity<si::dimensionless>(drift_headings.size()));
+            dccl_result.mutable_hydrohole_drift()->set_heading_with_units(drift_heading_);
+            drift_speed_ = speed_sum / quantity<si::dimensionless>(drift_speeds.size());
+            dccl_result.mutable_hydrohole_drift()->set_speed_with_units(drift_speed_);
         }
         else
         {
@@ -668,29 +695,6 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         track_nr.set_lat_with_units(latlon.lat);
         track_nr.set_lon_with_units(latlon.lon);
         interprocess().publish<lamss::groups::node_report_out>(track_nr);
-
-        // provide a node report for the hydrohole
-        lamss::protobuf::LegacyNodeReport hydrohole_nr;
-        hydrohole_nr.set_name("hydrohole");
-        hydrohole_nr.set_type("icehole");
-        hydrohole_nr.set_x_with_units(dccl_result.hydrohole_pos().x_with_units());
-        hydrohole_nr.set_y_with_units(dccl_result.hydrohole_pos().y_with_units());
-
-        auto hydrohole_time = goby::time::SystemClock::now<goby::time::MicroTime>();
-        if (camp_node_reports_.size() >= 1)
-            hydrohole_time = decltype(hydrohole_time)(camp_node_reports_.back().time_with_units());
-
-        hydrohole_nr.set_time_with_units(hydrohole_time);
-        hydrohole_nr.set_utc_time_with_units(hydrohole_time);
-
-        hydrohole_nr.set_spd_with_units(dccl_result.hydrohole_drift().speed_with_units());
-        hydrohole_nr.set_hdg_with_units(dccl_result.hydrohole_drift().heading_with_units());
-        hydrohole_nr.set_depth_with_units(cfg().hydrohole_depth_with_units());
-        auto hh_latlon =
-            this->geodesy().convert({hydrohole_nr.x_with_units(), hydrohole_nr.y_with_units()});
-        hydrohole_nr.set_lat_with_units(hh_latlon.lat);
-        hydrohole_nr.set_lon_with_units(hh_latlon.lon);
-        interprocess().publish<lamss::groups::node_report_out>(hydrohole_nr);
     }
     else
     {
