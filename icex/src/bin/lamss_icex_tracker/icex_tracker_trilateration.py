@@ -4,7 +4,6 @@ import math
 import random
 import numpy as np
 from scipy.optimize import least_squares
-import matplotlib.pyplot as plt
 import os, os.path
 
 # # This is for standalone troubleshooting of the python code ---------------------
@@ -137,6 +136,7 @@ p_auv_pos_corr_xy = cov_particles[1][0]/(p_auv_pos_stdev_x*p_auv_pos_stdev_y)
 
 # VISUALIZATION
 if visualize_trilateration == 1:
+	import matplotlib.pyplot as plt
 	# Init the plot
 	plt.close('all')
 	fig = plt.figure()

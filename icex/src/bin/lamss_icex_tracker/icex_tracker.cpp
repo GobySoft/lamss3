@@ -703,6 +703,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
     }
 }
 
+std::string parse_python_exception();
+
 std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError>
 lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPosTime> beacons,
                                          XYZ estimated_auv_pos)
@@ -811,7 +813,7 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         to_py_beacons.append(", stdev_range=");
         to_py_beacons.append(std::to_string(temp_stdev_range));
         trilaterate_namespace["beacon_" + std::to_string(i)] = to_py_beacons;
-        glog.is_debug1() && glog << group(glog_tracker_group_) << "Trilateration code is running"
+        glog.is_debug1() && glog << group(glog_tracker_group_) << "Trilateration code is running: " << to_py_beacons
                                  << std::endl;
     }
     try
@@ -839,8 +841,9 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
     }
     catch (py::error_already_set& e)
     {
+        std::string perror_str = parse_python_exception();
         glog.is_warn() && glog << group(glog_tracker_group_)
-                               << "Error occured! Trilaterating python script aborted!"
+                               << "Error occured! Trilaterating python script aborted!" << perror_str
                                << std::endl;
 
         auv_pos.x = (std::numeric_limits<double>::quiet_NaN() * si::meters);
@@ -914,4 +917,56 @@ void lamss::ICEXTracker::publish_error_ellipse(
     interprocess()
         .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
                  goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
+}
+
+// Parses the value of the active python exception
+// NOTE SHOULD NOT BE CALLED IF NO EXCEPTION
+std::string parse_python_exception(){
+    PyObject *type_ptr = NULL, *value_ptr = NULL, *traceback_ptr = NULL;
+    // Fetch the exception info from the Python C API
+    PyErr_Fetch(&type_ptr, &value_ptr, &traceback_ptr);
+
+    // Fallback error
+    std::string ret("Unfetchable Python error");
+    // If the fetch got a type pointer, parse the type into the exception string
+    if(type_ptr != NULL){
+        py::handle<> h_type(type_ptr);
+        py::str type_pstr(h_type);
+        // Extract the string from the boost::python object
+        py::extract<std::string> e_type_pstr(type_pstr);
+        // If a valid string extraction is available, use it 
+        //  otherwise use fallback
+        if(e_type_pstr.check())
+            ret = e_type_pstr();
+        else
+            ret = "Unknown exception type";
+    }
+    // Do the same for the exception value (the stringification of the exception)
+    if(value_ptr != NULL){
+        py::handle<> h_val(value_ptr);
+        py::str a(h_val);
+        py::extract<std::string> returned(a);
+        if(returned.check())
+            ret +=  ": " + returned();
+        else
+            ret += std::string(": Unparseable Python error: ");
+    }
+    // Parse lines from the traceback using the Python traceback module
+    if(traceback_ptr != NULL){
+        py::handle<> h_tb(traceback_ptr);
+        // Load the traceback module and the format_tb function
+        py::object tb(py::import("traceback"));
+        py::object fmt_tb(tb.attr("format_tb"));
+        // Call format_tb to get a list of traceback strings
+        py::object tb_list(fmt_tb(h_tb));
+        // Join the traceback strings into a single string
+        py::object tb_str(py::str("\n").join(tb_list));
+        // Extract the string, check the extraction, and fallback in necessary
+        py::extract<std::string> returned(tb_str);
+        if(returned.check())
+            ret += ": " + returned();
+        else
+            ret += std::string(": Unparseable Python traceback");
+    }
+    return ret;
 }
