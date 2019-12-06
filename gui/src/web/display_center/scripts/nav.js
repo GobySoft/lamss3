@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function(event){
 // ========= NAV BARS =========
 var navBars = {
 	"navbar"      : {'btn-home':'panel-home' , 'btn-tda':'panel-tda' , 'btn-tloss':'panel-tloss' , 'btn-btr':'panel-btr'},
-	"panel-btr"   : {'btn-btr1':'btr1' , 'btn-btr2':'btr2'},
+	"panel-btr"   : {'btn-btr1':'btr1' , 'btn-btr2':'btr2' , 'btn-btr3':'btr3'},
 	"panel-tloss" : {'btn-tloss1':'tloss1' , 'btn-tloss2':'tloss2' , 'btn-tloss3':'tloss3'}
 }
 
