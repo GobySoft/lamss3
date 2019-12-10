@@ -192,7 +192,17 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                 }
             });
 
-    driver_->startup(cfg());
+    try
+    {
+        driver_->startup(cfg());
+    }
+    catch (goby::acomms::ModemDriverException& e)
+    {
+        goby::glog.is_warn() && goby::glog << "Driver " << mm_index
+                                           << " had an exception: " << e.what() << std::endl;
+        driver_.reset();
+        // TODO failure handling here
+    }
 }
 
 template <int mm_index> void lamss::ICEXTrackerMicroModemThread<mm_index>::loop()
