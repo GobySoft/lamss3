@@ -74,7 +74,7 @@ void SimICEXMotion::write_camp_line()
 
     auto now = goby::time::SystemClock::now<goby::time::SITime>();
 
-    for (int hydrophone_i = 0; hydrophone_i < 4; ++hydrophone_i)
+    for (int hydrophone_i = 0; hydrophone_i < cfg_.hydrophone_dx_size(); ++hydrophone_i)
     {
         std::pair<quantity<si::length>, quantity<si::length>> hydrophone_en =
             rotate(std::make_pair(cfg_.hydrophone_dx(hydrophone_i) * si::meters,
