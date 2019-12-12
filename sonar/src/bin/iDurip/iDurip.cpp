@@ -67,10 +67,6 @@ CiDurip::CiDurip(iDuripConfig& cfg)
       cfg_(cfg),
       driver_started_(false)
 {
-    glog << "reading our configuration..." << std::endl;
-    read_configuration();
-    glog << "\t...success." << std::endl;
-
     subscribe("NAV_HEADING");
     subscribe("NAV_X");
     subscribe("NAV_Y");
@@ -98,6 +94,10 @@ void CiDurip::loop()
         DM7820DuripController::start();
         driver_started_ = true;
 
+        glog << "reading our configuration..." << std::endl;
+        read_configuration();
+        glog << "\t...success." << std::endl;
+        
         // unblock signals
         sigset_t empty_mask;
         sigemptyset(&empty_mask);
