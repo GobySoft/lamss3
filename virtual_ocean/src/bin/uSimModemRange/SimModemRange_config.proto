@@ -12,6 +12,7 @@ repeated string mobile_nodes = 10 ;
 
 repeated string modem_moorings = 11;
 
+optional double default_group_speed = 15 [default = 1440.0];
 }
 
 

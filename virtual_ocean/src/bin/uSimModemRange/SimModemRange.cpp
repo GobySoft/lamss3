@@ -166,7 +166,7 @@ double SimModemRange::travel_time(  ImpulseResponse impulse_response)
   int max_indx = -1;
   double delay;
   if (impulse_response.raytrace_size() < 1)
-    return (1440.0);
+    return (cfg_.default_group_speed());
   int try_bounces = 0;
   while (max_indx < 0)
     {
