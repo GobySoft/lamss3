@@ -163,22 +163,30 @@ double SimModemRange::travel_time(  ImpulseResponse impulse_response)
 {
   // returns delay for strongest direct ray 
   double max_amp = 0;
-  int max_indx = 0;
+  int max_indx = -1;
   double delay;
-  for (int i=0; i<impulse_response.raytrace_size(); i++)
+  if (impulse_response.raytrace_size() < 1)
+    return (1440.0);
+  int try_bounces = 0;
+  while (max_indx < 0)
     {
-      double amp = fabs(impulse_response.raytrace(i).amplitude());
-      int bounces = impulse_response.raytrace(i).surface_bounces() +
-	impulse_response.raytrace(i).bottom_bounces(); 	
-      //      if ( amp > max_amp && bounces == 0 )
-      if ( amp > max_amp )
+      // first search for non-bounce arrivals
+      for (int i=0; i<impulse_response.raytrace_size(); i++)
 	{
-	  max_amp = amp;
-	  max_indx = i;
-	  delay = impulse_response.raytrace(i).element(0).delay();
+	  double amp = fabs(impulse_response.raytrace(i).amplitude());
+	  int bounces = impulse_response.raytrace(i).surface_bounces() +
+	    impulse_response.raytrace(i).bottom_bounces(); 	
+	  if ( amp > max_amp && bounces == try_bounces )
+	    {
+	      max_amp = amp;
+	      max_indx = i;
+	      delay = impulse_response.raytrace(i).element(0).delay();
+	    }
 	}
+      try_bounces++;
     }
   glog.is(DEBUG2) && glog << "travel_time: max_indx " << max_indx
+			  << ", bounces " << try_bounces-1
 			  << endl;
   return(delay);
 }
