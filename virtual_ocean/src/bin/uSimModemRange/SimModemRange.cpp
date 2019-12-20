@@ -129,10 +129,24 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		}
 
 		  
-	      double range = transmission[i].impulse_response.range();
-	      double delay = travel_time(transmission[i].impulse_response);
 	      transmission[i].timestamp = impulse_response.request_time();
-	      transmission[i].group_velocity = range/delay;
+	      double range = transmission[i].impulse_response.range();
+	      double delay, delay_std ;
+	      if (travel_time(transmission[i].impulse_response,
+			      delay, delay_std))
+		{
+		  transmission[i].group_velocity = range/delay;
+		  double stdev = range/(delay-delay_std)
+		    - transmission[i].group_velocity ;
+		  transmission[i].group_velocity_std =
+		    sqrt(pow(stdev,2)+pow(cfg_.sound_speed_std(),2));
+		}
+	      else
+		{
+		  transmission[i].group_velocity = cfg_.default_group_speed();
+		  transmission[i].group_velocity_std =
+		    cfg_.sound_speed_std();
+		}
 	      /*
 	      glog.is(DEBUG2) && glog
 		<< "received impulse response, source: "
@@ -148,7 +162,8 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 	      msg.set_receiver(transmission[i].receiver);
 	      msg.set_range(range);
 	      msg.set_delay(delay);
-	      msg.set_group_velocity(range/delay);
+	      msg.set_group_velocity(transmission[i].group_velocity);
+	      msg.set_group_velocity_std(transmission[i].group_velocity_std);
 	      std::string serialized;
 	      serialize_for_moos(&serialized, msg);
 	      publish("TRANSMISSION_GRP_VEL",serialized);
@@ -159,28 +174,69 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
     }
 }
   
-double SimModemRange::travel_time(  ImpulseResponse impulse_response)
+bool SimModemRange::travel_time(  ImpulseResponse impulse_response,
+				  double& mean_delay, double& std_delay)
 {
   // returns delay for strongest direct ray 
-  double max_amp = 0;
-  int max_indx = 0;
-  double delay;
-  for (int i=0; i<impulse_response.raytrace_size(); i++)
+  double max_power = 0;
+  int max_indx = -1;
+  mean_delay = 0;
+  std_delay = 0;
+  if (impulse_response.raytrace_size() < 1)
+    return (false);
+  int try_bounces = 0;
+  while (max_indx < 0)
     {
-      double amp = fabs(impulse_response.raytrace(i).amplitude());
-      int bounces = impulse_response.raytrace(i).surface_bounces() +
-	impulse_response.raytrace(i).bottom_bounces(); 	
-      //      if ( amp > max_amp && bounces == 0 )
-      if ( amp > max_amp )
+      double power_sum = 0;
+      double delay_sum = 0;
+      int count = 0;
+      // first search for non-bounce arrivals
+      for (int i=0; i<impulse_response.raytrace_size(); i++)
 	{
-	  max_amp = amp;
-	  max_indx = i;
-	  delay = impulse_response.raytrace(i).element(0).delay();
+	  int bounces = impulse_response.raytrace(i).surface_bounces() +
+	    impulse_response.raytrace(i).bottom_bounces();
+	  if (bounces == try_bounces)
+	    {
+	      double power =pow(impulse_response.raytrace(i).amplitude(),2);
+	      double delay = impulse_response.raytrace(i).element(0).delay();
+	      if ( power > max_power )
+		{
+		  max_power = power;
+		  max_indx = i;
+		}
+	      power_sum += power;
+	      delay_sum += delay;
+	      count++;
+	    }
 	}
+      if (max_indx >= 0)
+	{
+	  mean_delay = delay_sum/count;
+	  // now find standard deviation for bounce cluster
+	  double var_sum = 0;
+	  int count = 0;
+	  for (int i=0; i<impulse_response.raytrace_size(); i++)
+	    {
+	      int bounces = impulse_response.raytrace(i).surface_bounces() +
+		impulse_response.raytrace(i).bottom_bounces();
+	      if (bounces == try_bounces)
+		{
+		  double power =pow(impulse_response.raytrace(i).amplitude(),2);
+		  double delay = impulse_response.raytrace(i).element(0).delay();
+		  var_sum += power * pow(delay - mean_delay,2);		  
+		}
+	      count++;
+	    }
+	  std_delay = sqrt(var_sum/(count*power_sum));
+	}
+      try_bounces++;
     }
   glog.is(DEBUG2) && glog << "travel_time: max_indx " << max_indx
+			  << ", bounces " << try_bounces-1
+			  << ", mean_delay " << mean_delay
+			  << ",std_delay " << std_delay
 			  << endl;
-  return(delay);
+  return(true);
 }
 
 void SimModemRange::loop()
