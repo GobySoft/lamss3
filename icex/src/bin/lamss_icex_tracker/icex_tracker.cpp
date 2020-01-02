@@ -147,6 +147,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     goby::moos::ModemIdConvert modem_lookup_;
     // map modem id pair to group velocity
     std::map<int, std::map<int, quantity<boost::units::si::velocity>>> group_velocities_;
+    std::map<int, std::map<int, quantity<boost::units::si::velocity>>> group_velocities_stdev_;
 
     quantity<boost::units::si::velocity> drift_speed_{0*boost::units::si::meters_per_second};
     quantity<boost::units::degree::plane_angle> drift_heading_{0*boost::units::degree::degrees};
@@ -347,12 +348,17 @@ lamss::ICEXTracker::ICEXTracker()
 
             group_velocities_[id1][id2] =
                 msg.group_velocity() * boost::units::si::meters_per_second;
+            group_velocities_stdev_[id1][id2] =
+                msg.group_velocity_std() * boost::units::si::meters_per_second;
             // reciprocal
             group_velocities_[id2][id1] =
                 msg.group_velocity() * boost::units::si::meters_per_second;
+            group_velocities_stdev_[id2][id1] =
+                msg.group_velocity_std() * boost::units::si::meters_per_second;
 
             glog.is_debug3() && glog << "Updated table for " << id1 << "-" << id2
-                                     << ", group vel: " << msg.group_velocity() << std::endl;
+                                     << ", group vel: " << msg.group_velocity()
+                                     << ", group vel stdev: " << msg.group_velocity_std() << std::endl;
         });
 
     int driver_index = 0;
@@ -782,14 +788,19 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
 
         // TO DO - BELOW LINES ARE TO BE REPLACED WITH EESH'S CODE
         double temp_range = 0;
+        double temp_stdev_range = 200;
         // using uSimModemRange values
         if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
         {
             glog.is_debug3() && glog << group(glog_tracker_group_) << "Using group velocity: "
-                                     << group_velocities_[vehicle_id][beacon_id] << " for "
+                                     << group_velocities_[vehicle_id][beacon_id]
+                                     << ", and stdev: "
+                                     << group_velocities_stdev_[vehicle_id][beacon_id] << " for "
                                      << vehicle_id << "->" << beacon_id << std::endl;
             temp_range =
                 (beacon_details.owtt * group_velocities_[vehicle_id][beacon_id]) / si::meters;
+            temp_stdev_range = 
+            	(beacon_details.owtt * group_velocities_stdev_[vehicle_id][beacon_id]) / si::meters;
         }
         else
         {
@@ -801,11 +812,8 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                 beacon_details.owtt / si::seconds *
                 cfg()
                     .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+            temp_stdev_range = temp_range * 1/100; // assuming stdev is 1% of the range
         }
-
-        double temp_stdev_range =
-            temp_range * 1 /
-            100; // assuming stdev is 1% of the range for now (to be changed with Eesh's code)
         // -----------------------------------------------------------
 
         to_py_beacons.append(", range=");
