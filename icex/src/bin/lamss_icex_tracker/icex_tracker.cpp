@@ -790,7 +790,7 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         double temp_range = 0;
         double temp_stdev_range = 200;
         // using uSimModemRange values
-        if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
+        if (group_velocities_.count(vehicle_id) && group_velocities_.count(beacon_id))
         {
             glog.is_debug3() && glog << group(glog_tracker_group_) << "Using group velocity: "
                                      << group_velocities_[vehicle_id][beacon_id]
