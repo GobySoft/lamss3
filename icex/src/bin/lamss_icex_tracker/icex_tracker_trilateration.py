@@ -64,7 +64,7 @@ beacons_range_xy = np.array(beacons_range_xy)
 # TRILATERATION
 def trilaterate(x):
         # print(beacons_range - np.sqrt((x[0]-beacons_x)**2 + (x[1]-beacons_y)**2))
-        return beacons_range - np.sqrt((x[0]-beacons_x)**2 + (x[1]-beacons_y)**2)
+        return beacons_range_xy - np.sqrt((x[0]-beacons_x)**2 + (x[1]-beacons_y)**2)
 
 lsq_est = least_squares(trilaterate, [estimated_auv_x, estimated_auv_y])
 lsq_auv_pos_x = lsq_est.x[0]
@@ -85,8 +85,8 @@ p_y = np.random.uniform(p_min_y, p_max_y, num_particles)
 p_weights = np.ones((1, num_particles))/num_particles
 
 # weighting particles according to range and its stdev
-for i in range(np.shape(beacons_range)[0]):
-        p_beacons_range = beacons_range[i]
+for i in range(np.shape(beacons_range_xy)[0]):
+        p_beacons_range = beacons_range_xy[i]
         p_beacons_stdev_range = beacons_stdev_range[i]
         p_beacons_x = beacons_x[i]
         p_beacons_y = beacons_y[i]
