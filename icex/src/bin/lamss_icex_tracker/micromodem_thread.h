@@ -114,7 +114,7 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                     last_micromodem_frame_start_ = 0;
                 else
                     last_micromodem_frame_start_ = msg->frame_start();
-                
+
                 *msg->mutable_frame(0) += data_buffer_;
                 data_buffer_.clear();
             }
@@ -211,6 +211,14 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                     driver_->handle_initiate_transmission(msg);
             }
         });
+
+    this->interthread()
+        .template subscribe<groups::icex_tracker_mm_cfg,
+                            goby::acomms::protobuf::DriverConfig>(
+            [this](const goby::acomms::protobuf::DriverConfig& cfg) {
+                if (driver_)
+                    driver_->update_cfg(cfg);
+            });
 
     try
     {
