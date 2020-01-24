@@ -133,17 +133,29 @@ enum TransmitBeacon
     TRANSMIT_H4 = 4;
 }
 
+enum ReceptionLayer
+{
+    RECEIVE_SHALLOW = 0;
+    RECEIVE_DEEP = 1;
+    RECEIVE_ALL_ARRAY = 2;
+    RECEIVE_MAIN_CHANNEL = 3;
+}
+
+
 message TransmitSelection
 {
     optional SelectionMode mode = 1 [default = TRANSMIT_SELECTION_MANUAL];
     optional TransmitBeacon beacon = 2 [default = TRANSMIT_H1];
+    optional ReceptionLayer rx_layer = 3 [default = RECEIVE_SHALLOW];
 }
 
 message TransmitChangeNotification
 {
     required SelectionMode mode = 1;
     required TransmitBeacon beacon = 2;
+    required ReceptionLayer rx_layer = 3;
 }
+
 
 message VehicleTransmitSelection
 {
