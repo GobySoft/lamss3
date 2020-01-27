@@ -14,14 +14,25 @@ message SimICEXMotionConfig
     optional double camp_rotation_ang_vel = 22 [(goby.field).description="Rotation velocity for camp in degrees/second; clockwise positive"];
 
     
-    optional double hydrohole_dx = 40 [(goby.field).description="Eastings from ice camp position"];
-    optional double hydrohole_dy = 41 [(goby.field).description="Northings from ice camp position"];
-    optional double hydrohole_dbearing = 42 [(goby.field).description="Relative bearing to ice camp azimuth in degrees (positive clockwise)"];    
-
+    //    optional double hydrohole_dx = 40 [(goby.field).description="Eastings from ice camp position"];
+    //    optional double hydrohole_dy = 41 [(goby.field).description="Northings from ice camp position"];
+    //    optional double hydrohole_dbearing = 42 [(goby.field).description="Relative bearing to ice camp azimuth in degrees (positive clockwise)"];
+    
     repeated double hydrophone_depth = 43 [(goby.field).description="Depth of Tx modem on buoy"];
-    repeated double hydrophone_dx = 44 [(goby.field).description="Eastings from ice camp position"];
-    repeated double hydrophone_dy = 45 [(goby.field).description="Northings from ice camp position"];
+    repeated double hydrophone_dx = 44 [(goby.field).description="Starting eastings from ice camp position"];
+    repeated double hydrophone_dy = 45 [(goby.field).description="Starting northings from ice camp position"];
 
-
+    message BuoyMotion
+    {
+        enum BuoyMotionType
+        {
+            BUOY_COUPLED_TO_CAMP = 1;
+            BUOY_SEPARATE_FLOW = 2;
+        }
+        required BuoyMotionType type = 1;
+        optional double drift_speed = 2 [default = 0,(goby.field).description="Speed in m/s to simulate the buoy drifting"];
+        optional double drift_heading = 3 [default = 0, (goby.field).description="Heading for buoy drift in degrees"];
+    }
+    repeated BuoyMotion hydrophone_motion = 46;
 }
 

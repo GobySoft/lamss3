@@ -38,6 +38,9 @@ class SimICEXMotion : public goby::moos::GobyMOOSApp
     double camp_x_, camp_y_, camp_azimuth_;
     double camp_lat_, camp_lon_;
 
+    std::vector<double> hp_x_, hp_y_;
+    
+    
     double last_camp_line_t_;
     enum { CAMP_LINE_PERIOD = 10 };
 
