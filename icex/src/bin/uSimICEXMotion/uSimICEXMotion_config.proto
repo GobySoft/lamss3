@@ -18,7 +18,7 @@ message SimICEXMotionConfig
     optional double hydrohole_dy = 41 [(goby.field).description="Northings from ice camp position"];
     optional double hydrohole_dbearing = 42 [(goby.field).description="Relative bearing to ice camp azimuth in degrees (positive clockwise)"];    
 
-    optional double hydrophone_depth = 43 [ default = 33.0 ];
+    repeated double hydrophone_depth = 43 [(goby.field).description="Depth of Tx modem on buoy"];
     repeated double hydrophone_dx = 44 [(goby.field).description="Eastings from ice camp position"];
     repeated double hydrophone_dy = 45 [(goby.field).description="Northings from ice camp position"];
 

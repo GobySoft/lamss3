@@ -93,7 +93,7 @@ void SimICEXMotion::write_camp_line()
             node_report_hydrophone.setLat(hp_lat);
             node_report_hydrophone.setLon(hp_lon);
             node_report_hydrophone.setTimeStamp(now / boost::units::si::seconds);
-            node_report_hydrophone.setDepth(cfg_.hydrophone_depth());
+            node_report_hydrophone.setDepth(cfg_.hydrophone_depth(hydrophone_i));
             node_report_hydrophone.setSpeed(cfg_.camp_drift_speed());
             node_report_hydrophone.setHeading(cfg_.camp_drift_heading());
             publish("NODE_REPORT_HYDROPHONE_" + goby::util::as<std::string>(hydrophone_i + 1),
