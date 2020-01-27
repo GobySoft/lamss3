@@ -695,10 +695,18 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
         for (const auto& beacon_p : beacon_node_reports_)
         {
+            // don't include the 25kHz hydrohole modem
+            if (beacon_p.first == modem_id_to_driver_.right.at(lamss::hydrohole_index))
+                continue;
+
             auto& xyz_modem_pos = *dccl_result.add_modem_pos();
-            xyz_modem_pos.set_x_with_units(beacon_p.second.x_with_units());
-            xyz_modem_pos.set_y_with_units(beacon_p.second.y_with_units());
-            xyz_modem_pos.set_z_with_units(-beacon_p.second.depth_with_units());
+
+            auto dx = quantity<si::length>(beacon_p.second.x_with_units()) -
+                      quantity<si::length>(dccl_result.hydrohole_pos().x_with_units());
+            auto dy = quantity<si::length>(beacon_p.second.y_with_units()) -
+                      quantity<si::length>(dccl_result.hydrohole_pos().y_with_units());
+            xyz_modem_pos.set_dx_with_units(dx);
+            xyz_modem_pos.set_dy_with_units(dy);
 
             int current_tx_modem_id = modem_id_to_driver_.right.at(current_tx_mm_index_);
             if (beacon_p.first == current_tx_modem_id)
