@@ -5,24 +5,24 @@ package lamss.icex.protobuf;
 message TrackingResult
 {
     option (dccl.msg) = {
-        id: 0x1406
+        //        id: 0x1406
+        id: 62
         max_bytes: 64
         codec_version: 3
     };
 
     // time of the LAMSS_STATUS message used to calculate this position
     required double vehicle_tx_time = 1
-        [(dccl.field) =
-             {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];
+        [(dccl.field) = {units {unit: "si::second"} codec: "dccl.time2"}];
 
-    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31 in_head: true}];
+    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31}];
 
     message VehicleCorrection
     {
         optional double dx = 1 [
             default = nan,
             (dccl.field) =
-                {units {unit: "si::meter"} min: -1000 max: 1000 precision: 1}
+                {units {unit: "si::meter"} min: -819 max: 819 precision: 1}
         ];
         optional double x_stdev = 2 [
             default = nan,
@@ -33,7 +33,7 @@ message TrackingResult
         optional double dy = 3 [
             default = nan,
             (dccl.field) =
-                {units {unit: "si::meter"} min: -1000 max: 1000 precision: 1}
+                {units {unit: "si::meter"} min: -819 max: 819 precision: 1}
         ];
 
         optional double y_stdev = 4 [
@@ -60,14 +60,14 @@ message TrackingResult
     {
         required double x = 1 [(dccl.field) = {
             units {unit: "si::meter"}
-            min: -20000
-            max: 20000
+            min: -16383
+            max: 16383
             precision: 0
         }];
         required double y = 2 [(dccl.field) = {
             units {unit: "si::meter"}
-            min: -20000
-            max: 20000
+            min: -16383
+            max: 16383
             precision: 0
         }];
     }
@@ -92,26 +92,18 @@ message TrackingResult
     }
     required DriftVector hydrohole_drift = 21;
 
-    message XYZPoint
+    message ModemRelativePos
     {
-        required double x = 1 [(dccl.field) = {
-            units {unit: "si::meter"}
-            min: -20000
-            max: 20000
-            precision: 0
-        }];
-        required double y = 2 [(dccl.field) = {
-            units {unit: "si::meter"}
-            min: -20000
-            max: 20000
-            precision: 0
-        }];
-        required double z = 3
+        required double dx = 1
             [(dccl.field) =
-                 {units {unit: "si::meter"} min: -200 max: 0 precision: 0}];
+                 {units {unit: "si::meter"} min: -4095 max: 4095 precision: 0}];
+        required double dy = 2
+            [(dccl.field) =
+                 {units {unit: "si::meter"} min: -4095 max: 4095 precision: 0}];
+        optional double z = 3 [default = -100, (dccl.field).omit = true];
     }
     // hydrophone positions: z is that of the tx hydrophone
-    repeated XYZPoint modem_pos = 30 [(dccl.field) = {max_repeat: 5}];
+    repeated ModemRelativePos modem_pos = 30 [(dccl.field) = {max_repeat: 4}];
     // index into the previous position vector for which hydrophone made this
     // transmission
     optional uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 4}];
@@ -170,7 +162,7 @@ message VehicleTransmitSelection
         TRANSMIT_10KHZ = 0;
         TRANSMIT_25KHZ = 1;
     }
-    
+
     required double time = 1
         [(dccl.field) =
              {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];
