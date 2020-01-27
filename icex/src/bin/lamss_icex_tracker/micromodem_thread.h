@@ -110,10 +110,16 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
             }
             else
             {
-                if (mm_index == hydrohole_index)
+                if (cfg().driver_type() == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM &&
+                    mm_index == hydrohole_index)
+                {
+                    // normal data packet with MicroModem starts with frame 0
                     last_micromodem_frame_start_ = 0;
+                }
                 else
+                {
                     last_micromodem_frame_start_ = msg->frame_start();
+                }
 
                 *msg->mutable_frame(0) += data_buffer_;
                 data_buffer_.clear();
@@ -213,8 +219,7 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
         });
 
     this->interthread()
-        .template subscribe<groups::icex_tracker_mm_cfg,
-                            goby::acomms::protobuf::DriverConfig>(
+        .template subscribe<groups::icex_tracker_mm_cfg, goby::acomms::protobuf::DriverConfig>(
             [this](const goby::acomms::protobuf::DriverConfig& cfg) {
                 if (driver_)
                     driver_->update_cfg(cfg);
