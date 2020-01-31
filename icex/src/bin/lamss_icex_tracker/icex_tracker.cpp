@@ -61,12 +61,6 @@ class ICEXTrackerConfigurator
                 exit(EXIT_FAILURE);
             }
         }
-
-        if (cfg.tx_mm_index() > cfg.driver_cfg_size())
-        {
-            std::cerr << "tx_mm_index exceeds number of modems defined" << std::endl;
-            exit(EXIT_FAILURE);
-        }
     }
 };
 
@@ -97,6 +91,8 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     };
 
   private:
+    void set_tx_rx_config(const lamss::icex::protobuf::TransmitSelection& selection);
+
     void data_to_udp(const lamss::protobuf::NamedModemTransmission& indexed_message);
     void data_to_micromodem(const goby::middleware::protobuf::IOData& io_msg);
 
@@ -177,7 +173,8 @@ int main(int argc, char* argv[])
 }
 
 lamss::ICEXTracker::ICEXTracker()
-    : current_tx_mm_index_(cfg().tx_mm_index()), camp_node_reports_(cfg().camp_history_elements())
+    : current_tx_mm_index_(cfg().initial_tx_rx().beacon()),
+      camp_node_reports_(cfg().camp_history_elements())
 {
     goby::glog.add_group(glog_tracker_group_, goby::util::Colors::lt_green);
 
@@ -309,34 +306,7 @@ lamss::ICEXTracker::ICEXTracker()
     interprocess()
         .subscribe<lamss::groups::icex_selection_request, lamss::icex::protobuf::TransmitSelection>(
             [this](const lamss::icex::protobuf::TransmitSelection& selection) {
-                switch (selection.mode())
-                {
-                    case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
-                        if (selection.has_beacon())
-                        {
-                            if (modem_id_to_driver_.right.count(selection.beacon()))
-                            {
-                                current_tx_mm_index_ = selection.beacon();
-                                lamss::icex::protobuf::TransmitChangeNotification
-                                    change_notification;
-                                change_notification.set_mode(
-                                    lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL);
-                                change_notification.set_beacon(
-                                    static_cast<lamss::icex::protobuf::TransmitBeacon>(
-                                        current_tx_mm_index_));
-                                interprocess().publish<groups::icex_transmit_change_notification>(
-                                    change_notification);
-                            }
-                            else
-                            {
-                                glog.is_warn() &&
-                                    glog << "Received manual selection for modem index not in use: "
-                                         << selection.beacon() << std::endl;
-                            }
-                        }
-
-                        break;
-                }
+                set_tx_rx_config(selection);
             });
 
     interprocess().subscribe<lamss::groups::transmission_grp_vel, TransmitGroupVelocity>(
@@ -376,6 +346,79 @@ lamss::ICEXTracker::ICEXTracker()
         groups::icex_tracker_udp_rx, groups::icex_tracker_udp_tx,
         goby::middleware::io::PubSubLayer::INTERTHREAD,
         goby::middleware::io::PubSubLayer::INTERTHREAD>>(cfg().udp());
+
+    set_tx_rx_config(cfg().initial_tx_rx());
+}
+
+void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitSelection& selection)
+{
+    switch (selection.mode())
+    {
+        case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
+            if (selection.has_beacon())
+            {
+                if (modem_id_to_driver_.right.count(selection.beacon()))
+                {
+                    current_tx_mm_index_ = selection.beacon();
+                    lamss::icex::protobuf::TransmitChangeNotification change_notification;
+                    change_notification.set_mode(lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL);
+                    change_notification.set_beacon(
+                        static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
+
+                    goby::acomms::protobuf::DriverConfig driver_cfg;
+                    auto& mm_cfg =
+                        *driver_cfg.MutableExtension(goby::acomms::micromodem::protobuf::config);
+                    switch (selection.rx_layer())
+                    {
+                        case lamss::icex::protobuf::RECEIVE_SHALLOW:
+                            // RX1 and RX 2 will be 100m
+                            // RX3 and RX4 will be at 30m
+
+                            // RX3 detector
+                            mm_cfg.add_nvram_cfg("detector2.channel_mask,8");
+                            // RX3 and RX4 receive
+                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,24");
+                            break;
+
+                        case lamss::icex::protobuf::RECEIVE_DEEP:
+                            // RX1 detector
+                            mm_cfg.add_nvram_cfg("detector2.channel_mask,2");
+                            // RX1 and RX2 receive
+                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,6");
+                            break;
+
+                        case lamss::icex::protobuf::RECEIVE_ALL_ARRAY:
+                            // TX detector
+                            mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
+                            // all RX
+                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,30");
+                            break;
+
+                        case lamss::icex::protobuf::RECEIVE_MAIN_CHANNEL:
+                            // TX detector
+                            mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
+                            // all RX
+                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,1");
+                            break;
+                            
+                    }
+                    interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
+
+                    change_notification.set_rx_layer(selection.rx_layer());
+
+                    interprocess().publish<groups::icex_transmit_change_notification>(
+                        change_notification);
+                }
+                else
+                {
+                    glog.is_warn() &&
+                        glog << "Received manual selection for modem index not in use: "
+                             << selection.beacon() << std::endl;
+                }
+            }
+
+            break;
+    }
 }
 
 void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmission& indexed_message)
