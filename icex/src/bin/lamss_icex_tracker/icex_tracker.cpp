@@ -744,6 +744,8 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
     else
         to_py_log_trilateration = 0;
 
+    double to_py_two_modem_stdev = cfg().two_modem_stdev();
+
     // Initializing the python environment
     Py_Initialize();
     py::object trilaterate_module = py::import("__main__");
@@ -830,15 +832,16 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         trilaterate_namespace["number_of_beacons"] = to_py_number_of_beacons;
         trilaterate_namespace["visualize_trilateration"] = to_py_visualize_trilateration;
         trilaterate_namespace["log_trilateration"] = to_py_log_trilateration;
+        trilaterate_namespace["two_modem_stdev"] = to_py_two_modem_stdev;
         // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect.
         py::exec_file("icex_tracker_trilateration.py", trilaterate_namespace,
                       trilaterate_namespace);
         auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
         auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
-        auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_x"]);
-        auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["p_auv_pos_stdev_y"]);
+        auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
+        auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
         auv_pos_corr_xy = py::extract<double>(
-            trilaterate_namespace["p_auv_pos_corr_xy"]); // This will be changed to corr
+            trilaterate_namespace["lsq_auv_pos_corr_xy"]); // This will be changed to corr
 
         auv_pos.x = (auv_pos_x * si::meters);
         auv_pos.y = (auv_pos_y * si::meters);
