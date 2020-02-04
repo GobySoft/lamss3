@@ -162,6 +162,7 @@ if number_of_beacons==2:
 	lsq_auv_pos = least_squares(trilaterate, [estimated_auv_x, estimated_auv_y])
 	lsq_auv_pos_x = lsq_auv_pos.x[0]
 	lsq_auv_pos_y = lsq_auv_pos.x[1]
+	lsq_auv_pos_stdev = two_modem_stdev
 	# Creating the cov matrix using pre-set values
 	lsq_auv_pos_cov=np.array([[two_modem_stdev**2, 0.0],
                             [0.0, two_modem_stdev**2]])
