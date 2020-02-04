@@ -894,7 +894,17 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
         auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
         auv_pos_corr_xy = py::extract<double>(
-            trilaterate_namespace["lsq_auv_pos_corr_xy"]); // This will be changed to corr
+            trilaterate_namespace["lsq_auv_pos_corr_xy"]);
+
+        if (auv_pos_stdev_x<cfg().min_lbl_stdev() || auv_pos_stdev_y<cfg().min_lbl_stdev()){
+
+            glog.is_debug1() && glog << group(glog_tracker_group_)
+                                 << "LBL pos stdev: " << auv_pos_stdev_x << ", " << auv_pos_stdev_y
+                                 << ". Pre-config min stdev of " << cfg().min_lbl_stdev() << " is used." <<std::endl;
+
+            auv_pos_stdev_x = cfg().min_lbl_stdev();
+            auv_pos_stdev_y = cfg().min_lbl_stdev();
+        }
 
         auv_pos.x = (auv_pos_x * si::meters);
         auv_pos.y = (auv_pos_y * si::meters);

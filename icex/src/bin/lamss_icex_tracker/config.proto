@@ -59,4 +59,7 @@ message ICEXTrackerConfig
 
     // Standard deviation if there are only 2 modems ranges
     required double two_modem_stdev = 80 [(dccl.field).units = {base_dimensions: "L"}];
+
+    // Minimum standard deviation of the LBL solution
+    required double min_lbl_stdev = 90 [(dccl.field).units = {base_dimensions: "L"}];
 }
