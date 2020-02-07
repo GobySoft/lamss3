@@ -29,4 +29,6 @@ target_link_libraries(lamss_icex_tracker
   opencv_core)
 
 configure_file(sim_position_socat.in ${project_BIN_DIR}/icex_sim_position_socat @ONLY)
+configure_file(sim_octoport_setup.in ${project_BIN_DIR}/icex_sim_octoport_setup @ONLY)
+
 FILE(COPY icex_tracker_trilateration.py DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/../../../../missions-lamss/topside/)
