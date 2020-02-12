@@ -572,14 +572,13 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                                                     {/* to do fill in GPS errors */},
                                                     decltype(BeaconPosTime::owtt)(owtt)}));
 
-        lamss::protobuf::ViewCircle circle;
-        circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
-                         std::to_string(vehicle_id));
-        circle.set_center_x_with_units(nr.x_with_units());
-        circle.set_center_y_with_units(nr.y_with_units());
-        circle.set_radius_with_units(owtt * cfg().avg_sound_speed_with_units());
-
-        interprocess().publish<lamss::groups::view_geometry>(circle);
+        // lamss::protobuf::ViewCircle circle;
+        // circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
+        //                  std::to_string(vehicle_id));
+        // circle.set_center_x_with_units(nr.x_with_units());
+        // circle.set_center_y_with_units(nr.y_with_units());
+        // circle.set_radius_with_units(owtt * cfg().avg_sound_speed_with_units());
+        // interprocess().publish<lamss::groups::view_geometry>(circle);
     }
 
     if (beacons.size() < min_beacon_count)
@@ -867,8 +866,16 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                 beacon_details.owtt / si::seconds *
                 cfg()
                     .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
+            // convert to XY range
             temp_stdev_range = temp_range * 1/100; // assuming stdev is 1% of the range
         }
+        lamss::protobuf::ViewCircle circle;
+        circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
+                         std::to_string(vehicle_id));
+        circle.set_center_x_with_units(beacon_details.pos.x);
+        circle.set_center_y_with_units(beacon_details.pos.y);
+        circle.set_radius(temp_range);
+        interprocess().publish<lamss::groups::view_geometry>(circle);
         // -----------------------------------------------------------
 
         to_py_beacons.append(", range=");
