@@ -8,13 +8,13 @@
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
+#include "lamss/lib_lamss_protobuf/icex_groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
 #include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
 #include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
-#include "lamss/lib_lamss_protobuf/icex_groups.h"
 
 #include <boost/bimap.hpp>
 #include <boost/circular_buffer.hpp>
@@ -465,7 +465,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                             break;
                     }
 
-                    if(!cfg().bypass_setting_receive_mask())
+                    if (!cfg().bypass_setting_receive_mask())
                         interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
 
                     change_notification.set_rx_layer(selection.rx_layer());
@@ -724,7 +724,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         if (camp_node_reports_.size() >= 2)
         {
             std::vector<quantity<si::velocity>> drift_speeds;
-            std::vector<quantity<si::plane_angle>> drift_headings;
+            std::vector<double> drift_cos_headings;
+            std::vector<double> drift_sin_headings;
 
             for (int i = 1, n = camp_node_reports_.size(); i < n; ++i)
             {
@@ -739,16 +740,24 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                 decltype(ninety_degrees) drift_angle(boost::units::atan2(dy, dx));
 
                 drift_speeds.push_back(boost::units::sqrt(dy * dy + dx * dx) / dt);
-                drift_headings.push_back(quantity<si::plane_angle>(ninety_degrees - drift_angle));
+                quantity<si::plane_angle> drift_heading(ninety_degrees - drift_angle);
+
+                drift_cos_headings.push_back(boost::units::cos(drift_heading));
+                drift_sin_headings.push_back(boost::units::sin(drift_heading));
             }
 
-            auto heading_sum = std::accumulate(drift_headings.begin(), drift_headings.end(),
-                                               0. * boost::units::si::radians);
+            quantity<si::dimensionless> cos_heading_mean(
+                std::accumulate(drift_cos_headings.begin(), drift_cos_headings.end(), 0.) /
+                drift_sin_headings.size());
+            quantity<si::dimensionless> sin_heading_mean(
+                std::accumulate(drift_sin_headings.begin(), drift_sin_headings.end(), 0.) /
+                drift_cos_headings.size());
+
             auto speed_sum = std::accumulate(drift_speeds.begin(), drift_speeds.end(),
                                              0. * boost::units::si::meters_per_second);
 
-            drift_heading_ = decltype(drift_heading_)(
-                heading_sum / quantity<si::dimensionless>(drift_headings.size()));
+            drift_heading_ =
+                decltype(drift_heading_)(boost::units::atan2(sin_heading_mean, cos_heading_mean));
             dccl_result.mutable_hydrohole_drift()->set_heading_with_units(drift_heading_);
             drift_speed_ = speed_sum / quantity<si::dimensionless>(drift_speeds.size());
             dccl_result.mutable_hydrohole_drift()->set_speed_with_units(drift_speed_);
