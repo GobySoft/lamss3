@@ -125,6 +125,15 @@ enum TransmitBeacon
     TRANSMIT_H4 = 4;
 }
 
+enum ReceiveBeacon
+{
+    RECEIVE_HYDROHOLE = 0;
+    RECEIVE_H1 = 1;
+    RECEIVE_H2 = 2;
+    RECEIVE_H3 = 3;
+    RECEIVE_H4 = 4;
+}
+
 enum ReceptionLayer
 {
     RECEIVE_SHALLOW = 0;
@@ -132,7 +141,6 @@ enum ReceptionLayer
     RECEIVE_ALL_ARRAY = 2;
     RECEIVE_MAIN_CHANNEL = 3;
 }
-
 
 message TransmitSelection
 {
@@ -143,11 +151,22 @@ message TransmitSelection
 
 message TransmitChangeNotification
 {
+    option (dccl.msg).unit_system = "si";
+
     required SelectionMode mode = 1;
     required TransmitBeacon beacon = 2;
     required ReceptionLayer rx_layer = 3;
-}
 
+    required double transmit_depth = 10
+        [(dccl.field).units = {base_dimensions: "L"}];
+    message ReceiveDepth
+    {
+        required ReceiveBeacon beacon = 1;
+        required double depth = 2 [(dccl.field).units = {base_dimensions: "L"}];
+    }
+
+    repeated ReceiveDepth receive = 11;
+}
 
 message VehicleTransmitSelection
 {
