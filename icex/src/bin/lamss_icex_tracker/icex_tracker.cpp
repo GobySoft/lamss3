@@ -14,13 +14,13 @@
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
 #include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
+#include "lamss/lib_lamss_protobuf/icex_groups.h"
 
 #include <boost/bimap.hpp>
 #include <boost/circular_buffer.hpp>
 #include <boost/units/io.hpp>
 
 #include "config.pb.h"
-#include "groups.h"
 #include "micromodem_thread.h"
 
 #include <boost/python.hpp>
@@ -48,6 +48,13 @@ class ICEXTrackerConfigurator
         if (cfg.driver_cfg_size() < 4 || cfg.driver_cfg_size() > 5)
         {
             std::cerr << "Must define 4 or 5 modems in driver_cfg" << std::endl;
+            exit(EXIT_FAILURE);
+        }
+
+        // # beacons is one less than number of modems (less hydrohole)
+        if (cfg.beacon_depth_size() != cfg.driver_cfg_size() - 1)
+        {
+            std::cerr << "Must define a beacon_depth for each defined beacon" << std::endl;
             exit(EXIT_FAILURE);
         }
 
@@ -329,7 +336,8 @@ lamss::ICEXTracker::ICEXTracker()
 
             glog.is_debug3() && glog << "Updated table for " << id1 << "-" << id2
                                      << ", group vel: " << msg.group_velocity()
-                                     << ", group vel stdev: " << msg.group_velocity_std() << std::endl;
+                                     << ", group vel stdev: " << msg.group_velocity_std()
+                                     << std::endl;
         });
 
     int driver_index = 0;
@@ -374,16 +382,31 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                     goby::acomms::protobuf::DriverConfig driver_cfg;
                     auto& mm_cfg =
                         *driver_cfg.MutableExtension(goby::acomms::micromodem::protobuf::config);
+
+                    auto& hydrohole_rx_depth = *change_notification.add_receive();
+                    hydrohole_rx_depth.set_beacon(lamss::icex::protobuf::RECEIVE_HYDROHOLE);
+                    hydrohole_rx_depth.set_depth_with_units(cfg().hydrohole_depth_with_units());
+
                     switch (selection.rx_layer())
                     {
                         case lamss::icex::protobuf::RECEIVE_SHALLOW:
-                            // RX1 and RX 2 will be 100m
+                            // RX1 and RX2 will be 100m
                             // RX3 and RX4 will be at 30m
 
                             // RX3 detector
                             mm_cfg.add_nvram_cfg("detector2.channel_mask,8");
                             // RX3 and RX4 receive
                             mm_cfg.add_nvram_cfg("recv.p2b_chmask,24");
+
+                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                            {
+                                auto& rx_depth = *change_notification.add_receive();
+                                rx_depth.set_beacon(
+                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                                rx_depth.set_depth_with_units(
+                                    cfg().beacon_depth(i).receive_shallow_with_units());
+                            }
+
                             break;
 
                         case lamss::icex::protobuf::RECEIVE_DEEP:
@@ -391,6 +414,16 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                             mm_cfg.add_nvram_cfg("detector2.channel_mask,2");
                             // RX1 and RX2 receive
                             mm_cfg.add_nvram_cfg("recv.p2b_chmask,6");
+
+                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                            {
+                                auto& rx_depth = *change_notification.add_receive();
+                                rx_depth.set_beacon(
+                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                                rx_depth.set_depth_with_units(
+                                    cfg().beacon_depth(i).receive_deep_with_units());
+                            }
+
                             break;
 
                         case lamss::icex::protobuf::RECEIVE_ALL_ARRAY:
@@ -398,6 +431,19 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                             mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
                             // all RX
                             mm_cfg.add_nvram_cfg("recv.p2b_chmask,30");
+
+                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                            {
+                                auto& rx_depth = *change_notification.add_receive();
+                                rx_depth.set_beacon(
+                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                                // average
+                                rx_depth.set_depth_with_units(
+                                    (cfg().beacon_depth(i).receive_shallow_with_units() +
+                                     cfg().beacon_depth(i).receive_deep_with_units()) /
+                                    2.0);
+                            }
+
                             break;
 
                         case lamss::icex::protobuf::RECEIVE_MAIN_CHANNEL:
@@ -405,12 +451,31 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                             mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
                             // all RX
                             mm_cfg.add_nvram_cfg("recv.p2b_chmask,1");
+
+                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                            {
+                                auto& rx_depth = *change_notification.add_receive();
+                                rx_depth.set_beacon(
+                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                                // rx modem is tx modem
+                                rx_depth.set_depth_with_units(
+                                    cfg().beacon_depth(i).transmit_with_units());
+                            }
+
                             break;
-                            
                     }
-                    interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
+
+                    if(!cfg().bypass_setting_receive_mask())
+                        interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
 
                     change_notification.set_rx_layer(selection.rx_layer());
+
+                    if (current_tx_mm_index_ == lamss::hydrohole_index)
+                        change_notification.set_transmit_depth_with_units(
+                            cfg().hydrohole_depth_with_units());
+                    else
+                        change_notification.set_transmit_depth_with_units(
+                            cfg().beacon_depth(current_tx_mm_index_ - 1).transmit_with_units());
 
                     interprocess().publish<groups::icex_transmit_change_notification>(
                         change_notification);
@@ -847,15 +912,15 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         // using uSimModemRange values
         if (group_velocities_.count(vehicle_id) && group_velocities_.count(beacon_id))
         {
-            glog.is_debug3() && glog << group(glog_tracker_group_) << "Using group velocity: "
-                                     << group_velocities_[vehicle_id][beacon_id]
-                                     << ", and stdev: "
-                                     << group_velocities_stdev_[vehicle_id][beacon_id] << " for "
-                                     << vehicle_id << "->" << beacon_id << std::endl;
+            glog.is_debug3() &&
+                glog << group(glog_tracker_group_)
+                     << "Using group velocity: " << group_velocities_[vehicle_id][beacon_id]
+                     << ", and stdev: " << group_velocities_stdev_[vehicle_id][beacon_id] << " for "
+                     << vehicle_id << "->" << beacon_id << std::endl;
             temp_range =
                 (beacon_details.owtt * group_velocities_[vehicle_id][beacon_id]) / si::meters;
-            temp_stdev_range = 
-            	(beacon_details.owtt * group_velocities_stdev_[vehicle_id][beacon_id]) / si::meters;
+            temp_stdev_range =
+                (beacon_details.owtt * group_velocities_stdev_[vehicle_id][beacon_id]) / si::meters;
         }
         else
         {
@@ -867,7 +932,7 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                 beacon_details.owtt / si::seconds *
                 cfg()
                     .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
-            temp_stdev_range = temp_range * 1/100; // assuming stdev is 1% of the range
+            temp_stdev_range = temp_range * 1 / 100; // assuming stdev is 1% of the range
         }
         // -----------------------------------------------------------
 
@@ -893,14 +958,14 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
         auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
         auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
         auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
-        auv_pos_corr_xy = py::extract<double>(
-            trilaterate_namespace["lsq_auv_pos_corr_xy"]);
+        auv_pos_corr_xy = py::extract<double>(trilaterate_namespace["lsq_auv_pos_corr_xy"]);
 
-        if (auv_pos_stdev_x<cfg().min_lbl_stdev() || auv_pos_stdev_y<cfg().min_lbl_stdev()){
-
+        if (auv_pos_stdev_x < cfg().min_lbl_stdev() || auv_pos_stdev_y < cfg().min_lbl_stdev())
+        {
             glog.is_debug1() && glog << group(glog_tracker_group_)
-                                 << "LBL pos stdev: " << auv_pos_stdev_x << ", " << auv_pos_stdev_y
-                                 << ". Pre-config min stdev of " << cfg().min_lbl_stdev() << " is used." <<std::endl;
+                                     << "LBL pos stdev: " << auv_pos_stdev_x << ", "
+                                     << auv_pos_stdev_y << ". Pre-config min stdev of "
+                                     << cfg().min_lbl_stdev() << " is used." << std::endl;
 
             auv_pos_stdev_x = cfg().min_lbl_stdev();
             auv_pos_stdev_y = cfg().min_lbl_stdev();
