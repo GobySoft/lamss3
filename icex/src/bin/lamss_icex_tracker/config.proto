@@ -47,7 +47,19 @@ message ICEXTrackerConfig
 
     // depth of the hydrohole modem
     optional double hydrohole_depth = 44 [(dccl.field).units = {base_dimensions: "L"}];
+
+    message BeaconDepth
+    {
+        required double transmit = 1 [(dccl.field).units = {base_dimensions: "L"}];
+        optional double receive_shallow = 2 [default = 30, (dccl.field).units = {base_dimensions: "L"}];
+        optional double receive_deep = 3 [default = 100, (dccl.field).units = {base_dimensions: "L"}];
+    }
+    repeated BeaconDepth beacon_depth = 45;
+
+    // for NETSIM, set true to avoid setting the array mask since we can only Rx on the main channel
+    optional bool bypass_setting_receive_mask = 46 [default = false];
     
+
     // plotting the beacon positions, AUV positions, ranges, particles etc. to troubleshoot trilateration
     optional bool visualize_trilateration = 50 [default = true];
     // logging the lsq and particle based AUV position, stdev etc. to troubleshoot trilateration
