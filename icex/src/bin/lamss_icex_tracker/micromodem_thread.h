@@ -218,13 +218,17 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
             }
         });
 
-    this->interthread()
-        .template subscribe<groups::icex_tracker_mm_cfg, goby::acomms::protobuf::DriverConfig>(
-            [this](const goby::acomms::protobuf::DriverConfig& cfg) {
-                if (driver_)
-                    driver_->update_cfg(cfg);
-            });
 
+    if(mm_index != hydrohole_index) // no dynamic configuration for hydrohole modem
+    {
+        this->interthread()
+            .template subscribe<groups::icex_tracker_mm_cfg, goby::acomms::protobuf::DriverConfig>(
+                [this](const goby::acomms::protobuf::DriverConfig& cfg) {
+                    if (driver_)
+                        driver_->update_cfg(cfg);
+                });
+    }
+    
     try
     {
         driver_->startup(cfg());
