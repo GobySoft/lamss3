@@ -1,0 +1,33 @@
+import "dccl/option_extensions.proto";
+import "goby/middleware/protobuf/app_config.proto";
+import "goby/middleware/protobuf/serial_config.proto";
+import "goby/zeromq/protobuf/interprocess_config.proto";
+
+package lamss.protobuf;
+
+message ICEXOptimizerConfig
+{
+    option (dccl.msg).unit_system = "si";
+
+    optional goby.middleware.protobuf.AppConfig app = 1;
+    optional goby.zeromq.protobuf.InterProcessPortalConfig interprocess = 2;
+
+    optional bool start_enabled = 4 [default = false];
+    
+    required int32 optimize_for_modem_id = 5;
+    required string optimize_for_name = 6;
+
+    message BeaconDepth
+    {
+        required double transmit = 1
+            [(dccl.field).units = {base_dimensions: "L"}];
+        optional double receive_shallow = 2
+            [default = 30, (dccl.field).units = {base_dimensions: "L"}];
+        optional double receive_deep = 3
+            [default = 100, (dccl.field).units = {base_dimensions: "L"}];
+    }
+    repeated BeaconDepth beacon_depth = 10;
+
+    optional double request_timeout = 15
+        [default = 5, (dccl.field).units = {base_dimensions: "T"}];
+}
