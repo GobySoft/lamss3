@@ -112,8 +112,7 @@ message TrackingResult
 enum SelectionMode
 {
     TRANSMIT_SELECTION_MANUAL = 1;
-    // add back in when implemented
-    //    TRANSMIT_SELECTION_AUTOMATIC = 2;
+    TRANSMIT_SELECTION_AUTOMATIC = 2;
 }
 
 enum TransmitBeacon
