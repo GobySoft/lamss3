@@ -28,6 +28,11 @@ message ICEXOptimizerConfig
     }
     repeated BeaconDepth beacon_depth = 10;
 
+    // delay after receiving status before sending request
+    optional double request_delay = 11
+        [default = 5, (dccl.field).units = {base_dimensions: "T"}];
+    
+    
     optional double request_timeout = 15
         [default = 5, (dccl.field).units = {base_dimensions: "T"}];
 }

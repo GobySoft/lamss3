@@ -42,7 +42,7 @@ class ICEXOptimizer : public AppBase
                 [this](const LAMSS_STATUS& status) {
                     if (status.node() == cfg().optimize_for_modem_id())
                     {
-                        glog.is_debug3() && glog << "Received LAMSS_STATUS: "
+                        glog.is_debug2() && glog << "Received LAMSS_STATUS: "
                                                  << status.ShortDebugString() << std::endl;
 
                         if (automatic_mode_ && !request_outstanding_)
@@ -84,11 +84,8 @@ class ICEXOptimizer : public AppBase
                                 transmitter.set_range(range);
                             }
 
-                            glog.is_debug1() && glog << "ObjFuncRequest: "
-                                                     << request.ShortDebugString() << std::endl;
-                            interprocess().publish<lamss::groups::objfunc_request>(request);
-                            request_outstanding_ = true;
-                            last_request_time_ = goby::time::SystemClock::now();
+                            pending_request_ = true;
+                            next_request_time_ = goby::time::SystemClock::now() + request_delay_;
                         }
                     }
                 });
@@ -191,8 +188,20 @@ class ICEXOptimizer : public AppBase
 
     void loop()
     {
-        if (request_outstanding_ &&
-            goby::time::SystemClock::now() > last_request_time_ + request_timeout_)
+        auto now = goby::time::SystemClock::now();
+
+        if (pending_request_ && now > next_request_time_)
+        {
+            glog.is_debug1() && glog << "ObjFuncRequest: " << last_request_.ShortDebugString()
+                                     << std::endl;
+
+            interprocess().publish<lamss::groups::objfunc_request>(last_request_);
+            pending_request_ = false;
+            request_outstanding_ = true;
+            last_request_time_ = goby::time::SystemClock::now();
+        }
+
+        if (request_outstanding_ && now > last_request_time_ + request_timeout_)
         {
             glog.is_warn() && glog << "Timeout on SNR request" << std::endl;
             request_outstanding_ = false;
@@ -215,12 +224,19 @@ class ICEXOptimizer : public AppBase
 
   private:
     bool automatic_mode_;
+
+    bool pending_request_{false};
+    goby::time::SystemClock::time_point next_request_time_{std::chrono::seconds(0)};
+
     bool request_outstanding_{false};
     goby::time::SystemClock::time_point last_request_time_{std::chrono::seconds(0)};
     goby::time::SystemClock::duration request_timeout_{
         goby::time::convert_duration<goby::time::SystemClock::duration>(
             cfg().request_timeout_with_units())};
-
+    goby::time::SystemClock::duration request_delay_{
+        goby::time::convert_duration<goby::time::SystemClock::duration>(
+            cfg().request_delay_with_units())};
+    
     std::map<int, lamss::protobuf::LegacyNodeReport> beacon_node_reports_;
     static constexpr int max_beacon_count{5};
     const std::string requestor_{"icex_optimizer"};
