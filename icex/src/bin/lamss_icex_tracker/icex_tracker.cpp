@@ -368,124 +368,124 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
 {
     switch (selection.mode())
     {
+        case lamss::icex::protobuf::TRANSMIT_SELECTION_AUTOMATIC:
+            if (!(selection.has_beacon() && selection.has_rx_layer())) // don't process automatic enable message without beacon/rx_layer
+                break; 
+            // otherwise fall through and treat same as manual
         case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
-            if (selection.has_beacon())
+            if (modem_id_to_driver_.right.count(selection.beacon()))
             {
-                if (modem_id_to_driver_.right.count(selection.beacon()))
+                current_tx_mm_index_ = selection.beacon();
+                lamss::icex::protobuf::TransmitChangeNotification change_notification;
+                change_notification.set_mode(selection.mode());
+                change_notification.set_beacon(
+                    static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
+
+                goby::acomms::protobuf::DriverConfig driver_cfg;
+                auto& mm_cfg =
+                    *driver_cfg.MutableExtension(goby::acomms::micromodem::protobuf::config);
+
+                auto& hydrohole_rx_depth = *change_notification.add_receive();
+                hydrohole_rx_depth.set_beacon(lamss::icex::protobuf::RECEIVE_HYDROHOLE);
+                hydrohole_rx_depth.set_depth_with_units(cfg().hydrohole_depth_with_units());
+
+                switch (selection.rx_layer())
                 {
-                    current_tx_mm_index_ = selection.beacon();
-                    lamss::icex::protobuf::TransmitChangeNotification change_notification;
-                    change_notification.set_mode(lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL);
-                    change_notification.set_beacon(
-                        static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
+                    case lamss::icex::protobuf::RECEIVE_SHALLOW:
+                        // RX1 and RX2 will be 100m
+                        // RX3 and RX4 will be at 30m
 
-                    goby::acomms::protobuf::DriverConfig driver_cfg;
-                    auto& mm_cfg =
-                        *driver_cfg.MutableExtension(goby::acomms::micromodem::protobuf::config);
+                        // RX3 detector
+                        mm_cfg.add_nvram_cfg("detector2.channel_mask,8");
+                        // RX3 and RX4 receive
+                        mm_cfg.add_nvram_cfg("recv.p2b_chmask,24");
 
-                    auto& hydrohole_rx_depth = *change_notification.add_receive();
-                    hydrohole_rx_depth.set_beacon(lamss::icex::protobuf::RECEIVE_HYDROHOLE);
-                    hydrohole_rx_depth.set_depth_with_units(cfg().hydrohole_depth_with_units());
+                        for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                        {
+                            auto& rx_depth = *change_notification.add_receive();
+                            rx_depth.set_beacon(
+                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            rx_depth.set_depth_with_units(
+                                cfg().beacon_depth(i).receive_shallow_with_units());
+                        }
 
-                    switch (selection.rx_layer())
-                    {
-                        case lamss::icex::protobuf::RECEIVE_SHALLOW:
-                            // RX1 and RX2 will be 100m
-                            // RX3 and RX4 will be at 30m
+                        break;
 
-                            // RX3 detector
-                            mm_cfg.add_nvram_cfg("detector2.channel_mask,8");
-                            // RX3 and RX4 receive
-                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,24");
+                    case lamss::icex::protobuf::RECEIVE_DEEP:
+                        // RX1 detector
+                        mm_cfg.add_nvram_cfg("detector2.channel_mask,2");
+                        // RX1 and RX2 receive
+                        mm_cfg.add_nvram_cfg("recv.p2b_chmask,6");
 
-                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
-                            {
-                                auto& rx_depth = *change_notification.add_receive();
-                                rx_depth.set_beacon(
-                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
-                                rx_depth.set_depth_with_units(
-                                    cfg().beacon_depth(i).receive_shallow_with_units());
-                            }
+                        for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                        {
+                            auto& rx_depth = *change_notification.add_receive();
+                            rx_depth.set_beacon(
+                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            rx_depth.set_depth_with_units(
+                                cfg().beacon_depth(i).receive_deep_with_units());
+                        }
 
-                            break;
+                        break;
 
-                        case lamss::icex::protobuf::RECEIVE_DEEP:
-                            // RX1 detector
-                            mm_cfg.add_nvram_cfg("detector2.channel_mask,2");
-                            // RX1 and RX2 receive
-                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,6");
+                    case lamss::icex::protobuf::RECEIVE_ALL_ARRAY:
+                        // TX detector
+                        mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
+                        // all RX
+                        mm_cfg.add_nvram_cfg("recv.p2b_chmask,30");
 
-                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
-                            {
-                                auto& rx_depth = *change_notification.add_receive();
-                                rx_depth.set_beacon(
-                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
-                                rx_depth.set_depth_with_units(
-                                    cfg().beacon_depth(i).receive_deep_with_units());
-                            }
+                        for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                        {
+                            auto& rx_depth = *change_notification.add_receive();
+                            rx_depth.set_beacon(
+                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            // average
+                            rx_depth.set_depth_with_units(
+                                (cfg().beacon_depth(i).receive_shallow_with_units() +
+                                 cfg().beacon_depth(i).receive_deep_with_units()) /
+                                2.0);
+                        }
 
-                            break;
+                        break;
 
-                        case lamss::icex::protobuf::RECEIVE_ALL_ARRAY:
-                            // TX detector
-                            mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
-                            // all RX
-                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,30");
+                    case lamss::icex::protobuf::RECEIVE_MAIN_CHANNEL:
+                        // TX detector
+                        mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
+                        // all RX
+                        mm_cfg.add_nvram_cfg("recv.p2b_chmask,1");
 
-                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
-                            {
-                                auto& rx_depth = *change_notification.add_receive();
-                                rx_depth.set_beacon(
-                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
-                                // average
-                                rx_depth.set_depth_with_units(
-                                    (cfg().beacon_depth(i).receive_shallow_with_units() +
-                                     cfg().beacon_depth(i).receive_deep_with_units()) /
-                                    2.0);
-                            }
+                        for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
+                        {
+                            auto& rx_depth = *change_notification.add_receive();
+                            rx_depth.set_beacon(
+                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            // rx modem is tx modem
+                            rx_depth.set_depth_with_units(
+                                cfg().beacon_depth(i).transmit_with_units());
+                        }
 
-                            break;
-
-                        case lamss::icex::protobuf::RECEIVE_MAIN_CHANNEL:
-                            // TX detector
-                            mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
-                            // all RX
-                            mm_cfg.add_nvram_cfg("recv.p2b_chmask,1");
-
-                            for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
-                            {
-                                auto& rx_depth = *change_notification.add_receive();
-                                rx_depth.set_beacon(
-                                    static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
-                                // rx modem is tx modem
-                                rx_depth.set_depth_with_units(
-                                    cfg().beacon_depth(i).transmit_with_units());
-                            }
-
-                            break;
-                    }
-
-                    if (!cfg().bypass_setting_receive_mask())
-                        interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
-
-                    change_notification.set_rx_layer(selection.rx_layer());
-
-                    if (current_tx_mm_index_ == lamss::hydrohole_index)
-                        change_notification.set_transmit_depth_with_units(
-                            cfg().hydrohole_depth_with_units());
-                    else
-                        change_notification.set_transmit_depth_with_units(
-                            cfg().beacon_depth(current_tx_mm_index_ - 1).transmit_with_units());
-
-                    interprocess().publish<groups::icex_transmit_change_notification>(
-                        change_notification);
+                        break;
                 }
+
+                if (!cfg().bypass_setting_receive_mask())
+                    interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
+
+                change_notification.set_rx_layer(selection.rx_layer());
+
+                if (current_tx_mm_index_ == lamss::hydrohole_index)
+                    change_notification.set_transmit_depth_with_units(
+                        cfg().hydrohole_depth_with_units());
                 else
-                {
-                    glog.is_warn() &&
-                        glog << "Received manual selection for modem index not in use: "
-                             << selection.beacon() << std::endl;
-                }
+                    change_notification.set_transmit_depth_with_units(
+                        cfg().beacon_depth(current_tx_mm_index_ - 1).transmit_with_units());
+
+                interprocess().publish<groups::icex_transmit_change_notification>(
+                    change_notification);
+            }
+            else
+            {
+                glog.is_warn() && glog << "Received manual selection for modem index not in use: "
+                                       << selection.beacon() << std::endl;
             }
 
             break;
