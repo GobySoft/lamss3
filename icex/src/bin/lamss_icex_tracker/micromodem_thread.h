@@ -4,6 +4,7 @@
 
 #include "goby/acomms/modemdriver/driver_exception.h"
 #include "goby/acomms/modemdriver/mm_driver.h"
+#include "goby/time/io.h"
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
@@ -32,15 +33,26 @@ class ICEXTrackerMicroModemThread
     void loop() override;
     std::string beacon_name() { return beacon_name_from_driver_index(mm_index); }
 
+    void startup_driver();
+    void driver_reset();
+
+    bool driver_running() { return driver_ && driver_started_; }
+
   private:
     std::unique_ptr<goby::acomms::ModemDriverBase> driver_;
+    goby::time::SystemClock::time_point restart_time_;
+    const goby::time::SystemClock::duration restart_wait_{std::chrono::seconds(30)};
+
     std::string glog_thread_group_{"MicroModemThread::" + std::to_string(mm_index + 1)};
 
     std::string data_buffer_;
 
     std::uint32_t last_udp_frame_start_{0};
     std::uint32_t last_micromodem_frame_start_{0};
-};
+    
+    bool driver_started_{false};
+
+}; // namespace lamss
 } // namespace lamss
 
 template <int mm_index>
@@ -51,7 +63,6 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
 
 {
     goby::glog.add_group(glog_thread_group_, goby::util::Colors::yellow);
-
     switch (cfg().driver_type())
     {
         default: throw(std::runtime_error("Invalid driver_type")); break;
@@ -213,53 +224,71 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                 // remove the frame - we'll add it back when the data request is called
                 msg.clear_frame();
 
-                if (driver_)
+                if(driver_running())
                     driver_->handle_initiate_transmission(msg);
             }
         });
 
-
-    if(mm_index != hydrohole_index) // no dynamic configuration for hydrohole modem
+    if (mm_index != hydrohole_index) // no dynamic configuration for hydrohole modem
     {
         this->interthread()
             .template subscribe<groups::icex_tracker_mm_cfg, goby::acomms::protobuf::DriverConfig>(
                 [this](const goby::acomms::protobuf::DriverConfig& cfg) {
-                    if (driver_)
+                    if(driver_running())
                         driver_->update_cfg(cfg);
                 });
     }
-    
+
+    startup_driver();
+}
+
+template <int mm_index> void lamss::ICEXTrackerMicroModemThread<mm_index>::startup_driver()
+{
     try
     {
         driver_->startup(cfg());
+        driver_started_ = true;
     }
     catch (goby::acomms::ModemDriverException& e)
     {
-        goby::glog.is_warn() && goby::glog << "Driver " << mm_index
-                                           << " had an exception: " << e.what() << std::endl;
-        driver_.reset();
-        // TODO failure handling here
+        goby::glog.is_warn() && goby::glog << group(glog_thread_group_) << "Driver " << mm_index
+                                           << " had an exception on startup: " << e.what()
+                                           << std::endl;
+        driver_reset();
     }
+}
+
+template <int mm_index> void lamss::ICEXTrackerMicroModemThread<mm_index>::driver_reset()
+{
+    
+    driver_->shutdown();
+    driver_started_ = false;    
+    restart_time_ = goby::time::SystemClock::now() + restart_wait_;
+
+    using goby::time::operator<<;
+    goby::glog.is_warn() && goby::glog << group(glog_thread_group_) << "Restarting driver at "
+                                       << restart_time_ << std::endl;
 }
 
 template <int mm_index> void lamss::ICEXTrackerMicroModemThread<mm_index>::loop()
 {
     try
     {
-        if (driver_)
+        if(driver_running())
             driver_->do_work();
+        else if (goby::time::SystemClock::now() > restart_time_)
+            startup_driver();
     }
     catch (goby::acomms::ModemDriverException& e)
     {
-        goby::glog.is_warn() && goby::glog << "Driver " << mm_index
+        goby::glog.is_warn() && goby::glog << group(glog_thread_group_) << "Driver " << mm_index
                                            << " had an exception: " << e.what() << std::endl;
-        driver_.reset();
-        // TODO failure handling here
+        driver_reset();
     }
 }
 
 template <int mm_index> lamss::ICEXTrackerMicroModemThread<mm_index>::~ICEXTrackerMicroModemThread()
 {
-    if (driver_)
+    if(driver_running())
         driver_->shutdown();
 }
