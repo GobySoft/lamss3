@@ -115,11 +115,11 @@ class ICEXOptimizer : public AppBase
                     {
                         const auto& receiver = response.receiver(i);
                         if (i % 3 == 0)
-                            snr_shallow.push_back(receiver.snr());
+                            snr_shallow.push_back(receiver.metric_db());
                         else if (i % 3 == 1)
-                            snr_deep.push_back(receiver.snr());
+                            snr_deep.push_back(receiver.metric_db());
                         else
-                            snr_tx.insert(std::make_pair(i / 3, receiver.snr()));
+                            snr_tx.insert(std::make_pair(i / 3, receiver.metric_db()));
                     }
 
                     // sort descending
