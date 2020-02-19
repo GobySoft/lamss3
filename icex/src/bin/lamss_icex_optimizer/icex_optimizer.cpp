@@ -61,6 +61,7 @@ class ICEXOptimizer : public AppBase
                                 if (beacon_node_reports_.count(beacon_id))
                                 {
                                     const auto& beacon_nr = beacon_node_reports_[beacon_id];
+				    
                                     double bx = beacon_nr.x();
                                     double by = beacon_nr.y();
 
@@ -74,14 +75,16 @@ class ICEXOptimizer : public AppBase
                                 auto& shallow_receiver = *request.add_receiver();
                                 shallow_receiver.set_depth(cfg().beacon_depth(i).receive_shallow());
                                 shallow_receiver.set_range(range);
-
+				shallow_receiver.set_node(beacon_node_reports_[beacon_id-1].name());
                                 auto& deep_receiver = *request.add_receiver();
                                 deep_receiver.set_depth(cfg().beacon_depth(i).receive_deep());
                                 deep_receiver.set_range(range);
+							  deep_receiver.set_node(beacon_node_reports_[beacon_id-1].name());
 
                                 auto& transmitter = *request.add_receiver();
                                 transmitter.set_depth(cfg().beacon_depth(i).transmit());
                                 transmitter.set_range(range);
+				transmitter.set_node(beacon_node_reports_[beacon_id-1].name());
                             }
 
                             pending_request_ = true;
