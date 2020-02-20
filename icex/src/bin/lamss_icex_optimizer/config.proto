@@ -2,6 +2,7 @@ import "dccl/option_extensions.proto";
 import "goby/middleware/protobuf/app_config.proto";
 import "goby/middleware/protobuf/serial_config.proto";
 import "goby/zeromq/protobuf/interprocess_config.proto";
+import "icex_tracking_20.proto";
 
 package lamss.protobuf;
 
@@ -12,7 +13,7 @@ message ICEXOptimizerConfig
     optional goby.middleware.protobuf.AppConfig app = 1;
     optional goby.zeromq.protobuf.InterProcessPortalConfig interprocess = 2;
 
-    optional bool start_enabled = 4 [default = false];
+    required lamss.icex.protobuf.TransmitSelection initial_selection = 4;
     
     required int32 optimize_for_modem_id = 5;
     required string optimize_for_name = 6;

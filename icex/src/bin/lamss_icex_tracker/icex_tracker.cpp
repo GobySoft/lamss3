@@ -366,17 +366,21 @@ lamss::ICEXTracker::ICEXTracker()
 
 void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitSelection& selection)
 {
+    lamss::icex::protobuf::TransmitChangeNotification change_notification;
+
     switch (selection.mode())
     {
         case lamss::icex::protobuf::TRANSMIT_SELECTION_AUTOMATIC:
             if (!(selection.has_beacon() && selection.has_rx_layer())) // don't process automatic enable message without beacon/rx_layer
-                break; 
+                break;
+
+            change_notification.set_metric(selection.metric());
+            
             // otherwise fall through and treat same as manual
         case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
             if (modem_id_to_driver_.right.count(selection.beacon()))
             {
                 current_tx_mm_index_ = selection.beacon();
-                lamss::icex::protobuf::TransmitChangeNotification change_notification;
                 change_notification.set_mode(selection.mode());
                 change_notification.set_beacon(
                     static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
