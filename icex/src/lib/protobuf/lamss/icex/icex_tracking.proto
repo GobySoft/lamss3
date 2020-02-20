@@ -141,11 +141,19 @@ enum ReceptionLayer
     RECEIVE_MAIN_CHANNEL = 3;
 }
 
+enum OptimizeMetric
+{
+    OPTIMIZE_SNR = 1;
+    OPTIMIZE_MPP = 2;
+    OPTIMIZE_MAE = 3;
+}
+
 message TransmitSelection
 {
     optional SelectionMode mode = 1 [default = TRANSMIT_SELECTION_MANUAL];
     optional TransmitBeacon beacon = 2 [default = TRANSMIT_H1];
     optional ReceptionLayer rx_layer = 3 [default = RECEIVE_SHALLOW];
+    optional OptimizeMetric metric = 4 [default = OPTIMIZE_SNR];
 }
 
 message TransmitChangeNotification
@@ -155,6 +163,7 @@ message TransmitChangeNotification
     required SelectionMode mode = 1;
     required TransmitBeacon beacon = 2;
     required ReceptionLayer rx_layer = 3;
+    optional OptimizeMetric metric = 4;
 
     required double transmit_depth = 10
         [(dccl.field).units = {base_dimensions: "L"}];
