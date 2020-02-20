@@ -58,13 +58,15 @@ class ICEXOptimizer : public AppBase
                             {
                                 double range = std::numeric_limits<double>::quiet_NaN();
                                 int beacon_id = i + 1;
+				std::string beacon_name;
                                 if (beacon_node_reports_.count(beacon_id))
                                 {
                                     const auto& beacon_nr = beacon_node_reports_[beacon_id];
 				    
                                     double bx = beacon_nr.x();
                                     double by = beacon_nr.y();
-
+				    beacon_name = beacon_nr.name();
+				    
                                     double cx = status.nav_x();
                                     double cy = status.nav_y();
 
@@ -75,16 +77,16 @@ class ICEXOptimizer : public AppBase
                                 auto& shallow_receiver = *request.add_receiver();
                                 shallow_receiver.set_depth(cfg().beacon_depth(i).receive_shallow());
                                 shallow_receiver.set_range(range);
-				shallow_receiver.set_node(beacon_node_reports_[beacon_id-1].name());
+				shallow_receiver.set_node(beacon_name);
                                 auto& deep_receiver = *request.add_receiver();
                                 deep_receiver.set_depth(cfg().beacon_depth(i).receive_deep());
                                 deep_receiver.set_range(range);
-							  deep_receiver.set_node(beacon_node_reports_[beacon_id-1].name());
+				deep_receiver.set_node(beacon_name);
 
                                 auto& transmitter = *request.add_receiver();
                                 transmitter.set_depth(cfg().beacon_depth(i).transmit());
                                 transmitter.set_range(range);
-				transmitter.set_node(beacon_node_reports_[beacon_id-1].name());
+				transmitter.set_node(beacon_name);
                             }
 
                             pending_request_ = true;
