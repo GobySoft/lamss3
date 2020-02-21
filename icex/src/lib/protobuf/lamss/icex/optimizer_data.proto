@@ -1,0 +1,49 @@
+import "dccl/option_extensions.proto";
+
+import "icex_tracking_20.proto";
+import "modem_sim.proto";
+import "goby/acomms/protobuf/modem_message.proto";
+import "lamss_status.proto";
+
+package lamss.protobuf;
+
+message ICEXOptimizerData
+{
+    option (dccl.msg).unit_system = "si";
+
+    // time this message was published
+    required uint64 time = 1
+        [(dccl.field).units = {prefix: "micro" base_dimensions: "T"}];
+    
+    optional ObjFuncRequest performance_request = 10;
+
+    // predicted performance from Virtual Ocean
+    optional ObjFuncResponse predicted_performance = 11;
+
+    // current actual selection (either manual or automatic)
+    optional lamss.icex.protobuf.TransmitSelection actual_selection = 20;
+
+    // current change notification
+    optional lamss.icex.protobuf.TransmitChangeNotification actual_notification = 21;
+
+    // selection from automatic mode (using predicted performance), whether or
+    // not this is used at the moment (based on manual / automatic mode)
+    message AutomaticSelection
+    {
+        required lamss.icex.protobuf.OptimizeMetric metric = 1;
+        required lamss.icex.protobuf.TransmitSelection selection = 2;
+    }
+    repeated AutomaticSelection automatic = 30;
+
+    // latest vehicle status message
+    optional LAMSS_STATUS status = 40;
+
+    // received data and stats from buoy modem
+    message RxMessage
+    {
+        required int32 beacon_id = 1;
+        optional goby.acomms.protobuf.ModemTransmission msg = 2;
+    }
+    
+    repeated RxMessage actual_rx = 50;
+}
