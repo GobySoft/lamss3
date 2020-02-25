@@ -144,7 +144,7 @@ if visualize_trilateration == 1:
 	plt.close('all')
 	fig = plt.figure()
 	axe = fig.add_subplot(111)
-	fig.show()
+	# fig.show()
 	# Set beacon positions
 	range_circles = []
 	for i in range(np.shape(beacons_x)[0]):
@@ -179,6 +179,7 @@ if visualize_trilateration == 1:
 	plt.legend(loc='upper center', ncol=2)
 	fig.canvas.draw()
 	# time.sleep(60)
+	plt.savefig('../../lamss-shared/src/web/display-center/images/icex_trilateration.png',bbox_inches='tight')
 	
 # Logging - This assumes that icex-tracker is launched at missions-lamss/topside
 if log_trilateration == 1:
