@@ -104,9 +104,13 @@ message TrackingResult
     }
     // hydrophone positions: z is that of the tx hydrophone
     repeated ModemRelativePos modem_pos = 30 [(dccl.field) = {max_repeat: 4}];
+
+    // current buoy rx_layer
+    required ReceptionLayer rx_layer = 40;
+
     // index into the previous position vector for which hydrophone made this
     // transmission
-    optional uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 4}];
+    // optional uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 4}];
 }
 
 enum SelectionMode
@@ -196,4 +200,15 @@ message VehicleTransmitSelection
 
     required int32 dest = 2 [(dccl.field) = {min: 0 max: 31 in_head: true}];
     optional TransmitModem modem = 10 [default = TRANSMIT_10KHZ];
+}
+
+message BeaconDepth
+{
+    option (dccl.msg).unit_system = "si";
+
+    required double transmit = 1 [(dccl.field).units = {base_dimensions: "L"}];
+    optional double receive_shallow = 2
+        [default = 30, (dccl.field).units = {base_dimensions: "L"}];
+    optional double receive_deep = 3
+        [default = 100, (dccl.field).units = {base_dimensions: "L"}];
 }
