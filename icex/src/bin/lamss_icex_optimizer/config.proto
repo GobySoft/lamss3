@@ -18,16 +18,7 @@ message ICEXOptimizerConfig
     required int32 optimize_for_modem_id = 5;
     required string optimize_for_name = 6;
 
-    message BeaconDepth
-    {
-        required double transmit = 1
-            [(dccl.field).units = {base_dimensions: "L"}];
-        optional double receive_shallow = 2
-            [default = 30, (dccl.field).units = {base_dimensions: "L"}];
-        optional double receive_deep = 3
-            [default = 100, (dccl.field).units = {base_dimensions: "L"}];
-    }
-    repeated BeaconDepth beacon_depth = 10;
+    repeated lamss.icex.protobuf.BeaconDepth beacon_depth = 10;
 
     // delay after receiving status before sending request
     optional double request_delay = 11

@@ -154,6 +154,8 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
 
     quantity<boost::units::si::velocity> drift_speed_{0 * boost::units::si::meters_per_second};
     quantity<boost::units::degree::plane_angle> drift_heading_{0 * boost::units::degree::degrees};
+
+    lamss::icex::protobuf::TransmitSelection current_selection_;
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYZ& xyz)
@@ -483,6 +485,8 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                     change_notification.set_transmit_depth_with_units(
                         cfg().beacon_depth(current_tx_mm_index_ - 1).transmit_with_units());
 
+                current_selection_ = selection;
+                
                 interprocess().publish<groups::icex_transmit_change_notification>(
                     change_notification);
             }
@@ -792,9 +796,11 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
             xyz_modem_pos.set_dy_with_units(dy);
 
             int current_tx_modem_id = modem_id_to_driver_.right.at(current_tx_mm_index_);
-            if (beacon_p.first == current_tx_modem_id)
-                dccl_result.set_tx_modem_index(dccl_result.modem_pos_size() - 1);
+            //            if (beacon_p.first == current_tx_modem_id)
+            // dccl_result.set_tx_modem_index(dccl_result.modem_pos_size() - 1);
         }
+
+        dccl_result.set_rx_layer(current_selection_.rx_layer());
 
         glog.is_debug1() && glog << group(glog_tracker_group_)
                                  << "DCCL Result: " << dccl_result.ShortDebugString() << std::endl;
