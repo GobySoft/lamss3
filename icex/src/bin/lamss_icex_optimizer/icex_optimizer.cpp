@@ -13,8 +13,8 @@
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
 #include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
-#include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
 #include "lamss/lib_lamss_protobuf/optimizer_data.pb.h"
+#include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
 
 using AppBase = goby::zeromq::MultiThreadApplication<lamss::protobuf::ICEXOptimizerConfig>;
 
@@ -101,6 +101,20 @@ class ICEXOptimizer : public AppBase
                     if (it != beacon_id_to_name_.right.end())
                         beacon_node_reports_[it->second] = nr;
                 });
+
+        using goby::acomms::protobuf::ModemTransmission;
+        // use expected start of next transmission to send and reset last report
+        interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
+            [this](const ModemTransmission& msg) {
+                if (msg.src() == cfg().optimize_for_modem_id())
+                {
+
+                    glog.is_verbose() && glog << group(glog_report_) << "Optimizer Report: "
+                                              << optimizer_data_.DebugString() << std::endl;
+                    interprocess().publish<groups::optimizer_data>(optimizer_data_);
+                    reset_optimizer_data();
+                }
+            });
     }
 
   private:
@@ -141,6 +155,9 @@ class ICEXOptimizer : public AppBase
     void reset_optimizer_data()
     {
         optimizer_data_.Clear();
+
+        optimizer_data_.set_time_with_units(
+            goby::time::SystemClock::now<goby::time::MicroTime>());
         for (int i = 1; i < max_beacon_count; ++i)
             optimizer_data_.add_actual_rx()->set_beacon_id(i);
     }
@@ -360,13 +377,6 @@ void lamss::ICEXOptimizer::handle_performance_response(const ObjFuncResponse& re
             }
         }
     }
-
-    optimizer_data_.set_time_with_units(goby::time::SystemClock::now<goby::time::MicroTime>());
-
-    glog.is_verbose() && glog << group(glog_report_)
-                              << "Optimizer Report: " << optimizer_data_.DebugString() << std::endl;
-    interprocess().publish<groups::optimizer_data>(optimizer_data_);
-    reset_optimizer_data();
 }
 
 void lamss::ICEXOptimizer::handle_status(const LAMSS_STATUS& status)
