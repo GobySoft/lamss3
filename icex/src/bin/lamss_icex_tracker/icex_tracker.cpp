@@ -326,6 +326,13 @@ lamss::ICEXTracker::ICEXTracker()
             int id1 = modem_lookup_.get_id_from_name(msg.source());
             int id2 = modem_lookup_.get_id_from_name(msg.receiver());
 
+            if (std::isnan(msg.group_velocity()) || std::isnan(msg.group_velocity_std()))
+            {
+                glog.is_warn() && glog << "Received NaN update for group velocity (not using): "
+                                       << msg.ShortDebugString() << std::endl;
+                return;
+            }
+
             group_velocities_[id1][id2] =
                 msg.group_velocity() * boost::units::si::meters_per_second;
             group_velocities_stdev_[id1][id2] =
@@ -373,11 +380,13 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
     switch (selection.mode())
     {
         case lamss::icex::protobuf::TRANSMIT_SELECTION_AUTOMATIC:
-            if (!(selection.has_beacon() && selection.has_rx_layer())) // don't process automatic enable message without beacon/rx_layer
+            if (!(selection.has_beacon() &&
+                  selection
+                      .has_rx_layer())) // don't process automatic enable message without beacon/rx_layer
                 break;
 
             change_notification.set_metric(selection.metric());
-            
+
             // otherwise fall through and treat same as manual
         case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
             if (modem_id_to_driver_.right.count(selection.beacon()))
@@ -486,7 +495,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                         cfg().beacon_depth(current_tx_mm_index_ - 1).transmit_with_units());
 
                 current_selection_ = selection;
-                
+
                 interprocess().publish<groups::icex_transmit_change_notification>(
                     change_notification);
             }
