@@ -83,15 +83,12 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
 
     new WBreak(dccl_box);
 
-    dccl_message_text_ = new WText("", Wt::PlainText, dccl_box);
-    WFont mono(Wt::WFont::Monospace);
-    dccl_message_text_->decorationStyle().setFont(mono);
+    dccl_message_text_ = new WText("", dccl_box);
     dccl_message_text_->hide();
 
     new WBreak(dccl_box);
 
-    dccl_analyze_text_ = new WText("", Wt::PlainText, dccl_box);
-    dccl_analyze_text_->decorationStyle().setFont(mono);
+    dccl_analyze_text_ = new WText("", dccl_box);
     dccl_analyze_text_->hide();
 
     WPanel* queue_panel = new Wt::WPanel(this);
@@ -153,10 +150,14 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
         tx.box = new Wt::WGroupBox("Transmit", box);
         tx.last_time_text = new Wt::WText(tx.box);
         tx.box->clicked().connect(boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tx));
+        tx.box->setInline(true);
+        tx.box->setWidth(Wt::WLength(45, Wt::WLength::Percentage));
 
         rx.box = new Wt::WGroupBox("Receive", box);
         rx.last_time_text = new Wt::WText(rx.box);
         rx.box->clicked().connect(boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &rx));
+        rx.box->setInline(true);
+        rx.box->setWidth(Wt::WLength(45, Wt::WLength::Percentage));
     }
     tracker_selection_.reset(new TrackerSelection(tracker_driver_box_));
 
@@ -275,13 +276,13 @@ void lamss::icex::LiaisonICEXAcomms::dccl_select(WString msg)
         std::stringstream ss;
         boost::mutex::scoped_lock l(dccl_mutex_);
         dccl_.info(desc, &ss);
-        dccl_analyze_text_->setText(ss.str());
+        dccl_analyze_text_->setText("<pre>" + ss.str() + "</pre>");
 
         std::string proto = desc->DebugString();
-        boost::replace_all(proto, "\n", " ");
-        boost::replace_all(proto, ";", ";\n");
-        boost::replace_all(proto, "} ", "}\n");
-        dccl_message_text_->setText(proto);
+        // boost::replace_all(proto, "\n", " ");
+        // boost::replace_all(proto, ";", ";\n");
+        // boost::replace_all(proto, "} ", "}\n");
+        dccl_message_text_->setText("<pre>" + proto + "</pre>");
     }
     else
     {
@@ -808,8 +809,28 @@ void lamss::icex::LiaisonICEXAcomms::driver_info(const Wt::WMouseEvent& event,
     WDialog dialog("Last Message " +
                    std::string(driver_stats->direction == RX ? "Received" : "Transmitted"));
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    WText* txt = new WText(std::string(driver_stats->last_msg_.DebugString()), message_div);
-    txt->setTextFormat(PlainText);
+    WText* txt = new WText(std::string("<pre>") + driver_stats->last_msg_.DebugString() +
+                               std::string("</pre>"),
+                           message_div);
+
+    message_div->setMaximumSize(800, 600);
+    message_div->setOverflow(WContainerWidget::OverflowAuto);
+
+    WPushButton ok("OK", dialog.contents());
+
+    dialog.rejectWhenEscapePressed();
+    ok.clicked().connect(&dialog, &WDialog::accept);
+
+    if (dialog.exec() == WDialog::Accepted) {}
+}
+
+void lamss::icex::LiaisonICEXAcomms::TrackerSelection::info(const Wt::WMouseEvent& event)
+{
+    WDialog dialog("Last Transmit / Receive Selection");
+    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
+    WText* txt =
+        new WText(std::string("<pre>") + last_notification.DebugString() + std::string("</pre>"),
+                  message_div);
 
     message_div->setMaximumSize(800, 600);
     message_div->setOverflow(WContainerWidget::OverflowAuto);

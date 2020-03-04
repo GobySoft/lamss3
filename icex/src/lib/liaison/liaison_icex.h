@@ -179,7 +179,10 @@ class LiaisonICEXAcomms
             : box(new Wt::WGroupBox("Tx/Rx Selection", parent)),
               text(new Wt::WText("Current selection not known", box))
         {
+            box->clicked().connect(boost::bind(&TrackerSelection::info, this, _1));
         }
+
+        void info(const Wt::WMouseEvent& event); 
 
         Wt::WGroupBox* box;
         Wt::WText* text;
