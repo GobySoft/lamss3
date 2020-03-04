@@ -4,6 +4,7 @@
 
 #include <Wt/Chart/WCartesianChart>
 #include <Wt/Chart/WDataSeries>
+#include <Wt/Utils>
 #include <Wt/WBreak>
 #include <Wt/WCheckBox>
 #include <Wt/WColor>
@@ -276,13 +277,13 @@ void lamss::icex::LiaisonICEXAcomms::dccl_select(WString msg)
         std::stringstream ss;
         boost::mutex::scoped_lock l(dccl_mutex_);
         dccl_.info(desc, &ss);
-        dccl_analyze_text_->setText("<pre>" + ss.str() + "</pre>");
+        dccl_analyze_text_->setText("<pre>" + Wt::Utils::htmlEncode(ss.str()) + "</pre>");
 
         std::string proto = desc->DebugString();
         // boost::replace_all(proto, "\n", " ");
         // boost::replace_all(proto, ";", ";\n");
         // boost::replace_all(proto, "} ", "}\n");
-        dccl_message_text_->setText("<pre>" + proto + "</pre>");
+        dccl_message_text_->setText("<pre>" + Wt::Utils::htmlEncode(proto) + "</pre>");
     }
     else
     {
@@ -790,7 +791,9 @@ void lamss::icex::LiaisonICEXAcomms::mac_info(const Wt::WMouseEvent& event, int 
 {
     WDialog dialog("AMAC Slot Info for Slot #" + goby::util::as<std::string>(id));
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    new WText(std::string("<pre>" + acomms_config_.mac_cfg().slot(id).DebugString() + "</pre>"),
+    new WText(std::string("<pre>" +
+                          Wt::Utils::htmlEncode(acomms_config_.mac_cfg().slot(id).DebugString()) +
+                          "</pre>"),
               message_div);
 
     message_div->setOverflow(WContainerWidget::OverflowAuto);
@@ -809,9 +812,10 @@ void lamss::icex::LiaisonICEXAcomms::driver_info(const Wt::WMouseEvent& event,
     WDialog dialog("Last Message " +
                    std::string(driver_stats->direction == RX ? "Received" : "Transmitted"));
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    WText* txt = new WText(std::string("<pre>") + driver_stats->last_msg_.DebugString() +
-                               std::string("</pre>"),
-                           message_div);
+
+    std::string clean_msg = Wt::Utils::htmlEncode(driver_stats->last_msg_.DebugString());
+
+    WText* txt = new WText(std::string("<pre>") + clean_msg + std::string("</pre>"), message_div);
 
     message_div->setMaximumSize(800, 600);
     message_div->setOverflow(WContainerWidget::OverflowAuto);
@@ -829,7 +833,8 @@ void lamss::icex::LiaisonICEXAcomms::TrackerSelection::info(const Wt::WMouseEven
     WDialog dialog("Last Transmit / Receive Selection");
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
     WText* txt =
-        new WText(std::string("<pre>") + last_notification.DebugString() + std::string("</pre>"),
+        new WText(std::string("<pre>") + Wt::Utils::htmlEncode(last_notification.DebugString()) +
+                      std::string("</pre>"),
                   message_div);
 
     message_div->setMaximumSize(800, 600);
