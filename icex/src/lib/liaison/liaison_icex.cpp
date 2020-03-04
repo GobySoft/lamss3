@@ -118,7 +118,7 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
     last_slot_.set_slot_index(-1);
 
     driver_panel_ = new Wt::WPanel(this);
-    driver_panel_->setTitle("Driver");
+    driver_panel_->setTitle("Driver (pAcommsHandler)");
     driver_panel_->setCollapsible(true);
     driver_box_ = new Wt::WContainerWidget();
     driver_panel_->setCentralWidget(driver_box_);
@@ -134,7 +134,44 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
     driver_rx_.box->clicked().connect(
         boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &driver_rx_));
 
-    set_name("MOOSAcomms");
+    tracker_driver_panel_ = new Wt::WPanel(this);
+    tracker_driver_panel_->setTitle("lamss_icex_tracker");
+    tracker_driver_panel_->setCollapsible(true);
+    tracker_driver_box_ = new Wt::WContainerWidget();
+    tracker_driver_panel_->setCentralWidget(tracker_driver_box_);
+    tracker_driver_panel_->setCollapsed(cfg_.minimize_tracker());
+
+    tracker_driver_rx_.reserve(cfg_.tracker_num_modems());
+    tracker_driver_tx_.reserve(cfg_.tracker_num_modems());
+    for (int i = 0, n = cfg_.tracker_num_modems(); i < n; ++i)
+    {
+        tracker_driver_rx_.emplace_back(RX);
+        tracker_driver_tx_.emplace_back(TX);
+        tracker_driver_inside_box_.push_back(new Wt::WGroupBox(
+            i == 0 ? std::string("Hydrohole") : (std::string("Buoy ") + std::to_string(i)),
+            tracker_driver_box_));
+
+        auto& tracker_driver_rx = tracker_driver_rx_.back();
+        auto& tracker_driver_tx = tracker_driver_tx_.back();
+
+        std::cout << "rx: " << &tracker_driver_rx << std::endl;
+        
+        tracker_driver_tx.box = new Wt::WGroupBox("Transmit", tracker_driver_inside_box_.back());
+        tracker_driver_tx.last_time_text = new Wt::WText(tracker_driver_tx.box);
+        tracker_driver_tx.box->clicked().connect(
+            boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tracker_driver_tx));
+
+        tracker_driver_rx.box = new Wt::WGroupBox("Receive", tracker_driver_inside_box_.back());
+        tracker_driver_rx.last_time_text = new Wt::WText(tracker_driver_rx.box);
+        tracker_driver_rx.box->clicked().connect(
+            boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tracker_driver_rx));
+    }
+
+    for(auto& rx : tracker_driver_rx_)
+        std::cout << "rx: " << &rx << std::endl;
+    
+    
+    set_name("ICEXAcomms");
 }
 
 void lamss::icex::LiaisonICEXAcomms::loop()
@@ -164,6 +201,9 @@ void lamss::icex::LiaisonICEXAcomms::loop()
 
     update_driver_stats(now, &driver_rx_);
     update_driver_stats(now, &driver_tx_);
+
+    for (auto& tracker_driver_rx : tracker_driver_rx_) update_driver_stats(now, &tracker_driver_rx);
+    for (auto& tracker_driver_tx : tracker_driver_tx_) update_driver_stats(now, &tracker_driver_tx);
 
     if (mm_rx_stats_box_)
     {
@@ -264,11 +304,8 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_config_response(
 void lamss::icex::LiaisonICEXAcomms::handle_acomms_queue_size(
     const goby::acomms::protobuf::QueueSize& size)
 {
-    if (!have_acomms_config_)
-    {
-        if (queue_bars_.count(size.dccl_id()))
-            queue_bars_[size.dccl_id()]->setValue(size.size());
-    }
+    if (queue_bars_.count(size.dccl_id()))
+        queue_bars_[size.dccl_id()]->setValue(size.size());
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_acomms_queue_receive(
@@ -375,6 +412,45 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_modem_receive(
     }
 }
 
+void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
+    const lamss::protobuf::NamedModemTransmission& tagged_tx_msg)
+{
+    const auto& tx_msg = tagged_tx_msg.msg();
+    if (tagged_tx_msg.index() < tracker_driver_tx_.size())
+    {
+        bool tx_good = true;
+
+        for (int i = 0, n = tx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
+                                .transmit_stat_size();
+             i < n; ++i)
+            tx_good =
+                tx_good && (tx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
+                                .transmit_stat(i)
+                                .mode() == goby::acomms::micromodem::protobuf::TRANSMIT_SUCCESSFUL);
+
+        handle_modem_message(&tracker_driver_tx_[tagged_tx_msg.index()], tx_good, tx_msg);
+    }
+}
+
+void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_receive(
+    const lamss::protobuf::NamedModemTransmission& tagged_rx_msg)
+{
+    const auto& rx_msg = tagged_rx_msg.msg();
+
+    if (tagged_rx_msg.index() < tracker_driver_rx_.size())
+    {
+        bool rx_good = true;
+        for (int i = 0, n = rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
+                                .receive_stat_size();
+             i < n; ++i)
+            rx_good =
+                rx_good && (rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
+                                .receive_stat(i)
+                                .mode() == goby::acomms::micromodem::protobuf::RECEIVE_GOOD);
+
+        handle_modem_message(&tracker_driver_rx_[tagged_rx_msg.index()], rx_good, rx_msg);
+    }
+}
 
 void lamss::icex::LiaisonICEXAcomms::handle_modem_message(
     LiaisonICEXAcomms::DriverStats* driver_stats, bool good,
@@ -489,12 +565,27 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
         box->resize(Wt::WLength(), Wt::WLength(1 + height, Wt::WLength::FontEm));
 
         std::string slot_text;
-        if (slot.type() == goby::acomms::protobuf::ModemTransmission::DATA)
+        if (!slot.has_src())
+        {
+            slot_text = "Empty slot";
+        }
+        else if (slot.type() == goby::acomms::protobuf::ModemTransmission::DATA)
         {
             std::stringstream ss;
             ss << "Data Slot | Source: " << slot.src();
-            if (slot.dest() != -1)
-                ss << " | Dest: " << slot.dest();
+            ss << " | Dest: "
+               << (slot.dest() == -1 ? std::string("any") : std::to_string(slot.dest()));
+            ss << " | Rate: " << slot.rate();
+            slot_text = ss.str();
+        }
+        else if (slot.type() == goby::acomms::protobuf::ModemTransmission::DRIVER_SPECIFIC &&
+                 slot.GetExtension(goby::acomms::micromodem::protobuf::transmission).type() ==
+                     goby::acomms::micromodem::protobuf::MICROMODEM_FLEXIBLE_DATA)
+        {
+            std::stringstream ss;
+            ss << "Data Slot (Micro-Modem FDP) | Source: " << slot.src();
+            ss << " | Dest: "
+               << (slot.dest() == -1 ? std::string("any") : std::to_string(slot.dest()));
             ss << " | Rate: " << slot.rate();
             slot_text = ss.str();
         }
@@ -713,6 +804,7 @@ void lamss::icex::LiaisonICEXAcomms::driver_info(const Wt::WMouseEvent& event,
     WDialog dialog("Last Message " +
                    std::string(driver_stats->direction == RX ? "Received" : "Transmitted"));
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
+    std::cout << "clicked: " << driver_stats << std::endl;
     WText* txt = new WText(std::string(driver_stats->last_msg_.DebugString()), message_div);
     txt->setTextFormat(PlainText);
 
@@ -732,9 +824,8 @@ void lamss::icex::LiaisonICEXAcomms::queue_flush(const Wt::WMouseEvent& event, i
     goby::acomms::protobuf::QueueFlush flush;
     flush.set_dccl_id(id);
 
-    post_to_comms([=]() {
-            goby_thread()->interprocess().publish<lamss::groups::acomms_queue_flush>(flush);
-    });
+    post_to_comms(
+        [=]() { goby_thread()->interprocess().publish<lamss::groups::acomms_queue_flush>(flush); });
 }
 
 std::string lamss::icex::LiaisonICEXAcomms::format_seconds(int sec)

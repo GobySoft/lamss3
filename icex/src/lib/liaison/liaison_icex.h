@@ -17,6 +17,7 @@
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
 #include "lamss/lib_lamss_protobuf/icex_groups.h"
+#include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
 
 #include "config.pb.h"
 
@@ -61,6 +62,9 @@ class LiaisonICEXAcomms
     void handle_acomms_modem_transmit(const goby::acomms::protobuf::ModemTransmission& tx_msg);
     void handle_acomms_modem_receive(const goby::acomms::protobuf::ModemTransmission& rx_msg);
 
+    void handle_tracker_modem_transmit(const lamss::protobuf::NamedModemTransmission& tx_msg);
+    void handle_tracker_modem_receive(const lamss::protobuf::NamedModemTransmission& rx_msg);
+    
     void dccl_analyze(const Wt::WMouseEvent& event);
     void dccl_select(Wt::WString msg);
     void dccl_message(const Wt::WMouseEvent& event);
@@ -125,6 +129,9 @@ class LiaisonICEXAcomms
     Wt::WPanel* driver_panel_;
     WContainerWidget* driver_box_;
 
+    Wt::WPanel* tracker_driver_panel_;
+    WContainerWidget* tracker_driver_box_;
+
     enum Direction
     {
         RX,
@@ -144,6 +151,10 @@ class LiaisonICEXAcomms
 
     DriverStats driver_rx_;
     DriverStats driver_tx_;
+
+    std::vector<Wt::WGroupBox*> tracker_driver_inside_box_;
+    std::vector<DriverStats> tracker_driver_rx_;
+    std::vector<DriverStats> tracker_driver_tx_;
 
     Wt::WGroupBox* mm_rx_stats_box_;
     Wt::WStandardItemModel* mm_rx_stats_model_;
@@ -220,6 +231,19 @@ class ICEXAcommsCommsThread : public goby::zeromq::LiaisonCommsThread<LiaisonICE
                 [this](const goby::acomms::protobuf::ModemTransmission& rx_msg) {
                     tab_->post_to_wt([=]() { tab_->handle_acomms_modem_receive(rx_msg); });
                 });
+
+        interprocess()
+            .subscribe<lamss::groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
+                [this](const lamss::protobuf::NamedModemTransmission& rx_msg) {
+                    tab_->post_to_wt([=]() { tab_->handle_tracker_modem_receive(rx_msg); });
+                });
+
+        interprocess()
+            .subscribe<lamss::groups::icex_tracker_mm_tx, lamss::protobuf::NamedModemTransmission>(
+                [this](const lamss::protobuf::NamedModemTransmission& tx_msg) {
+                    tab_->post_to_wt([=]() { tab_->handle_tracker_modem_transmit(tx_msg); });
+                });
+
     }
     ~ICEXAcommsCommsThread() {}
 
