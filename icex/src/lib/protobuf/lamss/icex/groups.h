@@ -20,5 +20,14 @@ constexpr goby::middleware::Group icex_transmit_change_notification{
 
 constexpr goby::middleware::Group icex_tracker_mm_cfg{"icex_tracker_mm_cfg"};
 
+// liaison icex tab
+constexpr goby::middleware::Group acomms_config_request{"lamss::icex::acomms_config_request"};
+constexpr goby::middleware::Group acomms_config_response{"lamss::icex::acomms_config_response"};
+constexpr goby::middleware::Group acomms_queue_size{"lamss::icex::acomms_queue_size"};
+constexpr goby::middleware::Group acomms_queue_receive{"lamss::icex::acomms_queue_receive"};
+constexpr goby::middleware::Group acomms_modem_transmit{"lamss::icex::acomms_modem_transmit"};
+constexpr goby::middleware::Group acomms_modem_receive{"lamss::icex::acomms_modem_receive"};
+constexpr goby::middleware::Group acomms_queue_flush{"lamss::icex::acomms_queue_flush"};
+
 } // namespace groups
 } // namespace lamss
