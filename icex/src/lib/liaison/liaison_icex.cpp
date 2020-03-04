@@ -317,6 +317,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_queue_receive(
     {
         queue_stats_[dccl_.id(msg->GetDescriptor())].last_rx_time =
             goby::time::SystemClock::now<goby::time::SITime>().value();
+        queue_stats_[dccl_.id(msg->GetDescriptor())].last_rx_msg = msg;
     }
 }
 
@@ -509,10 +510,13 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
             QueueStats new_stats;
             new_stats.last_rx_time_text =
                 new WText(goby::util::as<std::string>(new_stats.last_rx_time));
+            new_stats.name = q.protobuf_name();
+            
             queue_table_->elementAt(row, 2)->addWidget(new_stats.last_rx_time_text);
             queue_stats_[id] = new_stats;
+            queue_table_->elementAt(row, 2)->clicked().connect(boost::bind(&QueueStats::info, &queue_stats_[id], _1));
 
-            WPushButton* info = new WPushButton("Info");
+            WPushButton* info = new WPushButton("Queue Info");
             info->clicked().connect(boost::bind(&LiaisonICEXAcomms::queue_info, this, _1, id));
             queue_table_->elementAt(row, 3)->addWidget(info);
 
@@ -847,6 +851,32 @@ void lamss::icex::LiaisonICEXAcomms::TrackerSelection::info(const Wt::WMouseEven
 
     if (dialog.exec() == WDialog::Accepted) {}
 }
+
+void lamss::icex::LiaisonICEXAcomms::QueueStats::info(const Wt::WMouseEvent& event)
+{
+    WDialog dialog("Last Receive Message for Queue: " + name);
+    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
+
+    std::string msg;
+    if(last_rx_msg)
+        msg = last_rx_msg->DebugString();
+    
+    WText* txt =
+        new WText(std::string("<pre>") + Wt::Utils::htmlEncode(msg) +
+                      std::string("</pre>"),
+                  message_div);
+
+    message_div->setMaximumSize(800, 600);
+    message_div->setOverflow(WContainerWidget::OverflowAuto);
+
+    WPushButton ok("OK", dialog.contents());
+
+    dialog.rejectWhenEscapePressed();
+    ok.clicked().connect(&dialog, &WDialog::accept);
+
+    if (dialog.exec() == WDialog::Accepted) {}
+}
+
 
 void lamss::icex::LiaisonICEXAcomms::queue_flush(const Wt::WMouseEvent& event, int id)
 {

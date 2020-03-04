@@ -120,7 +120,10 @@ class LiaisonICEXAcomms
     struct QueueStats
     {
         QueueStats() : last_rx_time(-1) {}
+        void info(const Wt::WMouseEvent& event); 
 
+        std::string name;
+        std::shared_ptr<const google::protobuf::Message> last_rx_msg;
         int last_rx_time;
         Wt::WText* last_rx_time_text;
     };
