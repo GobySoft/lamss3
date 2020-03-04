@@ -6,6 +6,7 @@
 
 #include <Wt/Chart/WCartesianChart>
 #include <Wt/WCssDecorationStyle>
+#include <Wt/WGroupBox>
 #include <Wt/WPanel>
 #include <Wt/WProgressBar>
 #include <Wt/WTimer>
@@ -17,6 +18,7 @@
 
 #include "lamss/lib_goby3_lamss_gateway/groups.h"
 #include "lamss/lib_lamss_protobuf/icex_groups.h"
+#include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
 
 #include "config.pb.h"
@@ -64,7 +66,9 @@ class LiaisonICEXAcomms
 
     void handle_tracker_modem_transmit(const lamss::protobuf::NamedModemTransmission& tx_msg);
     void handle_tracker_modem_receive(const lamss::protobuf::NamedModemTransmission& rx_msg);
-    
+    void handle_tracker_notification(
+        const lamss::icex::protobuf::TransmitChangeNotification& notification);
+
     void dccl_analyze(const Wt::WMouseEvent& event);
     void dccl_select(Wt::WString msg);
     void dccl_message(const Wt::WMouseEvent& event);
@@ -152,9 +156,57 @@ class LiaisonICEXAcomms
     DriverStats driver_rx_;
     DriverStats driver_tx_;
 
-    std::vector<Wt::WGroupBox*> tracker_driver_inside_box_;
-    std::vector<DriverStats> tracker_driver_rx_;
-    std::vector<DriverStats> tracker_driver_tx_;
+    struct TrackerBeacon
+    {
+        TrackerBeacon(int id, Wt::WContainerWidget* parent)
+            : inside_box_(new Wt::WGroupBox(id == 0 ? std::string("Hydrohole")
+                                                    : (std::string("Buoy ") + std::to_string(id)),
+                                            parent)),
+              rx_(RX),
+              tx_(TX)
+        {
+        }
+        Wt::WGroupBox* inside_box_;
+
+        DriverStats rx_;
+        DriverStats tx_;
+    };
+
+    std::vector<TrackerBeacon> tracker_beacons_;
+    struct TrackerSelection
+    {
+        TrackerSelection(Wt::WContainerWidget* parent)
+            : box(new Wt::WGroupBox("Tx/Rx Selection", parent)),
+              text(new Wt::WText("Current selection not known", box))
+        {
+        }
+
+        Wt::WGroupBox* box;
+        Wt::WText* text;
+
+        lamss::icex::protobuf::TransmitChangeNotification last_notification;
+        void
+        process_notification(const lamss::icex::protobuf::TransmitChangeNotification& notification)
+        {
+            last_notification = notification;
+            std::stringstream selection_text;
+            selection_text << "Mode: "
+                           << lamss::icex::protobuf::SelectionMode_Name(notification.mode())
+                           << "<br/>"
+                           << "Transmit Buoy: "
+                           << lamss::icex::protobuf::TransmitBeacon_Name(notification.beacon())
+                           << "<br/>"
+                           << "Receive layer: "
+                           << lamss::icex::protobuf::ReceptionLayer_Name(notification.rx_layer())
+                           << "<br/>"
+                           << "Metric: "
+                           << lamss::icex::protobuf::OptimizeMetric_Name(notification.metric())
+                           << std::endl;
+            text->setText(selection_text.str());
+        }
+    };
+
+    std::unique_ptr<TrackerSelection> tracker_selection_;
 
     Wt::WGroupBox* mm_rx_stats_box_;
     Wt::WStandardItemModel* mm_rx_stats_model_;
@@ -244,6 +296,12 @@ class ICEXAcommsCommsThread : public goby::zeromq::LiaisonCommsThread<LiaisonICE
                     tab_->post_to_wt([=]() { tab_->handle_tracker_modem_transmit(tx_msg); });
                 });
 
+        interprocess()
+            .subscribe<lamss::groups::icex_transmit_change_notification,
+                       lamss::icex::protobuf::TransmitChangeNotification>(
+                [this](const lamss::icex::protobuf::TransmitChangeNotification& notification) {
+                    tab_->post_to_wt([=]() { tab_->handle_tracker_notification(notification); });
+                });
     }
     ~ICEXAcommsCommsThread() {}
 

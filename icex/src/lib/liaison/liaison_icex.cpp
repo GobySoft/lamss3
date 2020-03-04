@@ -141,36 +141,25 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
     tracker_driver_panel_->setCentralWidget(tracker_driver_box_);
     tracker_driver_panel_->setCollapsed(cfg_.minimize_tracker());
 
-    tracker_driver_rx_.reserve(cfg_.tracker_num_modems());
-    tracker_driver_tx_.reserve(cfg_.tracker_num_modems());
+    tracker_beacons_.reserve(cfg_.tracker_num_modems());
     for (int i = 0, n = cfg_.tracker_num_modems(); i < n; ++i)
     {
-        tracker_driver_rx_.emplace_back(RX);
-        tracker_driver_tx_.emplace_back(TX);
-        tracker_driver_inside_box_.push_back(new Wt::WGroupBox(
-            i == 0 ? std::string("Hydrohole") : (std::string("Buoy ") + std::to_string(i)),
-            tracker_driver_box_));
+        tracker_beacons_.emplace_back(i, tracker_driver_box_);
 
-        auto& tracker_driver_rx = tracker_driver_rx_.back();
-        auto& tracker_driver_tx = tracker_driver_tx_.back();
+        auto& rx = tracker_beacons_.back().rx_;
+        auto& tx = tracker_beacons_.back().tx_;
+        auto box = tracker_beacons_.back().inside_box_;
 
-        std::cout << "rx: " << &tracker_driver_rx << std::endl;
-        
-        tracker_driver_tx.box = new Wt::WGroupBox("Transmit", tracker_driver_inside_box_.back());
-        tracker_driver_tx.last_time_text = new Wt::WText(tracker_driver_tx.box);
-        tracker_driver_tx.box->clicked().connect(
-            boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tracker_driver_tx));
+        tx.box = new Wt::WGroupBox("Transmit", box);
+        tx.last_time_text = new Wt::WText(tx.box);
+        tx.box->clicked().connect(boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tx));
 
-        tracker_driver_rx.box = new Wt::WGroupBox("Receive", tracker_driver_inside_box_.back());
-        tracker_driver_rx.last_time_text = new Wt::WText(tracker_driver_rx.box);
-        tracker_driver_rx.box->clicked().connect(
-            boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tracker_driver_rx));
+        rx.box = new Wt::WGroupBox("Receive", box);
+        rx.last_time_text = new Wt::WText(rx.box);
+        rx.box->clicked().connect(boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &rx));
     }
+    tracker_selection_.reset(new TrackerSelection(tracker_driver_box_));
 
-    for(auto& rx : tracker_driver_rx_)
-        std::cout << "rx: " << &rx << std::endl;
-    
-    
     set_name("ICEXAcomms");
 }
 
@@ -202,8 +191,11 @@ void lamss::icex::LiaisonICEXAcomms::loop()
     update_driver_stats(now, &driver_rx_);
     update_driver_stats(now, &driver_tx_);
 
-    for (auto& tracker_driver_rx : tracker_driver_rx_) update_driver_stats(now, &tracker_driver_rx);
-    for (auto& tracker_driver_tx : tracker_driver_tx_) update_driver_stats(now, &tracker_driver_tx);
+    for (auto& tracker_beacon : tracker_beacons_)
+    {
+        update_driver_stats(now, &tracker_beacon.rx_);
+        update_driver_stats(now, &tracker_beacon.tx_);
+    }
 
     if (mm_rx_stats_box_)
     {
@@ -224,8 +216,16 @@ void lamss::icex::LiaisonICEXAcomms::update_driver_stats(
 {
     if (driver_stats->last_time > 0)
     {
-        driver_stats->last_time_text->setText(
-            "Last: " + format_seconds(now - driver_stats->last_time) + " ago");
+        std::stringstream last_text;
+
+        int bytes = 0;
+        for (const auto& frame : driver_stats->last_msg_.frame()) bytes += frame.size();
+
+        last_text << "Last: " << format_seconds(now - driver_stats->last_time)
+                  << " ago | Source: " << driver_stats->last_msg_.src()
+                  << " | Dest: " << driver_stats->last_msg_.dest() << " | Bytes: " << bytes;
+
+        driver_stats->last_time_text->setText(last_text.str());
 
         if (now - driver_stats->last_time > 10)
             driver_stats->last_time_text->decorationStyle().setBackgroundColor(Wt::WColor());
@@ -416,7 +416,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
     const lamss::protobuf::NamedModemTransmission& tagged_tx_msg)
 {
     const auto& tx_msg = tagged_tx_msg.msg();
-    if (tagged_tx_msg.index() < tracker_driver_tx_.size())
+    if (tagged_tx_msg.index() < tracker_beacons_.size())
     {
         bool tx_good = true;
 
@@ -428,7 +428,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
                                 .transmit_stat(i)
                                 .mode() == goby::acomms::micromodem::protobuf::TRANSMIT_SUCCESSFUL);
 
-        handle_modem_message(&tracker_driver_tx_[tagged_tx_msg.index()], tx_good, tx_msg);
+        handle_modem_message(&tracker_beacons_[tagged_tx_msg.index()].tx_, tx_good, tx_msg);
     }
 }
 
@@ -437,7 +437,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_receive(
 {
     const auto& rx_msg = tagged_rx_msg.msg();
 
-    if (tagged_rx_msg.index() < tracker_driver_rx_.size())
+    if (tagged_rx_msg.index() < tracker_beacons_.size())
     {
         bool rx_good = true;
         for (int i = 0, n = rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
@@ -448,8 +448,14 @@ void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_receive(
                                 .receive_stat(i)
                                 .mode() == goby::acomms::micromodem::protobuf::RECEIVE_GOOD);
 
-        handle_modem_message(&tracker_driver_rx_[tagged_rx_msg.index()], rx_good, rx_msg);
+        handle_modem_message(&tracker_beacons_[tagged_rx_msg.index()].rx_, rx_good, rx_msg);
     }
+}
+
+void lamss::icex::LiaisonICEXAcomms::handle_tracker_notification(
+    const lamss::icex::protobuf::TransmitChangeNotification& notification)
+{
+    tracker_selection_->process_notification(notification);
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_modem_message(
@@ -704,8 +710,6 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
 
 void lamss::icex::LiaisonICEXAcomms::mm_check(int axis, int column, bool checked)
 {
-    std::cout << "Axis: " << axis << ", column: " << column << ", check: " << checked << std::endl;
-
     Chart::WDataSeries& s = mm_rx_stats_graph_->series(column);
     s.setHidden(!checked);
     s.bindToAxis(axis == 0 ? Chart::Y1Axis : Chart::Y2Axis);
@@ -804,7 +808,6 @@ void lamss::icex::LiaisonICEXAcomms::driver_info(const Wt::WMouseEvent& event,
     WDialog dialog("Last Message " +
                    std::string(driver_stats->direction == RX ? "Received" : "Transmitted"));
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    std::cout << "clicked: " << driver_stats << std::endl;
     WText* txt = new WText(std::string(driver_stats->last_msg_.DebugString()), message_div);
     txt->setTextFormat(PlainText);
 
