@@ -68,4 +68,7 @@ message ICEXTrackerConfig
 
     // Minimum standard deviation of the LBL solution
     required double min_lbl_stdev = 90 [(dccl.field).units = {base_dimensions: "L"}];
+
+    optional double min_group_velocity = 100 [default = 1000];
+    optional double max_group_velocity = 101 [default = 2000];
 }

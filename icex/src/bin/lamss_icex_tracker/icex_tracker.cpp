@@ -332,7 +332,13 @@ lamss::ICEXTracker::ICEXTracker()
                                        << msg.ShortDebugString() << std::endl;
                 return;
             }
-
+	    else if(msg.group_velocity() < cfg().min_group_velocity() || msg.group_velocity() > cfg().max_group_velocity())
+	      {
+                glog.is_warn() && glog << "Received out-of-range update for group velocity (not using): "
+                                       << msg.ShortDebugString() << std::endl;
+                return;
+	      }
+	    
             group_velocities_[id1][id2] =
                 msg.group_velocity() * boost::units::si::meters_per_second;
             group_velocities_stdev_[id1][id2] =
