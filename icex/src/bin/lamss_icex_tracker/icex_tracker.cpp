@@ -753,6 +753,9 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
             dccl_result.mutable_hydrohole_pos()->set_y(0);
         }
 
+	dccl_result.mutable_hydrohole_drift()->set_heading_with_units(drift_heading_);
+	dccl_result.mutable_hydrohole_drift()->set_speed_with_units(drift_speed_);
+	
         for (const auto& beacon_p : beacon_node_reports_)
         {
             // don't include the 25kHz hydrohole modem
