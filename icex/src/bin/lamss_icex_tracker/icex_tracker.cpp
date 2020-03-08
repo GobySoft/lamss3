@@ -332,13 +332,15 @@ lamss::ICEXTracker::ICEXTracker()
                                        << msg.ShortDebugString() << std::endl;
                 return;
             }
-	    else if(msg.group_velocity() < cfg().min_group_velocity() || msg.group_velocity() > cfg().max_group_velocity())
-	      {
-                glog.is_warn() && glog << "Received out-of-range update for group velocity (not using): "
-                                       << msg.ShortDebugString() << std::endl;
+            else if (msg.group_velocity() < cfg().min_group_velocity() ||
+                     msg.group_velocity() > cfg().max_group_velocity())
+            {
+                glog.is_warn() &&
+                    glog << "Received out-of-range update for group velocity (not using): "
+                         << msg.ShortDebugString() << std::endl;
                 return;
-	      }
-	    
+            }
+
             group_velocities_[id1][id2] =
                 msg.group_velocity() * boost::units::si::meters_per_second;
             group_velocities_stdev_[id1][id2] =
@@ -669,13 +671,14 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         // interprocess().publish<lamss::groups::view_geometry>(circle);
     }
 
+    bool perform_calculation = true;
     if (beacons.size() < min_beacon_count)
     {
         glog.is_warn() &&
             glog << group(glog_tracker_group_) << "Must have at least " << min_beacon_count
                  << " travel times to compute LBL solution. Not performing computation."
                  << std::endl;
-        return;
+        perform_calculation = false;
     }
     else if (beacons.size() > max_beacon_count)
     {
@@ -684,7 +687,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                  << max_beacon_count
                  << " travel times to compute LBL solution. Not performing computation."
                  << std::endl;
-        return;
+        perform_calculation = false;
     }
     quantity<si::length> est_nav_x(status.nav_x_with_units());
     quantity<si::length> est_nav_y(status.nav_y_with_units());
@@ -695,7 +698,12 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
     if (last_beacon_count_.count(vehicle_id) == 0 ||
         beacons.size() > last_beacon_count_[vehicle_id])
     {
-        auto result = compute_lbl_position(vehicle_id, beacons, estimated_auv_pos);
+        std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result;
+
+        // even if we don't perform the calculation, we want to report the DCCL message (for the camp position)
+        if (perform_calculation)
+            result = compute_lbl_position(vehicle_id, beacons, estimated_auv_pos);
+
         last_beacon_count_[vehicle_id] = beacons.size();
 
         auto& auv_pos = std::get<0>(result);
@@ -820,7 +828,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         glog.is_debug1() && glog << group(glog_tracker_group_)
                                  << "DCCL Result: " << dccl_result.ShortDebugString() << std::endl;
 
-        if (dccl_result.vehicle_pos().has_dx() && dccl_result.vehicle_pos().has_dy())
+        if (beacons.size() == 1 ||
+            (dccl_result.vehicle_pos().has_dx() && dccl_result.vehicle_pos().has_dy()))
         {
             // publish to pAcommsHandler
             interprocess()
