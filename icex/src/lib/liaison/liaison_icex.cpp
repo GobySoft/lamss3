@@ -371,48 +371,48 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_modem_receive(
 
     handle_modem_message(&driver_rx_, rx_good, rx_msg);
 
-    for (int i = 0, n = rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
-                            .receive_stat_size();
-         i < n; ++i)
-    {
-        const auto& rx_stats =
-            rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission).receive_stat(i);
+    // for (int i = 0, n = rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
+    //                         .receive_stat_size();
+    //      i < n; ++i)
+    // {
+    //     const auto& rx_stats =
+    //         rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission).receive_stat(i);
 
-        if (rx_stats.packet_type() != goby::acomms::micromodem::protobuf::PSK)
-            continue;
+    //     if (rx_stats.packet_type() != goby::acomms::micromodem::protobuf::PSK)
+    //         continue;
 
-        std::vector<WStandardItem*> row;
-        WStandardItem* time = new WStandardItem;
-        time->setData(rx_stats.time() / 1e6, DisplayRole);
-        row.push_back(time);
+    //     std::vector<WStandardItem*> row;
+    //     WStandardItem* time = new WStandardItem;
+    //     time->setData(rx_stats.time() / 1e6, DisplayRole);
+    //     row.push_back(time);
 
-        WStandardItem* elapsed = new WStandardItem;
-        elapsed->setData(0, DisplayRole);
-        row.push_back(elapsed);
+    //     WStandardItem* elapsed = new WStandardItem;
+    //     elapsed->setData(0, DisplayRole);
+    //     row.push_back(elapsed);
 
-        WStandardItem* mse = new WStandardItem;
-        mse->setData(rx_stats.mse_equalizer(), DisplayRole);
-        row.push_back(mse);
+    //     WStandardItem* mse = new WStandardItem;
+    //     mse->setData(rx_stats.mse_equalizer(), DisplayRole);
+    //     row.push_back(mse);
 
-        WStandardItem* snr_in = new WStandardItem;
-        snr_in->setData(rx_stats.snr_in(), DisplayRole);
-        row.push_back(snr_in);
+    //     WStandardItem* snr_in = new WStandardItem;
+    //     snr_in->setData(rx_stats.snr_in(), DisplayRole);
+    //     row.push_back(snr_in);
 
-        WStandardItem* snr_out = new WStandardItem;
-        snr_out->setData(rx_stats.snr_out(), DisplayRole);
-        row.push_back(snr_out);
+    //     WStandardItem* snr_out = new WStandardItem;
+    //     snr_out->setData(rx_stats.snr_out(), DisplayRole);
+    //     row.push_back(snr_out);
 
-        WStandardItem* doppler = new WStandardItem;
-        doppler->setData(rx_stats.doppler(), DisplayRole);
-        row.push_back(doppler);
+    //     WStandardItem* doppler = new WStandardItem;
+    //     doppler->setData(rx_stats.doppler(), DisplayRole);
+    //     row.push_back(doppler);
 
-        WStandardItem* bad_frames = new WStandardItem;
-        bad_frames->setData(double(rx_stats.number_bad_frames()) / rx_stats.number_frames() * 100.0,
-                            DisplayRole);
-        row.push_back(bad_frames);
+    //     WStandardItem* bad_frames = new WStandardItem;
+    //     bad_frames->setData(double(rx_stats.number_bad_frames()) / rx_stats.number_frames() * 100.0,
+    //                         DisplayRole);
+    //     row.push_back(bad_frames);
 
-        mm_rx_stats_model_->appendRow(row);
-    }
+    //     mm_rx_stats_model_->appendRow(row);
+    // }
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
@@ -465,6 +465,9 @@ void lamss::icex::LiaisonICEXAcomms::handle_modem_message(
     LiaisonICEXAcomms::DriverStats* driver_stats, bool good,
     const goby::acomms::protobuf::ModemTransmission& msg)
 {
+  if(msg.type() == goby::acomms::protobuf::ModemTransmission::ACK)
+    return;
+  
     driver_stats->last_time = msg.time() / 1e6;
 
     if (good)
