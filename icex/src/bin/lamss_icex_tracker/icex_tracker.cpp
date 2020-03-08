@@ -284,6 +284,8 @@ lamss::ICEXTracker::ICEXTracker()
 
                 if (nr.name() == cfg().camp_name())
                 {
+		    drift_speed_ = nr.spd() * boost::units::si::meters_per_second;
+		    drift_heading_ = nr.hdg() * boost::units::degree::degrees;
                     camp_node_reports_.push_back(nr);
 
                     // provide a node report for the hydrohole
@@ -749,58 +751,6 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
             dccl_result.mutable_hydrohole_pos()->set_x(0);
             dccl_result.mutable_hydrohole_pos()->set_y(0);
-        }
-
-        if (camp_node_reports_.size() >= 2)
-        {
-            std::vector<quantity<si::velocity>> drift_speeds;
-            std::vector<double> drift_cos_headings;
-            std::vector<double> drift_sin_headings;
-
-            for (int i = 1, n = camp_node_reports_.size(); i < n; ++i)
-            {
-                auto& nr0 = camp_node_reports_[i - 1];
-                auto& nr1 = camp_node_reports_[i];
-
-                auto dy = nr1.y_with_units() - nr0.y_with_units();
-                auto dx = nr1.x_with_units() - nr0.x_with_units();
-                auto dt = nr1.utc_time_with_units() - nr0.utc_time_with_units();
-
-                auto ninety_degrees(90. * boost::units::degree::degrees);
-                decltype(ninety_degrees) drift_angle(boost::units::atan2(dy, dx));
-
-                drift_speeds.push_back(boost::units::sqrt(dy * dy + dx * dx) / dt);
-                quantity<si::plane_angle> drift_heading(ninety_degrees - drift_angle);
-
-                drift_cos_headings.push_back(boost::units::cos(drift_heading));
-                drift_sin_headings.push_back(boost::units::sin(drift_heading));
-            }
-
-            quantity<si::dimensionless> cos_heading_mean(
-                std::accumulate(drift_cos_headings.begin(), drift_cos_headings.end(), 0.) /
-                drift_sin_headings.size());
-            quantity<si::dimensionless> sin_heading_mean(
-                std::accumulate(drift_sin_headings.begin(), drift_sin_headings.end(), 0.) /
-                drift_cos_headings.size());
-
-            auto speed_sum = std::accumulate(drift_speeds.begin(), drift_speeds.end(),
-                                             0. * boost::units::si::meters_per_second);
-
-            drift_heading_ =
-                decltype(drift_heading_)(boost::units::atan2(sin_heading_mean, cos_heading_mean));
-            dccl_result.mutable_hydrohole_drift()->set_heading_with_units(drift_heading_);
-            drift_speed_ = speed_sum / quantity<si::dimensionless>(drift_speeds.size());
-            dccl_result.mutable_hydrohole_drift()->set_speed_with_units(drift_speed_);
-        }
-        else
-        {
-            glog.is_warn() && glog << group(glog_tracker_group_)
-                                   << "Less than two valid camp node reports available, "
-                                      "setting drift vector to 0 deg, 0 m/s"
-                                   << std::endl;
-
-            dccl_result.mutable_hydrohole_drift()->set_heading(0);
-            dccl_result.mutable_hydrohole_drift()->set_speed(0);
         }
 
         for (const auto& beacon_p : beacon_node_reports_)
