@@ -147,15 +147,16 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		  transmission[i].group_velocity_std =
 		    cfg_.sound_speed_std();
 		}
-	      /*
+	      
 	      glog.is(DEBUG2) && glog
 		<< "received impulse response, source: "
 		<< transmission[i].source
 		<< ", receiver: "
 		<< transmission[i].receiver
+		<< ", range = " << range
 		<< ", group velocity: " << transmission[i].group_velocity 
 		<< endl;
-	      */
+	      
 	      TransmitGroupVelocity msg;
               msg.set_timestamp(goby::time::SystemClock::now<goby::time::SITime>() / boost::units::si::seconds);
 	      msg.set_source(transmission[i].source);
@@ -231,10 +232,11 @@ bool SimModemRange::travel_time(  ImpulseResponse impulse_response,
 	}
       try_bounces++;
     }
-  glog.is(DEBUG2) && glog << "travel_time: max_indx " << max_indx
+  glog.is(DEBUG2) && glog << "range: " << impulse_response.range()
+			  << ", travel_time: max_indx " << max_indx
 			  << ", bounces " << try_bounces-1
 			  << ", mean_delay " << mean_delay
-			  << ",std_delay " << std_delay
+			  << ", std_delay " << std_delay
 			  << endl;
   return(true);
 }
