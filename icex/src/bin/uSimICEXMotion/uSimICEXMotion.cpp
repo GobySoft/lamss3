@@ -37,8 +37,8 @@ void SimICEXMotion::delete_instance() { delete inst_; }
 SimICEXMotion::SimICEXMotion(SimICEXMotionConfig& cfg)
     : goby::moos::GobyMOOSApp(&cfg),
       cfg_(cfg),
-      camp_x_(0),
-      camp_y_(0),
+      camp_x_(cfg_.camp_start_x()),
+      camp_y_(cfg_.camp_start_y()),
       camp_azimuth_(0),
       camp_lat_(0),
       camp_lon_(0),

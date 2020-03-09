@@ -13,6 +13,9 @@ message SimICEXMotionConfig
     optional double camp_drift_heading = 21 [(goby.field).description="Heading for camp drift in degrees"];
     optional double camp_rotation_ang_vel = 22 [(goby.field).description="Rotation velocity for camp in degrees/second; clockwise positive"];
 
+    optional double camp_start_x = 23;
+    optional double camp_start_y = 24;
+
     
     //    optional double hydrohole_dx = 40 [(goby.field).description="Eastings from ice camp position"];
     //    optional double hydrohole_dy = 41 [(goby.field).description="Northings from ice camp position"];
