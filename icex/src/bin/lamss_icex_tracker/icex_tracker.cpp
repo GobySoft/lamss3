@@ -662,7 +662,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                                                      quantity<si::length>(nr.y_with_units()),
                                                      quantity<si::length>(-nr.depth_with_units())},
                                                     {/* to do fill in GPS errors */},
-                                                    decltype(BeaconPosTime::owtt)(owtt)}));
+						      decltype(BeaconPosTime::owtt)(owtt) + decltype(BeaconPosTime::owtt)(cfg().owtt_offset_with_units())}));
 
         // lamss::protobuf::ViewCircle circle;
         // circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +

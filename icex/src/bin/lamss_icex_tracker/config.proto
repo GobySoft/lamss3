@@ -71,4 +71,6 @@ message ICEXTrackerConfig
 
     optional double min_group_velocity = 100 [default = 1000];
     optional double max_group_velocity = 101 [default = 2000];
+
+    optional double owtt_offset = 200 [(dccl.field).units = {base_dimensions: "T"}, default = 0];
 }
