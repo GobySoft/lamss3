@@ -44,7 +44,8 @@ SimICEXMotion::SimICEXMotion(SimICEXMotionConfig& cfg)
       camp_lon_(0),
       hp_x_(cfg_.beacon_size(), 0),
       hp_y_(cfg_.beacon_size(), 0),
-      last_camp_line_t_(0)
+      // send node report 100 ms after start of second
+      last_camp_line_t_(std::round(goby::time::SystemClock::now<goby::time::SITime>().value()) + 0.1)
 {
     if (!geodesy_.Initialise(cfg_.common().lat_origin(), cfg_.common().lon_origin()))
         glog.is(DIE) && glog << "could not initialize MOOS geodesy" << std::endl;
@@ -69,7 +70,7 @@ void SimICEXMotion::loop()
     if (now > last_camp_line_t_ + CAMP_LINE_PERIOD)
     {
         write_camp_line();
-        last_camp_line_t_ = now;
+        last_camp_line_t_ += CAMP_LINE_PERIOD;
     }
 }
 
