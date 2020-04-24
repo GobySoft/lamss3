@@ -1,5 +1,5 @@
-#ifndef SIMMODEMSIGNAL_HEADER
-#define SIMMODEMSIGNAL_HEADER
+#ifndef SIMMODEMRANGE_HEADER
+#define SIMMODEMRANGE_HEADER
 
 #include <string>
 #include <vector>

@@ -19,12 +19,6 @@
 #include "SimModemRange.h"
 #include <sstream>
 #include <cstring>
-#include <boost/lexical_cast.hpp>
-#include <boost/assign.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/foreach.hpp>
-#include <boost/math/special_functions.hpp>
-
 
 #include "goby/version.h"
 #if GOBY_VERSION_MAJOR >= 2
