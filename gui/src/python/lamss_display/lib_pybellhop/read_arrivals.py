@@ -5,6 +5,9 @@ Reader for Bellhop ARR (arrival) files
 '''
 
 
+# ===============================================
+# === Read Bellhop Arrival (ARR) File : ASCII ===
+
 def read_arrivals_asc( ARRFile ):
     '''
     Reads a Bellhop-generated ARR file
