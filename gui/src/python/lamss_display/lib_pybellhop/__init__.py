@@ -8,3 +8,4 @@ Python utility library for Bellhop
 
 from lib_pybellhop.read_arrivals import *
 from lib_pybellhop.read_shd import *
+from lib_pybellhop.read_env import *
