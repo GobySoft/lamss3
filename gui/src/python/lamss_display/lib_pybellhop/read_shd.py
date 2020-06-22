@@ -11,12 +11,7 @@ from scipy.io import loadmat
 # import struct
 
 import logging
-logging.basicConfig(level=logging.DEBUG,
-    format='%(asctime)s | %(levelname)s:'
-    ' %(name)s.%(funcName)s = %(message)s',
-    )
-logger = logging.getLogger('tests')
-logger.level = logging.DEBUG
+logger = logging.getLogger(__name__)
 
 
 # ===========================================
@@ -339,7 +334,7 @@ def read_shd_bin( *args ):
               recnum = (10 + ( idxX   ) * Nsy * Ntheta * Nsz * Nrcvrs_per_range +
                              ( idxY   )       * Ntheta * Nsz * Nrcvrs_per_range +
                              ( itheta )                * Nsz * Nrcvrs_per_range +
-                             ( isz    )                      * Nrcvrs_per_range + 
+                             ( isz    )                      * Nrcvrs_per_range +
                              ( irz    ))
               #
               try:

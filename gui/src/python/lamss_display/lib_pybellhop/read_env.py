@@ -6,6 +6,29 @@ Reader for Bellhop ENV (environment) files
 
 import numpy as np
 
+import logging
+logger = logging.getLogger(__name__)
+
+# =================================================
+# TO USE CUSTOM FORMAT, UNCOMMENT THESE LINES:
+
+# logger.propagate = False
+# # create custom console handler
+# ch = logging.StreamHandler()
+# ch.setLevel(logging.DEBUG)
+# # create formatter and add it to the handlers
+# formatter = logging.Formatter('%(message)s')
+# ch.setFormatter(formatter)
+# # add the handlers to the logger
+# logger.addHandler(ch)
+
+# =================================================
+
+
+
+# =================================================
+# === Read Bellhop Environment (ENV) File : All ===
+
 def read_env( envfil , model ):
   '''
   Read an environmental file
@@ -20,10 +43,7 @@ def read_env( envfil , model ):
 
   # should check here that model is one of the known ones
 
-  print( '' )
-  print( '' )
-  print( '' )
-  print( '__________________________________________________________________' )
+  logger.info( '__________________________________________________________________' )
 
   if not envfil == 'ENVFIL' and not envfil[-4:] == '.env':
     envfil = envfil + '.env' # append extension
@@ -42,12 +62,10 @@ def read_env( envfil , model ):
     line = fid.readline().split()
     cInt['Low']   = np.float64(line[0])   # lower phase speed limit
     cInt['High']  = np.float64(line[1])   # upper phase speed limit
-    print( '\n cLow = %8.1f m/s  cHigh = %8.1f m/s\n' % (cInt['Low'], cInt['High']) )
-    # fgetl( fid );
+    logger.info( ' cLow = %8.1f m/s  cHigh = %8.1f m/s' % (cInt['Low'], cInt['High']) )
 
     RMax  = np.float64(fid.readline().split()[0])   # read max range, Rmax
-    print( 'RMax = %f km \n' % (RMax) )
-    # fgetl( fid );
+    logger.info( 'RMax = %f km ' % (RMax) )
 
   else:   # dummy values for BELLHOP
     cInt['Low']  = 1500
@@ -99,13 +117,13 @@ def read_env( envfil , model ):
   return Env
 
 
+# ==================================================
+# === Read Bellhop Environment (ENV) File : Core ===
+
 def read_env_core( envfil ):
   '''
-  Read the environmental file
+  Read the environmental file (Core)
   '''
-
-  # global HV NFirstAcoustic NLastAcoustic
-  # global alphaR betaR rhoR alphaI betaI
 
   # defaults
   alphaR = 1500
@@ -130,16 +148,15 @@ def read_env_core( envfil ):
 
   # Extract letters between the quotes
   TitleEnv = fid.readline().split("'")[1]
-  print(TitleEnv)
-  # disp( TitleEnv )
+  logger.info(TitleEnv)
 
   freq     = np.float64(fid.readline().split()[0])
-  print( 'Frequency = %d Hz \n' % (freq) )
+  logger.info( 'Frequency = %d Hz ' % (freq) )
 
   SSP = {}
 
   SSP['NMedia']   = np.int32(fid.readline().split()[0])
-  print( 'Number of media = %i \n\n' % (SSP['NMedia']) )
+  logger.info( 'Number of media = %i ' % (SSP['NMedia']) )
 
   # # Extract option letters between the quotes
   Bdry['Top']['Opt']   = list(fid.readline().split("'")[1].ljust(7))
@@ -164,7 +181,7 @@ def read_env_core( envfil ):
               }
 
   if SSPType in SSPTypes.keys():
-    print(SSPTypes[SSPType])
+    logger.info(SSPTypes[SSPType])
   else:
     fid.close()
     raise ValueError('Fatal error: Unknown option for SSP approximation')
@@ -179,7 +196,7 @@ def read_env_core( envfil ):
                 }
 
   if AttenUnit[0] in AttenUnits.keys():
-    print(AttenUnits[AttenUnit[0]])
+    logger.info(AttenUnits[AttenUnit[0]])
   else:
     fid.close()
     raise ValueError('Fatal error: Unknown attenuation units')
@@ -189,27 +206,27 @@ def read_env_core( envfil ):
   if len( Bdry['Top']['Opt'] ) >= 4 :
 
     if Bdry['Top']['Opt'][3]=='T':
-      print('    THORP attenuation added')
+      logger.info( '    THORP attenuation added' )
     elif Bdry['Top']['Opt'][3]=='F':
-      print('    Francois-Garrison attenuation added')
+      logger.info( '    Francois-Garrison attenuation added' )
       line = fid.readline().split()
 
-      SSP['T']     = np.float64(line[0]) #fscanf( fid, '%f', 1 );
-      SSP['S']     = np.float64(line[1]) #fscanf( fid, '%f', 1 );
-      SSP['pH']    = np.float64(line[2]) #fscanf( fid, '%f', 1 );
-      SSP['z_bar'] = np.float64(line[3]) #fscanf( fid, '%f', 1 );
+      SSP['T']     = np.float64(line[0])
+      SSP['S']     = np.float64(line[1])
+      SSP['pH']    = np.float64(line[2])
+      SSP['z_bar'] = np.float64(line[3])
 
-      print('        T =  %4.1f degrees   S = %4.1f psu   pH = %4.1f   z_bar = %6.1 m \n'
+      logger.info( '        T =  %4.1f degrees   S = %4.1f psu   pH = %4.1f   z_bar = %6.1 m '
             % (SSP['T'], SSP['S'], SSP['pH'], SSP['z_bar']))
 
   if len( Bdry['Top']['Opt'] ) >= 5 :
     if Bdry['Top']['Opt'][4]=='*':
-      print('    Development options enabled')
+      logger.info( '    Development options enabled' )
 
   Bdry['Top']['cp'], Bdry['Top']['cs'], Bdry['Top']['rho'], _, Bdry['Top']['HS'] = topbot( fid, freq, Bdry['Top']['BC'], AttenUnit )
 
-  #%% main loop to readin in SSP
-  print( '\n   z (m)   alphaR (m/s)    betaR     rho (g/cm^3)  alphaI      betaI \n' )
+  #% main loop to readin in SSP
+  logger.info( '   z (m)   alphaR (m/s)    betaR     rho (g/cm^3)  alphaI      betaI ' )
   SSP['z']   = []
   SSP['c']   = []
   SSP['cs']  = []
@@ -247,9 +264,8 @@ def read_env_core( envfil ):
                        })
 
 
-    print( '    ( Number of pts = %i  Roughness = %6.2f  Depth = %8.2f ) \n'
+    logger.info( '    ( Number of pts = %i  Roughness = %6.2f  Depth = %8.2f ) '
           % ( SSP['N'][medium], SSP['sigma'][medium], SSP['depth'][medium+1] ))
-    # fgetl( fid );
 
     # read in the SSP
 
@@ -260,25 +276,19 @@ def read_env_core( envfil ):
         for jj in range(len(line),6):
           line.append(np.nan)
 
-      ztmp   = np.float64(line[0]) # fscanf( fid, '%f', 1 );
-      alphaR = np.float64(line[1]) # fscanf( fid, '%f', 1 );
-      betaR  = np.float64(line[2]) # fscanf( fid, '%f', 1 );
-      rhoR   = np.float64(line[3]) # fscanf( fid, '%f', 1 );
-      alphaI = np.float64(line[4]) # fscanf( fid, '%f', 1 );
-      betaI  = np.float64(line[5]) # fscanf( fid, '%f', 1 );
-      # fgetl( fid );
+      ztmp   = np.float64(line[0])
+      alphaR = np.float64(line[1])
+      betaR  = np.float64(line[2])
+      rhoR   = np.float64(line[3])
+      alphaI = np.float64(line[4])
+      betaI  = np.float64(line[5])
 
-      # # if values read in copy over, otherwise use defaults
-      # if (~isempty( alphaRtemp ) ); alphaR = alphaRtemp; end
-      # if (~isempty( betaRtemp  ) ); betaR  = betaRtemp;  end
-      # if (~isempty( rhoRtemp   ) ); rhoR   = rhoRtemp;   end
-      # if (~isempty( alphaItemp ) ); alphaI = alphaItemp; end
-      # if (~isempty( betaItemp  ) ); betaI  = betaItemp;  end
-
-      print( '%8.2f    %8.2f    %8.2f    %8.2f    %8.4f    %8.4f \n' % ( ztmp, alphaR, betaR, rhoR, alphaI, betaI ))
+      # logger.info( ('%8.2f    %8.2f    %8.2f    %8.2f    %8.4f    %8.4f ' % ( ztmp, alphaR, betaR, rhoR, alphaI, betaI )).replace('nan','   ') )
+      logger.info( '%8.2f    %8.2f    %8.2f    %8.2f    %8.4f    %8.4f ' % ( ztmp, alphaR, betaR, rhoR, alphaI, betaI ))
 
       cp = crci( alphaR, alphaI, freq, AttenUnit )
       cs = crci( betaR,  betaI,  freq, AttenUnit )
+
       SSP['z'].append(   ztmp )   # add in to existing vector
       SSP['c'].append(   cp   )
       SSP['cs'].append(  cs   )
@@ -298,21 +308,21 @@ def read_env_core( envfil ):
     #   end
     # end
 
-    if SSP['N'][medium] == 0: #% calculate mesh automatically
+    if SSP['N'][medium] == 0: # calculate mesh automatically
       # choose a reference sound speed
       C = alphaR
-      if ( betaR > 0.0 ): C = betaR #; end #% shear?
+      if ( betaR > 0.0 ): C = betaR # end # shear?
 
-      deltaz = 0.05 * C / freq #;     #% default sampling: 20 points per wavelength
+      deltaz = 0.05 * C / freq #     # default sampling: 20 points per wavelength
 
       SSP['N'][medium] = np.round( ( SSP['depth'][medium + 1] - SSP['depth'][medium] ) / deltaz )
-      SSP['N'][medium] = np.max( [SSP['N'][medium], 10] ) #;     #% require a minimum of 10 points
+      SSP['N'][medium] = np.max( [SSP['N'][medium], 10] ) #     # require a minimum of 10 points
     # end
 
-    print( '    Number of pts = %i \n' % SSP['N'][medium] )
+    logger.info( '    Number of pts = %i ' % SSP['N'][medium] )
 
     # keep track of first and last acoustic medium
-    if not any( [np.nan_to_num(cs)] ):   #% shear anywhere?
+    if not any( [np.nan_to_num(cs)] ):   # shear anywhere?
       if NFirstAcoustic == 0:
         NFirstAcoustic = medium
       # end
@@ -321,8 +331,8 @@ def read_env_core( envfil ):
 
     # stuff for Bellhop
     if medium == 0:
-      HV       = np.diff( SSP['z'] )#; #% layer thicknesses
-      SSP['cz']   = np.diff( SSP['c'] ) / HV#; #% gradient of ssp (centered-difference approximation)
+      HV       = np.diff( SSP['z'] )# # layer thicknesses
+      SSP['cz']   = np.diff( SSP['c'] ) / HV# # gradient of ssp (centered-difference approximation)
     # end
     # SSP['Npts'][medium] = ii
     SSP['Npts'].append(ii)
@@ -330,7 +340,7 @@ def read_env_core( envfil ):
   # end
 
 
-  #%% lower halfspace
+  #% lower halfspace
   # Extract option letters between the quotes
   Bdry['Bot']['Opt']   = list(fid.readline().split("'")[1].ljust(3))
 
@@ -358,6 +368,9 @@ def read_env_core( envfil ):
   return TitleEnv, freq, SSP, Bdry, fid
 
 
+# ===================
+# === Read Vector ===
+
 def readvector( fid ):
   '''
   Reads a row-vector
@@ -380,8 +393,6 @@ def readvector( fid ):
   Nx = int(fid.readline().split()[0])
   tline = fid.readline()
 
-  print(tline)
-
   if '/' in tline:
     x = [np.float64(x) for x in tline.split('/')[0].split()]
     if Nx > 2:
@@ -393,6 +404,9 @@ def readvector( fid ):
 
   return x, Nx
 
+
+# =============================
+# === Read Depths (SRC,REC) ===
 
 def readszrz( fid ):
   '''
@@ -408,99 +422,106 @@ def readszrz( fid ):
 
   Pos = {'s':{},'r':{}}
 
-  # %%
-  # source depths
-  print( '\n_______________________ \n' )
+  logger.info( '_______________________ ' )
 
   Pos['s']['z'], Pos['Nsz'] = readvector( fid )
 
-  print( '\nNumber of source depths   = %i \n' % (Pos['Nsz']) )
-  print( '\nSource depths (m)\n' );
+  logger.info( 'Number of source depths   = %i ' % (Pos['Nsz']) )
+  logger.info( 'Source depths (m)' )
 
   if Pos['Nsz'] < 10:
-    print(  Pos['s']['z'] )   # print all the depths
+    logger.info(  Pos['s']['z'] )   # print all the depths
   else:
-    print( '%8.2f ... %8.2f \n' % ( Pos['s']['z'][0], Pos['s']['z'][-1] ) ) #% print first, last depth
+    logger.info( '%8.2f ... %8.2f ' % ( Pos['s']['z'][0], Pos['s']['z'][-1] ) ) # print first, last depth
 
   if Pos['Nsz'] > 2:
-    print( 'Producing source depths by interpolation between sz(1) and sz(2)' )
+    logger.info( 'Producing source depths by interpolation between sz(1) and sz(2)' )
 
   # %%
   # receiver depths
-  print( '\n_______________________ \n' )
+  logger.info( '_______________________ ' )
 
   Pos['r']['z'], Pos['Nrz'] = readvector( fid )
 
-  print( '\nNumber of receivers depths = %i \n' % ( Pos['Nrz'] ) )
-  print( '\nReceiver depths (m)\n' )
+  logger.info( 'Number of receivers depths = %i ' % ( Pos['Nrz'] ) )
+  logger.info( 'Receiver depths (m)' )
 
   if Pos['Nrz'] < 10 :
-     print( '%8.2f  \n' % ( Pos['r']['z'] ) )   #% print all the depths
+     logger.info( '%8.2f  ' % ( Pos['r']['z'] ) )   # print all the depths
   else:
-     print( '%8.2f ... %8.2f \n' % ( Pos['r']['z'][0], Pos['r']['z'][-1] ) ) #% print first, last depth
-
-  print( '  ' )
+     logger.info( '%8.2f ... %8.2f ' % ( Pos['r']['z'][0], Pos['r']['z'][-1] ) ) # print first, last depth
 
   if Pos['Nrz'] > 2:
-    print( 'Producing receiver depths by interpolation between rd(1) and rd(2)' )
-
-  print( '\n' )
+    logger.info( 'Producing receiver depths by interpolation between rd(1) and rd(2)' )
 
   return Pos
 
 
+# ===========================
+# === Read Position (SRC) ===
+
 def readsxsy( fid ):
-  # Read source x and y coordinates
-  print( '\n_______________________ \n' )
+  '''
+  Read source x and y coordinates
+  '''
+  logger.info( '_______________________ ' )
 
   # x coordinates
   sx, Nsx = readvector( fid )
 
-  print( '\nNumber of source x coordinates = %i \n' % ( Nsx ) )
-  print( '\nSource x coordinates (km) \n' )
-  print( sx )
-  print( '\n' )
-
+  logger.info( 'Number of source x coordinates = %i ' % ( Nsx ) )
+  logger.info( 'Source x coordinates (km) ' )
+  logger.info( sx )
 
   # y coordinates
-  sy, Nsy = readvector( fid );
+  sy, Nsy = readvector( fid )
 
-  print( '\nNumber of source y coordinates = %i \n' % ( Nsy ) )
-  print( '\nSource y coordinates (km) \n' )
-  print( sy )
-  print( '\n' )
+  logger.info( 'Number of source y coordinates = %i ' % ( Nsy ) )
+  logger.info( 'Source y coordinates (km) ' )
+  logger.info( sy )
 
-  sx = 1000.0 * sx;   # convert km to m
-  sy = 1000.0 * sy;
+  sx = 1000.0 * sx   # convert km to m
+  sy = 1000.0 * sy
 
   return sx, sy, Nsx, Nsy
 
 
+# =========================
+# === Read Ranges (REC) ===
+
 def readr( fid ):
-  # Read receiver ranges
-  print( '\n_______________________ \n' )
+  '''
+  Read receiver ranges
+  '''
+  logger.info( '_______________________ ' )
   rr, Nrr = readvector( fid )
 
-  print( '\nNumber of receiver ranges = %d \n' % ( Nrr ))
-  print( '\nReceiver ranges (m) \n' )
-  print( rr )
-  print( '\n' )
+  logger.info( 'Number of receiver ranges = %d ' % ( Nrr ))
+  logger.info( 'Receiver ranges (m) ' )
+  logger.info( rr )
 
   return rr
 
 
+# =========================
+# === Read Angles (REC) ===
+
 def readtheta( fid ):
-  # Read receiver angles
-  print( '\n_______________________ \n' )
+  '''
+  Read receiver angles
+  '''
+  logger.info( '_______________________ ' )
   theta, Ntheta = readvector( fid )
 
-  print( '\nNumber of receiver angles = %i \n' % ( Nrr ))
-  print( '\nReceiver angles (degrees) \n' )
-  print( theta )
-  print( '\n' )
+  logger.info( 'Number of receiver angles = %i ' % ( Nrr ))
+  logger.info( 'Receiver angles (degrees) ' )
+  logger.info( theta )
 
   return theta
 
+
+# =====================================
+# === Read BELLHOP-Specific Section ===
 
 def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
   '''
@@ -529,7 +550,7 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
   Beam['RunType'] = list(fid.readline().split("'")[1].ljust(5).replace('a','A'))
 
   # disp( '    ' )
-  print( '\n_______________________ \n' )
+  logger.info( '_______________________ ' )
 
   runType0 = {'R':'Ray trace run',
               'E':'Eigenray trace run',
@@ -547,20 +568,20 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
 
 
   if Beam['RunType'][0] in runType0.keys():
-    print(runType0[Beam['RunType'][0]])
+    logger.info(runType0[Beam['RunType'][0]])
   else:
     fid.close()
     raise ValueError('Fatal Error: Unknown RunType selected')
 
   if Beam['RunType'][1] in runType1.keys():
-    print(runType1[Beam['RunType'][1]])
+    logger.info(runType1[Beam['RunType'][1]])
   else:
     Beam['RunType'][1] = 'G'
-    print('Geometric hat beams')
+    logger.info( 'Geometric hat beams' )
 
   Nbeams = int(fid.readline().split()[0])
 
-  print( '\nNumber of beams = %i \n' % ( Nbeams ) )
+  logger.info( 'Number of beams = %i ' % ( Nbeams ) )
 
   Beam['Nbeams'] = Nbeams
 
@@ -570,13 +591,20 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
   if Bdry['Top']['Opt'][5] == 'I':
     Beam['Ibeam'] = int(fid.readline().split()[0])
 
-  print('Beam take-off angles (degrees) \n')
+  logger.info( 'Beam take-off angles (degrees) ' )
   alpha = []
 
-  while len(alpha)<Nbeams:
-    [alpha.append(np.float64(x)) for x in fid.readline().split()]
+  line = fid.readline()
 
-  print(alpha)
+  if '/' in line:
+    line = [np.float64(x) for x in line.split()[0:2]]
+    alpha = np.linspace(line[0],line[1],Nbeams)
+
+  else:
+    while len(alpha)<Nbeams:
+      [alpha.append(np.float64(x)) for x in line.split()]
+
+  logger.info(alpha)
 
   if Nbeams>2:
     alpha = np.linspace(alpha[0],alpha[1],Nbeams)
@@ -588,18 +616,20 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
 
   line = fid.readline().split()
   Beam['deltas'] = np.float64(line[0])
-  Beam['Box.z']  = np.float64(line[1])
-  Beam['Box.r']  = np.float64(line[2])
 
-  print( '\nStep length,       deltas = %d m \n' % (Beam.deltas) )
-  print( 'Maximum ray depth, zBox   = %d m \n' % (Beam.Box.z) )
-  print( 'Maximum ray range, rBox   = %d km\n' % (Beam.Box.r) )
+  Beam['Box'] = {}
+  Beam['Box']['z']  = np.float64(line[1])
+  Beam['Box']['r']  = np.float64(line[2])
+
+  logger.info( 'Step length,       deltas = %d m ' % (Beam['deltas']) )
+  logger.info( 'Maximum ray depth, zBox   = %d m ' % (Beam['Box']['z']) )
+  logger.info( 'Maximum ray range, rBox   = %d km' % (Beam['Box']['r']) )
 
   # *** Automatic step size selection < 10 wavelengths
 
   if Beam['deltas'] == 0:
     Beam['deltas'] = (depthB - depthT)/10.0
-    print( 'Default step length,     deltas = %d m \n' % Beam['deltas'] )
+    logger.info( 'Default step length,     deltas = %d m ' % Beam['deltas'] )
 
 
   # ****** Beam characteristics ******
@@ -614,9 +644,9 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
     Beam['Type'].append(Beam['RunType'][2])
 
     if Beam['Type'] == 'S':
-      print('Beam shift in effect')
+      logger.info( 'Beam shift in effect' )
     else:
-      print('No beam shift in effect')
+      logger.info( 'No beam shift in effect' )
 
   else:
     raise Exception('Selected options for beam type are not fully maintained!')
@@ -627,9 +657,9 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
 
     # Beam['epmult'] =
 
-    # Beam.epmult   = fscanf( fid, '%f',  1 );
-    # Beam.rLoop    = fscanf( fid, '%f',  1 );
-    # fprintf( '\n\nType of beam = %s', Beam.Type(1:1) )
+    # Beam.epmult   = fscanf( fid, '%f',  1 )
+    # Beam.rLoop    = fscanf( fid, '%f',  1 )
+    # fprintf( 'Type of beam = %s', Beam.Type(1:1) )
 
     # switch ( Beam.Type(2:2) )
         # case ( 'D' )
@@ -639,21 +669,20 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
         # case ( 'S' )
             # disp( 'Standard curvature condition' )
         # otherwise
-            # fclose all;
+            # fclose all
             # error( 'Fatal Error: Unknown curvature condition' )
     # end
 
-    # fprintf( 'Epsilon multiplier %d \n', Beam.epmult )
-    # fprintf( 'Range for choosing beam width %d \n', Beam.rLoop )
+    # fprintf( 'Epsilon multiplier %d ', Beam.epmult )
+    # fprintf( 'Range for choosing beam width %d ', Beam.rLoop )
 
     # %  ****** Images, windows ******
-    # fgetl( fid );
+    # fgetl( fid )
 
-    # Beam.Nimage = fscanf( fid, '%i', 1 );
-    # Beam.Ibwin  = fscanf( fid, '%i', 1 );
-    # disp( '  ' )
-    # fprintf( 'Number of images, Nimage = %i \n', Beam.Nimage )
-    # fprintf( 'Beam windowing parameter,  Ibwin = %i \n', Beam.Ibwin )
+    # Beam.Nimage = fscanf( fid, '%i', 1 )
+    # Beam.Ibwin  = fscanf( fid, '%i', 1 )
+    # fprintf( 'Number of images, Nimage = %i ', Beam.Nimage )
+    # fprintf( 'Beam windowing parameter,  Ibwin = %i ', Beam.Ibwin )
 
   # end
 
@@ -663,14 +692,17 @@ def read_bell( fid, Bdry, freq, depthB, depthT, Rmax ):
 
 
   if Beam['RunType'][3] in runType3.keys():
-    print(runType3[Beam['RunType'][3]])
+    logger.info(runType3[Beam['RunType'][3]])
   else:
     Beam['RunType'][3] = 'R'
-    print('Point source (cylindrical coordinates)')
+    logger.info( 'Point source (cylindrical coordinates)' )
 
 
   return Beam
 
+
+# ==================================
+# === Read Boundary (Top,Bottom) ===
 
 def topbot( fid, freq, BCType, AttenUnit ):
   '''
@@ -706,7 +738,7 @@ def topbot( fid, freq, BCType, AttenUnit ):
              }
 
   if BCType in BCTypes.keys():
-    print(BCTypes[BCType])
+    logger.info(BCTypes[BCType])
   else:
     fid.close()
     raise ValueError('Fatal error: Unknown boundary condition type')
@@ -733,8 +765,8 @@ def topbot( fid, freq, BCType, AttenUnit ):
     ice['eta']    = np.float64(line[1])
     ice['xi']     = np.float64(line[2])
 
-    print( '\nTwersky ice model parameters: \n' )
-    print( ' Bumden = %d  Eta = %d  Xi = %d \n' % (ice['BumDen'], ice['eta'], ice['xi']) )
+    logger.info( 'Twersky ice model parameters: ' )
+    logger.info( ' Bumden = %d  Eta = %d  Xi = %d ' % (ice['BumDen'], ice['eta'], ice['xi']) )
 
   # *** Half-space properties ***
 
@@ -751,7 +783,7 @@ def topbot( fid, freq, BCType, AttenUnit ):
     rhoR   = np.float64(line[3])
     alphaI = np.float64(line[4])
     betaI  = np.float64(line[5])
-    # fgetl( fid );
+    # fgetl( fid )
     # if values read in copy over, otherwise use defaults
     # if not alphaRtemp == None: alphaR = alphaRtemp
     # if not betaRtemp  == None: betaR  = betaRtemp
@@ -759,7 +791,7 @@ def topbot( fid, freq, BCType, AttenUnit ):
     # if not alphaItemp == None: alphaI = alphaItemp
     # if not betaItemp  == None: betaI  = betaItemp
 
-    print( '%8.2f    %8.2f    %8.2f    %8.2f    %8.4f    %8.4f \n' % (ztmp, alphaR, betaR, rhoR, alphaI, betaI) )
+    logger.info( '%8.2f    %8.2f    %8.2f    %8.2f    %8.4f    %8.4f ' % (ztmp, alphaR, betaR, rhoR, alphaI, betaI) )
 
     cp  = crci( alphaR, alphaI, freq, AttenUnit )
     cs  = crci( betaR,  betaI,  freq, AttenUnit )
@@ -775,6 +807,9 @@ def topbot( fid, freq, BCType, AttenUnit ):
 
   return cp, cs, rho, ice, HS
 
+
+# =============================================
+# === Convert c_real and atten to c_complex ===
 
 def crci(c, alpha, freq, AttenUnit):
   '''
@@ -796,6 +831,8 @@ def crci(c, alpha, freq, AttenUnit):
 
   alphaT = 0.0
 
+  # if not alpha == np.nan:
+
   if AttenUnit[0]=='N':
     alphaT = alpha
   elif AttenUnit[0]=='M':
@@ -804,7 +841,7 @@ def crci(c, alpha, freq, AttenUnit):
     alphaT = alpha * freq / 8685.8896
   elif AttenUnit[0]=='W':
     if not c == 0.0 :
-      alphaT = alpha * freq / ( 8.6858896 * c )
+      alphaT = np.nanprod([alpha, freq / ( 8.6858896 * c )])
   elif AttenUnit[0]=='Q':
     if not (c * alpha) == 0.0:
          alphaT = omega / ( 2.0 * c * alpha )
@@ -815,9 +852,9 @@ def crci(c, alpha, freq, AttenUnit):
     f2     = ( freq / 1000.0 )**2
 
     # Original Thorp (1967) formula
-    #    alphaT = 40.0 * f2 / ( 4100.0 + f2 ) + 0.1 * f2 / ( 1.0 + f2 );
-    #    alphaT = alphaT / 914.4;     % dB / m
-    #    alphaT = alphaT / 8.6858896; % Nepers / m
+    #    alphaT = 40.0 * f2 / ( 4100.0 + f2 ) + 0.1 * f2 / ( 1.0 + f2 )
+    #    alphaT = alphaT / 914.4     % dB / m
+    #    alphaT = alphaT / 8.6858896 % Nepers / m
 
     # Updated formula from JKPS Eq. 1.34
     Thorp  = 3.3e-3 + 0.11 * f2 / ( 1.0 + f2 ) + 44.0 * f2 / ( 4100.0 + f2 ) + 3e-4 * f2   # dB/km
@@ -831,7 +868,7 @@ def crci(c, alpha, freq, AttenUnit):
     S  = 35
     pH = 8
     z  = 0
-    FG     = franc_garr( freq / 1000, T, S, pH, z )   # dB/km
+    FG     = franc_garr( freq / 1000, T, S, pH, z )   # dB/km  ## FRANC_GARR : NOT IMPLEMENTED YET (18-JUN-2020,OVR)
     FG     = FG / 8685.8896 # Nepers / m
     alphaT = alphaT + FG
 
