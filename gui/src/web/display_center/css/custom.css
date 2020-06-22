@@ -1,128 +1,73 @@
-/*
-* Copyright 2019, Oscar Viquez
-* 05-NOV-2019
-*/
+#panel-home { padding-bottom: 0;}
+.padtop   { padding-top: 4rem;}
+section   { padding-bottom: 2rem;}
+footer ul { list-style: none;}
+footer    { padding: 1rem 0;}
 
-html,body {height: 100%;}
-body {background-color: #999999;}
-
-.container {
-	background-color: #FFFFFF;
-	min-height: 100%;
+#splash-body { background-color: #60A0FF77;}
+#splash-img  {
+  background: url(../images/icex_2020_diving.jpeg);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
 }
 
-/* Sections
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-.section {text-align: center;}
 
-.panel {
-	display: none;
-	padding: 3rem;
-	/*border: 1px solid red;*/
+
+#fade.faded {
+  opacity: 1;
+  transition: all .3s;
 }
 
-.section.panel {
-	padding-top: 1rem;	
+#fade {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.0001), #fff);
+  bottom: 0;
+  height: 175px;
+  left: 0;
+  right: 0;
+  opacity: 0;
+  position: absolute;
+  transition: all .3s;
 }
 
-#banner {
-	background-color: #003366;
-	color: #FFFFFF;
+
+.plot_panel {
+  display: none;
+  padding-top: 6rem;
 }
 
-#banner h3 {
-	padding: 2rem 0 1rem;
-	margin: 0;
-}
-
-#clock {
-	background-color: #003366;
-	color: #FFFFFF;
-	padding: 0 3rem 1rem;
-	margin: 0;
-	text-align: right;
-}
-
-/* Navbar : Main
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-#navbar {
-	background-color: #336699;
-	color: #FFFFFF;
-
-	position: -webkit-sticky; /* Safari */
-	position: sticky;
-	top: 0;
-}
-
-#navbar span {
-	display: block;
-	padding: .75rem;
-}
-
-/* Change the link color to #111 (black) on hover */
-#navbar span:hover 	{background-color: #235689;}
-#navbar .active 	{background-color: #235689;}
-
-
-/* Navbar : Main
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-/*.nav2 			{background-color: #69C;}*/
-.nav2 span {
-	display: block;
-	font-weight: bold;
-	font-size: small;
-	text-transform: uppercase;
-	text-decoration: none;
-	/*white-space: nowrap;*/
-	color: #555;
-
-	border: 1px solid #BBB;
-	border-radius: 5px;
-	padding: 1rem .5rem;
-	width: 90%;
-}
-
-.nav2 span:hover {
-	border-color: #888;
-	color: #333;
-}
-
-.nav2 .active {
-	border-color: #69C;
-	background-color: #69C;
-	color: #FFF;
-}
-
-.nav2 .active:hover {background-color: #7AD;}
+.plot_panel .plot_panel { padding-top: 0rem; }
 
 
 /* Snackbar
 –––––––––––––––––––––––––––––––––––––––––––––––––– */
 #snackbar {
-	visibility: hidden;
-	background-color: #FFFFFF;
-	color: #000;
-	text-align: center;
-	/*border-radius: 2px;*/
-	padding: 10px;
-	z-index: 1;
+  visibility: hidden;
+  text-align: center;
+  z-index: 1;
+  position: fixed;
+  top: 3rem;
+  width: 100%;
 }
 
-#snackbar.show {
-	visibility: visible;
-	background-color: #99CCFF99; /*RGB,Alpha*/
+#snackbar.show { visibility: visible;}
+
+#snackbar .toast--info {
+  background-color: #60A0FF;
+  border-color: #60A0FF;
 }
 
 /* EOF Table
 –––––––––––––––––––––––––––––––––––––––––––––––––– */
 #eofs * {text-align: center;}
-#eofs td {background-color: #DDD;}
+#eofs td {background-color: #F1F1F1;}
 #eofs .active {background-color: #FFF;}
 
-/* Images
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-
-img {
-	max-width: 100%;
+code {
+  background-color: #F1F1F1;
+  color:var(--cirrus-fg);
+  border: 1px solid #E1E1E1;
+  border-radius: 4px;
 }
 
+/**/
