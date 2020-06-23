@@ -1,0 +1,361 @@
+#/usr/bin/env python3
+
+# import pymoos
+import os
+import numpy as np
+import glob
+import time
+import logging
+logger = logging.getLogger(__name__)
+
+from bokeh.plotting import figure, gridplot
+from bokeh.embed import json_item
+from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter
+
+from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
+import lib_pybellhop as pbel
+
+from .uPlot import uPlot
+
+
+class TLossDisplay(uPlot):
+  '''
+  TLossDiplay is a child class of uPlot
+  '''
+
+  # ==================================================
+  # ==================================================
+  def __init__(self,*args,**kwargs):
+
+    ## 1) Define custom defaults for uPlot's attributes
+    self.name = 'tloss_display'
+    self.cfg = {'directory' : '.',
+                'vehicle1'  : 'unknown',
+                'vehicle2'  : 'unknown',
+
+                'min_r'     : 0,
+                'max_r'     : 1000,
+                'delta_r'   : 1e-9,
+
+                'min_depth' : 0,
+                'max_depth' : 300,
+                'delta_z'   : 1e-9,
+
+                'svp_interval' : 30}
+
+    self.vars_to_reg = ['MOOS_TIME',
+                        'TLOSS_TARGET',
+                        'TLOSS_VEHICLE',
+                        'LOGGER_DIRECTORY',
+                        'SVP_RESPONSE',
+                        'NODE_REPORT']
+
+    ## 2) Run uPlot's initialization, load general defaults
+    super().__init__(**kwargs)
+
+    ## 3) Define local defaults
+
+    self.got_svp      = False
+    self.new_config   = False
+    self.node_reports = [{},{}]
+    self.got_all_reports  = False
+
+    self.moos_time = 0
+    self.last_svp_update = 0
+
+
+    ## 4) Process additional argument-accessible values
+    # switch args
+    if 'replay' in args:
+      self.iterate = self.run_replay
+
+    # keyword args
+    for arg in list(kwargs.keys()):
+      if 'dir' in kwargs.keys():
+        self.cfg['directory'] = kwargs['dir']
+    # if 'cfg_file' in kwargs.keys():
+    #   self.read_config(kwargs['cfg_file'],self.name)
+
+
+  # ==================================================
+  # ==================================================
+  def handle_iterate(self):
+    '''
+    Handles local Iterate() logic, and returns list of tuples with
+    message (name,value) for owner MOOS Client to post.
+    '''
+
+    my_tx = []
+
+    if self.got_all_reports:
+
+      # self.remain = (self.last_svp_update+self.cfg['svp_interval']) - self.moos_time
+
+      if (self.moos_time >= self.last_svp_update + self.cfg['svp_interval']):
+        my_tx.append(('SVP_REQUEST',self.make_svp_request()))
+        self.last_svp_update = moos_time;
+
+
+    elif all([not x=={} for x in self.node_reports]):
+      self.got_all_reports = True
+
+    return my_tx
+
+
+  # ==================================================
+  # ==================================================
+  def handle_mail(self,msg):
+    '''
+    Update current configuration and system state (time, etc)
+    from MOOS messages
+    '''
+
+    if msg.is_name('MOOS_TIME'):
+      self.moos_time = msg.double()
+
+    elif msg.is_name('SVP_RESPONSE'):
+
+      s = msg.string()
+      s_id = read_lamssPB_to_dict(s)['request_id']
+      svp_res_buf = s[s.find('water_column'):]
+
+      # From MATLAB version, would write empty file
+      # if not self.got_svp:
+      #   with open('svp.txt','w') as oF:
+      #     fprintf(oF,self.svp_res+'\n')
+
+      if s_id == 1:
+        logger.info('got_svp id ' + str(s_id))
+        self.svp_res = svp_res_buf
+        self.got_svp = True
+
+    elif msg.is_name('TLOSS_TARGET'):
+      self.cfg['vehicle1'] = msg.string()
+      self.new_config = True
+      self.svp_res = ''
+
+    elif msg.is_name('TLOSS_VEHICLE'):
+      self.cfg['vehicle2'] = msg.string()
+      self.new_config = True
+      self.svp_res = ''
+
+    elif msg.is_name('LOGGER_DIRECTORY'):
+      self.cfg['directory'] = msg.string()
+
+    elif msg.is_name('NODE_REPORT'):
+      s = read_node_report_to_dict(msg.string(),is_log=False)
+
+      # Node report reader pads with zeros; check that not all values are zero:
+      # if all([len(s[key])==1 for key in ['x','y','lat','lon','depth']]):
+      if any([not s[key]==0 for key in ['x','y','lat','lon','depth']]):
+        for it in range(len(self.node_reports)):
+          if s['name']==self.cfg['vehicle'+str(it+1)] and s['time']>self.node_reports[it]['time']:
+            self.node_reports[it] = s
+            logger.info('got node_report for ' + s['name'])
+
+    return
+
+
+  # ==================================================
+  # ==================================================
+  def make_plots(self):
+    '''
+    Generate Bokeh plots for bellhop environment file
+    identified by the class member `self.env_name`
+    (*.env file), containing path to file. Matching
+    *.shd file (by name) will be automatically sought.
+    '''
+
+    # use local name for convenience
+    env_name = self.env_name[:-4]
+
+    logger.info('Processing ENV file:')
+    logger.info(self.env_name)
+
+    # new_env = pbel.read_env(self.cfg['directory']+env_name,'')
+    try:
+      new_env = pbel.read_env(env_name,'')
+    except:
+      logger.error('Could not read ENV file')
+      return None
+
+
+    ssp = {'z':np.array(new_env['SSP']['z']),
+           'c':np.abs(new_env['SSP']['c'])}
+
+    self.ssp = ssp
+
+    # Generate placeholder plots:
+    p_ssp = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
+    shd   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width')
+
+    # Plot SSP:
+    p_ssp.xaxis.axis_label = 'Sound Speed [m/s]     ' # trailing white space needed to avoid text cropping in gridplot
+    p_ssp.xaxis.ticker.desired_num_ticks = 3
+
+    p_ssp.yaxis.axis_label = 'Depth [m]'
+    p_ssp.y_range.flipped = True
+
+    p_ssp.line(  ssp['c'], ssp['z'])
+    p_ssp.circle(ssp['c'], ssp['z'])
+
+    # Match SSP and SHD depths
+    shd.y_range = p_ssp.y_range
+    shd.xaxis.axis_label = 'Range [km]'
+
+    # Check for valid SHDFIL
+    shd_exists = os.path.basename(env_name+'.shd') in os.listdir(self.cfg['directory'])
+    logger.info( 'SHD file exists: ' + str(shd_exists) )
+    if shd_exists:
+
+      logger.info('Processing SHD file:')
+      logger.info(env_name+'.shd')
+
+      try:
+        shdfil = pbel.read_shd(env_name+'.shd')
+      except:
+        logger.error('Could not read SHD file')
+        return None
+
+      tl = np.abs(shdfil['pressure'].squeeze()[::-1,:])
+      # tl[tl==0] = np.nan
+      tl[tl==0] = 1e-6
+
+      tl = 20*np.log10(tl)
+
+      xx = [shdfil['Pos']['r']['range'][it]/1000 for it in [0,-1]]
+      yy = [shdfil['Pos']['r']['z'][it] for it in [0,-1]]
+
+      color_mapper =  LinearColorMapper(palette='Viridis256', low=-100, high=-40, nan_color='white')
+
+      shd.yaxis.major_label_text_font_size = '0pt'
+
+      shd.y_range.flipped = True
+      shd.image(image=[tl],
+                x = xx[0] , y = yy[-1],
+                dw= xx[-1], dh= yy[-1],
+                color_mapper  = color_mapper)
+
+      shd.image(image=[tl[:,::-1]],
+                x =-xx[-1], y = yy[-1],
+                dw= xx[-1], dh= yy[-1],
+                color_mapper  = color_mapper)
+
+      shd.x_range.start = xx[0]
+      shd.x_range.end   = xx[-1]
+
+      # Define depth-based mask for auto-scaling
+      dep_mask = ssp['z']<yy[-1]
+
+      color_bar = ColorBar(color_mapper=color_mapper,label_standoff=12, border_line_color=None, location=(0,0))
+      shd.add_layout(color_bar, 'right')
+
+      shd.title.text = 'Transmission Loss [dB]'
+      shd.title_location = 'right'
+      shd.title.align = 'center'
+
+    else:
+      shd.x_range.start = 0
+      shd.x_range.end   = 10
+      # Define depth-based mask for auto-scaling
+      dep_mask = ssp['z']<self.cfg['max_depth']
+
+      # mytext = Label(x=0, y=0, text='here your text')
+      # shd.add_layout(mytext)
+
+    rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
+    p_ssp.x_range.renderers = [rr]
+    p_ssp.y_range.renderers = [rr]
+
+    pp = gridplot([[p_ssp,shd]],toolbar_location='right',sizing_mode='scale_width')
+
+    return(json_item(pp, 'plot_tloss1'))
+
+
+  # ==================================================
+  # ==================================================
+  def make_svp_request(self):
+    '''
+    Construct protobuf message 'SVP.Request' from
+    current configuration
+    '''
+
+    if all([not x=={} for x in self.node_reports]):
+
+      veh1 = self.node_reports[0]
+      veh2 = self.node_reports[1]
+
+      facr = self.cfg['max_r']/np.sqrt((veh2['x']-veh1['x'])**2+(veh2['y']-veh1['y'])**2)
+      delr = self.cfg['max_r']/10
+
+      svp_req = ('@PB[SVP.Request] request_id: 1 utc_time: %15f' % (time2)
+                +' source_lat: %9f'   % (veh1['lat'])
+                +' source_lon: %9f'   % (veh1['lon'])
+                +' receiver_lat: %9f' % (veh1['lat']+(veh2['lat']-veh1['lat'])*facr)
+                +' receiver_lon: %9f' % (veh1['lon']+(veh2['lon']-veh1['lon'])*facr)
+                +' delta_range: %f'   % (delr)
+                +' delta_depth: %f'   % (self.delta_z) )
+
+    else:
+      svp_req = None
+
+    return(svp_req)
+
+
+  # ==================================================
+  # ==================================================
+  def make_bellhop_request(self):
+    '''
+    Construct protobuf message 'iBellhopRequest' from
+    current configuration
+    '''
+
+    cfg = self.cfg
+
+    if self.got_svp:
+      bellhop_req = '@PB[iBellhopRequest] request_number: 301 water_column_action: OVERWRITE env { ' + self.svp_res
+    else:
+      bellhop_req = '@PB[iBellhopRequest] request_number: 301 env { '
+
+    bellhop_req += ('receivers { first { range: %f '  % (cfg['min_r'])
+                   +'depth: %f } '                    % (cfg['min_depth'])
+                   +'last { range: %f '               % (cfg['max_r'])
+                   +'depth: %f } '                    % (cfg['max_depth'])
+                   +'number_in_range: %d '            % (np.floor((cfg['max_r']-cfg['min_r'])/cfg['delta_r'])+1)
+                   +'number_in_depth: %d '            % (np.floor((cfg['max_depth']-cfg['min_depth'])/cfg['delta_z'])+1)
+                   +'} adaptive_info { contact: "%s"' % cfg['vehicle1']
+                   +'ownship: "%s"'                   % cfg['vehicle2']
+                   +'auto_receiver_ranges: false '
+                   +'auto_source_depth: true } }')
+
+    return(bellhop_req)
+
+
+  # ==================================================
+  # ==================================================
+  def run_replay(self):
+
+    if not hasattr(self,'replay'):
+      self.replay = {'index'    : 0,
+                     'fps'      : 1/2,
+                     'time_pre' : time.time(),
+                     'env_list' : sorted(glob.glob(self.cfg['directory']+'tloss*.env'),key=lambda x: x[:-4].split('_')[-1]),
+                     'shd_list' : sorted(glob.glob(self.cfg['directory']+'tloss*.shd'),key=lambda x: x[:-4].split('_')[-1]),
+                     }
+
+      logger.info('Configuring REPLAY mode')
+
+    else:
+
+      if time.time() >= ( self.replay['time_pre'] + 1/self.replay['fps'] ):
+        self.replay['time_pre'] = time.time()
+        self.replay['index']+=1
+        self.env_name = self.replay['env_list'][self.replay['index']]
+
+        return self.make_plots()
+
+    # If nothing special to return:
+    return
+
+
+#

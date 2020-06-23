@@ -1,6 +1,9 @@
 // var last_embed = new Date().getTime();
 var connect_timeout;
 var reconnect_counter = 0;
+var plot_height_reset;
+
+var new_plots = {};
 
 function _onmessage (event) {
 	// console.log("message received!");
@@ -11,31 +14,41 @@ function _onmessage (event) {
 	}
 
 	if (event.data.substr(0,6) === "bokeh:") {
-
-		// var t_embed = new Date().getTime();
-
-		// if (t_embed > (last_embed+1000)) {
-			var json_in = JSON.parse(event.data.substr(6));
+		// === HANDLE PAYLOAD: Bokeh ===
+		var json_in = JSON.parse(event.data.substr(6));
+		if (can_bokeh && document.visibilityState=='visible') {
+			// Temporarily lock element height
+			plot_height = document.getElementById(json_in['target_id']).clientHeight;
+			document.getElementById(json_in['target_id']).style.height = plot_height+'px';
 			document.getElementById(json_in['target_id']).innerHTML = '';
-			if (can_bokeh) {
-				Bokeh.embed.embed_item(json_in);
-			}
-			last_embed = new Date().getTime()+100;
-		// }
+			Bokeh.embed.embed_item(json_in);
+
+			plot_height_reset = setTimeout( function(){
+					document.getElementById(json_in['target_id']).style.height = '';
+					resize(); // resize() defined in nav.js
+			  }, 100);
+
+			// console.log(document.visibilityState);
+		} else {
+			new_plots[json_in['target_id']] = json_in;
+			console.log(new_plots);
+		}
 
 	} else if (event.data.substr(0,4) === "img:") {
+		// === HANDLE PAYLOAD: Image ===
 		var img_stats = JSON.parse(event.data.substr(4));
 		var image = document.querySelector('#' + img_stats.id + ' img');
 		image.src = img_stats.src + "?" + img_stats.time;
 
 	} else if (event.data.substr(0,5) === "json:") {
+		// === HANDLE PAYLOAD: JSON (non-Bokeh) ===
 		try { var json_in = JSON.parse(event.data.substr(5)); }
 		catch (err) {console.log("error parsing JSON");}
 
 		if (json_in.hasOwnProperty('eofs')) {
 			var vals = json_in['eofs'];
 
-			// Disable
+			// Reset EOF Table
 			for (ii = 1; ii < 9; ii++) {
 				eof = "eof"+ii;
 				document.getElementById(eof).innerHTML = "--";
@@ -65,7 +78,8 @@ function _onmessage (event) {
 
 function _onopen () {
 	// console.log("onopen called");
-	document.getElementById("loader").style.display = "none";
+	document.getElementById("loader1").style.display = "none";
+	document.getElementById("loader2").style.display = "none";
 	reconnect_counter = 0;
 	clearTimeout(connect_timeout);
 };
@@ -81,7 +95,8 @@ function _onopen () {
 
 function _onclose () {
 	console.log('WebSocket closed!');
-	document.getElementById("loader").style.display = "flex";
+	document.getElementById("loader1").style.display = "flex";
+	document.getElementById("loader2").style.display = "flex";
 	connect_timeout = setTimeout( function(){
 		connect();
   }, 3000);
@@ -113,7 +128,16 @@ if(typeof(EventSource) !== "undefined") {
 	document.getElementById("result").innerHTML = "Sorry, your browser does not support WebSockets...";
 };
 
-// true && console.log('test');
-// false && console.log('test2');
 
 
+document.onvisibilitychange = function(){
+	if (can_bokeh && document.visibilityState=='visible') {
+		for (var target_id in new_plots) {
+			console.log('Embedding archived : '+target_id);
+			Bokeh.embed.embed_item(new_plots[target_id]);
+			delete new_plots[target_id];
+		}
+	}
+	console.log('Remaining buffered plots:');
+	console.log(new_plots);
+};

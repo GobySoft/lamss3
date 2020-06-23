@@ -66,6 +66,9 @@
         <div class="nav-item no-hover">
           <div class="section" id="clock"></div>
         </div>
+        <div class="nav-item no-hover">
+          <div class="animated loading loading-left u-text-center uppercase faded" id="loader1">Connecting</div>
+        </div>
 
         <div class="nav-item nav-btn" id="header-btn">
           <span></span>
@@ -115,7 +118,7 @@
             <h1 class="uppercase white title">LAMSS Display Center</h1>
             <h3 class="uppercase white sub-title faded">for Autonomous Operations</h3>
 
-            <div class="row" id="loader">
+            <div class="row" id="loader2">
             <div class="col-6 offset-center" style="background-color: #FFF5; border-radius: 10px;">
               <!-- <div class="card"> -->
                 <div class="animated loading loading-left u-text-center">
@@ -184,42 +187,38 @@
               <p>This panel captures the various figures produced by the <code style="white-space: nowrap;">tloss-display</code> utility.</p>
             </div>
 
-            <div class="col">
-              <div class="tab-container tabs-fill">
-                <ul id="nav-top-tloss">
-                  <li id="btn-top-tloss1"><a>OP to AUV</a></li>
-                  <li id="btn-top-tloss2"><a>SSP</a></li>
-                  <li id="btn-top-tloss3"><a>AUV to OP</a></li>
-                  <!-- <li class="selected"><a>Me</a></li> -->
-                </ul>
-              </div>
-            </div>
+            <!-- <div class="col"> -->
+              <!-- <div class="tab-container tabs-fill"> -->
+                <!-- <ul id="nav-top-tloss"> -->
+                  <!-- <li id="btn-top-tloss1"><a>OP to AUV</a></li> -->
+                  <!-- <li id="btn-top-tloss2"><a>SSP</a></li> -->
+                  <!-- <li id="btn-top-tloss3"><a>AUV to OP</a></li> -->
+                <!-- </ul> -->
+              <!-- </div> -->
+            <!-- </div> -->
 
           </div>
 
           <div class="plot_panel" id="tloss1">
             <h5>TLoss 1 :   Topside at range = 0</h5>
-            <!-- <img src="images/blank.png"> -->
             <div class="row">
               <div id="plot_tloss1"></div>
             </div>
           </div>
 
-          <div class="plot_panel" id="tloss2">
-            <h5>TLoss 2 :   Sound Speed Profile</h5>
-            <!-- <img src="images/blank.png"> -->
-            <div class="row">
-              <div id="plot_tloss2"></div>
-            </div>
-          </div>
+          <!-- <div class="plot_panel" id="tloss2"> -->
+            <!-- <h5>TLoss 2 :   Sound Speed Profile</h5> -->
+            <!-- <div class="row"> -->
+              <!-- <div id="plot_tloss2"></div> -->
+            <!-- </div> -->
+          <!-- </div> -->
 
-          <div class="plot_panel" id="tloss3">
-            <h5>TLoss 3 :   Vehicle at range = 0 </h5>
-            <!-- <img src="images/blank.png"> -->
-            <div class="row">
-              <div id="plot_tloss3"></div>
-            </div>
-          </div>
+          <!-- <div class="plot_panel" id="tloss3"> -->
+            <!-- <h5>TLoss 3 :   Vehicle at range = 0 </h5> -->
+            <!-- <div class="row"> -->
+              <!-- <div id="plot_tloss3"></div> -->
+            <!-- </div> -->
+          <!-- </div> -->
 
         </div>
         <!-- </section> -->

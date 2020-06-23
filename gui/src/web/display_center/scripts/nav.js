@@ -12,14 +12,19 @@ document.addEventListener('DOMContentLoaded', function(event){
   // console.log(snackbar_txt)
   can_bokeh = true;
 
-  $('.tab-container li:first-child').addClass('selected');
   $('#clock').parent().css('cursor','auto');
-  // console.log($('#clock').parent())
+  $('#loader1').parent().css('cursor','auto');
 
+  // === SUB-MENU :: Set first child active ===
+  // activate first child in local nav bars
+  $('.tab-container li:first-child').addClass('selected');
+  // activate first child level-2 plot_panel (id ends with *1) **regardless** of whether parent has local navbar
+  $('.plot_panel.plot_panel [id$=1]').css('display','block');
+
+  // activate first panel in each of the navbars
   for (var navBar in navBars) {
     if (navBar.substr(0,4)==='nav-') {
       panel = Object.entries(navBars[navBar])[0][1];
-      // console.log(panel)
       try {document.getElementById(panel).style.display = 'block';}
       catch (err) {console.log('Error occurred : could not set style.display for '+panel)}
     }
@@ -41,11 +46,19 @@ var navBars = {
   'nav-mdls' : {'btn-mdls-tda':'panel-mdls-tda','btn-mdls-env':'panel-mdls-env'},
 
 
+  // 'nav-top-tloss' : {'btn-top-tloss1':'tloss1' , 'btn-top-tloss2':'tloss2' , 'btn-top-tloss3':'tloss3'},
+  // 'nav-top-tloss' : {'btn-top-tloss1':'tloss1'},
+  // 'nav-top-btr'   : {'btn-top-btr1'  :'btr1'},
+  // 'nav-top-trkr'  : {'btn-top-trkr1' :'trkr1'},
+  // 'nav-top-eeof'  : {'btn-top-eeof1' :'top-eeof1'},
+  // 'nav-top-ire'   : {'btn-top-ire1'  :'top-ire1'},
 
-  // 'navbar2'      : {'btn-home':'panel-home' , 'btn-tda':'panel-tda' , 'btn-tloss':'panel-tloss' , 'btn-btr':'panel-btr' , 'btn-trkr':'panel-trkr'},
-  'panel-top-btr'   : {'btn-btr1':'btr1' , 'btn-btr2':'btr2' , 'btn-btr3':'btr3'},
-  'nav-top-tloss' : {'btn-top-tloss1':'tloss1' , 'btn-top-tloss2':'tloss2' , 'btn-top-tloss3':'tloss3'},
   'nav-auv-uvis' : {'btn-auv-uvis1':'uvis1' , 'btn-auv-uvis2':'uvis2'},
+  // 'nav-auv-eeof' : {'btn-auv-eeof1':'auv-eeof1'},
+  // 'nav-auv-ire'  : {'btn-auv-ire1' :'auv-ire1'},
+
+  // 'nav-mdls-tda' : {'btn-mdls-tda1':'mdls-tda1'},
+  // 'nav-mdls-env' : {'btn-mdls-env1':'mdls-env1'},
 }
 
 function nav(event,navID,btnID) {
