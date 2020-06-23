@@ -9,8 +9,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 from bokeh.plotting import figure, gridplot
+# from bokeh.layouts import row
 from bokeh.embed import json_item
-from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter
+from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
 
 from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
 import lib_pybellhop as pbel
@@ -55,10 +56,12 @@ class TLossDisplay(uPlot):
 
     ## 3) Define local defaults
 
-    self.got_svp      = False
-    self.new_config   = False
-    self.node_reports = [{},{}]
+    self.node_reports = [{'x':0,'y':0},{'x':0,'y':0}]
+    self.node_history = {'x':[0],'y':[0]}
+
     self.got_all_reports  = False
+    self.new_config   = False
+    self.got_svp      = False
 
     self.moos_time = 0
     self.last_svp_update = 0
@@ -263,11 +266,32 @@ class TLossDisplay(uPlot):
       # mytext = Label(x=0, y=0, text='here your text')
       # shd.add_layout(mytext)
 
+    if not self.node_reports[0]=={}:
+      veh1 = self.node_reports[0]
+      shd.circle([veh1['x']], [veh1['y']])
+      shd.add_layout(Label(x=veh1['x'], y=veh1['y'], text=self.cfg['vehicle1']))
+
+    if not self.node_reports[1]=={}:
+      veh2 = self.node_reports[1]
+      # shd.circle(x='x',y='y',source=veh2)
+      shd.circle([veh2['x']], [veh2['y']])
+      shd.add_layout(Label(x=veh2['x'], y=veh2['y'], text=self.cfg['vehicle2']))
+
+    if len(self.node_history['x'])>1:
+      shd.circle(x='x',y='y',source=self.node_history)
+
     rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
     p_ssp.x_range.renderers = [rr]
     p_ssp.y_range.renderers = [rr]
 
-    pp = gridplot([[p_ssp,shd]],toolbar_location='right',sizing_mode='scale_width')
+
+    dd = Div()
+    # dd.text = '<h6>'+env_name.split('/')[-1].replace('_',' ')+'</h6>'
+    dd.text = env_name.split('/')[-1].replace('_',' ')
+    dd.align = 'center'
+    dd.sizing_mode = 'stretch_width'
+
+    pp = gridplot([[None,dd],[p_ssp,shd]],toolbar_location='right',sizing_mode='scale_width')
 
     return(json_item(pp, 'plot_tloss1'))
 
@@ -347,7 +371,10 @@ class TLossDisplay(uPlot):
 
     else:
 
-      if time.time() >= ( self.replay['time_pre'] + 1/self.replay['fps'] ):
+      if ( time.time() >= ( self.replay['time_pre'] + 1/self.replay['fps'] )
+           and self.replay['index']<=len(self.replay['env_list'])
+          ):
+
         self.replay['time_pre'] = time.time()
         self.replay['index']+=1
         self.env_name = self.replay['env_list'][self.replay['index']]

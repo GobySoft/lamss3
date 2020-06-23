@@ -134,7 +134,18 @@ document.onvisibilitychange = function(){
 	if (can_bokeh && document.visibilityState=='visible') {
 		for (var target_id in new_plots) {
 			console.log('Embedding archived : '+target_id);
+
+			plot_height = document.getElementById(target_id).clientHeight;
+			document.getElementById(target_id).style.height = plot_height+'px';
+			document.getElementById(target_id).innerHTML = '';
+
 			Bokeh.embed.embed_item(new_plots[target_id]);
+
+			plot_height_reset = setTimeout( function(){
+					document.getElementById(target_id).style.height = '';
+					resize(); // resize() defined in nav.js
+			  }, 100);
+
 			delete new_plots[target_id];
 		}
 	}
