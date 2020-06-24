@@ -372,12 +372,12 @@ class TLossDisplay(uPlot):
     else:
 
       if ( time.time() >= ( self.replay['time_pre'] + 1/self.replay['fps'] )
-           and self.replay['index']<=len(self.replay['env_list'])
+           and (self.replay['index'])<len(self.replay['env_list'])
           ):
 
         self.replay['time_pre'] = time.time()
-        self.replay['index']+=1
         self.env_name = self.replay['env_list'][self.replay['index']]
+        self.replay['index']+=1
 
         return self.make_plots()
 
