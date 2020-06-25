@@ -30,7 +30,7 @@ class uPlot:
 
   # ==================================================
   # ==================================================
-  def __init__(self,**kwargs):
+  def __init__(self,*args,**kwargs):
     '''
     To use inheritance with uPlot, use the following sequence:
 
@@ -92,7 +92,25 @@ class uPlot:
     elif hasattr(self,'cfg_file'):
       self.read_config(self.cfg_file,self.name)
 
-    self.c = pymoos.comms()
+    # If server parameters passed via arguments,
+    # override such values from config-file
+    if 'server_host' in kwargs.keys():
+      self.server_host = kwargs['server_host']
+    if 'server_port' in kwargs.keys():
+      self.server_port = kwargs['server_port']
+
+
+    self.pmc = pymoos.comms()
+    self.pmc.set_on_connect_callback(self.on_connect)
+    self.pmc.set_on_mail_callback(self.on_new_mail)
+
+    if not 'replay' in args:
+      logger.info('  Server Host = %s,' % (self.server_host)+
+                  '  Server Port = %s,' % (self.server_port)+
+                  '  Client Name = %s'  % (self.name))
+      self.pmc.run(self.server_host,self.server_port,self.name)
+      self.pmc.wait_until_connected(2000)
+
 
     # end __init__()
 
@@ -114,7 +132,7 @@ class uPlot:
     try:
 
       if cfg_file.endswith('.moos'):
-        logger.info('Reading config : *.moos file')
+        logger.info(self.name + ' Reading config : *.moos file' )
         with open(cfg_file,'r') as ff:
           cfg = ff.read()
           # drop full line comments, and inline comments
@@ -124,23 +142,23 @@ class uPlot:
             try:
               new_server_host = cfg[cfg.find('ServerHost'):].split('\n')[0].split('=')[1].replace(' ','')
               self.server_host = new_server_host
-              logger.info('Found Server Host : %s' % (self.server_host))
+              logger.info(self.name + ' Found Server Host : %s' % (self.server_host))
             except:
-              logger.error(ansi.b_red + 'could not read Server Host Configuration' + ansi.reset)
+              logger.error(ansi.b_red + self.name + ' Could not read Server Host Configuration' + ansi.reset)
 
           if 'ServerPort' in cfg:
             try:
               new_server_port = int(cfg[cfg.find('ServerPort'):].split('\n')[0].split('=')[1])
               self.server_port = new_server_port
-              logger.info('Found Server Port : %s' % (self.server_port))
+              logger.info(self.name + ' Found Server Port : %s' % (self.server_port))
             except:
-              logger.error(ansi.b_red + 'could not read Server Port Configuration' + ansi.reset)
+              logger.error(ansi.b_red + self.name + ' Could not read Server Port Configuration' + ansi.reset)
 
           if not process_name == '':
             try:
               p_cfg = [x for x in cfg.split('ProcessConfig') if process_name in x.split('\n')[0]]
-              logger.info('Valid process configurations found : %d' % (len(p_cfg)))
-              len(p_cfg)>1 and logger.warn(ansi.yellow + 'Using last configuration entry only!' + ansi.reset)
+              logger.info(self.name + ' Valid process configurations found : %d' % (len(p_cfg)))
+              len(p_cfg)>1 and logger.warn(ansi.yellow + self.name + ' Using last configuration entry only!' + ansi.reset)
 
               p_cfg = p_cfg[-1]
               p_cfg = [x.strip().replace('\t','') for x in p_cfg[p_cfg.find('{')+1:p_cfg.find('}')].split('\n')]
@@ -158,13 +176,13 @@ class uPlot:
                   p_cfg[key] = False
 
             except:
-              logger.error(ansi.b_red + 'Could not read Process Configuration (.moos)' + ansi.reset)
+              logger.error(ansi.b_red + self.name + ' Could not read Process Configuration (.moos)' + ansi.reset)
 
           else:
-            logger.warn('No process name given')
+            logger.warn(self.name + ' No process name given')
 
       elif cfg_file.endswith('.yaml'):
-        logger.info('Reading config : YAML file')
+        logger.info(self.name + ' Reading config : YAML file')
 
         with open(cfg_file,'r') as ff:
           try:
@@ -173,18 +191,19 @@ class uPlot:
             for key in list(p_cfg.keys()):
               if key.lower()=='serverhost':
                 self.server_host = p_cfg.pop(key)
-                logger.info('Found Server Host : %s' % (self.server_host))
+                logger.info(self.name + ' Found Server Host : %s' % (self.server_host))
               elif key.lower()=='serverport':
                 self.server_port = p_cfg.pop(key)
-                logger.info('Found Server Port : %s' % (self.server_port))
+                logger.info(self.name + ' Found Server Port : %s' % (self.server_port))
 
           except:
-            logger.error(ansi.b_red + 'Could not read Process Configuration (.yaml)' + ansi.reset)
+            logger.error(ansi.b_red + self.name + ' Could not read Process Configuration (.yaml)' + ansi.reset)
 
       self.cfg.update(p_cfg)
 
     except:
-      logger.error(ansi.b_red + 'Could not process configuration file :' + ansi.red + cfg_file + ansi.reset)
+      logger.error(ansi.b_red + self.name + ' Could not process configuration file : ' + ansi.reset
+                   + ansi.red + cfg_file + ansi.reset)
 
     # return p_cfg
 
@@ -202,7 +221,6 @@ class uPlot:
   # ==================================================
   def make_plots(self,msg):
     return
-
 
   # ==================================================
   # ==================================================
@@ -226,4 +244,24 @@ class uPlot:
 
 
 
+  # ==================================================
+  # ==================================================
+  def on_connect(self):
+    for var in self.vars_to_reg:
+      logger.info(self.name +' Register for '+var)
+      self.pmc.register(var,0)
+
+    return True
+
+
+  # ==================================================
+  # ==================================================
+  def on_new_mail(self):
+    for msg in c.fetch():
+      try:
+        self.handle_mail(msg)
+      except:
+        logger.error(ansi.red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
+
+    return True
 

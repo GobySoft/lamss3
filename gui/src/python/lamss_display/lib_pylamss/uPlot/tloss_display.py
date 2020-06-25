@@ -52,7 +52,7 @@ class TLossDisplay(uPlot):
                         'NODE_REPORT']
 
     ## 2) Run uPlot's initialization, load general defaults
-    super().__init__(**kwargs)
+    super().__init__(*args,**kwargs)
 
     ## 3) Define local defaults
 
@@ -73,9 +73,9 @@ class TLossDisplay(uPlot):
       self.iterate = self.run_replay
 
     # keyword args
-    for arg in list(kwargs.keys()):
-      if 'dir' in kwargs.keys():
-        self.cfg['directory'] = kwargs['dir']
+    # for arg in list(kwargs.keys()):
+    if 'dir' in kwargs.keys():
+      self.cfg['directory'] = kwargs['dir']
     # if 'cfg_file' in kwargs.keys():
     #   self.read_config(kwargs['cfg_file'],self.name)
 
