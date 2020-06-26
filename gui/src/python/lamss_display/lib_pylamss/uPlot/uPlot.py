@@ -2,20 +2,15 @@
 
 import pymoos
 import numpy as np
+import yaml
 import logging
 
-from yaml import safe_load
 from bokeh.plotting import figure
 from bokeh.embed import file_html
 
 ## Local imports
 from .Ansi import Ansi as ansi
 
-## Logging configuration
-# ansi = Ansi()
-
-# logging.basicConfig(format='%(asctime)s | %(name)s: %(levelname)8s: %(message)s',
-#                     datefmt='%m/%d/%Y %H:%M:%S',level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 
@@ -40,7 +35,7 @@ class uPlot:
 
         uPlot processes:
           * name='<new_process_name>'
-          * cfg_file='<path_to_cfg_file>'
+          * config='<path_to_config_file>'
 
     2) Run uPlot's initialization, load general defaults:
         * Call super().__init__(**kwargs) if your class takes kwargs
@@ -92,10 +87,10 @@ class uPlot:
     if 'name' in kwargs.keys():
       self.name = kwargs['name']
 
-    if 'cfg_file' in kwargs.keys():
-      self.read_config(kwargs['cfg_file'],self.name)
-    elif hasattr(self,'cfg_file'):
-      self.read_config(self.cfg_file,self.name)
+    if 'config' in kwargs.keys():
+      self.read_config(kwargs['config'],self.name)
+    # elif hasattr(self,'config'):
+    #   self.read_config(self.config,self.name)
 
     # If server parameters passed via arguments,
     # override such values from config-file
@@ -103,6 +98,9 @@ class uPlot:
       self.server_host = kwargs['server_host']
     if 'server_port' in kwargs.keys():
       self.server_port = kwargs['server_port']
+
+    # Update cfg to capture all input kwargs:
+    self.cfg.update(kwargs)
 
 
     self.pmc = pymoos.comms()
@@ -122,7 +120,7 @@ class uPlot:
 
   # ==================================================
   # ==================================================
-  def read_config(self,cfg_file,process_name):
+  def read_config(self,config,process_name):
     '''
     Reads a configuration file with MOOSDB server info and
     plot-specific parameters, such as max range/depth, etc.
@@ -136,9 +134,9 @@ class uPlot:
 
     try:
 
-      if cfg_file.endswith('.moos'):
+      if config.endswith('.moos'):
         logger.info(self.name + ' Reading config : *.moos file' )
-        with open(cfg_file,'r') as ff:
+        with open(config,'r') as ff:
           cfg = ff.read()
           # drop full line comments, and inline comments
           cfg = '\n'.join([x.split('//')[0] for x in cfg.split('\n') if not x.strip().startswith('//')])
@@ -186,12 +184,12 @@ class uPlot:
           else:
             logger.warn(self.name + ' No process name given')
 
-      elif cfg_file.endswith('.yaml'):
+      elif config.endswith('.yaml'):
         logger.info(self.name + ' Reading config : YAML file')
 
-        with open(cfg_file,'r') as ff:
+        with open(config,'r') as ff:
           try:
-            p_cfg = safe_load(ff)
+            p_cfg = yaml.safe_load(ff)
 
             for key in list(p_cfg.keys()):
               if key.lower()=='serverhost':
@@ -208,18 +206,26 @@ class uPlot:
 
     except:
       logger.error(ansi.b_red + self.name + ' Could not process configuration file : ' + ansi.reset
-                   + ansi.red + cfg_file + ansi.reset)
-
-    # return p_cfg
+                   + ansi.red + config + ansi.reset)
 
 
   # ==================================================
   # ==================================================
-  def time_series(**kwargs):
+  def log_config(self):
+    logger.debug('Configuration:')
+    for line in yaml.dump(self.cfg).split('\n'):
+      logger.debug(line)
+
+
+  # ==================================================
+  # ==================================================
+  def my_figure(**kwargs):
     '''
     Applies uPlot's default plot parameters to bokeh.plotting.figure()
-
     uPlot's defaults are stored as a dictionary in `self.plot_defaults`
+
+    Unless modified in child, my_figure() servers well as a layout for
+    time-series data
     '''
 
     plot_defaults = self.plot_defaults
@@ -250,12 +256,12 @@ class uPlot:
   # ==================================================
   # ==================================================
   def on_connect(self):
+    '''
+    on_connect callback for pymoos.comms()
+    '''
     for var in self.vars_to_reg:
       logger.info(self.name +' Register for '+var)
-      try:
-        self.pmc.register(var,0)
-      except:
-        logger.error(self.name + ansi.b_red + ' An error occurred while registering for ' + var + ansi.reset)
+      self.pmc.register(var,0)
 
     return True
 
@@ -263,13 +269,13 @@ class uPlot:
   # ==================================================
   # ==================================================
   def on_new_mail(self):
-    logger.debug('Calling on_new_mail')
+    '''
+    on_new_mail callback for pymoos.comms()
+    '''
+    logger.debug('Calling on_new_mail for ' + self.name)
     for msg in self.pmc.fetch():
-      try:
-        logger.debug('Message name is %s' % (msg.name()) )
-        self.handle_mail(msg)
-      except:
-        logger.error(self.name + ansi.b_red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
+      logger.debug('Message name is %s' % (msg.name()) )
+      self.handle_mail(msg)
     logger.debug('Done with on_new_mail')
     return True
 
@@ -277,16 +283,39 @@ class uPlot:
   # ==================================================
   # ==================================================
   def iterate(self):
+    '''
+    Pointer to handle_iterate (default) or run_replay
+    '''
     return self.handle_iterate()
   # ==================================================
-  def handle_iterate(self,msg):
+  def handle_iterate(self):
+    '''
+    Handles local Iterate() logic, and posts any required
+    messages to the MOOSDB via the uPlot-inherited self.pmc,
+    an instance of pymoos.comms()
+
+    Returns one of the following:
+
+      - None   : if no new plots are generated
+      - <dict> : dictionary obtained from Bokeh
+      - <list> : list of <dict>, for multiple plots
+    '''
     return
   # ==================================================
   def handle_mail(self,msg):
+    '''
+    Placeholder; handle individual messages in child class
+    '''
     return
   # ==================================================
-  def make_plots(self,msg):
+  def make_plots(self):
+    '''
+    Placeholder; handle plot production in child class
+    '''
     return
   # ==================================================
   def run_replay(self):
+    '''
+    Placeholder; handle replay in child class
+    '''
     return

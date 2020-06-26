@@ -4,6 +4,7 @@
 import os
 import numpy as np
 import glob
+import yaml
 import time
 import logging
 logger = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ class TLossDisplay(uPlot):
 
     self.moos_time = 0
     self.last_svp_req = 0
+    self.last_shd_req = 0
     self.last_shd_update = 0
 
 
@@ -80,23 +82,20 @@ class TLossDisplay(uPlot):
     # for arg in list(kwargs.keys()):
     if 'dir' in kwargs.keys():
       self.cfg['directory'] = kwargs['dir']
-    if 'directory' in kwargs.keys():
-      self.cfg['directory'] = kwargs['directory']
-    # if 'cfg_file' in kwargs.keys():
-    #   self.read_config(kwargs['cfg_file'],self.name)
+      self.cfg.pop('dir')
 
-    logger.debug(self.cfg)
+    self.log_config()
 
 
   # ==================================================
   # ==================================================
   def handle_iterate(self):
     '''
-    Handles local Iterate() logic, and returns list of tuples with
-    message (name,value) for owner MOOS Client to post.
+    Handles local Iterate() logic, per behavior described
+    in uPlot.handle_iterate()
     '''
 
-    # Determine if new SVP update is needed:
+    # Determine if new SVP request is needed:
     if ( time.time() > (self.last_svp_req + self.cfg['svp_interval']) ):
       svp_req = self.make_svp_request()
       if not svp_req == None:
@@ -104,9 +103,17 @@ class TLossDisplay(uPlot):
         self.last_svp_req = time.time()
 
 
+    # Determine if new SHD (BELLHOP) request is needed:
+    if ( time.time() > (self.last_shd_req + self.cfg['shd_interval']) ):
+      shd_req = self.make_bellhop_request()
+      if not shd_req == None:
+        self.pmc.notify('BELLHOP_REQUEST',shd_req)
+        self.last_shd_req = time.time()
+
+
+    # Determine if new SHD (BELLHOP) update is available for plotting:
     if ( time.time() > (self.last_shd_update + self.cfg['shd_interval']) ):
-      # Check target directory for ENV, SHD files:
-      # env_list = sorted(glob.glob(self.cfg['directory']+'tloss*.env'),key=lambda x: x[:-4].split('_')[-1])
+      # Check target directory for SHD files:   (assumes original ENV file is likewise available!)
       shd_list = sorted(glob.glob(self.cfg['directory']+'tloss*.shd'),key=lambda x: x[:-4].split('_')[-1])
 
       shdfil = None
@@ -118,6 +125,7 @@ class TLossDisplay(uPlot):
         # Latest file may still be open by bellhop; use second-to-last file
         shdfil = shd_list[-2]
 
+      # If more recent file than last plot is now available, proceed with plotting
       if not shdfil==None and os.path.getmtime(shdfil)>self.last_shd_update:
         self.env_name = shdfil[:-4]+'.env'
         plot = self.make_plots()
