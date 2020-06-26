@@ -266,7 +266,7 @@ class uPlot:
     logger.debug('Calling on_new_mail')
     for msg in self.pmc.fetch():
       try:
-        logger.debug('Message name is ' % (msg.name()) )
+        logger.debug('Message name is %s' % (msg.name()) )
         self.handle_mail(msg)
       except:
         logger.error(self.name + ansi.b_red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
