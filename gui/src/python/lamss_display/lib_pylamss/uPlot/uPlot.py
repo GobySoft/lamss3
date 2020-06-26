@@ -84,6 +84,11 @@ class uPlot:
 
 
     ## Process argument-accessible values
+    # switch args
+    if 'replay' in args:
+      self.iterate = self.run_replay
+
+    # keyword args
     if 'name' in kwargs.keys():
       self.name = kwargs['name']
 
@@ -210,21 +215,7 @@ class uPlot:
 
   # ==================================================
   # ==================================================
-  def iterate(self):
-    return self.handle_iterate()
-  # ==================================================
-  def handle_iterate(self,msg):
-    return
-  # ==================================================
-  def handle_mail(self,msg):
-    return
-  # ==================================================
-  def make_plots(self,msg):
-    return
-
-  # ==================================================
-  # ==================================================
-  def my_figure(**kwargs):
+  def time_series(**kwargs):
     '''
     Applies uPlot's default plot parameters to bokeh.plotting.figure()
 
@@ -242,6 +233,18 @@ class uPlot:
     return figure(**kwargs)
 
 
+  # ==================================================
+  # ==================================================
+  def stem_plot(p,xx,yy):
+    '''
+    Creates the three base elements required to replicate
+    MPL.pyplot's stem() plots
+    '''
+    p.circle(xx,yy, size=2)
+    p.vbar  (x=xx, top=yy, alpha=.2)
+    p.line  ([np.min(xx),np.max(xx)],[0,0],color='red')
+
+    return
 
 
   # ==================================================
@@ -249,7 +252,10 @@ class uPlot:
   def on_connect(self):
     for var in self.vars_to_reg:
       logger.info(self.name +' Register for '+var)
-      self.pmc.register(var,0)
+      try:
+        self.pmc.register(var,0)
+      except:
+        logger.error(self.name + ansi.red + ' An error occurred while registering for ' + var + ansi.reset)
 
     return True
 
@@ -261,7 +267,24 @@ class uPlot:
       try:
         self.handle_mail(msg)
       except:
-        logger.error(ansi.red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
+        logger.error(self.name + ansi.red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
 
     return True
 
+
+  # ==================================================
+  # ==================================================
+  def iterate(self):
+    return self.handle_iterate()
+  # ==================================================
+  def handle_iterate(self,msg):
+    return
+  # ==================================================
+  def handle_mail(self,msg):
+    return
+  # ==================================================
+  def make_plots(self,msg):
+    return
+  # ==================================================
+  def run_replay(self):
+    return

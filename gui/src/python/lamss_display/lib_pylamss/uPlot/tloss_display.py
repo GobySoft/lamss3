@@ -69,13 +69,15 @@ class TLossDisplay(uPlot):
 
     ## 4) Process additional argument-accessible values
     # switch args
-    if 'replay' in args:
-      self.iterate = self.run_replay
+    # if 'replay' in args:
+    #   self.iterate = self.run_replay
 
     # keyword args
     # for arg in list(kwargs.keys()):
     if 'dir' in kwargs.keys():
       self.cfg['directory'] = kwargs['dir']
+    if 'directory' in kwargs.keys():
+      self.cfg['directory'] = kwargs['directory']
     # if 'cfg_file' in kwargs.keys():
     #   self.read_config(kwargs['cfg_file'],self.name)
 
