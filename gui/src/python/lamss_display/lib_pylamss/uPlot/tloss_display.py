@@ -42,7 +42,8 @@ class TLossDisplay(uPlot):
                 'max_depth' : 300,
                 'delta_z'   : 1e-9,
 
-                'svp_interval' : 30}
+                'svp_interval' : 30,
+                'shd_interval' : 30}
 
     self.vars_to_reg = ['MOOS_TIME',
                         'TLOSS_TARGET',
@@ -56,15 +57,18 @@ class TLossDisplay(uPlot):
 
     ## 3) Define local defaults
 
-    self.node_reports = [{'x':0,'y':0},{'x':0,'y':0}]
-    self.node_history = {'x':[0],'y':[0]}
+    self.node_reports = [{},{}]
+    self.node_history = {'x':[],'y':[]}
+    # self.node_reports = [{'x':0,'y':0},{'x':0,'y':0}]
+    # self.node_history = {'x':[0],'y':[0]}
 
-    self.got_all_reports  = False
-    self.new_config   = False
+    # self.got_all_reports  = False
+    # self.new_config   = False
     self.got_svp      = False
 
     self.moos_time = 0
-    self.last_svp_update = 0
+    self.last_svp_req = 0
+    self.last_shd_update = 0
 
 
     ## 4) Process additional argument-accessible values
@@ -81,6 +85,8 @@ class TLossDisplay(uPlot):
     # if 'cfg_file' in kwargs.keys():
     #   self.read_config(kwargs['cfg_file'],self.name)
 
+    logger.debug(self.cfg)
+
 
   # ==================================================
   # ==================================================
@@ -90,21 +96,34 @@ class TLossDisplay(uPlot):
     message (name,value) for owner MOOS Client to post.
     '''
 
-    my_tx = []
-
-    if self.got_all_reports:
-
-      # self.remain = (self.last_svp_update+self.cfg['svp_interval']) - self.moos_time
-
-      if (self.moos_time >= self.last_svp_update + self.cfg['svp_interval']):
-        my_tx.append(('SVP_REQUEST',self.make_svp_request()))
-        self.last_svp_update = moos_time;
+    # Determine if new SVP update is needed:
+    if ( time.time() > (self.last_svp_req + self.cfg['svp_interval']) ):
+      svp_req = self.make_svp_request()
+      if not svp_req == None:
+        self.pmc.notify('SVP_REQUEST',svp_req)
+        self.last_svp_req = time.time()
 
 
-    elif all([not x=={} for x in self.node_reports]):
-      self.got_all_reports = True
+    if ( time.time() > (self.last_shd_update + self.cfg['shd_interval']) ):
+      # Check target directory for ENV, SHD files:
+      # env_list = sorted(glob.glob(self.cfg['directory']+'tloss*.env'),key=lambda x: x[:-4].split('_')[-1])
+      shd_list = sorted(glob.glob(self.cfg['directory']+'tloss*.shd'),key=lambda x: x[:-4].split('_')[-1])
 
-    return my_tx
+      shdfil = None
+
+      if len(shd_list)>0 and os.path.getmtime(shd_list[-1]) < time.time()-1:
+        # Latest file last modded more than 1sec ago, assume file is now complete
+        shdfil = shd_list[-1]
+      elif len(shd_list)>1:
+        # Latest file may still be open by bellhop; use second-to-last file
+        shdfil = shd_list[-2]
+
+      if not shdfil==None and os.path.getmtime(shdfil)>self.last_shd_update:
+        self.env_name = shdfil[:-4]+'.env'
+        plot = self.make_plots()
+        self.last_shd_update = os.path.getmtime(shdfil)
+
+        return plot
 
 
   # ==================================================
@@ -148,17 +167,21 @@ class TLossDisplay(uPlot):
       self.cfg['directory'] = msg.string()
 
     elif msg.is_name('NODE_REPORT'):
-      s = read_node_report_to_dict(msg.string(),is_log=False)
+      try:
+        s = read_node_report_to_dict(msg.string(),is_log=False)
+      except:
+        logger.error('Failed to process NODE_REPORT')
 
       # Node report reader pads with zeros; check that not all values are zero:
       # if all([len(s[key])==1 for key in ['x','y','lat','lon','depth']]):
       if any([not s[key]==0 for key in ['x','y','lat','lon','depth']]):
         for it in range(len(self.node_reports)):
-          if s['name']==self.cfg['vehicle'+str(it+1)] and s['time']>self.node_reports[it]['time']:
-            self.node_reports[it] = s
-            logger.info('got node_report for ' + s['name'])
+          if s['name']==self.cfg['vehicle'+str(it+1)]:
+            if self.node_reports[it]=={} or s['time']>self.node_reports[it]['time']:
+              self.node_reports[it] = s
+              logger.info('got node_report update for ' + s['name'])
 
-    return
+    # return True
 
 
   # ==================================================
@@ -314,18 +337,15 @@ class TLossDisplay(uPlot):
       facr = self.cfg['max_r']/np.sqrt((veh2['x']-veh1['x'])**2+(veh2['y']-veh1['y'])**2)
       delr = self.cfg['max_r']/10
 
-      svp_req = ('@PB[SVP.Request] request_id: 1 utc_time: %15f' % (time2)
+      svp_req = ('@PB[SVP.Request] request_id: 1 utc_time: %15f' % (veh2['time'])
                 +' source_lat: %9f'   % (veh1['lat'])
                 +' source_lon: %9f'   % (veh1['lon'])
                 +' receiver_lat: %9f' % (veh1['lat']+(veh2['lat']-veh1['lat'])*facr)
                 +' receiver_lon: %9f' % (veh1['lon']+(veh2['lon']-veh1['lon'])*facr)
                 +' delta_range: %f'   % (delr)
-                +' delta_depth: %f'   % (self.delta_z) )
+                +' delta_depth: %f'   % (self.cfg['delta_z']) )
 
-    else:
-      svp_req = None
-
-    return(svp_req)
+      return svp_req
 
 
   # ==================================================

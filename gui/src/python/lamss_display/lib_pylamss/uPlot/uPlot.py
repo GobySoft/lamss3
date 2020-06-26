@@ -255,7 +255,7 @@ class uPlot:
       try:
         self.pmc.register(var,0)
       except:
-        logger.error(self.name + ansi.red + ' An error occurred while registering for ' + var + ansi.reset)
+        logger.error(self.name + ansi.b_red + ' An error occurred while registering for ' + var + ansi.reset)
 
     return True
 
@@ -263,12 +263,14 @@ class uPlot:
   # ==================================================
   # ==================================================
   def on_new_mail(self):
-    for msg in c.fetch():
+    logger.debug('Calling on_new_mail')
+    for msg in self.pmc.fetch():
       try:
+        logger.debug('Message name is ' % (msg.name()) )
         self.handle_mail(msg)
       except:
-        logger.error(self.name + ansi.red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
-
+        logger.error(self.name + ansi.b_red + 'An error occurred while processing mail in ' + item.name + ansi.reset)
+    logger.debug('Done with on_new_mail')
     return True
 
 
