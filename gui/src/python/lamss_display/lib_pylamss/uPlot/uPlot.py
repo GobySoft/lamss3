@@ -272,11 +272,11 @@ class uPlot:
     '''
     on_new_mail callback for pymoos.comms()
     '''
-    logger.debug('Calling on_new_mail for ' + self.name)
+    # logger.debug('Calling on_new_mail for ' + self.name)
     for msg in self.pmc.fetch():
-      logger.debug('Message name is %s' % (msg.name()) )
+      # logger.debug('Message name is %s' % (msg.name()) )
       self.handle_mail(msg)
-    logger.debug('Done with on_new_mail')
+    # logger.debug('Done with on_new_mail')
     return True
 
 

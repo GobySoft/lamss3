@@ -99,6 +99,7 @@ class TLossDisplay(uPlot):
     if ( time.time() > (self.last_svp_req + self.cfg['svp_interval']) ):
       svp_req = self.make_svp_request()
       if not svp_req == None:
+        logger.info('Posting SVP_REQUEST')
         self.pmc.notify('SVP_REQUEST',svp_req)
         self.last_svp_req = time.time()
 
@@ -107,6 +108,7 @@ class TLossDisplay(uPlot):
     if ( time.time() > (self.last_shd_req + self.cfg['shd_interval']) ):
       shd_req = self.make_bellhop_request()
       if not shd_req == None:
+        logger.info('Posting BELLHOP_REQUEST')
         self.pmc.notify('BELLHOP_REQUEST',shd_req)
         self.last_shd_req = time.time()
 
@@ -114,6 +116,7 @@ class TLossDisplay(uPlot):
     # Determine if new SHD (BELLHOP) update is available for plotting:
     if ( time.time() > (self.last_shd_update + self.cfg['shd_interval']) ):
       # Check target directory for SHD files:   (assumes original ENV file is likewise available!)
+
       shd_list = sorted(glob.glob(self.cfg['directory']+'tloss*.shd'),key=lambda x: x[:-4].split('_')[-1])
 
       shdfil = None
@@ -127,6 +130,7 @@ class TLossDisplay(uPlot):
 
       # If more recent file than last plot is now available, proceed with plotting
       if not shdfil==None and os.path.getmtime(shdfil)>self.last_shd_update:
+        logger.info('Requesting figure; len(shd_list)=%d'%(len(shd_list)))
         self.env_name = shdfil[:-4]+'.env'
         plot = self.make_plots()
         self.last_shd_update = os.path.getmtime(shdfil)
@@ -172,7 +176,7 @@ class TLossDisplay(uPlot):
       self.svp_res = ''
 
     elif msg.is_name('LOGGER_DIRECTORY'):
-      self.cfg['directory'] = msg.string()
+      self.cfg['logger_directory'] = msg.string()
 
     elif msg.is_name('NODE_REPORT'):
       try:
@@ -201,6 +205,8 @@ class TLossDisplay(uPlot):
     (*.env file), containing path to file. Matching
     *.shd file (by name) will be automatically sought.
     '''
+
+    # logger.info('Making plots')
 
     # use local name for convenience
     env_name = self.env_name[:-4]
@@ -253,42 +259,44 @@ class TLossDisplay(uPlot):
         logger.error('Could not read SHD file')
         return None
 
-      tl = np.abs(shdfil['pressure'].squeeze()[::-1,:])
-      # tl[tl==0] = np.nan
-      tl[tl==0] = 1e-6
+      if not shdfil==None:
 
-      tl = 20*np.log10(tl)
+        tl = np.abs(shdfil['pressure'].squeeze()[::-1,:])
+        # tl[tl==0] = np.nan
+        tl[tl==0] = 1e-6
 
-      xx = [shdfil['Pos']['r']['range'][it]/1000 for it in [0,-1]]
-      yy = [shdfil['Pos']['r']['z'][it] for it in [0,-1]]
+        tl = 20*np.log10(tl)
 
-      color_mapper =  LinearColorMapper(palette='Viridis256', low=-100, high=-40, nan_color='white')
+        xx = [shdfil['Pos']['r']['range'][it]/1000 for it in [0,-1]]
+        yy = [shdfil['Pos']['r']['z'][it] for it in [0,-1]]
 
-      shd.yaxis.major_label_text_font_size = '0pt'
+        color_mapper =  LinearColorMapper(palette='Viridis256', low=-100, high=-40, nan_color='white')
 
-      shd.y_range.flipped = True
-      shd.image(image=[tl],
-                x = xx[0] , y = yy[-1],
-                dw= xx[-1], dh= yy[-1],
-                color_mapper  = color_mapper)
+        shd.yaxis.major_label_text_font_size = '0pt'
 
-      shd.image(image=[tl[:,::-1]],
-                x =-xx[-1], y = yy[-1],
-                dw= xx[-1], dh= yy[-1],
-                color_mapper  = color_mapper)
+        shd.y_range.flipped = True
+        shd.image(image=[tl],
+                  x = xx[0] , y = yy[-1],
+                  dw= xx[-1], dh= yy[-1],
+                  color_mapper  = color_mapper)
 
-      shd.x_range.start = xx[0]
-      shd.x_range.end   = xx[-1]
+        shd.image(image=[tl[:,::-1]],
+                  x =-xx[-1], y = yy[-1],
+                  dw= xx[-1], dh= yy[-1],
+                  color_mapper  = color_mapper)
 
-      # Define depth-based mask for auto-scaling
-      dep_mask = ssp['z']<yy[-1]
+        shd.x_range.start = xx[0]
+        shd.x_range.end   = xx[-1]
 
-      color_bar = ColorBar(color_mapper=color_mapper,label_standoff=12, border_line_color=None, location=(0,0))
-      shd.add_layout(color_bar, 'right')
+        # Define depth-based mask for auto-scaling
+        dep_mask = ssp['z']<yy[-1]
 
-      shd.title.text = 'Transmission Loss [dB]'
-      shd.title_location = 'right'
-      shd.title.align = 'center'
+        color_bar = ColorBar(color_mapper=color_mapper,label_standoff=12, border_line_color=None, location=(0,0))
+        shd.add_layout(color_bar, 'right')
+
+        shd.title.text = 'Transmission Loss [dB]'
+        shd.title_location = 'right'
+        shd.title.align = 'center'
 
     else:
       shd.x_range.start = 0
@@ -301,17 +309,23 @@ class TLossDisplay(uPlot):
 
     if not self.node_reports[0]=={}:
       veh1 = self.node_reports[0]
-      shd.circle([veh1['x']], [veh1['y']])
-      shd.add_layout(Label(x=veh1['x'], y=veh1['y'], text=self.cfg['vehicle1']))
+      veh1['r'] = (veh1['x']**2+veh1['y']**2)**(1/2)/1000
+
+      logger.info('Adding NODE 1 at r=%f, depth=%f' % (veh1['r'],veh1['depth']))
+      shd.circle([veh1['r']], [veh1['depth']])
+      shd.add_layout(Label(x=veh1['r'], y=veh1['depth'], text=self.cfg['vehicle1'],text_color='white'))
 
     if not self.node_reports[1]=={}:
       veh2 = self.node_reports[1]
+      veh2['r'] = (veh2['x']**2+veh2['y']**2)**(1/2)/1000
+
+      logger.info('Adding NODE 2 at r=%f, depth=%f' % (veh2['r'],veh2['depth']))
       # shd.circle(x='x',y='y',source=veh2)
-      shd.circle([veh2['x']], [veh2['y']])
-      shd.add_layout(Label(x=veh2['x'], y=veh2['y'], text=self.cfg['vehicle2']))
+      shd.circle([veh2['r']], [veh2['depth']])
+      shd.add_layout(Label(x=veh2['r'], y=veh2['depth'], text=self.cfg['vehicle2'],text_color='white'))
 
     if len(self.node_history['x'])>1:
-      shd.circle(x='x',y='y',source=self.node_history)
+      shd.circle(x='r',y='depth',source=self.node_history)
 
     rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
     p_ssp.x_range.renderers = [rr]
