@@ -212,9 +212,10 @@ class uPlot:
   # ==================================================
   # ==================================================
   def log_config(self):
-    logger.debug('Configuration:')
-    for line in yaml.dump(self.cfg).split('\n'):
-      logger.debug(line)
+    logger.debug('Configuration for %s:' % (self.name))
+
+    for key in dict(self.cfg):
+      logger.debug(key +' : ' + str(self.cfg[key]))
 
 
   # ==================================================
