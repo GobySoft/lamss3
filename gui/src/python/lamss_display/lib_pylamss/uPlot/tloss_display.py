@@ -59,12 +59,12 @@ class TLossDisplay(uPlot):
     ## 3) Define local defaults
 
     self.node_reports = [{},{}]
-    self.node_history = {'x':[],'y':[]}
+    self.node_history = {'r':[],'depth':[]}
     # self.node_reports = [{'x':0,'y':0},{'x':0,'y':0}]
     # self.node_history = {'x':[0],'y':[0]}
 
     # self.got_all_reports  = False
-    # self.new_config   = False
+    self.new_config   = False
     self.got_svp      = False
 
     self.moos_time = 0
@@ -130,12 +130,18 @@ class TLossDisplay(uPlot):
 
       # If more recent file than last plot is now available, proceed with plotting
       if not shdfil==None and os.path.getmtime(shdfil)>self.last_shd_update:
-        logger.info('Requesting figure; len(shd_list)=%d'%(len(shd_list)))
-        self.env_name = shdfil[:-4]+'.env'
-        plot = self.make_plots()
-        self.last_shd_update = os.path.getmtime(shdfil)
 
-        return plot
+        # Check if new_config clears before plotting:
+        if self.new_config and '%s_%s_to_%s'%(self.name,self.cfg['vehicle1'],self.cfg['vehicle2']) in shdfil:
+          new_config = False
+
+        if not self.new_config:
+
+          logger.info('Requesting figure; len(shd_list)=%d'%(len(shd_list)))
+          self.env_name = shdfil[:-4]+'.env'
+          self.last_shd_update = os.path.getmtime(shdfil)
+
+          return self.make_plots()
 
 
   # ==================================================
@@ -169,11 +175,13 @@ class TLossDisplay(uPlot):
       self.cfg['vehicle1'] = msg.string()
       self.new_config = True
       self.svp_res = ''
+      self.node_history = {'r':[],'depth':[]}
 
     elif msg.is_name('TLOSS_VEHICLE'):
       self.cfg['vehicle2'] = msg.string()
       self.new_config = True
       self.svp_res = ''
+      self.node_history = {'r':[],'depth':[]}
 
     elif msg.is_name('LOGGER_DIRECTORY'):
       self.cfg['logger_directory'] = msg.string()
@@ -307,25 +315,29 @@ class TLossDisplay(uPlot):
       # mytext = Label(x=0, y=0, text='here your text')
       # shd.add_layout(mytext)
 
-    if not self.node_reports[0]=={}:
+    if all([not x=={} for x in self.node_reports]):
       veh1 = self.node_reports[0]
-      veh1['r'] = (veh1['x']**2+veh1['y']**2)**(1/2)/1000
-
-      logger.info('Adding NODE 1 at r=%f, depth=%f' % (veh1['r'],veh1['depth']))
-      shd.circle([veh1['r']], [veh1['depth']])
-      shd.add_layout(Label(x=veh1['r'], y=veh1['depth'], text=self.cfg['vehicle1'],text_color='white'))
-
-    if not self.node_reports[1]=={}:
       veh2 = self.node_reports[1]
-      veh2['r'] = (veh2['x']**2+veh2['y']**2)**(1/2)/1000
 
-      logger.info('Adding NODE 2 at r=%f, depth=%f' % (veh2['r'],veh2['depth']))
+      rr = ((veh1['x']-veh2['x'])**2+(veh1['y']-veh2['y'])**2)**(1/2)/1000
+      self.node_history['r'].append(rr)
+      self.node_history['depth'].append(veh1['depth'])
+
+
+      logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],rr,veh1['depth']))
+      shd.circle([rr], [veh1['depth']],color='red',size=8)
+      shd.add_layout(Label(x=rr, y=veh1['depth'], text=self.cfg['vehicle1'],text_color='white'))
+
+    # if not self.node_reports[1]=={}:
+      # veh2['r'] = (veh2['x']**2+veh2['y']**2)**(1/2)/1000
+
+      logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],0,veh2['depth']))
       # shd.circle(x='x',y='y',source=veh2)
-      shd.circle([veh2['r']], [veh2['depth']])
-      shd.add_layout(Label(x=veh2['r'], y=veh2['depth'], text=self.cfg['vehicle2'],text_color='white'))
+      shd.circle([0], [veh2['depth']],color='red',size=8)
+      shd.add_layout(Label(x=0, y=veh2['depth'], text=self.cfg['vehicle2'],text_color='white'))
 
-    if len(self.node_history['x'])>1:
-      shd.circle(x='r',y='depth',source=self.node_history)
+    if len(self.node_history['r'])>1:
+      shd.circle(x='r',y='depth',source=self.node_history,color='red')
 
     rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
     p_ssp.x_range.renderers = [rr]
