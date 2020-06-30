@@ -18,6 +18,7 @@ from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_
 import lib_pybellhop as pbel
 
 from .uPlot import uPlot
+from .Ansi import Ansi as ansi
 
 
 class TLossDisplay(uPlot):
@@ -167,7 +168,7 @@ class TLossDisplay(uPlot):
       #     fprintf(oF,self.svp_res+'\n')
 
       if s_id == 1:
-        logger.info('got_svp id ' + str(s_id))
+        logger.info('Got '+ansi.b_yellow+'SVP_RESPONSE'+ansi.reset+' with id ' + str(s_id))
         self.svp_res = svp_res_buf
         self.got_svp = True
 
@@ -199,7 +200,7 @@ class TLossDisplay(uPlot):
           if s['name']==self.cfg['vehicle'+str(it+1)]:
             if self.node_reports[it]=={} or s['time']>self.node_reports[it]['time']:
               self.node_reports[it] = s
-              logger.info('got node_report update for ' + s['name'])
+              logger.info('got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
 
     # return True
 
@@ -260,14 +261,15 @@ class TLossDisplay(uPlot):
 
       logger.info('Processing SHD file:')
       logger.info(env_name+'.shd')
+      dep_mask = None
 
-      try:
-        shdfil = pbel.read_shd(env_name+'.shd')
-      except:
+      shdfil = pbel.read_shd(env_name+'.shd')
+      if shdfil==None:
         logger.error('Could not read SHD file')
         return None
+      else:
+	      # if not shdfil==None:
 
-      if not shdfil==None:
 
         tl = np.abs(shdfil['pressure'].squeeze()[::-1,:])
         # tl[tl==0] = np.nan
@@ -339,9 +341,10 @@ class TLossDisplay(uPlot):
     if len(self.node_history['r'])>1:
       shd.circle(x='r',y='depth',source=self.node_history,color='red')
 
-    rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
-    p_ssp.x_range.renderers = [rr]
-    p_ssp.y_range.renderers = [rr]
+    if not type(dep_mask)==None:
+	    rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
+	    p_ssp.x_range.renderers = [rr]
+	    p_ssp.y_range.renderers = [rr]
 
 
     dd = Div()

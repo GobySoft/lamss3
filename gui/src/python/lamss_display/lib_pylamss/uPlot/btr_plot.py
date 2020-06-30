@@ -18,6 +18,7 @@ from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_
 import lib_pybellhop as pbel
 
 from .uPlot import uPlot
+from .Ansi import Ansi as ansi
 
 
 class BTRPlot(uPlot):
@@ -102,7 +103,7 @@ class BTRPlot(uPlot):
 
     elif msg.is_name('IN_BTR_DB'):
 
-      logger.info('Got IN_BTR_DB')
+      logger.info('Got '+ansi.b_yellow+'IN_BTR_DB'+ansi.reset)
 
       s = msg.string()
       self.btr_data['frame'].append(self.btr_count)
@@ -128,12 +129,12 @@ class BTRPlot(uPlot):
         self.cfg['max_angle'] = 180
 
       if wn_str=='true':
-        self.abhm = self.cfg['min_angle'] + np.arccos(1.0-(bmno-1.0)/(nbeam-1.0)*2.0)*(self.cfg['max_angle']-self.cfg['min_angle'])/np.pi;
+        self.abhm = self.cfg['min_angle'] + np.arccos(1.0-(bmno)/(nbeam-1.0)*2.0)*(self.cfg['max_angle']-self.cfg['min_angle'])/np.pi
       else:
-        self.abhm= self.cfg['min_angle'] + (self.cfg['max_angle']-self.cfg['min_angle'])*(bmno-1)/(nbeam-1);
+        self.abhm= self.cfg['min_angle'] + (self.cfg['max_angle']-self.cfg['min_angle'])*(bmno-1)/(nbeam-1)
 
       self.btr_count +=1
-      self.got_btr = true;
+      self.got_btr = True
 
 
     elif msg.is_name('CONTACT_REPORT_IN'):
@@ -179,18 +180,18 @@ class BTRPlot(uPlot):
     p_btr.xaxis.axis_label = 'Frame [index]'
     p_btr.yaxis.axis_label = 'Bearing [deg]'
 
-    btr_mat = np.array(self.btr_data['vals'])
+    btr_mat = np.array(self.btr_data['vals']).T
 
     maxdb = np.max(btr_mat)
 
-    xx = np.arange(self.btr_count-self.cfg['hist_length'],self.btr_count)
+    xx = np.arange(self.btr_count-len(self.btr_data['vals'])-0.5,self.btr_count)
     yy = self.abhm
 
     color_mapper =  LinearColorMapper(palette='Viridis256', low=maxdb-30, high=maxdb, nan_color='white')
 
     p_btr.image(image=[btr_mat],
                 x = xx[0] , y = yy[-1],
-                dw= xx[-1], dh= yy[-1],
+                dw= self.btr_count, dh= yy[-1],
                 color_mapper  = color_mapper)
 
     p_btr.x_range.start = xx[0]
@@ -215,7 +216,9 @@ class BTRPlot(uPlot):
     dd.align = 'center'
     dd.sizing_mode = 'stretch_width'
 
-    pp = gridplot([[None,dd],[p_ssp,shd]],toolbar_location='right',sizing_mode='scale_width')
+    pp = gridplot([[dd],[p_btr]],toolbar_location='right',sizing_mode='scale_width')
+
+    self.got_btr = False
 
     return(json_item(pp, 'plot_btr1'))
 
