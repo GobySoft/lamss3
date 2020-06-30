@@ -4,7 +4,7 @@
 import os
 import numpy as np
 import glob
-import yaml
+# import yaml
 import time
 import logging
 logger = logging.getLogger(__name__)

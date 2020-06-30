@@ -184,14 +184,14 @@ class BTRPlot(uPlot):
 
     maxdb = np.max(btr_mat)
 
-    xx = np.arange(self.btr_count-len(self.btr_data['vals'])-0.5,self.btr_count)
+    xx = np.arange(self.btr_count-len(self.btr_data['vals']),self.btr_count+1)-0.5
     yy = self.abhm
 
     color_mapper =  LinearColorMapper(palette='Viridis256', low=maxdb-30, high=maxdb, nan_color='white')
 
     p_btr.image(image=[btr_mat],
                 x = xx[0] , y = yy[-1],
-                dw= self.btr_count, dh= yy[-1],
+                dw= len(self.btr_data['vals']), dh= yy[-1],
                 color_mapper  = color_mapper)
 
     p_btr.x_range.start = xx[0]
