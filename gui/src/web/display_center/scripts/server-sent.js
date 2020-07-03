@@ -1,4 +1,7 @@
+'use strict';
+
 // var last_embed = new Date().getTime();
+
 var connect_timeout;
 var reconnect_counter = 0;
 var plot_height_reset;

@@ -111,8 +111,7 @@ class uPlot:
       logger.info('  Server Host = %s,' % (self.server_host)+
                   '  Server Port = %s,' % (self.server_port)+
                   '  Client Name = %s'  % (self.name))
-      self.pmc.run(self.server_host,self.server_port,self.name)
-      self.pmc.wait_until_connected(2000)
+      self.start_connection()
 
 
     # end __init__()
@@ -256,6 +255,18 @@ class uPlot:
 
   # ==================================================
   # ==================================================
+  def start_connection(self):
+    '''
+    Sequence for starting a connection to MOOSDB
+    '''
+    self.pmc.run(self.server_host,self.server_port,self.name)
+    self.pmc.wait_until_connected(2000)
+
+    return
+
+
+  # ==================================================
+  # ==================================================
   def on_connect(self):
     '''
     on_connect callback for pymoos.comms()
@@ -287,7 +298,8 @@ class uPlot:
     '''
     Pointer to handle_iterate (default) or run_replay
     '''
-    return self.handle_iterate()
+    if self.pmc.is_connected():
+      return self.handle_iterate()
   # ==================================================
   def handle_iterate(self):
     '''

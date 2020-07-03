@@ -1,3 +1,5 @@
+'use strict';
+
 var nav_timeout;
 var snackbar_txt;
 var can_bokeh = false;
