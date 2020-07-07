@@ -212,9 +212,12 @@ class uPlot:
   # ==================================================
   def log_config(self):
     logger.debug('Configuration for %s:' % (self.name))
-
     for key in dict(self.cfg):
-      logger.debug(key +' : ' + str(self.cfg[key]))
+      logger.debug(' > ' + key +' : ' + str(self.cfg[key]))
+
+    logger.debug('Variables %s will register for:' % (self.name))
+    for var in list(self.vars_to_reg):
+      logger.debug(' > ' + str(var))
 
 
   # ==================================================

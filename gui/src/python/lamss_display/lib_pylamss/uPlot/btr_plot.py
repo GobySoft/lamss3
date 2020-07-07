@@ -37,10 +37,11 @@ class BTRPlot(uPlot):
                 'max_angle'   : 180,
                 'nbeam'       : 47,
 
-                'hist_length' : 100}
+                'hist_length' : 100,
+                'target_id'   : 'plot_btr1'}
 
     self.vars_to_reg = ['MOOS_TIME',
-                        'IN_BTR_DB',
+                        # 'IN_BTR_DB',
                         'CONTACT_REPORT_IN']
 
     ## 2) Run uPlot's initialization, load general defaults
@@ -69,6 +70,10 @@ class BTRPlot(uPlot):
     # if 'dir' in kwargs.keys():
     #   self.cfg['directory'] = kwargs['dir']
     #   self.cfg.pop('dir')
+    if 'btr_src' in self.cfg:
+      self.vars_to_reg.append(self.cfg['btr_src'])
+    else:
+      self.vars_to_reg.append('IN_BTR_DB')
 
     self.log_config()
 
@@ -138,6 +143,31 @@ class BTRPlot(uPlot):
       self.got_btr = True
 
 
+    elif 'btr_src' in self.cfg.keys() and msg.is_name(self.cfg['btr_src']):
+
+      logger.info('Got '+ansi.b_yellow+self.cfg['btr_src']+ansi.reset)
+
+      s = msg.string()
+      new_input_db = [np.float64(x) for x in s.split(',')]
+
+      self.btr_data['frame'].append(self.btr_count)
+      self.btr_data['time'].append( np.ceil( np.float64(self.moos_time) ) )
+
+      if all([x>=0 for x in new_input_db]):
+        self.btr_data['vals'].append( [10*np.log10(x) for x in new_input_db] )
+      else:
+        self.btr_data['vals'].append( [np.nan for x in new_input_db] )
+        logger.warn('Received non-positive values in '+self.cfg['btr_src']+'; storing NaN line instead')
+
+      # Trim data buffers by hist_length
+      self.btr_data['frame'] = self.btr_data['frame'][-self.cfg['hist_length']:]
+      self.btr_data['time']  = self.btr_data['time'][-self.cfg['hist_length']:]
+      self.btr_data['vals']  = self.btr_data['vals'][-self.cfg['hist_length']:]
+
+      self.btr_count +=1
+      self.got_btr = True
+
+
     elif msg.is_name('CONTACT_REPORT_IN'):
 
       logger.info('Got '+ansi.b_yellow+'CONTACT_REPORT_IN'+ansi.reset)
@@ -200,7 +230,7 @@ class BTRPlot(uPlot):
     # Account for pixel width and non-uniform angular spacing
     xx = np.arange(self.btr_count-len(self.btr_data['vals']),self.btr_count+1)-0.5
     ynet = self.abhm
-    yy = np.linspace(ynet[0],ynet[-1],len(ynet)*2+1)    
+    yy = np.linspace(ynet[0],ynet[-1],len(ynet)*2+1)
 
     pix_width = np.gradient(yy)[0]
 
@@ -222,7 +252,7 @@ class BTRPlot(uPlot):
     maxdb = np.max(btr_mat)
 
     color_mapper =  LinearColorMapper(palette='Viridis256', low=maxdb-30, high=maxdb, nan_color='white')
-    
+
     p_btr.image(image=[btr_mat],
                 x = xx[0] , y = yy[0]-pix_width/2,
                 dw= len(self.btr_data['vals']), dh= np.ptp(yy)+pix_width,
@@ -259,7 +289,7 @@ class BTRPlot(uPlot):
     # Finally, clear flag indicating new BTR data
     self.got_btr = False
 
-    return(json_item(pp, 'plot_btr1'))
+    return(json_item(pp, self.cfg['target_id']))
 
 
   # ==================================================
@@ -276,7 +306,7 @@ class BTRPlot(uPlot):
 
     else:
 
-      pass
+      return
 
       # BTR REPLAY NOT IMPLEMENTED YET! The following is a skeleton for dev:
 
