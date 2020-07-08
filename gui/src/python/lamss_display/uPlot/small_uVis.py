@@ -43,10 +43,11 @@ class SmalluVis(uPlot):
                 'tgt_box_y' : [],
 
                 'hist_length' : 100,
-                'target_id'   : 'small_uvis_1'}
+                'target_id'   : 'plot_uvis1'}
 
     self.vars_to_reg = ['MOOS_TIME',
                         'LOGGER_DIRECTORY',
+                        'VEHICLE_NAME',
 
                         'NODE_REPORT', # <<< NEW
                         'SOUND_SPEED', # <<< REPLACE WITH CTD_SOUND_VELOCITY?
@@ -120,12 +121,12 @@ class SmalluVis(uPlot):
     self.sound_speed  = {'c':[],'depth':[]}
     self.bathy        = {'x':[],'y':[],'depth':[]}
     self.ael_heading  = 0
-    self.array        = {'x':[],'y':[],'z':[]}
-    self.cable_shape  = {'x':[],'y':[],'z':[]}
+    self.array        = {'x':[],'y':[],'depth':[]}
+    self.cable_shape  = {'x':[],'y':[],'depth':[]}
 
     for box_it in ['x_opbox','y_opbox','tgt_box_x','tgt_box_y']:
       if type(self.cfg[box_it])==str:
-        self.cfg[box_it] = [np.float64(x) for x in self.cfg[box_it].split(',') if not x=='']
+        self.cfg[box_it] = [np.float64(x)/1000 for x in self.cfg[box_it].split(',') if not x=='']
 
     # self.beam_angles  = []
     # self.beam_cfg     = {'min_rel_angle': -180,
@@ -159,7 +160,7 @@ class SmalluVis(uPlot):
     '''
 
     # Check if new BTR data available for plotting
-    if self.got_btr:
+    if len(self.node_reports)>0:
 
       return self.make_plots()
 
@@ -180,16 +181,21 @@ class SmalluVis(uPlot):
       self.cfg['logger_directory'] = msg.string()
 
 
+    elif msg.is_name('VEHICLE_NAME'):
+      self.cfg['vname'] = msg.string()
+
+
     elif msg.is_name('NODE_REPORT'):
       try:
         s = read_node_report_to_dict(msg.string(),is_log=False)
       except:
         logger.error('Failed to process NODE_REPORT')
+        return
 
       # Node report reader pads with zeros; check that not all values are zero:
       # if all([len(s[key])==1 for key in ['x','y','lat','lon','depth']]):
       if any([not s[key]==0 for key in ['x','y','lat','lon','depth']]):
-        if s['name']==self.cfg['vname'] and s['time']>self.node_reports[-1]['time']:
+        if s['name']==self.cfg['vname'] and (len(self.node_reports)==0 or s['time']>self.node_reports[-1]['time']):
           self.node_reports.append(s)
           self.node_reports = self.node_reports[-self.cfg['hist_length']:]
 
@@ -234,70 +240,6 @@ class SmalluVis(uPlot):
       self.cable_shape['depth'] = [-np.float64(x) for x in msg.string().split(',')][:-1]
 
 
-    # elif msg.is_name('TARGET_XPOS'):
-    # elif msg.is_name('TARGET_YPOS'):
-    # elif msg.is_name('TARGET_X'):
-    # elif msg.is_name('TARGET_Y'):
-    # elif msg.is_name('TARGET_HEADING'):
-    # elif msg.is_name('TARGET_SPEED'):
-
-    # elif msg.is_name('MISSION_STATE'):
-    # elif msg.is_name('TRACKING_MODE'):
-
-
-    # elif msg.is_name('BEARING_STAT'):
-    #   s = {x[0]:x[1] for x in [y.split('=') for y in msg.string().split(',')]}
-
-    #   if len(s)>=6:
-
-    #     bearing1 = np.float64(s['bearing'])
-    #     bstate   = int(s['state'])
-
-    #     min_rel_angle = self.beam_cfg['min_rel_angle']
-
-    #     if bstate == 2:
-    #       if bearing1>180:
-    #         bearing1 -=360
-    #       rel_bearing = bearing1 - self.ael_heading
-    #       bcol = 'w'
-    #     else:
-    #       if bstate == 1:
-    #         rel_bearing = bearing1
-    #       else:
-    #         rel_bearing = min_rel_angle
-    #       bcol = 'w.'
-
-    #     if rel_bearing > 180:
-    #       rel_bearing -=360
-    #     if rel_bearing <= -180:
-    #       rel_bearing += 360
-    #     if min_rel_angle > -1:
-    #       rel_bearing = np.abs(rel_bearing)
-
-    #     self.rel_bearing = rel_bearing
-
-
-    # elif msg.is_name('BEAM_ANGLES'):
-    #   rel_angles = [np.float64(x) for x in msg.string().split(',')]
-    #   nangles    = len(rel_angles)
-
-    #   self.beam_cfg['min_rel_angle'] = np.min(rel_angles)
-    #   self.beam_cfg['max_rel_angle'] = np.max(rel_angles)
-
-    #   if np.max(np.abs(rel_angles))<=90.1:
-    #     self.beam_cfg['elevation'] = True
-    #     self.beam_cfg['bearing_label'] = 'Elevation Angle [deg]'
-    #   else:
-    #     self.beam_cfg['elevation'] = False
-    #     self.beam_cfg['bearing_label'] = 'Relative Bearing [deg]'
-
-
-
-
-
-
-
-
     # return True
 
 
@@ -311,10 +253,22 @@ class SmalluVis(uPlot):
     # logger.info('Making plots')
 
     # Generate placeholder plots:
-    p_nav_y  = figure(plot_width=150, plot_height=500, sizing_mode='stretch_height')
-    # p_nav_sm = figure(plot_width=150, plot_height=150, sizing_mode='fixed')
-    p_nav    = figure(plot_width=500, plot_height=500, sizing_mode='scale_width')
-    p_nav_x  = figure(plot_width=500, plot_height=150, sizing_mode='stretch_width')
+    p_nav_y  = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
+    p_nav    = figure(plot_width=350, plot_height=350, match_aspect=True, sizing_mode='stretch_width')
+    p_nav_sm = figure(plot_width=150, plot_height=150, match_aspect=True, sizing_mode='fixed')
+    p_nav_x  = figure(plot_width=350, plot_height=150, sizing_mode='stretch_width')
+    p_ctd    = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
+
+    p_nav_sm.border_fill_color = 'lightskyblue'
+    p_nav_sm.border_fill_alpha = 0.2
+
+    p_ctd.border_fill_color    = 'lightskyblue'
+    p_ctd.border_fill_alpha    = 0.2
+
+    p_nav_x.x_range = p_nav.x_range
+    p_nav_y.y_range = p_nav.y_range
+
+    p_nav_x.y_range = p_nav_y.x_range
 
     p_nav.xaxis.major_label_text_font_size = '0pt'
     p_nav.yaxis.major_label_text_font_size = '0pt'
@@ -328,16 +282,32 @@ class SmalluVis(uPlot):
     p_nav_x.y_range.flipped = True
     p_nav_y.x_range.flipped = True
 
+    p_nav_sm.xaxis.axis_label = 'X [km]'
+    p_nav_sm.yaxis.axis_label = 'Y [km]'
 
-    # p_nav_sm.xaxis.axis_label = 'X [km]'
-    # p_nav_sm.yaxis.axis_label = 'x [km]'
+    p_ctd.xaxis.axis_label = 'c [m/s]'
+    p_ctd.yaxis.axis_label = 'Depth [m]'
+    p_ctd.xaxis.ticker.desired_num_ticks = 2
+    p_ctd.xaxis.major_label_orientation  = 45
 
 
-    # Add boxes
+    # Add boundary boxes: op_box, target box
     # p_nav.patch(self.cfg['x_opbox'],self.cfg['y_opbox'],fill_color=None,line_width=4,line_color='red')
-    p_nav.multi_polygons([self.cfg['x_opbox'],self.cfg['tgt_box_x']],[self.cfg['y_opbox'],self.cfg['tgt_box_y']],
-                         fill_color='red',fill_alpha=0.1,line_width=1,line_color='red')
-    p_nav.patch(self.cfg['tgt_box_x'],self.cfg['tgt_box_y'],fill_color=None,line_width=4,line_color='green')
+    for item in [p_nav,p_nav_sm]:
+      item.multi_polygons([[[ self.cfg['x_opbox'],self.cfg['tgt_box_x'] ]]],
+                           [[[ self.cfg['y_opbox'],self.cfg['tgt_box_y'] ]]],
+                           fill_color='red',fill_alpha=0.1,line_width=1,line_color='red')
+      item.patch(self.cfg['tgt_box_x'],self.cfg['tgt_box_y'],fill_color=None,line_width=4,line_color='green')
+
+
+    # Create renderer list
+    p_render = []
+
+
+    # Add BUOY, if data is available
+    if all(x in self.cfg.keys() for x in ['buoy_x','buoy_y']):
+      p_render.append(p_nav.circle([self.cfg['buoy_x']],[self.cfg['buoy_y']],color='red',size=8))
+      p_nav_sm.circle([self.cfg['buoy_x']],[self.cfg['buoy_y']],color='red',size=8)
 
 
     # Add AUV nav history
@@ -346,46 +316,53 @@ class SmalluVis(uPlot):
     node_hist['x'] = [x/1000 for x in node_hist['x']]
     node_hist['y'] = [x/1000 for x in node_hist['y']]
 
-    p_nav.line(x='x',y='y',source=node_hist,line_color='mediumorchid')
+    p_render.append(p_nav.line(x='x',y='y',source=node_hist,line_color='mediumorchid'))
+    p_nav_sm.line(x='x',y='y',source=node_hist,line_color='mediumorchid')
     p_nav_x.line(x='x',y='depth',source=node_hist,line_color='mediumorchid')
     p_nav_y.line(x='depth',y='y',source=node_hist,line_color='mediumorchid')
 
 
     # Add AUV nav latest
     p_nav.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
-    p_nav_x.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
-    p_nav_y.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
+    p_nav_sm.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
+    p_nav_x.circle([node_hist['x'][-1]],[node_hist['depth'][-1]],color='mediumorchid',size=4)
+    p_nav_y.circle([node_hist['depth'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
 
 
     # Add ARRAY, if data is available
-    if (all([len(self.cable_shape[it])>0  for it in self.cable_shape.keys()]) and
-        all([len(self.array[it])>0  for it in self.array.keys()])):
+    if (all([len(self.cable_shape[it])>0  for it in ['x','y','depth']]) and
+        all([len(self.array[it])>0  for it in ['x','y','depth']])):
 
-      p_nav.line(x='x',y='y',source=self.cable_shape,line_color='blue')
+      p_render.append(p_nav.line(x='x',y='y',source=self.cable_shape,line_color='blue'))
+      p_nav_sm.line(x='x',y='y',source=self.cable_shape,line_color='blue')
       p_nav_x.line(x='x',y='depth',source=self.cable_shape,line_color='blue')
       p_nav_y.line(x='depth',y='y',source=self.cable_shape,line_color='blue')
 
-      p_nav.line(x='x',y='y',source=self.array,line_color='blue',line_width=2)
+      p_render.append(p_nav.line(x='x',y='y',source=self.array,line_color='blue',line_width=2))
+      p_nav_sm.line(x='x',y='y',source=self.array,line_color='blue',line_width=2)
       p_nav_x.line(x='x',y='depth',source=self.array,line_color='blue',line_width=2)
       p_nav_y.line(x='depth',y='y',source=self.array,line_color='blue',line_width=2)
 
 
-    # Add BUOY, if data is available
-    if all(x in self.cfg.keys() for x in ['buoy_x','buoy_y']):
-      p_nav.circle([self.cfg['buoy_x']],[self.cfg['buoy_y']],color='red',size=8)
+    # Use renderer list to set auto x/y limits
+    p_nav.x_range.renderers = p_render
+    p_nav.y_range.renderers = p_render
 
 
     dd = Div()
-    # dd.text = '<h6>'+env_name.split('/')[-1].replace('_',' ')+'</h6>'
-    dd.text = 'small uVis – vehicle track : %f' % (self.moos_time)
+    dd.text = 'small uVis – vehicle track : %s' % (time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time)))
     dd.align = 'center'
     dd.sizing_mode = 'stretch_width'
 
-    pp = gridplot([[None,dd],[p_nav_y,p_nav],[None,p_nav_x]],toolbar_location='right',sizing_mode='scale_width')
 
-    self.got_btr = False
+    # Add CTD : Sound Speed plot complement
+    if len(self.sound_speed['c'])>0:
+      p_ctd.circle(x='c',y='depth',source=self.sound_speed)
 
-    return(json_item(pp, self.cfg['target_id']))
+
+    pp = gridplot([[None,dd],[p_nav_y,p_nav],[p_nav_sm,p_nav_x]],toolbar_location='right',sizing_mode='scale_width')
+
+    return([json_item(pp, self.cfg['target_id']),json_item(p_ctd, 'plot_uvis3')])
 
 
   # ==================================================

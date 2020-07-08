@@ -72,6 +72,8 @@ class BTRPlot(uPlot):
     #   self.cfg.pop('dir')
     if 'btr_src' in self.cfg:
       self.vars_to_reg.append(self.cfg['btr_src'])
+      if self.cfg['btr_src']=='BEAM_DATA':
+        self.vars_to_reg.append('BEAM_ANGLES')
     else:
       self.vars_to_reg.append('IN_BTR_DB')
 
@@ -148,6 +150,7 @@ class BTRPlot(uPlot):
       logger.info('Got '+ansi.b_yellow+self.cfg['btr_src']+ansi.reset)
 
       s = msg.string()
+
       new_input_db = [np.float64(x) for x in s.split(',')]
 
       self.btr_data['frame'].append(self.btr_count)
@@ -167,6 +170,10 @@ class BTRPlot(uPlot):
       self.btr_count +=1
       self.got_btr = True
 
+    elif 'btr_src' in self.cfg.keys() and msg.is_name('BEAM_ANGLES'):
+      logger.info('Got '+ansi.b_yellow+'BEAM_ANGLES'+ansi.reset)
+      s = msg.string()
+      self.abhm = [np.float64(x) for x in s.split(',')]
 
     elif msg.is_name('CONTACT_REPORT_IN'):
 
@@ -209,87 +216,89 @@ class BTRPlot(uPlot):
     Generate Bokeh plots for BTR data.
     '''
 
-    # logger.info('Making plots')
+    if (not type(self.abhm)==None and len(self.btr_data['frame'])>0):
 
-    # Generate placeholder plots:
-    p_net   = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
-    p_btr   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width')
+      # logger.info('Making plots')
 
-
-    # Match Trend/Last and waterfall angles
-    p_net.xaxis.axis_label = 'Noise [dB]'
-    p_net.xaxis.ticker.desired_num_ticks = 3
-    p_net.yaxis.axis_label = 'Bearing [deg]'
-
-    p_btr.xaxis.axis_label = 'Frame [index]'
-    p_btr.yaxis.major_label_text_font_size = '0pt'
-
-    p_net.y_range = p_btr.y_range
+      # Generate placeholder plots:
+      p_net   = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
+      p_btr   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width')
 
 
-    # Account for pixel width and non-uniform angular spacing
-    xx = np.arange(self.btr_count-len(self.btr_data['vals']),self.btr_count+1)-0.5
-    ynet = self.abhm
-    yy = np.linspace(ynet[0],ynet[-1],len(ynet)*2+1)
+      # Match Trend/Last and waterfall angles
+      p_net.xaxis.axis_label = 'Noise [dB]'
+      p_net.xaxis.ticker.desired_num_ticks = 3
+      p_net.yaxis.axis_label = 'Bearing [deg]'
 
-    pix_width = np.gradient(yy)[0]
+      p_btr.xaxis.axis_label = 'Frame [index]'
+      p_btr.yaxis.major_label_text_font_size = '0pt'
 
-
-    # Trend and Last from true data record
-    btr_mat = np.array(self.btr_data['vals']).T
-
-    btr_trend = 10*np.log10(np.mean(10**(btr_mat/10),1))
-    btr_last = btr_mat[:,-1]
-
-    p_net.line(btr_trend,ynet,legend_label='Trend')
-    p_net.line(btr_last, ynet,color='red',legend_label='Latest')
+      p_net.y_range = p_btr.y_range
 
 
-    # Waterfall from interpolated data, to enable use of image()
-    btr_interp = interp1d(self.abhm,np.array(self.btr_data['vals']).T,axis=0)
-    btr_mat    = btr_interp(yy)
+      # Account for pixel width and non-uniform angular spacing
+      xx = np.arange(self.btr_count-len(self.btr_data['vals']),self.btr_count+1)-0.5
+      ynet = self.abhm
+      yy = np.linspace(ynet[0],ynet[-1],len(ynet)*2+1)
 
-    maxdb = np.max(btr_mat)
-
-    color_mapper =  LinearColorMapper(palette='Viridis256', low=maxdb-30, high=maxdb, nan_color='white')
-
-    p_btr.image(image=[btr_mat],
-                x = xx[0] , y = yy[0]-pix_width/2,
-                dw= len(self.btr_data['vals']), dh= np.ptp(yy)+pix_width,
-                color_mapper  = color_mapper)
-
-    color_bar = ColorBar(color_mapper=color_mapper,label_standoff=12, border_line_color=None, location=(0,0))
-    p_btr.add_layout(color_bar, 'right')
+      pix_width = np.gradient(yy)[0]
 
 
-    # Set render ranges
-    p_btr.x_range.start = xx[0]
-    p_btr.x_range.end   = xx[-1]
+      # Trend and Last from true data record
+      btr_mat = np.array(self.btr_data['vals']).T
 
-    p_btr.y_range.start = yy[0]
-    p_btr.y_range.end   = yy[-1]
+      btr_trend = 10*np.log10(np.mean(10**(btr_mat/10),1))
+      btr_last = btr_mat[:,-1]
 
-    # If contact reports received, add to plot
-    if len(self.brg_data['frame'])>0:
-      p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
+      p_net.line(btr_trend,ynet,legend_label='Trend')
+      p_net.line(btr_last, ynet,color='red',legend_label='Latest')
 
 
-    # Add annotations
-    p_btr.title.text = 'Signal Strength [dB]'
-    p_btr.title_location = 'right'
-    p_btr.title.align = 'center'
+      # Waterfall from interpolated data, to enable use of image()
+      btr_interp = interp1d(self.abhm,np.array(self.btr_data['vals']).T,axis=0)
+      btr_mat    = btr_interp(yy)
 
-    dd = Div()
-    dd.text = 'Bearing Time Record : %s' % (time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time)))
-    dd.align = 'center'
-    dd.sizing_mode = 'stretch_width'
+      maxdb = np.max(btr_mat)
 
-    pp = gridplot([[None,dd],[p_net,p_btr]],toolbar_location='right',sizing_mode='scale_width')
+      color_mapper =  LinearColorMapper(palette='Viridis256', low=maxdb-30, high=maxdb, nan_color='white')
 
-    # Finally, clear flag indicating new BTR data
-    self.got_btr = False
+      p_btr.image(image=[btr_mat],
+                  x = xx[0] , y = yy[0]-pix_width/2,
+                  dw= len(self.btr_data['vals']), dh= np.ptp(yy)+pix_width,
+                  color_mapper  = color_mapper)
 
-    return(json_item(pp, self.cfg['target_id']))
+      color_bar = ColorBar(color_mapper=color_mapper,label_standoff=12, border_line_color=None, location=(0,0))
+      p_btr.add_layout(color_bar, 'right')
+
+
+      # Set render ranges
+      p_btr.x_range.start = xx[0]
+      p_btr.x_range.end   = xx[-1]
+
+      p_btr.y_range.start = yy[0]
+      p_btr.y_range.end   = yy[-1]
+
+      # If contact reports received, add to plot
+      if len(self.brg_data['frame'])>0:
+        p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
+
+
+      # Add annotations
+      p_btr.title.text = 'Signal Strength [dB]'
+      p_btr.title_location = 'right'
+      p_btr.title.align = 'center'
+
+      dd = Div()
+      dd.text = 'Bearing Time Record : %s' % (time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time)))
+      dd.align = 'center'
+      dd.sizing_mode = 'stretch_width'
+
+      pp = gridplot([[None,dd],[p_net,p_btr]],toolbar_location='right',sizing_mode='scale_width')
+
+      # Finally, clear flag indicating new BTR data
+      self.got_btr = False
+
+      return(json_item(pp, self.cfg['target_id']))
 
 
   # ==================================================

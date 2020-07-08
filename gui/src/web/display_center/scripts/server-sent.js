@@ -21,7 +21,7 @@ function _onmessage (event) {
 		var json_in = JSON.parse(event.data.substr(6));
 		if (can_bokeh && document.visibilityState=='visible') {
 			// Temporarily lock element height
-			plot_height = document.getElementById(json_in['target_id']).clientHeight;
+			var plot_height = document.getElementById(json_in['target_id']).clientHeight;
 			document.getElementById(json_in['target_id']).style.height = plot_height+'px';
 			document.getElementById(json_in['target_id']).innerHTML = '';
 			Bokeh.embed.embed_item(json_in);
@@ -138,7 +138,7 @@ document.onvisibilitychange = function(){
 		for (var target_id in new_plots) {
 			console.log('Embedding archived : '+target_id);
 
-			plot_height = document.getElementById(target_id).clientHeight;
+			var plot_height = document.getElementById(target_id).clientHeight;
 			document.getElementById(target_id).style.height = plot_height+'px';
 			document.getElementById(target_id).innerHTML = '';
 

@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', function(event){
   $('.plot_panel.plot_panel [id$=1]').css('display','block');
 
   // activate first panel in each of the navbars
+  var panel;
   for (var navBar in navBars) {
     if (navBar.substr(0,4)==='nav-') {
       panel = Object.entries(navBars[navBar])[0][1];
