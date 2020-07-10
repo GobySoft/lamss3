@@ -113,9 +113,9 @@ function _onerror () {
 
 function connect () {
 	if (window.location.protocol=='https:') {
-		ws = new WebSocket("wss://"+window.location.hostname+":6789/");
+		ws = new WebSocket("wss://"+window.location.hostname+":50002/");
 	} else {
-		ws = new WebSocket("ws://"+window.location.hostname+":6789/");
+		ws = new WebSocket("ws://"+window.location.hostname+":50002/");
 	};
 	ws.onmessage = _onmessage;
 	ws.onopen    = _onopen;
