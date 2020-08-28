@@ -21,6 +21,11 @@ import lib_pybellhop as pbel
 from .uPlot import uPlot
 from .Ansi import Ansi as ansi
 
+tooltips = {"line": [("noise", "@x{0.00} dB"),
+                     ("bearing", "@y{0.00} deg")],
+            "btr" : [("index", "$x{0}"),
+                     ("bearing", "$y{0.00} deg"),
+                     ("noise", "@{image} dB")]}
 
 class BTRPlot(uPlot):
   '''
@@ -221,8 +226,8 @@ class BTRPlot(uPlot):
       # logger.info('Making plots')
 
       # Generate placeholder plots:
-      p_net   = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
-      p_btr   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width')
+      p_net   = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['line'])
+      p_btr   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width',tooltips=tooltips['btr'])
 
 
       # Match Trend/Last and waterfall angles

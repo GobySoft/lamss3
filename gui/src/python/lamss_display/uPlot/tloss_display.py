@@ -20,6 +20,11 @@ import lib_pybellhop as pbel
 from .uPlot import uPlot
 from .Ansi import Ansi as ansi
 
+tooltips = {"TL"  : [("range", "$x{0.00 a}m"),
+                     ("depth", "$y{0.00 a}m"),
+                     ("TL", "@{image} dB")],
+            "ssp" : [("c", "@x{0.00} m/s"),
+                     ("depth", "@y{0.00 a}m")]}
 
 class TLossDisplay(uPlot):
   '''
@@ -237,8 +242,8 @@ class TLossDisplay(uPlot):
     self.ssp = ssp
 
     # Generate placeholder plots:
-    p_ssp = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
-    shd   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width')
+    p_ssp = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['ssp'])
+    shd   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width',tooltips=tooltips['TL'])
 
     # Plot SSP:
     p_ssp.xaxis.axis_label = 'Sound Speed [m/s]     ' # trailing white space needed to avoid text cropping in gridplot

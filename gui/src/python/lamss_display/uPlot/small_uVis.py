@@ -20,6 +20,16 @@ import lib_pybellhop as pbel
 from .uPlot import uPlot
 from .Ansi import Ansi as ansi
 
+tooltips = {"xy": [("x", "@x{0.00 a}m"),
+                   ("y", "@y{0.00 a}m")],
+            "xz": [("x", "@x{0.00 a}m"),
+                   ("depth", "@y{0.00 a}m")],
+            "yz": [("depth", "@x{0.00 a}m"),
+                   ("y", "@y{0.00 a}m")],
+            "ssp":[("c", "@c{0.00} m/s"),
+                   ("depth", "@depth{0.00 a}m")],
+           }
+
 
 class SmalluVis(uPlot):
   '''
@@ -253,11 +263,11 @@ class SmalluVis(uPlot):
     # logger.info('Making plots')
 
     # Generate placeholder plots:
-    p_nav_y  = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
-    p_nav    = figure(plot_width=350, plot_height=350, match_aspect=True, sizing_mode='stretch_width')
-    p_nav_sm = figure(plot_width=150, plot_height=150, match_aspect=True, sizing_mode='fixed')
-    p_nav_x  = figure(plot_width=350, plot_height=150, sizing_mode='stretch_width')
-    p_ctd    = figure(plot_width=150, plot_height=350, sizing_mode='fixed')
+    p_nav_y  = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['yz'])
+    p_nav    = figure(plot_width=350, plot_height=350, match_aspect=True, sizing_mode='stretch_width',tooltips=tooltips['xy'])
+    p_nav_sm = figure(plot_width=150, plot_height=150, match_aspect=True, sizing_mode='fixed',tooltips=tooltips['xy'])
+    p_nav_x  = figure(plot_width=350, plot_height=150, sizing_mode='stretch_width',tooltips=tooltips['xz'])
+    p_ctd    = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['ssp'])
 
     p_nav_sm.border_fill_color = 'lightskyblue'
     p_nav_sm.border_fill_alpha = 0.2
