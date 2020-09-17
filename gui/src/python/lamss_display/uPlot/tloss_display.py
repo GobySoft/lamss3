@@ -328,20 +328,20 @@ class TLossDisplay(uPlot):
 
       rr = ((veh1['x']-veh2['x'])**2+(veh1['y']-veh2['y'])**2)**(1/2)/1000
       self.node_history['r'].append(rr)
-      self.node_history['depth'].append(veh1['depth'])
+      self.node_history['depth'].append(veh2['depth'])
 
 
-      logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],rr,veh1['depth']))
+      logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],0,veh1['depth']))
       shd.circle([rr], [veh1['depth']],color='red',size=8)
-      shd.add_layout(Label(x=rr, y=veh1['depth'], text=self.cfg['vehicle1'],text_color='white'))
+      shd.add_layout(Label(x=0, y=veh1['depth'], text=self.cfg['vehicle1'],text_color='white'))
 
     # if not self.node_reports[1]=={}:
       # veh2['r'] = (veh2['x']**2+veh2['y']**2)**(1/2)/1000
 
-      logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],0,veh2['depth']))
+      logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],rr,veh2['depth']))
       # shd.circle(x='x',y='y',source=veh2)
       shd.circle([0], [veh2['depth']],color='red',size=8)
-      shd.add_layout(Label(x=0, y=veh2['depth'], text=self.cfg['vehicle2'],text_color='white'))
+      shd.add_layout(Label(x=rr, y=veh2['depth'], text=self.cfg['vehicle2'],text_color='white'))
 
     if len(self.node_history['r'])>1:
       shd.circle(x='r',y='depth',source=self.node_history,color='red')
