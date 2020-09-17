@@ -20,12 +20,12 @@ import lib_pybellhop as pbel
 from .uPlot import uPlot
 from .Ansi import Ansi as ansi
 
-tooltips = {"xy": [("x", "@x{0.00 a}m"),
-                   ("y", "@y{0.00 a}m")],
-            "xz": [("x", "@x{0.00 a}m"),
+tooltips = {"xy": [("x", "@x{0.00 }km"),
+                   ("y", "@y{0.00 }km")],
+            "xz": [("x", "@x{0.00 }km"),
                    ("depth", "@y{0.00 a}m")],
             "yz": [("depth", "@x{0.00 a}m"),
-                   ("y", "@y{0.00 a}m")],
+                   ("y", "@y{0.00 }km")],
             "ssp":[("c", "@c{0.00} m/s"),
                    ("depth", "@depth{0.00 a}m")],
            }
@@ -299,6 +299,7 @@ class SmalluVis(uPlot):
     p_ctd.yaxis.axis_label = 'Depth [m]'
     p_ctd.xaxis.ticker.desired_num_ticks = 2
     p_ctd.xaxis.major_label_orientation  = 45
+    p_ctd.y_range.flipped = True
 
 
     # Add boundary boxes: op_box, target box
