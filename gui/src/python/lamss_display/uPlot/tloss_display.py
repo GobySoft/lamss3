@@ -20,7 +20,7 @@ import lib_pybellhop as pbel
 from .uPlot import uPlot
 from .Ansi import Ansi as ansi
 
-tooltips = {"TL"  : [("range", "$x{0.00 a}m"),
+tooltips = {"TL"  : [("range", "$x{0.00 }km"),
                      ("depth", "$y{0.00 a}m"),
                      ("TL", "@{image} dB")],
             "ssp" : [("c", "@x{0.00} m/s"),
@@ -332,7 +332,7 @@ class TLossDisplay(uPlot):
 
 
       logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],0,veh1['depth']))
-      shd.circle([rr], [veh1['depth']],color='red',size=8)
+      shd.circle([0], [veh1['depth']],color='red',size=8)
       shd.add_layout(Label(x=0, y=veh1['depth'], text=self.cfg['vehicle1'],text_color='white'))
 
     # if not self.node_reports[1]=={}:
@@ -340,7 +340,7 @@ class TLossDisplay(uPlot):
 
       logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],rr,veh2['depth']))
       # shd.circle(x='x',y='y',source=veh2)
-      shd.circle([0], [veh2['depth']],color='red',size=8)
+      shd.circle([rr], [veh2['depth']],color='red',size=8)
       shd.add_layout(Label(x=rr, y=veh2['depth'], text=self.cfg['vehicle2'],text_color='white'))
 
     if len(self.node_history['r'])>1:
