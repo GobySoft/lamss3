@@ -90,6 +90,8 @@ class TLossDisplay(uPlot):
       self.cfg['directory'] = kwargs['dir']
       self.cfg.pop('dir')
 
+    self.cfg['directory'] = self.cfg['directory'].format(MISSION_ROOT=kwargs['mission_root'])
+
     self.log_config()
 
 
