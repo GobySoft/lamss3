@@ -139,7 +139,7 @@ class TLossDisplay(uPlot):
 
         # Check if new_config clears before plotting:
         if self.new_config and '%s_%s_to_%s'%(self.name,self.cfg['vehicle1'],self.cfg['vehicle2']) in shdfil:
-          new_config = False
+          self.new_config = False
 
         if not self.new_config:
 
