@@ -1,49 +1,157 @@
+'use strict';
 
-if(typeof(EventSource) !== "undefined") {
-	var source = new EventSource("scripts/lamss_display_updater.php");
+// var last_embed = new Date().getTime();
 
-	source.onmessage = function(event) {
-		// console.log("message received!");
+var connect_timeout;
+var reconnect_counter = 0;
+var plot_height_reset;
+
+var new_plots = {};
+
+function _onmessage (event) {
+	// console.log("message received!");
+	if (event.data.substr(0,6) === "bokeh:") {
+		console.log("RECEIVED: " +event.data.substr(0,50)+'[...]');
+	} else {
 		console.log("RECEIVED: " +event.data);
+	}
 
-		if (event.data.substr(0,4) === "img:") {
-			var img_stats = JSON.parse(event.data.substr(4));
-			var image = document.querySelector('#' + img_stats.id + ' img');
-			image.src = img_stats.src + "?" + img_stats.time;
+	if (event.data.substr(0,6) === "bokeh:") {
+		// === HANDLE PAYLOAD: Bokeh ===
+		var json_in = JSON.parse(event.data.substr(6));
+		if (can_bokeh && document.visibilityState=='visible') {
+			// Temporarily lock element height
+			var plot_height = document.getElementById(json_in['target_id']).clientHeight;
+			document.getElementById(json_in['target_id']).style.height = plot_height+'px';
+			document.getElementById(json_in['target_id']).innerHTML = '';
+			Bokeh.embed.embed_item(json_in);
 
-		} else if (event.data.substr(0,5) === "json:") {
-			try { var json_in = JSON.parse(event.data.substr(5)); }
-			catch (err) {console.log("error parsing JSON");}
+			plot_height_reset = setTimeout( function(){
+					document.getElementById(json_in['target_id']).style.height = '';
+					resize(); // resize() defined in nav.js
+			  }, 100);
 
-			if (json_in.hasOwnProperty('eofs')) {
-				var vals = json_in['eofs'];
+			// console.log(document.visibilityState);
+		} else {
+			new_plots[json_in['target_id']] = json_in;
+			console.log(new_plots);
+		}
 
-				// Disable
-				for (ii = 1; ii < 9; ii++) {
-					eof = "eof"+ii;
-					document.getElementById(eof).innerHTML = "--";
-					document.getElementById(eof).className = document.getElementById(eof).className.replace("active","");
-				}
+	} else if (event.data.substr(0,4) === "img:") {
+		// === HANDLE PAYLOAD: Image ===
+		var img_stats = JSON.parse(event.data.substr(4));
+		var image = document.querySelector('#' + img_stats.id + ' img');
+		image.src = img_stats.src + "?" + img_stats.time;
 
-				for (var eof in vals) {
-					console.log(vals[eof]);
-					document.getElementById(eof).innerHTML = vals[eof];
-					document.getElementById(eof).className = "active";
-				}
+	} else if (event.data.substr(0,5) === "json:") {
+		// === HANDLE PAYLOAD: JSON (non-Bokeh) ===
+		try { var json_in = JSON.parse(event.data.substr(5)); }
+		catch (err) {console.log("error parsing JSON");}
+
+		if (json_in.hasOwnProperty('eofs')) {
+			var vals = json_in['eofs'];
+
+			// Reset EOF Table
+			for (ii = 1; ii < 9; ii++) {
+				eof = "eof"+ii;
+				document.getElementById(eof).innerHTML = "--";
+				document.getElementById(eof).className = document.getElementById(eof).className.replace("active","");
 			}
 
-			// console.log(json_in);
-
-		} else if (event.data.substr(0,4) === "dbm:") {
-			document.getElementById("debug-in").innerHTML += "Debug Msg:   " + event.data.substr(4) + "<br>";
-		} else if (event.data.substr(0,4) === "msg:") {
-			document.getElementById("debug-in").innerHTML += "Msg:   " + event.data.substr(4) + "<br>";
-		} else if (event.data.substr(0,4) === "log:") {
-			console.log(event.data.substr(4));
-		} else {
-			document.getElementById("debug-in").innerHTML += "unknown : "+ event.data + "<br>";
+			for (var eof in vals) {
+				console.log(vals[eof]);
+				document.getElementById(eof).innerHTML = vals[eof];
+				document.getElementById(eof).className = "active";
+			}
 		}
-	};
-} else {
-	document.getElementById("result").innerHTML = "Sorry, your browser does not support server-sent events...";
+
+		// console.log(json_in);
+
+	} else if (event.data.substr(0,4) === "dbm:") {
+		document.getElementById("debug-in").innerHTML += "Debug Msg:   " + event.data.substr(4) + "<br>";
+	} else if (event.data.substr(0,4) === "msg:") {
+		document.getElementById("debug-in").innerHTML += "Msg:   " + event.data.substr(4) + "<br>";
+	} else if (event.data.substr(0,4) === "log:") {
+		console.log(event.data.substr(4));
+	} else {
+		console.log("unknown event!");
+		document.getElementById("debug-in").innerHTML += "unknown : "+ event.data + "<br>";
+	}
+};
+
+function _onopen () {
+	// console.log("onopen called");
+	document.getElementById("loader1").style.display = "none";
+	document.getElementById("loader2").style.display = "none";
+	reconnect_counter = 0;
+	clearTimeout(connect_timeout);
+};
+
+// if(typeof(EventSource) !== "undefined") {
+// 	console.log(typeof(EventSource))
+// 	var source = new EventSource("scripts/lamss_display_updater.php");
+// 	source.onmessage = _onmessage;
+// 	source.onconnect = _onconnect;
+// } else {
+// 	document.getElementById("result").innerHTML = "Sorry, your browser does not support server-sent events...";
+// }
+
+function _onclose () {
+	console.log('WebSocket closed!');
+	document.getElementById("loader1").style.display = "flex";
+	document.getElementById("loader2").style.display = "flex";
+	connect_timeout = setTimeout( function(){
+		connect();
+  }, 3000);
 }
+
+function _onerror () {
+	// onerror is followed by onclose; use onclose to reconnect
+	console.log('Could not connect to WebSocket server. Will try again in 3 seconds. Attempt number: '+reconnect_counter);
+	reconnect_counter += 1;
+}
+
+function connect () {
+	if (window.location.protocol=='https:') {
+		ws = new WebSocket("wss://"+window.location.hostname+":50002/");
+	} else {
+		ws = new WebSocket("ws://"+window.location.hostname+":50002/");
+	};
+	ws.onmessage = _onmessage;
+	ws.onopen    = _onopen;
+	ws.onclose   = _onclose;
+	ws.onerror   = _onerror;
+}
+
+
+if(typeof(EventSource) !== "undefined") {
+	var ws;
+	connect();
+} else {
+	document.getElementById("result").innerHTML = "Sorry, your browser does not support WebSockets...";
+};
+
+
+
+document.onvisibilitychange = function(){
+	if (can_bokeh && document.visibilityState=='visible') {
+		for (var target_id in new_plots) {
+			console.log('Embedding archived : '+target_id);
+
+			var plot_height = document.getElementById(target_id).clientHeight;
+			document.getElementById(target_id).style.height = plot_height+'px';
+			document.getElementById(target_id).innerHTML = '';
+
+			Bokeh.embed.embed_item(new_plots[target_id]);
+
+			plot_height_reset = setTimeout( function(){
+					document.getElementById(target_id).style.height = '';
+					resize(); // resize() defined in nav.js
+			  }, 100);
+
+			delete new_plots[target_id];
+		}
+	}
+	console.log('Remaining buffered plots:');
+	console.log(new_plots);
+};

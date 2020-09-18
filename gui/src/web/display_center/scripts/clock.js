@@ -3,6 +3,7 @@ function startTime() {
   var h = today.getUTCHours();
   var m = today.getUTCMinutes();
   var s = today.getUTCSeconds();
+  h = checkTime(h);
   m = checkTime(m);
   s = checkTime(s);
   document.getElementById('clock').innerHTML =
