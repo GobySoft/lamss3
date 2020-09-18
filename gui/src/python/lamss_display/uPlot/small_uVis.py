@@ -20,11 +20,14 @@ import lib_pybellhop as pbel
 from .uPlot import uPlot
 from .Ansi import Ansi as ansi
 
-tooltips = {"xy": [("x", "@x{0.00 }km"),
+tooltips = {"xy": [("name", "$name"),
+                   ("x", "@x{0.00 }km"),
                    ("y", "@y{0.00 }km")],
-            "xz": [("x", "@x{0.00 }km"),
+            "xz": [("name", "$name"),
+                   ("x", "@x{0.00 }km"),
                    ("depth", "@y{0.00 a}m")],
-            "yz": [("depth", "@x{0.00 a}m"),
+            "yz": [("name", "$name"),
+                   ("depth", "@x{0.00 a}m"),
                    ("y", "@y{0.00 }km")],
             "ssp":[("c", "@c{0.00} m/s"),
                    ("depth", "@depth{0.00 a}m")],
@@ -307,8 +310,8 @@ class SmalluVis(uPlot):
     for item in [p_nav,p_nav_sm]:
       item.multi_polygons([[[ self.cfg['x_opbox'],self.cfg['tgt_box_x'] ]]],
                            [[[ self.cfg['y_opbox'],self.cfg['tgt_box_y'] ]]],
-                           fill_color='red',fill_alpha=0.1,line_width=1,line_color='red')
-      item.patch(self.cfg['tgt_box_x'],self.cfg['tgt_box_y'],fill_color=None,line_width=4,line_color='green')
+                           fill_color='red',fill_alpha=0.1,line_width=1,line_color='red',name='op_box')
+      item.patch(self.cfg['tgt_box_x'],self.cfg['tgt_box_y'],fill_color=None,line_width=4,line_color='green',name='tgt_box')
 
 
     # Create renderer list
@@ -317,8 +320,8 @@ class SmalluVis(uPlot):
 
     # Add BUOY, if data is available
     if all(x in self.cfg.keys() for x in ['buoy_x','buoy_y']):
-      p_render.append(p_nav.circle([self.cfg['buoy_x']],[self.cfg['buoy_y']],color='red',size=8))
-      p_nav_sm.circle([self.cfg['buoy_x']],[self.cfg['buoy_y']],color='red',size=8)
+      p_render.append(p_nav.circle([self.cfg['buoy_x']/1000],[self.cfg['buoy_y']/1000],color='red',size=8,name='buoy'))
+      p_nav_sm.circle([self.cfg['buoy_x']/1000],[self.cfg['buoy_y']/1000],color='red',size=8,name='buoy')
 
 
     # Add AUV nav history
@@ -327,32 +330,32 @@ class SmalluVis(uPlot):
     node_hist['x'] = [x/1000 for x in node_hist['x']]
     node_hist['y'] = [x/1000 for x in node_hist['y']]
 
-    p_render.append(p_nav.line(x='x',y='y',source=node_hist,line_color='mediumorchid'))
-    p_nav_sm.line(x='x',y='y',source=node_hist,line_color='mediumorchid')
-    p_nav_x.line(x='x',y='depth',source=node_hist,line_color='mediumorchid')
-    p_nav_y.line(x='depth',y='y',source=node_hist,line_color='mediumorchid')
+    p_render.append(p_nav.line(x='x',y='y',source=node_hist,line_color='mediumorchid',name='history'))
+    p_nav_sm.line(x='x',y='y',source=node_hist,line_color='mediumorchid',name='history')
+    p_nav_x.line(x='x',y='depth',source=node_hist,line_color='mediumorchid',name='history')
+    p_nav_y.line(x='depth',y='y',source=node_hist,line_color='mediumorchid',name='history')
 
 
     # Add AUV nav latest
-    p_nav.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
-    p_nav_sm.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
-    p_nav_x.circle([node_hist['x'][-1]],[node_hist['depth'][-1]],color='mediumorchid',size=4)
-    p_nav_y.circle([node_hist['depth'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4)
+    p_nav.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav_sm.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav_x.circle([node_hist['x'][-1]],[node_hist['depth'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav_y.circle([node_hist['depth'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
 
 
     # Add ARRAY, if data is available
     if (all([len(self.cable_shape[it])>0  for it in ['x','y','depth']]) and
         all([len(self.array[it])>0  for it in ['x','y','depth']])):
 
-      p_render.append(p_nav.line(x='x',y='y',source=self.cable_shape,line_color='blue'))
-      p_nav_sm.line(x='x',y='y',source=self.cable_shape,line_color='blue')
-      p_nav_x.line(x='x',y='depth',source=self.cable_shape,line_color='blue')
-      p_nav_y.line(x='depth',y='y',source=self.cable_shape,line_color='blue')
+      p_render.append(p_nav.line(x='x',y='y',source=self.cable_shape,line_color='blue',name='cable'))
+      p_nav_sm.line(x='x',y='y',source=self.cable_shape,line_color='blue',name='cable')
+      p_nav_x.line(x='x',y='depth',source=self.cable_shape,line_color='blue',name='cable')
+      p_nav_y.line(x='depth',y='y',source=self.cable_shape,line_color='blue',name='cable')
 
-      p_render.append(p_nav.line(x='x',y='y',source=self.array,line_color='blue',line_width=2))
-      p_nav_sm.line(x='x',y='y',source=self.array,line_color='blue',line_width=2)
-      p_nav_x.line(x='x',y='depth',source=self.array,line_color='blue',line_width=2)
-      p_nav_y.line(x='depth',y='y',source=self.array,line_color='blue',line_width=2)
+      p_render.append(p_nav.line(x='x',y='y',source=self.array,line_color='blue',line_width=2,name='array'))
+      p_nav_sm.line(x='x',y='y',source=self.array,line_color='blue',line_width=2,name='array')
+      p_nav_x.line(x='x',y='depth',source=self.array,line_color='blue',line_width=2,name='array')
+      p_nav_y.line(x='depth',y='y',source=self.array,line_color='blue',line_width=2,name='array')
 
 
     # Use renderer list to set auto x/y limits
