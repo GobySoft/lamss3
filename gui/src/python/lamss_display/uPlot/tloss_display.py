@@ -379,7 +379,7 @@ class TLossDisplay(uPlot):
       veh2 = self.node_reports[1]
 
       facr = self.cfg['max_r']/np.sqrt((veh2['x']-veh1['x'])**2+(veh2['y']-veh1['y'])**2)
-      delr = self.cfg['max_r']/10
+      delr = self.cfg['max_r']/25.0
 
       svp_req = ('@PB[SVP.Request] request_id: 1 utc_time: %15f' % (veh2['time'])
                 +' source_lat: %9f'   % (veh1['lat'])
