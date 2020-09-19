@@ -232,7 +232,7 @@ class TLossDisplay(uPlot):
 
     # new_env = pbel.read_env(self.cfg['directory']+env_name,'')
     try:
-      new_env = pbel.read_env(env_name,'')
+      new_env = pbel.read_env(env_name,'BELLHOP')
     except:
       logger.error('Could not read ENV file')
       return None
@@ -284,12 +284,12 @@ class TLossDisplay(uPlot):
 
         tl = 20*np.log10(tl)
 
-        xx = [shdfil['Pos']['r']['range'][it]/1000 for it in [0,-1]]
-        yy = [shdfil['Pos']['r']['z'][it] for it in [0,-1]]
+        xx = [new_env['Pos']['r']['range'][it] for it in [0,-1]]
+        yy = [new_env['Pos']['r']['z'][it] for it in [0,-1]]
 
         # check if bathy (*.bty) exists:
-        if os.path.basename(env_name+'.bty') in os.listdir(self.cfg['directory']):
-          yy[-1] = self.cfg['max_depth']
+        # if os.path.basename(env_name+'.bty') in os.listdir(self.cfg['directory']):
+        #   yy[-1] = self.cfg['max_depth']
 
         color_mapper =  LinearColorMapper(palette='Viridis256', low=-100, high=-40, nan_color='white')
 
