@@ -376,7 +376,18 @@ class SmalluVis(uPlot):
 
     pp = gridplot([[None,dd],[p_nav_y,p_nav],[p_nav_sm,p_nav_x]],toolbar_location='right',sizing_mode='scale_width')
 
-    return([json_item(pp, self.cfg['target_id']),json_item(p_ctd, 'plot_uvis3')])
+    ret_list = []
+    try:
+      ret_list.append(json_item(pp, self.cfg['target_id']))
+    except:
+      logger.warn(ansi.b_magenta+'Could not export JSON for '+self.name+':'+self.cfg['target_id']+ansi.reset)
+
+    try:
+      ret_list.append(json_item(p_ctd, 'plot_uvis3'))
+    except:
+      logger.warn(ansi.b_magenta+'Could not export JSON for '+self.name+':'+self.cfg['target_id']+ansi.reset)
+
+    return(ret_list)
 
 
   # ==================================================

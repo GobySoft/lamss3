@@ -156,7 +156,7 @@ class BTRPlot(uPlot):
 
       s = msg.string()
 
-      new_input_db = [np.float64(x) for x in s.split(',')]
+      new_input_db = [np.float64(x) if not 'nan' in x.lower() else np.nan for x in s.split(',')]
 
       self.btr_data['frame'].append(self.btr_count)
       self.btr_data['time'].append( np.ceil( np.float64(self.moos_time) ) )

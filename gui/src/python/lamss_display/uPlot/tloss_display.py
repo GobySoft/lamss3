@@ -107,7 +107,7 @@ class TLossDisplay(uPlot):
     if ( time.time() > (self.last_svp_req + self.cfg['svp_interval']) ):
       svp_req = self.make_svp_request()
       if not svp_req == None:
-        logger.info('Posting SVP_REQUEST')
+        logger.info('Posting '+ansi.b_blue+'SVP_REQUEST'+ansi.reset)
         self.pmc.notify('SVP_REQUEST',svp_req)
         self.last_svp_req = time.time()
 
@@ -116,7 +116,7 @@ class TLossDisplay(uPlot):
     if ( time.time() > (self.last_shd_req + self.cfg['shd_interval']) ):
       shd_req = self.make_bellhop_request()
       if not shd_req == None:
-        logger.info('Posting BELLHOP_REQUEST')
+        logger.info('Posting '+ansi.b_blue+'BELLHOP_REQUEST'+ansi.reset)
         self.pmc.notify('BELLHOP_REQUEST',shd_req)
         self.last_shd_req = time.time()
 
@@ -286,6 +286,10 @@ class TLossDisplay(uPlot):
 
         xx = [shdfil['Pos']['r']['range'][it]/1000 for it in [0,-1]]
         yy = [shdfil['Pos']['r']['z'][it] for it in [0,-1]]
+
+        # check if bathy (*.bty) exists:
+        if os.path.basename(env_name+'.bty') in os.listdir(self.cfg['directory']):
+          yy[-1] = self.cfg['max_depth']
 
         color_mapper =  LinearColorMapper(palette='Viridis256', low=-100, high=-40, nan_color='white')
 
