@@ -331,7 +331,6 @@ class BTRPlot(uPlot):
 
       # If contact reports received, add to plot
       if len(self.brg_data['frame'])>0:
-        logger.info(ansi.b_cyan+'plotting btr contact data'+ansi.reset)
         p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
 
 
