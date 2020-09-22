@@ -82,6 +82,9 @@ class uPlot:
     # switch args
     if 'replay' in args:
       self.iterate = self.run_replay
+      self.is_replay = True
+    else:
+      self.is_replay = False
 
     # keyword args
     if 'name' in kwargs.keys():
@@ -107,14 +110,18 @@ class uPlot:
     self.pmc.set_on_connect_callback(self.on_connect)
     self.pmc.set_on_mail_callback(self.on_new_mail)
 
-    if not 'replay' in args:
+    # end __init__()
+
+  # ==================================================
+  # ==================================================
+  def start_app(self,*args):
+    if not self.is_replay:
       logger.info('  Server Host = %s,' % (self.server_host)+
                   '  Server Port = %s,' % (self.server_port)+
                   '  Client Name = %s'  % (self.name))
       self.start_connection()
 
-
-    # end __init__()
+    self.log_config()
 
 
   # ==================================================

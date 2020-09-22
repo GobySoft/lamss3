@@ -85,7 +85,7 @@ class BTRPlot(uPlot):
     else:
       self.vars_to_reg.append('IN_BTR_DB')
 
-    self.log_config()
+    self.start_app()
 
 
   # ==================================================
@@ -193,8 +193,8 @@ class BTRPlot(uPlot):
       s = msg.string()
       brg = 0
 
-      bstat_str = s[s.find('state=')+6:s.find(',bearing=')-1]
-      brg_str = s[s.find('bearing=')+8:s.find(',xp=')-1]
+      bstat_str = s[s.find('state=')+6:s.find('bearing=')-1]
+      brg_str = s[s.find('bearing=')+8:s.find('xp=')-1]
 
       if len(bstat_str)>0 and len(brg_str)>0:
         bstat = int(bstat_str)
@@ -205,6 +205,9 @@ class BTRPlot(uPlot):
           rel_brg = brg-self.ael_hdg
         elif bstat == 1:
           rel_brg = brg
+        else:
+          logger.debug(ansi.b_red+'rel_brg trap'+ansi.reset)
+          rel_brg = 0
 
         while rel_brg > 180:
           rel_brg -= 360
@@ -328,6 +331,7 @@ class BTRPlot(uPlot):
 
       # If contact reports received, add to plot
       if len(self.brg_data['frame'])>0:
+        logger.info(ansi.b_cyan+'plotting btr contact data'+ansi.reset)
         p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
 
 
