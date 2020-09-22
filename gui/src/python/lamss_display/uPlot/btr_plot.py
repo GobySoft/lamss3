@@ -81,6 +81,7 @@ class BTRPlot(uPlot):
         self.vars_to_reg.append('BEAM_ANGLES')
         self.vars_to_reg.append('AEL_HEADING')
         self.vars_to_reg.append('BEARING_STAT')
+        self.ael_hdg = 0
     else:
       self.vars_to_reg.append('IN_BTR_DB')
 
@@ -183,8 +184,8 @@ class BTRPlot(uPlot):
       self.abhm = [np.float64(x) for x in s.split(',')]
 
     elif msg.is_name('AEL_HEADING'):
-      ael_hdg = msg.double()
-      
+      self.ael_hdg = msg.double()
+
     elif msg.is_name('BEARING_STAT'):
 
       logger.info('Got '+ansi.b_yellow+'BEARING_STAT'+ansi.reset)
@@ -192,19 +193,19 @@ class BTRPlot(uPlot):
       s = msg.string()
       brg = 0
 
-      bstat_str = s[s.find('state=')+6:s.find(',bearing=')-1] 
+      bstat_str = s[s.find('state=')+6:s.find(',bearing=')-1]
       brg_str = s[s.find('bearing=')+8:s.find(',xp=')-1]
 
-      if len(hdg_str)>0 and len(brg_str)>0:
+      if len(bstat_str)>0 and len(brg_str)>0:
         bstat = int(bstat_str)
         brg = np.float64(brg_str)
-        if bstat == 2: 
+        if bstat == 2:
           if brg > 180.0:
             brg = brg - 360.0
-          rel_brg = brg-ael_hdg
+          rel_brg = brg-self.ael_hdg
         elif bstat == 1:
           rel_brg = brg
-          
+
         while rel_brg > 180:
           rel_brg -= 360
         while rel_brg<=-180:
