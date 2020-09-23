@@ -159,9 +159,7 @@ class SmalluVis(uPlot):
     #   self.cfg['directory'] = kwargs['dir']
     #   self.cfg.pop('dir')
 
-
-
-    self.log_config()
+    self.start_app()
 
 
   # ==================================================

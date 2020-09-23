@@ -29,7 +29,7 @@ tooltips = {"line": [("noise", "@x{0.00} dB"),
 
 class BTRPlot(uPlot):
   '''
-  TLossDiplay is a child class of uPlot
+  BTRPlot is a child class of uPlot
   '''
 
   # ==================================================
@@ -63,7 +63,7 @@ class BTRPlot(uPlot):
     self.btr_data = {'frame':[],'vals':[],'time':[]}
     self.brg_data = {'frame':[],'vals':[]}
     self.btr_count = 0
-
+    self.bstat = 0
 
     ## 4) Process additional argument-accessible values
     # switch args
@@ -79,10 +79,13 @@ class BTRPlot(uPlot):
       self.vars_to_reg.append(self.cfg['btr_src'])
       if self.cfg['btr_src']=='BEAM_DATA':
         self.vars_to_reg.append('BEAM_ANGLES')
+        self.vars_to_reg.append('AEL_HEADING')
+        self.vars_to_reg.append('BEARING_STAT')
+        self.ael_hdg = 0
     else:
       self.vars_to_reg.append('IN_BTR_DB')
 
-    self.log_config()
+    self.start_app()
 
 
   # ==================================================
@@ -180,6 +183,48 @@ class BTRPlot(uPlot):
       s = msg.string()
       self.abhm = [np.float64(x) for x in s.split(',')]
 
+    elif msg.is_name('AEL_HEADING'):
+      self.ael_hdg = msg.double()
+
+    elif msg.is_name('BEARING_STAT'):
+
+      logger.info('Got '+ansi.b_yellow+'BEARING_STAT'+ansi.reset)
+
+      s = msg.string()
+      brg = 0
+
+      bstat_str = s[s.find('state=')+6:s.find('bearing=')-1]
+      brg_str = s[s.find('bearing=')+8:s.find('xp=')-1]
+
+      if len(bstat_str)>0 and len(brg_str)>0:
+        self.bstat = int(bstat_str)
+        brg = np.float64(brg_str)
+        if self.bstat == 2:
+          if brg > 180.0:
+            brg = brg - 360.0
+          rel_brg = brg-self.ael_hdg
+        elif self.bstat == 1:
+          rel_brg = brg
+        else:
+          rel_brg = 0
+
+        while rel_brg > 180:
+          rel_brg -= 360
+        while rel_brg<=-180:
+          rel_brg += 360
+
+        if self.cfg['min_angle'] == 0:
+          rel_brg = np.abs(rel_brg)
+
+        if rel_brg > -180:
+          self.brg_data['frame'].append(self.btr_count)
+          self.brg_data['vals'].append(rel_brg)
+
+          # When appending new data, make sure to trim by frame number
+          mask = np.array(self.brg_data['frame']) > self.btr_count-self.cfg['hist_length']
+          self.brg_data['frame'] = [self.brg_data['frame'][x] for x,y in enumerate(mask) if y]
+          self.brg_data['vals']  = [self.brg_data['vals'][x]  for x,y in enumerate(mask) if y]
+
     elif msg.is_name('CONTACT_REPORT_IN'):
 
       logger.info('Got '+ansi.b_yellow+'CONTACT_REPORT_IN'+ansi.reset)
@@ -210,6 +255,8 @@ class BTRPlot(uPlot):
           mask = np.array(self.brg_data['frame']) > self.btr_count-self.cfg['hist_length']
           self.brg_data['frame'] = [self.brg_data['frame'][x] for x,y in enumerate(mask) if y]
           self.brg_data['vals']  = [self.brg_data['vals'][x]  for x,y in enumerate(mask) if y]
+          # Only absolute tracks reported to topside
+          self.bstat = 2;
 
     # return True
 
@@ -285,11 +332,13 @@ class BTRPlot(uPlot):
 
       # If contact reports received, add to plot
       if len(self.brg_data['frame'])>0:
-        p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
-
+        if self.bstat==1:
+          p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
+        elif self.bstat==2:
+          p_btr.circle(x='frame',y='vals',source=self.brg_data,color='red')
 
       # Add annotations
-      p_btr.title.text = 'Signal Strength [dB]'
+      p_btr.title.text = 'Beam Power [dB]'
       p_btr.title_location = 'right'
       p_btr.title.align = 'center'
 
