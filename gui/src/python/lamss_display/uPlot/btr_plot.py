@@ -29,7 +29,7 @@ tooltips = {"line": [("noise", "@x{0.00} dB"),
 
 class BTRPlot(uPlot):
   '''
-  TLossDiplay is a child class of uPlot
+  BTRPlot is a child class of uPlot
   '''
 
   # ==================================================
@@ -63,7 +63,7 @@ class BTRPlot(uPlot):
     self.btr_data = {'frame':[],'vals':[],'time':[]}
     self.brg_data = {'frame':[],'vals':[]}
     self.btr_count = 0
-
+    self.bstat = 0
 
     ## 4) Process additional argument-accessible values
     # switch args
@@ -197,16 +197,15 @@ class BTRPlot(uPlot):
       brg_str = s[s.find('bearing=')+8:s.find('xp=')-1]
 
       if len(bstat_str)>0 and len(brg_str)>0:
-        bstat = int(bstat_str)
+        self.bstat = int(bstat_str)
         brg = np.float64(brg_str)
-        if bstat == 2:
+        if self.bstat == 2:
           if brg > 180.0:
             brg = brg - 360.0
           rel_brg = brg-self.ael_hdg
-        elif bstat == 1:
+        elif self.bstat == 1:
           rel_brg = brg
         else:
-          logger.debug(ansi.b_red+'rel_brg trap'+ansi.reset)
           rel_brg = 0
 
         while rel_brg > 180:
@@ -256,6 +255,8 @@ class BTRPlot(uPlot):
           mask = np.array(self.brg_data['frame']) > self.btr_count-self.cfg['hist_length']
           self.brg_data['frame'] = [self.brg_data['frame'][x] for x,y in enumerate(mask) if y]
           self.brg_data['vals']  = [self.brg_data['vals'][x]  for x,y in enumerate(mask) if y]
+          # Only absolute tracks reported to topside
+          self.bstat = 2;
 
     # return True
 
@@ -331,11 +332,13 @@ class BTRPlot(uPlot):
 
       # If contact reports received, add to plot
       if len(self.brg_data['frame'])>0:
-        p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
-
+        if self.bstat==1:
+          p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
+        elif self.bstat==2:
+          p_btr.circle(x='frame',y='vals',source=self.brg_data,color='red')
 
       # Add annotations
-      p_btr.title.text = 'Signal Strength [dB]'
+      p_btr.title.text = 'Beam Power [dB]'
       p_btr.title_location = 'right'
       p_btr.title.align = 'center'
 
