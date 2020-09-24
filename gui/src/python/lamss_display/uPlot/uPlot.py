@@ -331,6 +331,12 @@ class uPlot:
     '''
     return
   # ==================================================
+  def handle_websocket(self,msg):
+    '''
+    Placeholder; handle individual messages in child class
+    '''
+    return
+  # ==================================================
   def make_plots(self):
     '''
     Placeholder; handle plot production in child class

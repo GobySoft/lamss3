@@ -155,3 +155,31 @@ document.onvisibilitychange = function(){
 	console.log('Remaining buffered plots:');
 	console.log(new_plots);
 };
+
+$('#tloss-send').on('click', function (e) {
+
+	var tls = document.getElementById("tloss-select-1");
+	var tls_str = tls.options[tls.selectedIndex].text;
+	var tlr = document.getElementById("tloss-select-2");
+	var tlr_str = tlr.options[tlr.selectedIndex].text;
+
+	console.log(tls_str);
+	console.log(tlr_str);
+
+	if (tls_str==tlr_str) {
+		console.log("Cannot send same source and receiver for TLOSS");
+		announce("Please select distinct Source and Target values!");
+	} else {
+		if (ws.readyState===WebSocket.OPEN) {
+			var out_msg = new Object();
+			out_msg.name = "tloss-send";
+			out_msg.veh1 = tlr_str;
+			out_msg.veh2 = tls_str;
+			ws.send(JSON.stringify(out_msg));
+		} else {
+			console.log("Cannot send - not connected")
+		}
+	}
+
+
+});

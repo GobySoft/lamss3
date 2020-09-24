@@ -427,6 +427,18 @@ class TLossDisplay(uPlot):
 
   # ==================================================
   # ==================================================
+  def handle_websocket(self,msg):
+    if msg['name']=='tloss-send' and self.pmc.is_connected():
+      if 'veh1' in msg:
+        self.pmc.notify('TLOSS_TARGET',msg['veh1'])
+      if 'veh2' in msg:
+        self.pmc.notify('TLOSS_VEHICLE',msg['veh2'])
+
+    return
+
+
+  # ==================================================
+  # ==================================================
   def run_replay(self):
 
     if not hasattr(self,'replay'):
