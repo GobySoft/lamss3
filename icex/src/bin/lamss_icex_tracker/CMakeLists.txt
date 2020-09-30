@@ -8,7 +8,13 @@ else()
   message(FATAL_ERROR "Unable to find PythonLibs.")
 endif()
 
-find_package(Boost REQUIRED python3)
+find_package(Boost COMPONENTS python3)
+
+if(NOT Boost_PYTHON3_FOUND)
+  find_package(Boost COMPONENTS python38)
+endif()
+
+
 set(Boost_USE_STATIC_LIBS     ON)
 set(Boost_USE_MULTITHREADED    ON)
 set(Boost_USE_STATIC_RUNTIME     ON)
