@@ -92,9 +92,15 @@ class DM7820DuripController
     static timeval cfg_time_set_;
 
 // so we can use shared_ptr to hold the singleton
+
+#if BOOST_VERSION >= 107000
+    template<typename T>
+        friend void boost::checked_delete(T*) BOOST_NOEXCEPT;
+#else
     template<typename T>
         friend void boost::checked_delete(T*);
-  
+#endif
+    
     static boost::shared_ptr<DM7820DuripController> inst_;
   
     static DM7820_Board_Descriptor* board_;
