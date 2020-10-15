@@ -1,7 +1,7 @@
 import "dccl/option_extensions.proto";
 
 import "icex_tracking_20.proto";
-import "modem_sim.proto";
+import "netsim/messages/netsim.proto";
 import "goby/acomms/protobuf/modem_message.proto";
 import "lamss_status.proto";
 
