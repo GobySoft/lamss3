@@ -9,5 +9,5 @@ target_link_libraries(lamss_icex_optimizer
   goby
   goby_moos
   ${LAMSS_PROTOBUF_LIBRARY}
-   
+  netsim_messages
   )

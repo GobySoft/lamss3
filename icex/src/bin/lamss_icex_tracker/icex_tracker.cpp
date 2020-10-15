@@ -11,7 +11,7 @@
 #include "lamss/lib_lamss_protobuf/icex_groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
-#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
+#include "netsim/messages/netsim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
 #include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
