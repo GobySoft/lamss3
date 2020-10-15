@@ -22,7 +22,7 @@ class CAcousticTransmission
   bool new_estimate;
   bool ready_impulse_response;
   double timestamp;
-  ImpulseResponse impulse_response;
+  netsim::protobuf::ImpulseResponse impulse_response;
   double group_velocity;
   double group_velocity_std;
 };
@@ -57,7 +57,7 @@ class SimModemRange : public goby::moos::GobyMOOSApp
 				    std::string receiver);
 
     void request_impulse_response(int i);
-    bool travel_time(ImpulseResponse impulse_response,
+    bool travel_time(netsim::protobuf::ImpulseResponse impulse_response,
 		     double& mean_delay, double& std_delay);
     int transmit_count;
     std::vector<CAcousticTransmission> transmission;
