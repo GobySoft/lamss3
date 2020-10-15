@@ -9,7 +9,8 @@
 #include "MBUtils.h"
 #include "goby/moos/goby_moos_app.h"
 #include "lamss/lib_newmat10D/newmatap.h"
-#include "lamss/lib_bellhop/iBellhop_messages.pb.h" 
+#include "netsim/acousticstoolbox/iBellhop_messages.pb.h" 
+#include "netsim/messages/netsim.pb.h" 
 #include "goby/moos/moos_protobuf_helpers.h"
 #include "SimModemRange_config.pb.h"
 
