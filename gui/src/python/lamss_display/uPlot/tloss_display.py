@@ -400,16 +400,16 @@ class TLossDisplay(uPlot):
   # ==================================================
   def make_bellhop_request(self):
     '''
-    Construct protobuf message 'iBellhopRequest' from
+    Construct protobuf message 'netsim::protobuf::iBellhopRequest' from
     current configuration
     '''
 
     cfg = self.cfg
 
     if self.got_svp:
-      bellhop_req = '@PB[iBellhopRequest] request_number: 301 water_column_action: OVERWRITE env { ' + self.svp_res
+      bellhop_req = '@PB[netsim.protobuf.iBellhopRequest] request_number: 301 water_column_action: OVERWRITE env { ' + self.svp_res
     else:
-      bellhop_req = '@PB[iBellhopRequest] request_number: 301 env { '
+      bellhop_req = '@PB[netsim.protobuf.iBellhopRequest] request_number: 301 env { '
 
     bellhop_req += ('receivers { first { range: %f '  % (cfg['min_r'])
                    +'depth: %f } '                    % (cfg['min_depth'])
