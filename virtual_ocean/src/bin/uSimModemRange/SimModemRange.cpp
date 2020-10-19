@@ -90,7 +90,7 @@ SimModemRange::SimModemRange(SimModemRangeConfig& cfg)
 
 void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 {
-  ImpulseResponse impulse_response;
+  netsim::protobuf::ImpulseResponse impulse_response;
   std::string serialized_impulse_response = msg.GetString();
   parse_for_moos(serialized_impulse_response, &impulse_response);
   for (int i = 0; i < transmission.size(); i++)
@@ -119,7 +119,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		       << impulse_response.raytrace(0).element_size()
 		       << endl;
 		  throw(std::runtime_error(
-		     "number_array_elements inconsistency in ImpulseResponse"));
+		     "number_array_elements inconsistency in netsim::protobuf::ImpulseResponse"));
 		}
 
 		  
@@ -151,7 +151,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		<< ", group velocity: " << transmission[i].group_velocity 
 		<< endl;
 	      
-	      TransmitGroupVelocity msg;
+	      netsim::protobuf::TransmitGroupVelocity msg;
               msg.set_timestamp(goby::time::SystemClock::now<goby::time::SITime>() / boost::units::si::seconds);
 	      msg.set_source(transmission[i].source);
 	      msg.set_receiver(transmission[i].receiver);
@@ -169,7 +169,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
     }
 }
   
-bool SimModemRange::travel_time(  ImpulseResponse impulse_response,
+bool SimModemRange::travel_time(  netsim::protobuf::ImpulseResponse impulse_response,
 				  double& mean_delay, double& std_delay)
 {
   // returns delay for strongest direct ray 
@@ -292,7 +292,7 @@ bool SimModemRange::createAcousticTransmission(std::string source,
 void SimModemRange::request_impulse_response(int i)
 {
   // request Impulse Funtion
-  ImpulseRequest impulse_request;
+  netsim::protobuf::ImpulseRequest impulse_request;
   std::string serialized_impulse_request;
   impulse_request.set_source(transmission[i].source);
   impulse_request.set_receiver(transmission[i].receiver);
