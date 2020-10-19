@@ -385,7 +385,7 @@ class TLossDisplay(uPlot):
       facr = self.cfg['max_r']/np.sqrt((veh2['x']-veh1['x'])**2+(veh2['y']-veh1['y'])**2)
       delr = np.max([self.cfg['max_r']/40.0, self.cfg['max_depth']/5.0])
 
-      svp_req = ('@PB[SVP.Request] request_id: 1 utc_time: %15f' % (veh2['time'])
+      svp_req = ('@PB[netsim.SVP.protobuf.Request] request_id: 1 utc_time: %15f' % (veh2['time'])
                 +' source_lat: %9f'   % (veh1['lat'])
                 +' source_lon: %9f'   % (veh1['lon'])
                 +' receiver_lat: %9f' % (veh1['lat']+(veh2['lat']-veh1['lat'])*facr)
@@ -400,16 +400,16 @@ class TLossDisplay(uPlot):
   # ==================================================
   def make_bellhop_request(self):
     '''
-    Construct protobuf message 'iBellhopRequest' from
+    Construct protobuf message 'netsim::protobuf::iBellhopRequest' from
     current configuration
     '''
 
     cfg = self.cfg
 
     if self.got_svp:
-      bellhop_req = '@PB[iBellhopRequest] request_number: 301 water_column_action: OVERWRITE env { ' + self.svp_res
+      bellhop_req = '@PB[netsim.protobuf.iBellhopRequest] request_number: 301 water_column_action: OVERWRITE env { ' + self.svp_res
     else:
-      bellhop_req = '@PB[iBellhopRequest] request_number: 301 env { '
+      bellhop_req = '@PB[netsim.protobuf.iBellhopRequest] request_number: 301 env { '
 
     bellhop_req += ('receivers { first { range: %f '  % (cfg['min_r'])
                    +'depth: %f } '                    % (cfg['min_depth'])
