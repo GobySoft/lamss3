@@ -32,7 +32,9 @@ target_link_libraries(lamss_icex_tracker
   ${Boost_LIBRARIES}
   ${PYTHON_LIBRARIES}
   ${LAMSS_PROTOBUF_LIBRARY}
-  opencv_core)
+  opencv_core
+  netsim_messages
+  )
 
 configure_file(sim_position_socat.in ${project_BIN_DIR}/icex_sim_position_socat @ONLY)
 configure_file(sim_octoport_setup.in ${project_BIN_DIR}/icex_sim_octoport_setup @ONLY)

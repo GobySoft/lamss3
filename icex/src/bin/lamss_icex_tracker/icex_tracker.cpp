@@ -11,7 +11,7 @@
 #include "lamss/lib_lamss_protobuf/icex_groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
-#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
+#include "netsim/messages/netsim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/view_circle.pb.h"
 #include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
@@ -321,8 +321,8 @@ lamss::ICEXTracker::ICEXTracker()
                 set_tx_rx_config(selection);
             });
 
-    interprocess().subscribe<lamss::groups::transmission_grp_vel, TransmitGroupVelocity>(
-        [this](const TransmitGroupVelocity& msg) {
+    interprocess().subscribe<lamss::groups::transmission_grp_vel, netsim::protobuf::TransmitGroupVelocity>(
+        [this](const netsim::protobuf::TransmitGroupVelocity& msg) {
             glog.is_debug3() && glog << "Received group velocity update: " << msg.ShortDebugString()
                                      << std::endl;
             int id1 = modem_lookup_.get_id_from_name(msg.source());

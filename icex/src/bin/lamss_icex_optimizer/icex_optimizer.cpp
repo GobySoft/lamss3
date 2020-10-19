@@ -11,7 +11,7 @@
 #include "lamss/lib_lamss_protobuf/icex_groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
-#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
+#include "netsim/messages/netsim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/optimizer_data.pb.h"
 #include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
@@ -78,8 +78,8 @@ class ICEXOptimizer : public AppBase
                     }
                 });
 
-        interprocess().subscribe<lamss::groups::objfunc_response, ObjFuncResponse>(
-            [this](const ObjFuncResponse& response) {
+        interprocess().subscribe<lamss::groups::objfunc_response, netsim::protobuf::ObjFuncResponse>(
+            [this](const netsim::protobuf::ObjFuncResponse& response) {
                 if (response.requestor() == requestor_)
                 {
                     handle_performance_response(response);
@@ -124,7 +124,7 @@ class ICEXOptimizer : public AppBase
 
         if (pending_request_ && now > next_request_time_)
         {
-            glog.is_debug1() && glog << "ObjFuncRequest: " << last_request_.ShortDebugString()
+            glog.is_debug1() && glog << "netsim::protobuf::ObjFuncRequest: " << last_request_.ShortDebugString()
                                      << std::endl;
 
             *optimizer_data_.mutable_performance_request() = last_request_;
@@ -142,7 +142,7 @@ class ICEXOptimizer : public AppBase
     }
 
     void handle_status(const LAMSS_STATUS& status);
-    void handle_performance_response(const ObjFuncResponse& response);
+    void handle_performance_response(const netsim::protobuf::ObjFuncResponse& response);
 
     void handle_selection(const lamss::icex::protobuf::TransmitSelection& selection)
     {
@@ -193,7 +193,7 @@ class ICEXOptimizer : public AppBase
     std::map<int, lamss::protobuf::LegacyNodeReport> beacon_node_reports_;
     static constexpr int max_beacon_count{5};
     const std::string requestor_{"icex_optimizer"};
-    ObjFuncRequest last_request_;
+    netsim::protobuf::ObjFuncRequest last_request_;
 
     lamss::icex::protobuf::TransmitSelection last_selection_;
 
@@ -215,9 +215,9 @@ class ICEXOptimizer : public AppBase
 
 int main(int argc, char* argv[]) { return goby::run<lamss::ICEXOptimizer>(argc, argv); }
 
-void lamss::ICEXOptimizer::handle_performance_response(const ObjFuncResponse& response)
+void lamss::ICEXOptimizer::handle_performance_response(const netsim::protobuf::ObjFuncResponse& response)
 {
-    glog.is_debug1() && glog << "ObjFuncResponse: " << response.ShortDebugString() << std::endl;
+    glog.is_debug1() && glog << "netsim::protobuf::ObjFuncResponse: " << response.ShortDebugString() << std::endl;
 
     request_outstanding_ = false;
 
@@ -394,7 +394,7 @@ void lamss::ICEXOptimizer::handle_status(const LAMSS_STATUS& status)
         //  *optimizer_data_.mutable_actual_notification() = last_notification_;
 
         // make SNR_REQUEST
-        ObjFuncRequest& request = last_request_;
+        netsim::protobuf::ObjFuncRequest& request = last_request_;
         request.Clear();
 
         request.set_request_time_with_units(goby::time::SystemClock::now<goby::time::SITime>());
