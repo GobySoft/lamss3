@@ -20,6 +20,8 @@
 #include <sstream>
 #include <cstring>
 
+#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
+
 #include "goby/version.h"
 #if GOBY_VERSION_MAJOR >= 2
 #include "goby/moos/moos_string.h"
@@ -151,7 +153,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
 		<< ", group velocity: " << transmission[i].group_velocity 
 		<< endl;
 	      
-	      netsim::protobuf::TransmitGroupVelocity msg;
+	      TransmitGroupVelocity msg;
               msg.set_timestamp(goby::time::SystemClock::now<goby::time::SITime>() / boost::units::si::seconds);
 	      msg.set_source(transmission[i].source);
 	      msg.set_receiver(transmission[i].receiver);
