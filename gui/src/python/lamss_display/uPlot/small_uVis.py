@@ -170,7 +170,7 @@ class SmalluVis(uPlot):
     in uPlot.handle_iterate()
     '''
 
-    # Check if new BTR data available for plotting
+    # Check if new NODE_REPORT data available for plotting
     if len(self.node_reports)>0:
 
       return self.make_plots()
@@ -258,7 +258,7 @@ class SmalluVis(uPlot):
   # ==================================================
   def make_plots(self):
     '''
-    Generate Bokeh plots for BTR data.
+    Generate Bokeh plots for small_uVis data.
     '''
 
     # logger.info('Making plots')
