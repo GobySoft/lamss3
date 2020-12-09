@@ -319,7 +319,7 @@ def read_nav_data(klog_dir,nav_str="NAV_",debug=False):
         nav_records = nav_records[tmask]
 
         # Convert nav_records to dictionary representation
-        nav_data = {k: np.array([it[k] for it in nav_records]) for k in nav_records[0]}
+        nav_data = {k: np.array([it[k] for it in nav_records],dtype=type(nav_records[0][k])) for k in nav_records[0]}
 
         key_rm = []
 
