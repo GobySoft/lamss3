@@ -190,13 +190,13 @@
               <!-- TLoss Controls -->
               <div class="row form-group ignore-screen level">
 
-                <div class="col-5">
+                <div style="flex:auto;">
 
                   <div class="row ignore-screen level">
-                    <div class="col-2">
+                    <div style="display:inline-block; padding-right:.2em;">
                       <p>Source:</p>
                     </div>
-                    <div class="col-10 ignore-screen level-item input-control">
+                    <div class="ignore-screen level-item input-control" style="flex:auto;">
                       <select class="select" placeholder="Choose one" id="tloss-select-1">
                         <option>topside</option>
                         <option selected="selected">macrura</option>
@@ -211,12 +211,12 @@
                   </div>
                 </div>
 
-                <div class="col-5">
+                <div style="flex:auto;">
                   <div class="row ignore-screen level">
-                    <div class="col-2">
+                    <div style="display:inline-block; padding-right:.2em;">
                       <p>Target:</p>
                     </div>
-                    <div class="col-10 ignore-screen level-item input-control">
+                    <div class="ignore-screen level-item input-control" style="flex:auto;">
                       <select class="select" placeholder="Choose one" id="tloss-select-2">
                         <option>topside</option>
                         <option>macrura</option>
@@ -231,7 +231,7 @@
                   </div>
                 </div>
 
-                <div class="col">
+                <div style="display: inline-block;">
                 <!-- <div> -->
                   <button class="form-group-btn btn-info" id="tloss-send">Send</button>
                 </div>
@@ -290,7 +290,8 @@
           <div class="plot_panel" id="btr1">
             <h6>BTR 1 :   Bearing Time Record</h6>
             <div class="row">
-              <div id="plot_btr1"></div>
+              <div id="plot_btr1">
+              </div>
             </div>
           </div>
 
@@ -580,6 +581,12 @@
   <script src="scripts/bokeh/bokeh.js"></script>
   <script src="scripts/bokeh/bokeh-widgets.js"></script>
   <script src="scripts/bokeh/bokeh-tables.js"></script>
+  <script src="scripts/bokeh/bokeh-api.js"></script>
+
+  <script src="scripts/bokeh/palettes.js"></script>
+
+  <script type="text/javascript" src="scripts/load-plots.js"></script>
+
 
 </body>
 </html>
