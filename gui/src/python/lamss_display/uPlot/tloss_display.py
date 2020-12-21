@@ -50,7 +50,8 @@ class TLossDisplay(uPlot):
                 'delta_z'   : 1e-9,
 
                 'svp_interval' : 30,
-                'shd_interval' : 30}
+                'shd_interval' : 30,
+                'target_id': 'plot_tloss1'}
 
     self.vars_to_reg = ['MOOS_TIME',
                         'TLOSS_TARGET',
@@ -149,7 +150,8 @@ class TLossDisplay(uPlot):
           self.env_name = shdfil[:-4]+'.env'
           self.last_shd_update = os.path.getmtime(shdfil)
 
-          return self.make_plots()
+          return self.make_plot_data()
+          # return self.make_plots()
 
 
   # ==================================================
@@ -210,6 +212,109 @@ class TLossDisplay(uPlot):
               logger.info('got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
 
     # return True
+
+
+  # ==================================================
+  # ==================================================
+  def make_plot_data(self):
+    '''
+    Generate plot data for bellhop environment file
+    identified by the class member `self.env_name`
+    (*.env file), containing path to file. Matching
+    *.shd file (by name) will be automatically sought.
+    Rendering is performed client-side via BokehJS.
+    '''
+
+    # Define dictionary to match BokehJS data sources
+    plot_data = {}
+    plot_opts = {}
+
+    # use local name for convenience
+    env_name = self.env_name[:-4]
+
+    logger.info('Processing ENV file:')
+    logger.info(self.env_name)
+
+    # new_env = pbel.read_env(self.cfg['directory']+env_name,'')
+    try:
+      new_env = pbel.read_env(env_name,'BELLHOP')
+    except:
+      logger.error('Could not read ENV file')
+      return None
+
+
+    ssp = {'z':np.array(new_env['SSP']['z']),
+           'c':np.abs(new_env['SSP']['c'])}
+
+    self.ssp = ssp
+
+    plot_data['tl_ssp'] = {'c': ssp['c'], 'depth': ssp['z']}
+
+    # Check for valid SHDFIL
+    shd_exists = os.path.basename(env_name+'.shd') in os.listdir(self.cfg['directory'])
+    logger.info( 'SHD file exists: ' + str(shd_exists) )
+    if shd_exists:
+
+      logger.info('Processing SHD file:')
+      logger.info(env_name+'.shd')
+      dep_mask = None
+
+      shdfil = pbel.read_shd(env_name+'.shd')
+      if shdfil==None:
+        logger.error('Could not read SHD file')
+        return None
+      else:
+        # if not shdfil==None:
+
+
+        tl = np.abs(shdfil['pressure'].squeeze()[::-1,:])
+        # tl[tl==0] = np.nan
+        tl[tl==0] = 1e-6
+
+        tl = 20*np.log10(tl)
+
+        xx = [new_env['Pos']['r']['range'][it] for it in [0,-1]]
+        yy = [new_env['Pos']['r']['z'][it] for it in [0,-1]]
+
+        plot_data['tl_image'] = {'image': [tl],
+                                 'x': [xx[0]], 'y': [yy[-1]],
+                                 'dw':[xx[-1]],'dh':[yy[-1]],
+                                }
+
+        # Define depth-based mask for auto-scaling
+        dep_mask = ssp['z']<yy[-1]
+
+    else:
+      # Define depth-based mask for auto-scaling
+      dep_mask = ssp['z']<self.cfg['max_depth']
+
+      # mytext = Label(x=0, y=0, text='here your text')
+      # shd.add_layout(mytext)
+
+    if all([not x=={} for x in self.node_reports]):
+      veh1 = self.node_reports[0]
+      veh2 = self.node_reports[1]
+
+      rr = ((veh1['x']-veh2['x'])**2+(veh1['y']-veh2['y'])**2)**(1/2)/1000
+      self.node_history['r'].append(rr)
+      self.node_history['depth'].append(veh2['depth'])
+
+      logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],0,veh1['depth']))
+      logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],rr,veh2['depth']))
+
+      plot_data['labels':{'r':[0,rr],'depth':[veh1['depth'],veh2['depth']],
+                          'names':[self.cfg['vehicle1'],self.cfg['vehicle2']]}]
+
+    if len(self.node_history['r'])>1:
+      # shd.circle(x='r',y='depth',source=self.node_history,color='red')
+      plot_data['veh2_hist'] = {'r':self.node_history['r'],'depth':self.node_history['depth']}
+
+    if not type(dep_mask)==None:
+      plot_data['tl_render'] = {'c':ssp['c'][dep_mask],'depth':ssp['z'][dep_mask]}
+
+    plot_opts['timestamp'] = env_name.split('/')[-1].replace('_',' ')
+
+    return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
 
 
   # ==================================================

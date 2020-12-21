@@ -16,17 +16,16 @@ var sources = {
         data: { c: [0,1], depth: [0,1], } }),
 
     tl_image: new Bokeh.ColumnDataSource({
-        data: { image:[[[0,1],[1,0]]], x: [0], y: [0], dw: [1], dh: [1], } }),
+        data: { image:[[[0,1],[1,0]]], x: [0], y: [1], dw: [1], dh: [1], } }),
 
-    veh1: new Bokeh.ColumnDataSource({
-        data: { r: [0,1], depth: [1,0], } }),
+    tl_render: new Bokeh.ColumnDataSource({
+        data: { c: [0,1], depth: [0,1], } }),
 
-    veh2: new Bokeh.ColumnDataSource({
+    veh2_hist: new Bokeh.ColumnDataSource({
         data: { r: [0,1], depth: [0,1], } }),
 
     labels: new Bokeh.ColumnDataSource({
         data: { r: [1,1], depth: [0,1], names: ['veh1','veh2'], } }),
-
 }
 
 
@@ -58,9 +57,12 @@ p_shd.add_tools(my_tooltips.image);
 // ===============================
 // 4 -- Add data/glyphs to figures
 
+var p_render = []
+
 // add ssp line plots
 p_ssp.line(  {field:'c'},{field:'depth'},{source:sources.tl_ssp});
 p_ssp.circle({field:'c'},{field:'depth'},{source:sources.tl_ssp});
+p_render.push(p_ssp.circle({field:'c'},{field:'depth'},{source:sources.tl_render,size:0}));
 
 // add TL waterfall plot
 var cmap = new Bokeh.LinearColorMapper({
@@ -79,19 +81,13 @@ p_shd.image({
     source:sources.tl_image,
 });
 
-// add vehicle 1 to r,z image
+// add vehicle history to r,z image
 p_shd.circle({field:'r'},{field:'depth'},
-    {source:sources.veh1,color:'red'});
+    {source:sources.veh2_hist,color:'red'});
 
-// add vehicle 2 to r,z image
-p_shd.circle({field:'r'},{field:'depth'},
-    {source:sources.veh2,color:'red'});
-
-// add latest positions
+// add latest positions and labels
 p_shd.circle({field:'r'},{field:'depth'},
     {source:sources.labels,color:'red',size:8});
-
-// add labels
 labels = new Bokeh.LabelSet({x:{field:'r'},y:{field:'depth'},text:{field:'names'},source:sources.labels,text_color:'red'});
 p_shd.add_layout(labels);
 
@@ -101,6 +97,7 @@ p_shd.add_layout(labels);
 
 // set ssp y-axis range to match SHD
 p_ssp.y_range = p_shd.y_range;
+p_ssp.y_range.flipped = true;
 
 // remove excess whitespace around image
 p_shd.x_range.range_padding = 0;
@@ -120,6 +117,10 @@ p_shd.yaxis[0].major_label_text_font_size = '0pt';
 p_shd.title.text = 'Transmission Loss [dB]';
 p_shd.title_location = 'right';
 p_shd.title.align = 'center';
+
+// set renderers
+p_ssp.x_range.renderers = p_render;
+p_ssp.y_range.renderers = p_render;
 
 // Add Div with Title/Timestamp string
 // Collect through [opts]
