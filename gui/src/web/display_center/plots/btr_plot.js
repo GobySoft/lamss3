@@ -189,6 +189,8 @@ btr_plot.handle_opts = function(opts_in) {
     }
 }
 
+btr_plot.target_id = 'plot_btr1';
+
 }( lamssDC.btr_plot = lamssDC.btr_plot || {}, jQuery ));
 
 

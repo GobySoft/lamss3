@@ -229,5 +229,7 @@ small_uvis.handle_opts = function(opts_in) {
     }
 }
 
+small_uvis.target_id = 'plot_uvis1';
+
 }( lamssDC.small_uvis = lamssDC.small_uvis || {}, jQuery ));
 

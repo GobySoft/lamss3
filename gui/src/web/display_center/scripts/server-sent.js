@@ -7,6 +7,8 @@ var reconnect_counter = 0;
 var plot_height_reset;
 
 var new_plots = {};
+var lamssDC = lamssDC || {};
+
 
 function _onmessage (event) {
 	// console.log("message received!");
@@ -37,6 +39,33 @@ function _onmessage (event) {
 			console.log(new_plots);
 		}
 
+	} else if (event.data.substr(0,10) === "plot_data:") {
+		var json_in = JSON.parse(event.data.substr(10).replace(/\bNaN\b/g, "null"));
+
+		for (var key in json_in['data']){
+			for (var it in json_in['data'][key]){
+				json_in['data'][key][it] = json_in['data'][key][it].map((n)=>{ 
+					if(!Array.isArray(n)) {
+						return (n==null) ? NaN : n
+					} else if (!Array.isArray(n[0])) {
+						return n.map((nn) => (nn==null) ? NaN : nn)
+					} else if (!Array.isArray(n[0][0])) {
+						return n.map((nn) => {return nn.map((nnn) => (nnn==null) ? NaN : nnn)})
+					}
+
+				})	
+			}
+
+		}
+
+		// console.log(json_in);
+
+		for (var it in lamssDC){
+			if (lamssDC[it].target_id == json_in['target_id']){
+				lamssDC[it].handle_sources(json_in['data']);
+				lamssDC[it].handle_opts(json_in['opts']);
+			}
+		}
 	} else if (event.data.substr(0,4) === "img:") {
 		// === HANDLE PAYLOAD: Image ===
 		var img_stats = JSON.parse(event.data.substr(4));

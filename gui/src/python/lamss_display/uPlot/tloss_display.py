@@ -276,10 +276,12 @@ class TLossDisplay(uPlot):
         xx = [new_env['Pos']['r']['range'][it] for it in [0,-1]]
         yy = [new_env['Pos']['r']['z'][it] for it in [0,-1]]
 
-        plot_data['tl_image'] = {'image': [tl],
+        plot_data['tl_image'] = {'image': [tl.tolist()],
                                  'x': [xx[0]], 'y': [yy[-1]],
                                  'dw':[xx[-1]],'dh':[yy[-1]],
                                 }
+
+        plot_opts['cmap'] = {'low':-100,'high':-40}
 
         # Define depth-based mask for auto-scaling
         dep_mask = ssp['z']<yy[-1]
@@ -313,6 +315,14 @@ class TLossDisplay(uPlot):
       plot_data['tl_render'] = {'c':ssp['c'][dep_mask],'depth':ssp['z'][dep_mask]}
 
     plot_opts['timestamp'] = env_name.split('/')[-1].replace('_',' ')
+
+    for src in plot_data:
+      for key in plot_data[src]:
+        if type(plot_data[src][key])==np.ndarray:
+          if hasattr(plot_data[src][key],'tolist'):
+            plot_data[src][key] = plot_data[src][key].tolist()
+          else:
+            plot_data[src][key] = list(plot_data[src][key])
 
     return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
 
