@@ -4,6 +4,7 @@
 
 #include "goby/acomms/modemdriver/driver_exception.h"
 #include "goby/acomms/modemdriver/mm_driver.h"
+#include "goby/acomms/modemdriver/udp_driver.h"
 #include "goby/time/io.h"
 #include "goby/zeromq/application/multi_thread.h"
 

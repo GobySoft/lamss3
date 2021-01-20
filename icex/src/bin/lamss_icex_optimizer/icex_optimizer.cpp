@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <numeric>
 
+#include <boost/bimap.hpp>
+
 #include "config.pb.h"
 
 #include "goby/middleware/marshalling/protobuf.h"
