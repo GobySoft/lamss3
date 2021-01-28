@@ -28,7 +28,7 @@ def read_config(self,config,process_name):
 
   try:
 
-    if config.endswith('.moos'):
+    if config.endswith('.moos') or config.endswith('.plug'):
       logger.info(self.name + ' Reading config : *.moos file' )
       with open(config,'r') as ff:
         cfg = ff.read()
