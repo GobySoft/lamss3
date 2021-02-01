@@ -1,11 +1,7 @@
 #/usr/bin/env python3
 
-# import pymoos
-# import os
 import numpy as np
 from scipy.interpolate import interp1d
-# import glob
-# import yaml
 import time
 import logging
 logger = logging.getLogger(__name__)
@@ -18,8 +14,8 @@ from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatt
 from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
 import lib_pybellhop as pbel
 
-from .uPlot import uPlot
-from .Ansi import Ansi as ansi
+from lib_pylamss.uPlot import uPlot
+from lib_pylamss.Ansi import Ansi as ansi
 
 tooltips = {"line": [("noise", "@x{0.00} dB"),
                      ("bearing", "@y{0.00} deg")],
@@ -258,7 +254,7 @@ class BTRPlot(uPlot):
           # Only absolute tracks reported to topside
           self.bstat = 2;
 
-    # return True
+    # return
 
 
   # ==================================================
@@ -387,4 +383,40 @@ class BTRPlot(uPlot):
     return
 
 
-#
+# ==================================================
+# ==================================================
+# This section defines how the program should behave
+# when called directly, rather than as an import to
+# another program
+if __name__=='__main__':
+
+  import time
+  import sys
+  import websockets
+  import asyncio
+
+  # Logger should be configured by 'primary' program
+  logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s | %(name)s.%(funcName)-16s %(levelname)-8s : %(message)s',
+    datefmt='[%Y-%m-%d %H:%M:%S]')
+  logging.Formatter.converter = time.gmtime
+
+  # disable all loggers from different files
+  for mod in ['asyncio','asyncio.coroutines','websockets.client','websockets.protocol']:
+    logging.getLogger(mod).setLevel(logging.ERROR)
+
+  kwargs = {}
+
+  if len(sys.argv)>1:
+    kwargs['config'] = sys.argv[1]
+  if len(sys.argv)>2:
+    kwargs['name'] = sys.argv[2]
+
+  # create instance of our class
+  stub = BTRPlot(**kwargs)
+
+  asyncio.get_event_loop().run_until_complete(asyncio.gather(
+    stub.websocket_client(),stub.iterate_looper()))
+  asyncio.get_event_loop().run_forever()
+

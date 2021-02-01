@@ -7,7 +7,7 @@ Author : Oscar Viquez
 import yaml
 import logging
 
-from uPlot.Ansi import Ansi as ansi
+from .Ansi import Ansi as ansi
 
 logger = logging.getLogger(__name__)
 
