@@ -173,7 +173,8 @@ class SmalluVis(uPlot):
     # Check if new NODE_REPORT data available for plotting
     if len(self.node_reports)>0:
 
-      return self.make_plots()
+      return self.make_plot_data()
+      # return self.make_plots()
 
 
   # ==================================================
@@ -252,6 +253,71 @@ class SmalluVis(uPlot):
 
 
     # return True
+
+
+  # ==================================================
+  # ==================================================
+  def make_plot_data(self):
+    '''
+    Generate Bokeh plots for small_uVis data.
+    '''
+
+    # Define dictionary to match BokehJS data sources
+    plot_data = {}
+    plot_opts = {}
+
+    # logger.info('Making plots')
+
+    # Add boundary boxes: op_box, target box
+    plot_data['op_box'] = {'xs':[[[ self.cfg['x_opbox'],self.cfg['tgt_box_x'] ]]],
+                           'ys':[[[ self.cfg['y_opbox'],self.cfg['tgt_box_y'] ]]],
+                           }
+
+    plot_data['tgt_box'] = {'x':self.cfg['tgt_box_x'],
+                            'y':self.cfg['tgt_box_y'],
+                            }
+
+    # Add BUOY, if data is available
+    if all(x in self.cfg.keys() for x in ['buoy_x','buoy_y']):
+      plot_data['buoy'] = {'x':[self.cfg['buoy_x']/1000],
+                           'y':[self.cfg['buoy_y']/1000],
+                           }
+    else:
+      plot_data['buoy'] = {'x':[np.nan],
+                           'y':[np.nan],
+                           }
+
+    # Add AUV nav history
+    node_hist = {key: [x[key] for x in self.node_reports] for key in self.node_reports[-1]}
+    # node reports not converted to <x,y> km in handle_mail; convert here
+    node_hist['x'] = [x/1000 for x in node_hist['x']]
+    node_hist['y'] = [x/1000 for x in node_hist['y']]
+
+    plot_data['node_hist'] = {'x':node_hist['x'],
+                              'y':node_hist['y'],
+                              'depth':node_hist['depth'],
+                              }
+
+    # Add ARRAY, if data is available
+    if (all([len(self.cable_shape[it])>0  for it in ['x','y','depth']]) and
+        all([len(self.array[it])>0  for it in ['x','y','depth']])):
+
+      plot_data['cable'] = self.cable_shape
+      plot_data['array'] = self.array
+    else:
+      plot_data['cable'] = {'x':[np.nan],
+                            'y':[np.nan],
+                            'depth':[np.nan],
+                            }
+      plot_data['array'] = {'x':[np.nan],
+                            'y':[np.nan],
+                            'depth':[np.nan],
+                            }
+
+
+    plot_opts['timestamp'] = time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time))
+
+    return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
 
 
   # ==================================================

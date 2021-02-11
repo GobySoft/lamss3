@@ -95,7 +95,8 @@ class BTRPlot(uPlot):
     # Check if new BTR data available for plotting
     if self.got_btr:
 
-      return self.make_plots()
+      return self.make_plot_data()
+      # return self.make_plots()
 
 
   # ==================================================
@@ -255,6 +256,64 @@ class BTRPlot(uPlot):
           self.bstat = 2;
 
     # return
+
+
+  # ==================================================
+  # ==================================================
+  def make_plot_data(self):
+    '''
+    Generate Bokeh plots for BTR data.
+    '''
+
+    if (not type(self.abhm)==None and len(self.btr_data['frame'])>0):
+
+      # Define dictionary to match BokehJS data sources
+      plot_data = {}
+      plot_opts = {}
+
+      # Account for pixel width and non-uniform angular spacing
+      xx = np.arange(self.btr_count-len(self.btr_data['vals']),self.btr_count+1)-0.5
+      ynet = self.abhm
+      yy = np.linspace(ynet[0],ynet[-1],len(ynet)*2+1)
+
+      pix_width = np.gradient(yy)[0]
+
+
+      # Trend and Last from true data record
+      btr_mat = np.array(self.btr_data['vals']).T
+
+      btr_trend = 10*np.log10(np.mean(10**(btr_mat/10),1))
+      btr_latest = btr_mat[:,-1]
+
+      plot_data['btr_lines'] = {'btr_trend':btr_trend,
+                                'btr_latest':btr_latest,
+                                'ynet':ynet}
+
+
+      # Waterfall from interpolated data, to enable use of image()
+      btr_interp = interp1d(self.abhm,np.array(self.btr_data['vals']).T,axis=0)
+      btr_mat    = btr_interp(yy)
+
+      maxdb = np.max(btr_mat)
+
+      plot_opts['cmap'] = {'low':maxdb-30, 'high':maxdb}
+      plot_data['btr_image'] = {'image':[btr_mat.tolist()],
+                                'x':xx[0],
+                                'y':yy[0]-pix_width/2,
+                                'dw':len(self.btr_data['vals']),
+                                'dh':np.ptp(yy)+pix_width}
+
+
+      # If contact reports received, add to plot
+      if len(self.brg_data['frame'])>0:
+        plot_opts['bstat'] = self.bstat
+
+      plot_opts['timestamp'] = time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time))
+
+      # Finally, clear flag indicating new BTR data
+      self.got_btr = False
+
+    return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
 
 
   # ==================================================
