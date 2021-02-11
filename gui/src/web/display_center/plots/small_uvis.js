@@ -144,7 +144,9 @@ p_nav_sm.border_fill_alpha = 0.2;
 p_nav_x.x_range = p_nav.x_range;
 p_nav_y.y_range = p_nav.y_range;
 
-p_nav_x.y_range = p_nav_y.x_range;
+// This depth-based linking would be nice,
+// but causes the JS render to flicker:
+// p_nav_x.y_range = p_nav_y.x_range;
 
 p_nav.xaxis[0].major_label_text_font_size = '0pt';
 p_nav.yaxis[0].major_label_text_font_size = '0pt';
@@ -205,8 +207,8 @@ Bokeh.Plotting.show(
 
 function update_node_hist_1(){
     for( var it in sources.node_hist.data ){
-        var idx = len(sources.node_hist.data[it])-1;
-        sources.node_hist_1.data[it] = sources.node_hist.data[it][idx];
+        var idx = sources.node_hist.data[it].length-1;
+        sources.node_hist_1.data[it] = [sources.node_hist.data[it][idx]];
     }
     sources.node_hist_1.change.emit();
 }
@@ -230,6 +232,8 @@ small_uvis.handle_opts = function(opts_in) {
 }
 
 small_uvis.target_id = 'plot_uvis1';
+
+small_uvis.sources = sources;
 
 }( lamssDC.small_uvis = lamssDC.small_uvis || {}, jQuery ));
 

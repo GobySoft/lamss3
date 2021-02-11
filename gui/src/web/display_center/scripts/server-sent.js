@@ -14,6 +14,8 @@ function _onmessage (event) {
 	// console.log("message received!");
 	if (event.data.substr(0,6) === "bokeh:") {
 		console.log("RECEIVED: " +event.data.substr(0,50)+'[...]');
+	} else if (event.data.substr(0,10) === "plot_data:") {
+		console.log("RECEIVED: " +event.data.substr(0,50)+'[...]');
 	} else {
 		console.log("RECEIVED: " +event.data);
 	}
@@ -40,25 +42,28 @@ function _onmessage (event) {
 		}
 
 	} else if (event.data.substr(0,10) === "plot_data:") {
-		var json_in = JSON.parse(event.data.substr(10).replace(/\bNaN\b/g, "null"));
+		var json_in = JSON.parse(event.data.substr(10).replaceAll("NaN", "null"));
 
 		for (var key in json_in['data']){
 			for (var it in json_in['data'][key]){
-				json_in['data'][key][it] = json_in['data'][key][it].map((n)=>{ 
+				json_in['data'][key][it] = json_in['data'][key][it].map((n)=>{
 					if(!Array.isArray(n)) {
 						return (n==null) ? NaN : n
 					} else if (!Array.isArray(n[0])) {
 						return n.map((nn) => (nn==null) ? NaN : nn)
 					} else if (!Array.isArray(n[0][0])) {
 						return n.map((nn) => {return nn.map((nnn) => (nnn==null) ? NaN : nnn)})
+					} else {
+						return n;
 					}
 
-				})	
+				})
 			}
 
 		}
 
-		// console.log(json_in);
+		// console.log(json_in['target_id']);
+		// console.log(json_in['data']);
 
 		for (var it in lamssDC){
 			if (lamssDC[it].target_id == json_in['target_id']){
