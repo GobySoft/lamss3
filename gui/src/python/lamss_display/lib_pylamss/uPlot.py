@@ -82,6 +82,9 @@ class uPlot:
     if not hasattr(self,'server_port'):
       self.server_port = 9000
 
+    if not hasattr(self,'community'):
+      self.community = 'unassigned'
+
     # Update cfg to capture all input kwargs:
     self.cfg.update(kwargs)
 

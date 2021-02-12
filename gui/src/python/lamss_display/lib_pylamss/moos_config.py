@@ -35,6 +35,7 @@ def read_config(self,config,process_name):
         # drop full line comments, and inline comments
         cfg = '\n'.join([x.split('//')[0] for x in cfg.split('\n') if not x.strip().startswith('//')])
 
+        # Load core MOOS parameters
         if 'ServerHost' in cfg:
           try:
             new_server_host = cfg[cfg.find('ServerHost'):].split('\n')[0].split('=')[1].replace(' ','')
@@ -50,6 +51,15 @@ def read_config(self,config,process_name):
             logger.info(self.name + ' Found Server Port : %s' % (self.server_port))
           except:
             logger.error(ansi.b_red + self.name + ' Could not read Server Port Configuration' + ansi.reset)
+
+        if 'Community' in cfg:
+          try:
+            new_community = int(cfg[cfg.find('Community'):].split('\n')[0].split('=')[1])
+            self.community = new_community
+            logger.info(self.name + ' Found Community : %s' % (self.community))
+          except:
+            logger.error(ansi.b_red + self.name + ' Could not read Community Configuration' + ansi.reset)
+
 
         if not process_name == '':
           try:
