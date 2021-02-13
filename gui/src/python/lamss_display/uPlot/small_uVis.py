@@ -444,12 +444,12 @@ class SmalluVis(uPlot):
     try:
       ret_list.append(json_item(pp, self.cfg['target_id']))
     except:
-      logger.warn(ansi.b_magenta+'Could not export JSON for '+self.name+':'+self.cfg['target_id']+ansi.reset)
+      logger.warning(ansi.b_magenta+'Could not export JSON for '+self.name+':'+self.cfg['target_id']+ansi.reset)
 
     try:
       ret_list.append(json_item(p_ctd, 'plot_uvis3'))
     except:
-      logger.warn(ansi.b_magenta+'Could not export JSON for '+self.name+':'+self.cfg['target_id']+ansi.reset)
+      logger.warning(ansi.b_magenta+'Could not export JSON for '+self.name+':'+self.cfg['target_id']+ansi.reset)
 
     return(ret_list)
 

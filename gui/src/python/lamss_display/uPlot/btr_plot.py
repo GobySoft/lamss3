@@ -165,7 +165,7 @@ class BTRPlot(uPlot):
         self.btr_data['vals'].append( [10*np.log10(x) for x in new_input_db] )
       else:
         self.btr_data['vals'].append( [np.nan for x in new_input_db] )
-        logger.warn('Received non-positive values in '+self.cfg['btr_src']+'; storing NaN line instead')
+        logger.warning('Received non-positive values in '+self.cfg['btr_src']+'; storing NaN line instead')
 
       # Trim data buffers by hist_length
       self.btr_data['frame'] = self.btr_data['frame'][-self.cfg['hist_length']:]

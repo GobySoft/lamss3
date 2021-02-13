@@ -65,7 +65,7 @@ def read_config(self,config,process_name):
           try:
             p_cfg = [x for x in cfg.split('ProcessConfig') if process_name in x.split('\n')[0]]
             logger.info(self.name + ' Valid process configurations found : %d' % (len(p_cfg)))
-            len(p_cfg)>1 and logger.warn(ansi.yellow + self.name + ' Using last configuration entry only!' + ansi.reset)
+            len(p_cfg)>1 and logger.warning(ansi.yellow + self.name + ' Using last configuration entry only!' + ansi.reset)
 
             p_cfg = p_cfg[-1]
             p_cfg = [x.strip().replace('\t','') for x in p_cfg[p_cfg.find('{')+1:p_cfg.find('}')].split('\n')]
@@ -86,7 +86,7 @@ def read_config(self,config,process_name):
             logger.error(ansi.b_red + self.name + ' Could not read Process Configuration (.moos)' + ansi.reset)
 
         else:
-          logger.warn(self.name + ' No process name given')
+          logger.warning(self.name + ' No process name given')
 
     elif config.endswith('.yaml'):
       logger.info(self.name + ' Reading config : YAML file')

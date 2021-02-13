@@ -232,19 +232,20 @@ class uPlot:
       try:
         ws = await websockets.connect('ws://localhost:50002')
         self.websockets.add(ws)
+        await ws.send('uplot_client')
         await ws.send(self.name)
         async for message in ws:
           logger.info('Received message : '+message)
           await asyncio.sleep(1)
 
       except OSError:
-        logger.warn('Connection Failure : OSError (Could not connect to websocket server)')
+        logger.warning('Connection Failure : OSError (Could not connect to websocket server)')
       except ConnectionResetError:
-        logger.warn('Connection Failure : ConnectionResetError (Connection Reset by Peer)')
+        logger.warning('Connection Failure : ConnectionResetError (Connection Reset by Peer)')
       except asyncio.exceptions.IncompleteReadError:
-        logger.warn('Connection Failure : asyncio.exceptions.IncompleteReadError')
+        logger.warning('Connection Failure : asyncio.exceptions.IncompleteReadError')
       except websockets.exceptions.ConnectionClosedError:
-        logger.warn('Connection Failure : websockets.exceptions.ConnectionClosedError')
+        logger.warning('Connection Failure : websockets.exceptions.ConnectionClosedError')
 
       finally:
         logger.info('Connection closed')
