@@ -119,6 +119,7 @@ function _onopen () {
 	document.getElementById("loader2").style.display = "none";
 	reconnect_counter = 0;
 	clearTimeout(connect_timeout);
+	ws.send('web_client');
 };
 
 // if(typeof(EventSource) !== "undefined") {
