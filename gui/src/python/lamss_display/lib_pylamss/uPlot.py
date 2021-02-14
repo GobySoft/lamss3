@@ -61,10 +61,21 @@ class uPlot:
     '''
 
 
-    ## Define general defaults
-    if not hasattr(self,'name'):
-      self.name = ''
+    ## Define MOOS Client defaults
+    if not hasattr(self,'server_host'):
+      self.server_host = 'localhost'
 
+    if not hasattr(self,'server_port'):
+      self.server_port = 9000
+
+    if not hasattr(self,'community'):
+      self.community = 'unassigned'
+
+    if not hasattr(self,'name'):
+      self.name = 'no_name'
+
+
+    ## Define general defaults
     if not hasattr(self,'cfg'):
       self.cfg = {}
 
@@ -75,15 +86,6 @@ class uPlot:
       self.plot_defaults = {'plot_width' : 900,
                             'plot_height': 150,
                             'tools'      : 'pan,box_zoom,ywheel_zoom,save,reset'}
-
-    if not hasattr(self,'server_host'):
-      self.server_host = 'localhost'
-
-    if not hasattr(self,'server_port'):
-      self.server_port = 9000
-
-    if not hasattr(self,'community'):
-      self.community = 'unassigned'
 
     # Update cfg to capture all input kwargs:
     self.cfg.update(kwargs)
@@ -233,6 +235,7 @@ class uPlot:
         ws = await websockets.connect('ws://localhost:50002')
         self.websockets.add(ws)
         await ws.send('uplot_client')
+        await ws.send(self.community)
         await ws.send(self.name)
         async for message in ws:
           logger.info('Received message : '+message)

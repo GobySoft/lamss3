@@ -195,9 +195,10 @@ class lamssDC_server:
 
 
     elif user_type=='uplot_client':
+      community = await websocket.recv()
       uplot_name = await websocket.recv()
-      self.uplot_clients[websocket] = {'name':uplot_name}
-      logger.info(ansi.b_green+'%s has registered' %(uplot_name)+ansi.reset)
+      self.uplot_clients[websocket] = {'community':community,'name':uplot_name}
+      logger.info(ansi.b_green+'%s :: %s has registered' %(community,uplot_name)+ansi.reset)
       handler = self.uplot_handler
 
     self.notify_pmc_clients()
@@ -210,9 +211,10 @@ class lamssDC_server:
     if websocket in self.web_clients:
       self.web_clients.remove(websocket)
     elif websocket in self.uplot_clients:
+      community = self.uplot_clients[websocket]['community']
       uplot_name = self.uplot_clients[websocket]['name']
       self.uplot_clients.pop(websocket)
-      logger.info(ansi.b_red+'%s has left' %(uplot_name)+ansi.reset)
+      logger.info(ansi.b_red+'%s :: %s has left' %(community,uplot_name)+ansi.reset)
 
     self.notify_pmc_clients()
 
@@ -239,7 +241,10 @@ class lamssDC_server:
 
   # =================================================
   async def web_handler(self,websocket,data):
-    logger.info('Received '+str(data))
+
+    if self.uplot_clients:  # asyncio.wait doesn't accept an empty list
+      message = json.dumps(msg)
+      await asyncio.wait([user.send(message) for user in self.uplot_clients])
 
 
   # =================================================
