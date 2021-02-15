@@ -255,7 +255,7 @@ class lamssDC_server:
     else:
       # buffer messages regardless of whether USERS is empty
       self.plots[data['target_id']] = json.dumps(data)
-    await notify_uplots(data)
+    await self.notify_uplot(data)
 
 
   # =================================================
@@ -270,8 +270,8 @@ class lamssDC_server:
         data = None
         try:
           data = json.loads(message)
-          logger.info('Received via websocket : %s' % (
-            (str(data)[:20]+'...') if len(str(data))>20 else str(data)))
+          logger.info('Rx via ws : %s' % (
+            (str(data)[:30]+'...') if len(str(data))>30 else str(data)))
         except:
           logger.error('Could not process websocket message from '+str(websocket.remote_address))
           logger.error(message)

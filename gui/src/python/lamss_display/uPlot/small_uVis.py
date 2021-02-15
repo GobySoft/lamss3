@@ -317,6 +317,8 @@ class SmalluVis(uPlot):
 
     plot_opts['timestamp'] = time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time))
 
+    logger.info(ansi.b_green+'Plot data updated!'+ansi.reset)
+
     return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
 
 
@@ -518,6 +520,8 @@ if __name__=='__main__':
 
   # create instance of our class
   stub = SmalluVis(**kwargs)
+
+  logger = logging.getLogger(stub.name)
 
   asyncio.get_event_loop().run_until_complete(asyncio.gather(
     stub.websocket_client(),stub.iterate_looper()))

@@ -102,6 +102,9 @@ class TLossDisplay(uPlot):
     if 'mission_root' in kwargs.keys():
       self.cfg['directory'] = self.cfg['directory'].format(MISSION_ROOT=kwargs['mission_root'])
 
+    if not self.cfg['directory'].endswith('/'):
+      self.cfg['directory'] = self.cfg['directory']+'/'
+
     self.start_app()
 
 
@@ -313,8 +316,8 @@ class TLossDisplay(uPlot):
       logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],0,veh1['depth']))
       logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],rr,veh2['depth']))
 
-      plot_data['labels':{'r':[0,rr],'depth':[veh1['depth'],veh2['depth']],
-                          'names':[self.cfg['vehicle1'],self.cfg['vehicle2']]}]
+      plot_data['labels'] = {'r':[0,rr],'depth':[veh1['depth'],veh2['depth']],
+                             'names':[self.cfg['vehicle1'],self.cfg['vehicle2']]}
 
     if len(self.node_history['r'])>1:
       # shd.circle(x='r',y='depth',source=self.node_history,color='red')
@@ -332,6 +335,8 @@ class TLossDisplay(uPlot):
             plot_data[src][key] = plot_data[src][key].tolist()
           else:
             plot_data[src][key] = list(plot_data[src][key])
+
+    logger.info(ansi.b_green+'Plot data updated!'+ansi.reset)
 
     return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
 
@@ -623,6 +628,8 @@ if __name__=='__main__':
 
   # create instance of our class
   stub = TLossDisplay(**kwargs)
+
+  logger = logging.getLogger(stub.name)
 
   asyncio.get_event_loop().run_until_complete(asyncio.gather(
     stub.websocket_client(),stub.iterate_looper()))

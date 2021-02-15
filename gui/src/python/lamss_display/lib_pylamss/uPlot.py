@@ -3,6 +3,7 @@
 import pymoos
 import numpy as np
 import yaml
+import json
 import logging
 
 from lib_pylamss import moos_config
@@ -162,6 +163,9 @@ class uPlot:
     # logger.debug('Calling on_new_mail for ' + self.name)
     for msg in self.pmc.fetch():
       # logger.debug('Message name is %s' % (msg.name()) )
+      if not msg.name() in ['MOOS_TIME','NODE_REPORT','SVP_RESPONSE']:
+        logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
+
       self.handle_mail(msg)
     # logger.debug('Done with on_new_mail')
     return True
@@ -264,18 +268,19 @@ class uPlot:
 
       msgs = []
       try:
-        logger.info('calling iterate')
+        #logger.info('calling iterate')
         msg = self.iterate()
         if type(msg)==list:
-          msgs.extend(msg)
+          msgs.extend([json.dumps(it) for it in msg])
         elif type(msg)==dict:
-          msgs.append(msg)
+          msgs.append(json.dumps(msg))
       except:
         logger.error( ansi.b_red + 'An ERROR occured while iterating ' + self.name + ansi.reset )
 
       for ws in self.websockets:
         if ws.open and not ws.closed:
           for msg in msgs:
+            logger.info('sending msg : '+msg[:30]+'...')
             await ws.send(msg)
         else:
           # logger.info(ws.open,ws.closed)
