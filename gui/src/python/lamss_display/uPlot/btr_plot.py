@@ -33,7 +33,7 @@ class BTRPlot(uPlot):
   def __init__(self,*args,**kwargs):
 
     ## 1) Define custom defaults for uPlot's attributes
-    self.name = 'btr_plot_topside'
+    self.name = 'btr_plot'
     self.cfg = {'min_angle'   : 0,
                 'max_angle'   : 180,
                 'nbeam'       : 47,

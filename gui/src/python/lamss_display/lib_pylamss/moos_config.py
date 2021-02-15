@@ -54,7 +54,7 @@ def read_config(self,config,process_name):
 
         if 'Community' in cfg:
           try:
-            new_community = int(cfg[cfg.find('Community'):].split('\n')[0].split('=')[1])
+            new_community = cfg[cfg.find('Community'):].split('\n')[0].split('=')[1].replace(' ','')
             self.community = new_community
             logger.info(self.name + ' Found Community : %s' % (self.community))
           except:

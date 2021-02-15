@@ -35,9 +35,17 @@ class TLossDisplay(uPlot):
   # ==================================================
   def __init__(self,*args,**kwargs):
 
+    # 0) Collect LAMSS_HOME from env for default directory
+    LAMSS_HOME = os.getenv('LAMSS_HOME')
+    if LAMSS_HOME==None:
+      LAMSS_HOME = os.path.expanduser('~')
+
+    self.LAMSS_HOME = LAMSS_HOME
+
+
     ## 1) Define custom defaults for uPlot's attributes
     self.name = 'tloss_display'
-    self.cfg = {'directory' : '.',
+    self.cfg = {'directory' : self.LAMSS_HOME+'/missions-lamss/.tmp',
                 'vehicle1'  : 'unknown',
                 'vehicle2'  : 'unknown',
 
@@ -89,9 +97,10 @@ class TLossDisplay(uPlot):
     # for arg in list(kwargs.keys()):
     if 'dir' in kwargs.keys():
       self.cfg['directory'] = kwargs['dir']
-      self.cfg.pop('dir')
+      self.cfg.pop('dir') # values in kwargs are loaded to self.cfg; clear shorthand key
 
-    self.cfg['directory'] = self.cfg['directory'].format(MISSION_ROOT=kwargs['mission_root'])
+    if 'mission_root' in kwargs.keys():
+      self.cfg['directory'] = self.cfg['directory'].format(MISSION_ROOT=kwargs['mission_root'])
 
     self.start_app()
 
