@@ -619,6 +619,8 @@ if __name__=='__main__':
   # disable all loggers from different files
   for mod in ['asyncio','asyncio.coroutines','websockets.client','websockets.protocol']:
     logging.getLogger(mod).setLevel(logging.ERROR)
+	
+  logging.getLogger('lib_pybellhop.read_env').setLevel(logging.ERROR)
 
   kwargs = {}
 

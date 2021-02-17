@@ -243,6 +243,7 @@ class uPlot:
         await ws.send(self.name)
         async for message in ws:
           logger.info('Received message : '+message)
+          self.handle_websocket(json.loads(message))
           await asyncio.sleep(1)
 
       except OSError:
