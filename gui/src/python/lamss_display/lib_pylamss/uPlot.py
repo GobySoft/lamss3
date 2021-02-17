@@ -163,8 +163,8 @@ class uPlot:
     # logger.debug('Calling on_new_mail for ' + self.name)
     for msg in self.pmc.fetch():
       # logger.debug('Message name is %s' % (msg.name()) )
-      if not msg.name() in ['MOOS_TIME','NODE_REPORT','SVP_RESPONSE']:
-        logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
+      # if not msg.name() in ['MOOS_TIME','NODE_REPORT','SVP_RESPONSE']:
+      #   logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
 
       self.handle_mail(msg)
     # logger.debug('Done with on_new_mail')

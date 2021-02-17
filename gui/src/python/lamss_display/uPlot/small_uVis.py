@@ -190,6 +190,7 @@ class SmalluVis(uPlot):
 
     elif msg.is_name('VEHICLE_NAME'):
       self.cfg['vname'] = msg.string()
+      logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
 
 
     elif msg.is_name('NODE_REPORT'):
@@ -205,6 +206,8 @@ class SmalluVis(uPlot):
         if s['name']==self.cfg['vname'] and (len(self.node_reports)==0 or s['time']>self.node_reports[-1]['time']):
           self.node_reports.append(s)
           self.node_reports = self.node_reports[-self.cfg['hist_length']:]
+
+          logger.info('Got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
 
 
     elif msg.is_name('SOUND_SPEED'):

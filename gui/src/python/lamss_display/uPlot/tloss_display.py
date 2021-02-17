@@ -193,12 +193,14 @@ class TLossDisplay(uPlot):
       self.new_config = True
       self.svp_res = ''
       self.node_history = {'r':[],'depth':[]}
+      logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
 
     elif msg.is_name('TLOSS_VEHICLE'):
       self.cfg['vehicle2'] = msg.string()
       self.new_config = True
       self.svp_res = ''
       self.node_history = {'r':[],'depth':[]}
+      logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
 
     elif msg.is_name('LOGGER_DIRECTORY'):
       self.cfg['logger_directory'] = msg.string()
@@ -216,7 +218,7 @@ class TLossDisplay(uPlot):
           if s['name']==self.cfg['vehicle'+str(it+1)]:
             if self.node_reports[it]=={} or s['time']>self.node_reports[it]['time']:
               self.node_reports[it] = s
-              logger.info('got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
+              logger.info('Got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
 
     # return True
 

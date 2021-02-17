@@ -111,7 +111,7 @@ class BTRPlot(uPlot):
 
     elif msg.is_name('IN_BTR_DB'):
 
-      #logger.info('Got '+ansi.b_yellow+'IN_BTR_DB'+ansi.reset)
+      logger.info('Got '+ansi.b_yellow+'IN_BTR_DB'+ansi.reset)
 
       s = msg.string()
       self.btr_data['frame'].append(self.btr_count)
@@ -147,7 +147,7 @@ class BTRPlot(uPlot):
 
     elif 'btr_src' in self.cfg.keys() and msg.is_name(self.cfg['btr_src']):
 
-      #logger.info('Got '+ansi.b_yellow+self.cfg['btr_src']+ansi.reset)
+      logger.info('Got '+ansi.b_yellow+self.cfg['btr_src']+ansi.reset)
 
       s = msg.string()
 
@@ -171,7 +171,7 @@ class BTRPlot(uPlot):
       self.got_btr = True
 
     elif 'btr_src' in self.cfg.keys() and msg.is_name('BEAM_ANGLES'):
-      #logger.info('Got '+ansi.b_yellow+'BEAM_ANGLES'+ansi.reset)
+      logger.info('Got '+ansi.b_yellow+'BEAM_ANGLES'+ansi.reset)
       s = msg.string()
       self.abhm = [np.float64(x) for x in s.split(',')]
 
@@ -180,7 +180,7 @@ class BTRPlot(uPlot):
 
     elif msg.is_name('BEARING_STAT'):
 
-      #logger.info('Got '+ansi.b_yellow+'BEARING_STAT'+ansi.reset)
+      logger.info('Got '+ansi.b_yellow+'BEARING_STAT'+ansi.reset)
 
       s = msg.string()
       brg = 0
@@ -219,7 +219,7 @@ class BTRPlot(uPlot):
 
     elif msg.is_name('CONTACT_REPORT_IN'):
 
-      #logger.info('Got '+ansi.b_yellow+'CONTACT_REPORT_IN'+ansi.reset)
+      logger.info('Got '+ansi.b_yellow+'CONTACT_REPORT_IN'+ansi.reset)
 
       s = msg.string()
 
