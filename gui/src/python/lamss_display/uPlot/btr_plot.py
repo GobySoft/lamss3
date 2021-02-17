@@ -298,10 +298,10 @@ class BTRPlot(uPlot):
 
       plot_opts['cmap'] = {'low':maxdb-30, 'high':maxdb}
       plot_data['btr_image'] = {'image':[btr_mat.tolist()],
-                                'x':xx[0],
-                                'y':yy[0]-pix_width/2,
-                                'dw':len(self.btr_data['vals']),
-                                'dh':np.ptp(yy)+pix_width}
+                                'x':[xx[0]],
+                                'y':[yy[0]-pix_width/2],
+                                'dw':[len(self.btr_data['vals'])],
+                                'dh':[np.ptp(yy)+pix_width]}
 
 
       # If contact reports received, add to plot

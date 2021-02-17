@@ -12,6 +12,11 @@ plot_js.type = 'text/javascript';
 plot_js.src = 'plots/btr_plot.js';
 
 var plot_js = document.createElement('script');
+document.getElementById('plot_uvis2').appendChild(plot_js);
+plot_js.type = 'text/javascript';
+plot_js.src = 'plots/btr_plot2.js';
+
+var plot_js = document.createElement('script');
 document.getElementById('plot_auv_eeof1').appendChild(plot_js);
 plot_js.type = 'text/javascript';
 plot_js.src = 'plots/eeof.js';
