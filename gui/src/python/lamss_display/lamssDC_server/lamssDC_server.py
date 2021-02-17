@@ -243,7 +243,7 @@ class lamssDC_server:
   async def web_handler(self,websocket,data):
 
     if self.uplot_clients:  # asyncio.wait doesn't accept an empty list
-      message = json.dumps(msg)
+      message = json.dumps(data)
       await asyncio.wait([user.send(message) for user in self.uplot_clients])
 
 
