@@ -6,11 +6,6 @@ import time
 import logging
 logger = logging.getLogger(__name__)
 
-from bokeh.plotting import figure, gridplot
-# from bokeh.layouts import row
-from bokeh.embed import json_item
-from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
-
 from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
 import lib_pybellhop as pbel
 
@@ -262,7 +257,7 @@ class BTRPlot(uPlot):
   # ==================================================
   def make_plot_data(self):
     '''
-    Generate Bokeh plots for BTR data.
+    Package BTR data for client-side rendering with BokehJS.
     '''
 
     if (not type(self.abhm)==None and len(self.btr_data['frame'])>0):
@@ -304,9 +299,15 @@ class BTRPlot(uPlot):
                                 'dh':[np.ptp(yy)+pix_width]}
 
 
-      # If contact reports received, add to plot
+      # Add any contact reports received
       if len(self.brg_data['frame'])>0:
         plot_opts['bstat'] = self.bstat
+        plot_data['btr_contacts'] = {'frame' : [int(x) for x in self.brg_data['frame']],
+                                     'vals'  : [float(x) for x in self.brg_data['vals']],
+                                     }
+      else:
+        plot_data['btr_contacts'] = {'frame':[np.nan],
+                                     'vals' :[np.nan]}
 
       plot_opts['timestamp'] = time.strftime('%Y-%m-%d %H:%M:%S %Z',time.gmtime(self.moos_time))
 
@@ -324,6 +325,11 @@ class BTRPlot(uPlot):
     '''
     Generate Bokeh plots for BTR data.
     '''
+
+    from bokeh.plotting import figure, gridplot
+    from bokeh.embed import json_item
+    from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
+
 
     if (not type(self.abhm)==None and len(self.btr_data['frame'])>0):
 
