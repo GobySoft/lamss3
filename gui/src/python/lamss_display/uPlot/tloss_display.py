@@ -9,11 +9,6 @@ import time
 import logging
 logger = logging.getLogger(__name__)
 
-from bokeh.plotting import figure, gridplot
-# from bokeh.layouts import row
-from bokeh.embed import json_item
-from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
-
 from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
 import lib_pybellhop as pbel
 
@@ -350,6 +345,10 @@ class TLossDisplay(uPlot):
     (*.env file), containing path to file. Matching
     *.shd file (by name) will be automatically sought.
     '''
+
+    from bokeh.plotting import figure, gridplot
+    from bokeh.embed import json_item
+    from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
 
     # logger.info('Making plots')
 

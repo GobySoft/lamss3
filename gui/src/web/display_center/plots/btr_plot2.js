@@ -191,6 +191,8 @@ btr_plot2.handle_opts = function(opts_in) {
 
 btr_plot2.target_id = 'plot_uvis2';
 
+btr_plot2.sources = sources;
+
 }( lamssDC.btr_plot2 = lamssDC.btr_plot2 || {}, jQuery ));
 
 

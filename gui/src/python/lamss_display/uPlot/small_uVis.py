@@ -9,11 +9,6 @@ import time
 import logging
 logger = logging.getLogger(__name__)
 
-from bokeh.plotting import figure, gridplot
-# from bokeh.layouts import row
-from bokeh.embed import json_item
-from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
-
 from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
 import lib_pybellhop as pbel
 
@@ -259,7 +254,8 @@ class SmalluVis(uPlot):
   # ==================================================
   def make_plot_data(self):
     '''
-    Generate Bokeh plots for small_uVis data.
+    Package small_uVis data for client-side rendering
+    with BokehJS.
     '''
 
     # Define dictionary to match BokehJS data sources
@@ -328,6 +324,11 @@ class SmalluVis(uPlot):
     '''
     Generate Bokeh plots for small_uVis data.
     '''
+
+    from bokeh.plotting import figure, gridplot
+    from bokeh.embed import json_item
+    from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
+
 
     # logger.info('Making plots')
 

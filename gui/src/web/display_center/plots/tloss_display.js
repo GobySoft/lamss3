@@ -164,6 +164,8 @@ tloss_display.handle_opts = function(opts_in) {
 
 tloss_display.target_id = 'plot_tloss1';
 
+tloss_display.sources = sources;
+
 }( lamssDC.tloss_display = lamssDC.tloss_display || {}, jQuery ));
 
 
