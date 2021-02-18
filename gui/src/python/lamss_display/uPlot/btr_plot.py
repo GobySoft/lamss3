@@ -302,8 +302,11 @@ class BTRPlot(uPlot):
       # Add any contact reports received
       if len(self.brg_data['frame'])>0:
         plot_opts['bstat'] = self.bstat
-        plot_data['btr_contacts'] = {'frame' : [int(x) for x in self.brg_data['frame']],
-                                     'vals'  : [float(x) for x in self.brg_data['vals']],
+
+        brg_mask = [x > xx[0] for x in self.brg_data['frame']]
+
+        plot_data['btr_contacts'] = {'frame' : [int(x) for x,y in zip(self.brg_data['frame'],brg_mask) if y],
+                                     'vals'  : [float(x) for x,y in zip(self.brg_data['vals'],brg_mask) if y],
                                      }
       else:
         plot_data['btr_contacts'] = {'frame':[np.nan],

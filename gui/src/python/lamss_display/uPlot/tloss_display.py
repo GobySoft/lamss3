@@ -541,14 +541,14 @@ class TLossDisplay(uPlot):
     else:
       bellhop_req = '@PB[netsim.protobuf.iBellhopRequest] request_number: 301 env { '
 
-    bellhop_req += ('receivers { first { range: %f '  % (cfg['min_r'])
-                   +'depth: %f } '                    % (cfg['min_depth'])
-                   +'last { range: %f '               % (cfg['max_r'])
-                   +'depth: %f } '                    % (cfg['max_depth'])
-                   +'number_in_range: %d '            % (np.floor((cfg['max_r']-cfg['min_r'])/cfg['delta_r'])+1)
-                   +'number_in_depth: %d '            % (np.floor((cfg['max_depth']-cfg['min_depth'])/cfg['delta_z'])+1)
-                   +'} adaptive_info { contact: "%s"' % cfg['vehicle1']
-                   +'ownship: "%s"'                   % cfg['vehicle2']
+    bellhop_req += ('receivers { first { range: %f '   % (cfg['min_r'])
+                   +'depth: %f } '                     % (cfg['min_depth'])
+                   +'last { range: %f '                % (cfg['max_r'])
+                   +'depth: %f } '                     % (cfg['max_depth'])
+                   +'number_in_range: %d '             % (np.floor((cfg['max_r']-cfg['min_r'])/cfg['delta_r'])+1)
+                   +'number_in_depth: %d '             % (np.floor((cfg['max_depth']-cfg['min_depth'])/cfg['delta_z'])+1)
+                   +'} adaptive_info { contact: "%s" ' % cfg['vehicle1']
+                   +'ownship: "%s" '                   % cfg['vehicle2']
                    +'auto_receiver_ranges: false '
                    +'auto_source_depth: true } }')
 
