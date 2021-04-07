@@ -235,6 +235,10 @@
                 <!-- <div> -->
                   <button class="form-group-btn btn-info" id="tloss-send">Send</button>
                 </div>
+                <div style="display: inline-block; padding-left: 1em;">
+                <!-- <div> -->
+                  <button class="form-group-btn btn-info" id="btnSave" style="font-weight: bold;">Save</button>
+                </div>
               </div>
 
             </div>
@@ -587,6 +591,24 @@
 
   <script type="text/javascript" src="scripts/load-plots.js"></script>
 
+  <script src="scripts/html2canvas.js"></script>
+  <script src="scripts/filesaver.js"></script>
+
+  <script>
+    function save_tloss () {
+      html2canvas(document.querySelector("#plot_tloss1").parentElement).then(canvas => {
+        canvas.toBlob(function(blob) {
+          saveAs(blob, "tloss_plot_"+Date.now().toString()+".png");
+          });
+      });
+    };
+
+    $(function() {
+      $("#btnSave").click(function() {
+        save_tloss();
+        });
+    });
+  </script>
 
 </body>
 </html>

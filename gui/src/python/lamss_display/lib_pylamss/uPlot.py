@@ -4,6 +4,7 @@ import pymoos
 import numpy as np
 import yaml
 import json
+import time
 import logging
 
 from lib_pylamss import moos_config
@@ -88,12 +89,39 @@ class uPlot:
                             'plot_height': 150,
                             'tools'      : 'pan,box_zoom,ywheel_zoom,save,reset'}
 
+    if not hasattr(self, 'save_flag'):
+      self.save_flag = False
+
+    if not hasattr(self, 'save_dir'):
+      self.save_dir = './'
+
+    if not hasattr(self, 'save_skip'):
+      self.save_skip = 0
+
+    if not hasattr(self, 'save_skip_ct'):
+      self.save_skip_ct = 0
+
+
     # Update cfg to capture all input kwargs:
     self.cfg.update(kwargs)
 
+    if 'save_flag' in self.cfg and self.cfg['save_flag'] == True:
+      self.save_flag = True
+
+      if 'save_dir' in self.cfg:
+        self.save_dir = self.cfg['save_dir']
+      elif 'directory' in self.cfg:
+        self.save_dir = self.cfg['directory']
+
+      if 'save_skip' in self.cfg:
+        self.save_skip = self.cfg['save_skip']
+
+    if not self.save_dir.endswith('/'):
+      self.save_dir = self.save_dir+'/'
+
     ## Process argument-accessible values
     # switch args
-    if 'replay' in args:
+    if 'replay' in args or ('replay_flag' in self.cfg and self.cfg['replay_flag'] == True):
       self.iterate = self.run_replay
       self.is_replay = True
     else:
@@ -229,6 +257,22 @@ class uPlot:
   def log_config(self):
     moos_config.log_config(self)
 
+  # ==================================================
+  # ==================================================
+  # Handle saving figure data
+  def do_save_check(self,msg):
+    if self.save_flag:
+      will_save = self.save_skip_ct >= self.save_skip
+      if will_save:
+        fname = self.save_dir+self.name+'_'+str(time.time())+'.json'
+        with open(fname, 'w+') as oFile:
+          oFile.write(msg)
+        logger.info('saved msg to file : '+fname)
+        self.save_skip_ct += 1
+
+      if self.save_skip > 0 and will_save:
+        # reset counter
+        self.save_skip_ct = 0
 
   # ==================================================
   # ==================================================
@@ -283,6 +327,7 @@ class uPlot:
           for msg in msgs:
             logger.info('sending msg : '+msg[:30]+'...')
             await ws.send(msg)
+            self.do_save_check(msg)
         else:
           # logger.info(ws.open,ws.closed)
           logger.info('No valid connection; not sending data')
