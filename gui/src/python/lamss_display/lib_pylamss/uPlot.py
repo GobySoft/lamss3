@@ -99,25 +99,12 @@ class uPlot:
       self.save_skip = 0
 
     if not hasattr(self, 'save_skip_ct'):
-      self.save_skip_ct = 0
+      # use -1 to signal "save first plot"
+      self.save_skip_ct = -1
 
 
     # Update cfg to capture all input kwargs:
     self.cfg.update(kwargs)
-
-    if 'save_flag' in self.cfg and self.cfg['save_flag'] == True:
-      self.save_flag = True
-
-      if 'save_dir' in self.cfg:
-        self.save_dir = self.cfg['save_dir']
-      elif 'directory' in self.cfg:
-        self.save_dir = self.cfg['directory']
-
-      if 'save_skip' in self.cfg:
-        self.save_skip = self.cfg['save_skip']
-
-    if not self.save_dir.endswith('/'):
-      self.save_dir = self.save_dir+'/'
 
     ## Process argument-accessible values
     # switch args
@@ -143,6 +130,23 @@ class uPlot:
       self.server_host = kwargs['server_host']
     if 'server_port' in kwargs.keys():
       self.server_port = kwargs['server_port']
+
+
+    # unpack plot data save config
+    if 'save_flag' in self.cfg and self.cfg['save_flag'] == True:
+      self.save_flag = True
+
+      if 'save_dir' in self.cfg:
+        self.save_dir = self.cfg['save_dir']
+      elif 'directory' in self.cfg:
+        self.save_dir = self.cfg['directory']
+
+      if 'save_skip' in self.cfg:
+        self.save_skip = self.cfg['save_skip']
+
+    if not self.save_dir.endswith('/'):
+      self.save_dir = self.save_dir+'/'
+
 
     self.pmc = pymoos.comms()
     self.pmc.set_on_connect_callback(self.on_connect)
@@ -262,17 +266,23 @@ class uPlot:
   # Handle saving figure data
   def do_save_check(self,msg):
     if self.save_flag:
-      will_save = self.save_skip_ct >= self.save_skip
+      will_save = self.save_skip_ct >= self.save_skip or self.save_skip_ct == -1
       if will_save:
-        fname = self.save_dir+self.name+'_'+str(time.time())+'.json'
+        fname = self.save_dir+self.name+'_'+str(time.strftime('%Y%M%dT%H%M%S'))+'.json'
         with open(fname, 'w+') as oFile:
           oFile.write(msg)
         logger.info('saved msg to file : '+fname)
-        self.save_skip_ct += 1
 
-      if self.save_skip > 0 and will_save:
         # reset counter
         self.save_skip_ct = 0
+
+      else:
+        self.save_skip_ct += 1
+        logger.info('skipping save : '+str(self.save_skip_ct)+' of '+str(self.save_skip)+' skipped')
+
+    else:
+      logger.debug('skipping save : save_flag='+str(self.save_flag))
+
 
   # ==================================================
   # ==================================================
