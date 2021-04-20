@@ -274,7 +274,8 @@ class lamssDC_server:
             (str(data)[:30]+'...') if len(str(data))>30 else str(data)))
         except:
           logger.error('Could not process websocket message from '+str(websocket.remote_address))
-          logger.error(message)
+          logger.error('%s' % ((message[:60]+'...') if len(message)>60 else message) )
+          # logger.error(message)
 
         if not data==None:
           await handler(websocket,data)
