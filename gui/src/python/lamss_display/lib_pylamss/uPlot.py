@@ -268,7 +268,7 @@ class uPlot:
     if self.save_flag:
       will_save = self.save_skip_ct >= self.save_skip or self.save_skip_ct == -1
       if will_save:
-        fname = self.save_dir+self.name+'_'+str(time.strftime('%Y%m%dT%H%M%S'))+'.json'
+        fname = self.save_dir+self.name+'_'+str(time.strftime('%Y%m%dT%H%M%S',time.gmtime()))+'.json'
         with open(fname, 'w+') as oFile:
           oFile.write(msg)
         logger.info('saved msg to file : '+fname)
