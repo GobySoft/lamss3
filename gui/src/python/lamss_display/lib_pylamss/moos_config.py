@@ -75,7 +75,7 @@ def read_config(self,config,process_name):
             for key in p_cfg:
               if p_cfg[key].isdigit():
                 p_cfg[key] = int(p_cfg[key])
-              elif p_cfg[key].replace('-','',1).replace('.','',1).isdigit():
+              elif p_cfg[key].replace('.','',1).isdigit() or (p_cfg[key].startswith('-') and p_cfg[key][1:].replace('.','',1).isdigit() ):
                 p_cfg[key] = float(p_cfg[key])
               elif p_cfg[key].lower()=='true':
                 p_cfg[key] = True
