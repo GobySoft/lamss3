@@ -73,6 +73,9 @@ class uPlot:
     if not hasattr(self,'community'):
       self.community = 'unassigned'
 
+    if not hasattr(self,'time_warp'):
+      self.time_warp = 1
+
     if not hasattr(self,'name'):
       self.name = 'no_name'
 
@@ -148,6 +151,7 @@ class uPlot:
       self.save_dir = self.save_dir+'/'
 
 
+    pymoos.set_moos_timewarp(self.time_warp)
     self.pmc = pymoos.comms()
     self.pmc.set_on_connect_callback(self.on_connect)
     self.pmc.set_on_mail_callback(self.on_new_mail)

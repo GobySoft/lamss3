@@ -60,6 +60,13 @@ def read_config(self,config,process_name):
           except:
             logger.error(ansi.b_red + self.name + ' Could not read Community Configuration' + ansi.reset)
 
+        if 'MOOSTimeWarp' in cfg:
+          try:
+            new_time_warp = float(cfg[cfg.find('MOOSTimeWarp'):].split('\n')[0].split('=')[1])
+            self.time_warp = new_time_warp
+            logger.info(self.name + ' Found Time Warp : %s' % (self.time_warp))
+          except:
+            logger.error(ansi.b_red + self.name + ' Could not read Time Warp Configuration' + ansi.reset)
 
         if not process_name == '':
           try:
