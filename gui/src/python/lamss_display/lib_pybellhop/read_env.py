@@ -38,7 +38,7 @@ def read_env( envfil , model ):
     'SCOOTER', 'KRAKEN', 'KRAKENC', 'KRAKEL', 'SPARC'
     'BELLHOP3D','BELLHOP'
 
-  Returns dictonary with organized data
+  Returns dictionary with organized data
   '''
 
   # should check here that model is one of the known ones

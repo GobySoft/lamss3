@@ -174,10 +174,10 @@ def read_node_report_to_dict(line,is_log=True):
 
     -----------------------------------------------------------------
     NOTE:
-    Time-series data should be assembled from calling
+    Time-series data can be reassembled from calling
     process by converting list of dictionary entries
     (one per line processed) into dictionary of lists
-    or ditionary of arrays:
+    or dictionary of arrays:
 
         Y = {key: numpy.array([it[key] for it in X]) for key in X[0]}
     -----------------------------------------------------------------
@@ -253,7 +253,7 @@ def read_nav_data(klog_dir,nav_str="NAV_",debug=False):
     if available. Otherwise, processes all
     NAV_* files in the klog directory.
 
-    prefix NAV_ can be modified using nav_str=<prefix>,
+    Prefix NAV_ can be modified using nav_str=<prefix>,
     which will search for <prefix>_DATA.klog first,
     or consider single-number variables such as:
 
