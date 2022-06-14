@@ -49,6 +49,7 @@ void SimADCP_OceanModel::delete_instance()
 SimADCP_OceanModel::SimADCP_OceanModel(SimADCP_OceanModelConfig& cfg)
   : goby::moos::GobyMOOSApp(&cfg),
     cfg_(cfg),
+    new_origin_(false),
     last_slow_loop_t_(0)
 
 {
@@ -57,16 +58,21 @@ SimADCP_OceanModel::SimADCP_OceanModel(SimADCP_OceanModelConfig& cfg)
   
   // Subscribe for MOOSvars
     // set up subscriptions before starting separate thread
-  subscribe("IFS_DATA_IN", &SimADCP_OceanModel::handle_ifs_data, this);    
+  subscribe("NAV_DATA", &SimADCP_OceanModel::handle_nav_data, this);    
+  subscribe("LAT_ORIGIN", &SimADCP_OceanModel::handle_lat_origin, this);
+  subscribe("LONG_ORIGIN", &SimADCP_OceanModel::handle_lon_origin, this);
 
+  lat_origin_ = cfg_.common().lat_origin();
+  lon_origin_ = cfg_.common().lon_origin();
+  
   if ( cfg_.nc_file_type() == SimADCP_OceanModelConfig::HYCOM )
     {
       glog.is(DEBUG1) && glog << "calling initialize_hycom_nc u_vel/v_vel" << std::endl;
       Lamss_UV.initialize_hycom_nc(cfg_.hycom_uv_file(),"uv",
-				 cfg_.common().lat_origin(),
-				 cfg_.common().lon_origin(),
-				 MOOSTime(),
-				 cfg_.fixed_model_start_time());
+				   lat_origin_,
+				   lon_origin_,
+				   MOOSTime(),
+				   cfg_.fixed_model_start_time());
       glog.is(DEBUG1) && glog << "LamssNetCdf initialized for HYCOM" << std::endl;
     }
   else
@@ -82,12 +88,31 @@ SimADCP_OceanModel::~SimADCP_OceanModel()
     
 }
 
-
 void SimADCP_OceanModel::loop()
 {
 
   double curr_time = MOOSTime();
 
+ // Initialize whewn both LAT and LONG received.
+  if (new_origin_)
+    {
+      geodesy_.Initialise(lat_origin_,lon_origin_);
+      new_origin_ = false;
+      glog.is(DEBUG1) && glog << "New Lat/Lon Origin" << std::endl;
+      if ( cfg_.nc_file_type() == SimADCP_OceanModelConfig::HYCOM )
+	{
+	  glog.is(DEBUG1) && glog << "calling initialize_hycom_nc u_vel/v_vel"
+				  << std::endl;
+	  Lamss_UV.initialize_hycom_nc(cfg_.hycom_uv_file(),"uv",
+				 lat_origin_,
+				 lon_origin_,
+				       MOOSTime(),
+				       cfg_.fixed_model_start_time());
+	  glog.is(DEBUG1) && glog << "LamssNetCdf initialized for HYCOM"
+				  << std::endl;
+	}
+    }
+  
    // process some events at a slower rate
   const int slow_loop_period = cfg_.publish_interval();
     if(curr_time > last_slow_loop_t_ + slow_loop_period)
@@ -102,8 +127,10 @@ void SimADCP_OceanModel::slow_loop(double curr_time)
   if ( got_nav_ )
     {
       std::vector<double> dep, u_vel, v_vel;
-      dep.resize(1);
-      dep[0] = last_nav_.global_fix().depth();
+      dep.resize(cfg_.number_altitudes());
+      for (unsigned int i=0; i<cfg_.number_altitudes(); i++)
+	dep[i] = last_nav_.global_fix().depth() -
+	  (cfg_.minimum_altitude() + i * cfg_.altitude_increment());
       double lat = last_nav_.global_fix().lat();
       double lon = last_nav_.global_fix().lon();
 
@@ -123,6 +150,18 @@ void SimADCP_OceanModel::slow_loop(double curr_time)
 					  //input units: [degC, non-dim, m]
       publish("ADCP_CURRENT_X", u_vel[0]);	// to publishes list
       publish("ADCP_CURRENT_Y", v_vel[0]);	// to publishes list
+      // Protobuf message for ADCP profile
+      ADCPProfile profile;
+      for (unsigned int i=0; i<dep.size(); i++)
+	{
+	  ADCPValues * sample = profile.add_sample();
+	  sample->set_depth(dep[i]);
+	  sample->set_current_east(u_vel[i]);
+	  sample->set_current_north(v_vel[i]);
+	}
+      std::string serialized;
+      serialize_for_moos(&serialized,profile);
+      publish("ADCP_PROFILE",serialized);
     }
       
 
@@ -131,16 +170,33 @@ void SimADCP_OceanModel::slow_loop(double curr_time)
 
 //////////////////////////
 
-void SimADCP_OceanModel::handle_ifs_data(const CMOOSMsg& msg)
+void SimADCP_OceanModel::handle_nav_data(const CMOOSMsg& msg)
 {
-    goby::middleware::frontseat::protobuf::InterfaceData data;
+    goby::middleware::frontseat::protobuf::NodeStatus data;
     parse_for_moos(msg.GetString(), &data);
 
-    if(data.has_node_status())
-    {
-        last_nav_ = data.node_status();
-	got_nav_ = true;
-    }
+    last_nav_ = data;
+    got_nav_ = true;
+
 }
 
+void SimADCP_OceanModel::handle_lat_origin(const CMOOSMsg& msg)
+{
+ double new_lat = msg.GetDouble();
+ if (!isnan(new_lat))
+   {
+     lat_origin_ = new_lat;
+     new_origin_ = true;
+   }
+}
+
+void SimADCP_OceanModel::handle_lon_origin(const CMOOSMsg& msg)
+{
+ double new_lon = msg.GetDouble();
+ if (!isnan(new_lon))
+   {
+     lon_origin_ = new_lon;
+     new_origin_ = true;
+   }
+}
 

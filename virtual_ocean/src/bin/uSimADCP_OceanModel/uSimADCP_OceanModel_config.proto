@@ -26,6 +26,10 @@ optional int32 month = 11 [(goby.field).description="Month of the year for GDEM 
 
   optional bool fixed_model_start_time = 13 [(goby.field).description="1 aligns moosapp_start_time with the model start time; 0 dynamically shifts the moosapp_start_time back in time by the model duration until it is within the model time range, dynamically changing the start time within the model", default=true];
   
-optional double publish_interval = 12 [(goby.field).description="Update interval for CTD sensor simulation in seconds"];
+optional double minimum_altitude = 21  [default=0];
+optional int32 number_altitudes = 22 [default=1];
+optional double altitude_increment = 23 [default=1];
+
+optional double publish_interval = 24 [(goby.field).description="Update interval for ADCP sensor simulation in seconds"];
 
 }

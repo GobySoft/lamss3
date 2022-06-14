@@ -12,6 +12,7 @@
 
 #include "lamss/lib_henrik_util/CLamssNetcdf.h"
 #include "lamss/lib_henrik_util/CVectorUtils.h"
+#include "lamss/lib_lamss_protobuf/adcp_profile.pb.h"
 #include "uSimADCP_OceanModel_config.pb.h"
 #include "goby/moos/moos_geodesy.h"
 
@@ -30,12 +31,17 @@ class SimADCP_OceanModel : public goby::moos::GobyMOOSApp
   void loop();     // from goby::moos::GobyMOOSApp
   void slow_loop(double curr_time);
 
-  void handle_ifs_data(const CMOOSMsg& msg);
+  void handle_nav_data(const CMOOSMsg& msg);
+  void handle_lat_origin(const CMOOSMsg& msg);
+  void handle_lon_origin(const CMOOSMsg& msg);
 
   bool got_nav_;
   goby::middleware::frontseat::protobuf::NodeStatus last_nav_;
 
   goby::moos::CMOOSGeodesy geodesy_;
+  double lat_origin_;
+  double lon_origin_;
+  bool  new_origin_;
 
   std::string filereader;
   std::string grabTime;

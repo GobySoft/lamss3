@@ -15,6 +15,7 @@ target_link_libraries(uSimADCP_OceanModel
   ${MOOSGeodesy_LIBRARIES}
   ${Boost_LIBRARIES}
   ${PROTOBUF_LIBRARY}
+  ${LAMSS_PROTOBUF_LIBRARY}
   ${CMAKE_DL_LIBS}
   netsim_acousticstoolbox
   ${LAMSS_HENRIK_UTIL_LIBRARY}

@@ -49,6 +49,7 @@ void SimCTD_OceanModel::delete_instance()
 SimCTD_OceanModel::SimCTD_OceanModel(SimCTD_OceanModelConfig& cfg)
   : goby::moos::GobyMOOSApp(&cfg),
     cfg_(cfg),
+    new_origin_(false),
     last_slow_loop_t_(0)
 
 {
@@ -57,20 +58,25 @@ SimCTD_OceanModel::SimCTD_OceanModel(SimCTD_OceanModelConfig& cfg)
   
   // Subscribe for MOOSvars
     // set up subscriptions before starting separate thread
-  subscribe("IFS_DATA_IN", &SimCTD_OceanModel::handle_ifs_data, this);    
+  subscribe("NAV_DATA", &SimCTD_OceanModel::handle_nav_data, this);    
+  subscribe("LAT_ORIGIN", &SimCTD_OceanModel::handle_lat_origin, this);
+  subscribe("LONG_ORIGIN", &SimCTD_OceanModel::handle_lon_origin, this);
+
+  lat_origin_ = cfg_.common().lat_origin();
+  lon_origin_ = cfg_.common().lon_origin();
 
   if ( cfg_.nc_file_type() == SimCTD_OceanModelConfig::GDEM )
     {
       glog.is(DEBUG1) && glog << "calling initialize_gdem_nc temp" << std::endl;
       Lamss_T.initialize_gdem_nc(cfg_.gdem_temp_file(),
-				 cfg_.common().lat_origin(),
-				 cfg_.common().lon_origin(),
+				 lat_origin_,
+				 lon_origin_,
 				 MOOSTime(),
 				 cfg_.fixed_model_start_time());
       glog.is(DEBUG1) && glog << "calling initialize_gdem_nc sal" << std::endl;
       Lamss_S.initialize_gdem_nc(cfg_.gdem_sal_file(),
-				 cfg_.common().lat_origin(),
-				 cfg_.common().lon_origin(),
+				 lat_origin_,
+				 lon_origin_,
 				 MOOSTime(),
 				 cfg_.fixed_model_start_time());
       glog.is(DEBUG1) && glog << "LamssNetCdf initialized for GDEM" << std::endl;
@@ -79,8 +85,8 @@ SimCTD_OceanModel::SimCTD_OceanModel(SimCTD_OceanModelConfig& cfg)
     {
       glog.is(DEBUG1) && glog << "calling initialize_hycom_nc temp/sal" << std::endl;
       Lamss_TS.initialize_hycom_nc(cfg_.hycom_ts_file(),"ts",
-				 cfg_.common().lat_origin(),
-				 cfg_.common().lon_origin(),
+				 lat_origin_,
+				 lon_origin_,
 				 MOOSTime(),
 				 cfg_.fixed_model_start_time());
       glog.is(DEBUG1) && glog << "LamssNetCdf initialized for HYCOM" << std::endl;
@@ -89,8 +95,8 @@ SimCTD_OceanModel::SimCTD_OceanModel(SimCTD_OceanModelConfig& cfg)
     {
       glog.is(DEBUG1) && glog << "calling initialize_mseas_nc temp/sal" << std::endl;
       Lamss_TS.initialize_mseas_nc(cfg_.mseas_file_path(),
-				 cfg_.common().lat_origin(),
-				 cfg_.common().lon_origin(),
+				 lat_origin_,
+				 lon_origin_,
 				 MOOSTime(),
 				 cfg_.fixed_model_start_time());
       glog.is(DEBUG1) && glog << "LamssNetCdf initialized for MSEAS" << std::endl;
@@ -114,10 +120,55 @@ void SimCTD_OceanModel::loop()
 
   double curr_time = MOOSTime();
 
-   // process some events at a slower rate
+ // Initialize whewn both LAT and LONG received.
+  if (new_origin_)
+    {
+      geodesy_.Initialise(lat_origin_,lon_origin_);
+      new_origin_ = false;
+      glog.is(DEBUG1) && glog << "New Lat/Lon Origin" << std::endl;
+      if ( cfg_.nc_file_type() == SimCTD_OceanModelConfig::GDEM )
+	{
+	  glog.is(DEBUG1) && glog << "calling initialize_gdem_nc temp" << std::endl;
+	  Lamss_T.initialize_gdem_nc(cfg_.gdem_temp_file(),
+				     lat_origin_,
+				     lon_origin_,
+				     MOOSTime(),
+				     cfg_.fixed_model_start_time());
+	  glog.is(DEBUG1) && glog << "calling initialize_gdem_nc sal" << std::endl;
+	  Lamss_S.initialize_gdem_nc(cfg_.gdem_sal_file(),
+				     lat_origin_,
+				     lon_origin_,
+				     MOOSTime(),
+				     cfg_.fixed_model_start_time());
+	  glog.is(DEBUG1) && glog << "LamssNetCdf initialized for GDEM" << std::endl;
+	}
+      else if ( cfg_.nc_file_type() == SimCTD_OceanModelConfig::HYCOM )
+	{
+	  glog.is(DEBUG1) && glog << "calling initialize_hycom_nc temp/sal" << std::endl;
+	  Lamss_TS.initialize_hycom_nc(cfg_.hycom_ts_file(),"ts",
+				       lat_origin_,
+				       lon_origin_,
+				       MOOSTime(),
+				       cfg_.fixed_model_start_time());
+	  glog.is(DEBUG1) && glog << "LamssNetCdf initialized for HYCOM" << std::endl;
+	}
+      else if ( cfg_.nc_file_type() == SimCTD_OceanModelConfig::MSEAS )
+	{
+	  glog.is(DEBUG1) && glog << "calling initialize_mseas_nc temp/sal" << std::endl;
+	  Lamss_TS.initialize_mseas_nc(cfg_.mseas_file_path(),
+				       lat_origin_,
+				       lon_origin_,
+				       MOOSTime(),
+				       cfg_.fixed_model_start_time());
+	  glog.is(DEBUG1) && glog << "LamssNetCdf initialized for MSEAS" << std::endl;
+	}
+    }
+  
+  // process some events at a slower rate
   const int slow_loop_period = cfg_.publish_interval();
-    if(curr_time > last_slow_loop_t_ + slow_loop_period)
-      slow_loop(curr_time);
+  if(curr_time > last_slow_loop_t_ + slow_loop_period)
+    slow_loop(curr_time);
+  
 }
 
 
@@ -171,15 +222,32 @@ void SimCTD_OceanModel::slow_loop(double curr_time)
 
 //////////////////////////
 
-void SimCTD_OceanModel::handle_ifs_data(const CMOOSMsg& msg)
+void SimCTD_OceanModel::handle_nav_data(const CMOOSMsg& msg)
 {
-    goby::middleware::frontseat::protobuf::InterfaceData data;
+    goby::middleware::frontseat::protobuf::NodeStatus data;
     parse_for_moos(msg.GetString(), &data);
 
-    if(data.has_node_status())
-    {
-        last_nav_ = data.node_status();
-	got_nav_ = true;
-    }
+    last_nav_ = data;
+    got_nav_ = true;
+   
 }
 
+void SimCTD_OceanModel::handle_lat_origin(const CMOOSMsg& msg)
+{
+ double new_lat = msg.GetDouble();
+ if (!isnan(new_lat))
+   {
+     lat_origin_ = new_lat;
+     new_origin_ = true;
+   }
+}
+
+void SimCTD_OceanModel::handle_lon_origin(const CMOOSMsg& msg)
+{
+ double new_lon = msg.GetDouble();
+ if (!isnan(new_lon))
+   {
+     lon_origin_ = new_lon;
+     new_origin_ = true;
+   }
+}
