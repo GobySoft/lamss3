@@ -45,7 +45,7 @@ bool AOF_GlideSlopeSpeed::setParam(const std::string& param, std::string dbl_str
   }
   else if(param == "sigma_speed") {
     sigma_speed  = atof(dbl_str.c_str());
-    speed_fac = 1.0/pow(sigma_slope,2);
+    speed_fac = 1.0/pow(sigma_speed,2);
   }
   else if (param == "allowed_direction")
     allowed_direction = (int) atof(dbl_str.c_str());
