@@ -66,7 +66,7 @@ double AOF_GlideSlopeSpeed::evalBox(const IvPBox *ptbox) const
 
   double val = 0;
 
-  for (unsigned int i = 0; i< num_speeds; i++) {
+  for (unsigned int i = 0; i< num_slopes; i++) {
     if (allowed_direction*glideslopes[i] > 0 &&
 	fabs(speed_val-glidespeeds[i]) < 3*sigma_speed &&
 	fabs(slope_val-glideslopes[i]) < 3*sigma_slope )
