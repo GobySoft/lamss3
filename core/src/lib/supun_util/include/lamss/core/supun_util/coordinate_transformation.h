@@ -31,7 +31,7 @@
 #ifndef COORDINATE_TRANSFORMATION_LAMSS_H
 #define COORDINATE_TRANSFORMATION_LAMSS_H
 
-namespace vectors
+namespace lamss
 {
 namespace util
 {
