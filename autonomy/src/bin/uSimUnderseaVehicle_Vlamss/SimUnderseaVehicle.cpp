@@ -1297,12 +1297,12 @@ void SimUnderseaVehicle::computeDyn_hydrostatics()
   m_hydrostatics.M = hs_main.M + hs_appendage.M;
   m_hydrostatics.N = hs_main.N + hs_appendage.N;
 
-  std::cout<<"HS X:   "<< m_hydrostatics.X << std::endl;
-  std::cout<<"HS Y:   "<< m_hydrostatics.Y << std::endl;
-  std::cout<<"HS Z:   "<< m_hydrostatics.Z << std::endl;
-  std::cout<<"HS K:   "<< m_hydrostatics.K << std::endl;
-  std::cout<<"HS M:   "<< m_hydrostatics.M << std::endl;
-  std::cout<<"HS N:   "<< m_hydrostatics.N << std::endl;
+  // std::cout<<"HS X:   "<< m_hydrostatics.X << std::endl;
+  // std::cout<<"HS Y:   "<< m_hydrostatics.Y << std::endl;
+  // std::cout<<"HS Z:   "<< m_hydrostatics.Z << std::endl;
+  // std::cout<<"HS K:   "<< m_hydrostatics.K << std::endl;
+  // std::cout<<"HS M:   "<< m_hydrostatics.M << std::endl;
+  // std::cout<<"HS N:   "<< m_hydrostatics.N << std::endl;
 }
 
 
@@ -2069,7 +2069,15 @@ void SimUnderseaVehicle::publishGroundTruth()
   // std::string serialized;
   // serialize_for_moos(&serialized,imu_data);
   // Notify("VECTORS_IMU_DATA", serialized);
-
+  lamss::hybrid_uuv::protobuf::Frontseat imu_data;
+  imu_data.set_time(MOOSTime());
+  imu_data.mutable_euler_angles()->set_roll(m_hull.roll*180/M_PI);
+  imu_data.mutable_euler_angles()->set_pitch(m_hull.pitch*180/M_PI);
+  imu_data.mutable_euler_angles()->set_heading(m_hull.heading*180/M_PI);
+  std::string serialized1;
+  serialize_for_moos(&serialized1,imu_data);
+  Notify("RAW_IMU_DATA", serialized1);
+  
   // Publish RAW_DEPTH_DATA
   lamss::hybrid_uuv::protobuf::Sim depth_data;
   depth_data.set_time(MOOSTime());
@@ -2132,34 +2140,34 @@ void SimUnderseaVehicle::publishGroundTruth()
       // Notify("NAV_HEADING", m_hull.heading*180/M_PI);
       
       // LAMSS uMVS_Bluefin legacy outputs. Publishing in MOOS legacy convension
-      Notify(m_log_time_sufix+"X",m_hull.x);
-      Notify(m_log_time_sufix+"Y",m_hull.y);
-      Notify(m_log_time_sufix+"LATITUDE",lat);
-      Notify(m_log_time_sufix+"LONGITUDE",lon);
-      Notify(m_log_time_sufix+"Z",-1*m_hull.depth);           // Positive up
-      Notify(m_log_time_sufix+"TOW_POS_X",m_hull.x);      
-      Notify(m_log_time_sufix+"TOW_POS_Y",m_hull.y);
-      Notify(m_log_time_sufix+"TOW_POS_Z",-1*m_hull.depth);   // Positive up
+      Notify(m_legacy_prefix+"X",m_hull.x);
+      Notify(m_legacy_prefix+"Y",m_hull.y);
+      Notify(m_legacy_prefix+"LATITUDE",lat);
+      Notify(m_legacy_prefix+"LONGITUDE",lon);
+      Notify(m_legacy_prefix+"Z",-1*m_hull.depth);           // Positive up
+      Notify(m_legacy_prefix+"TOW_POS_X",m_hull.x);      
+      Notify(m_legacy_prefix+"TOW_POS_Y",m_hull.y);
+      Notify(m_legacy_prefix+"TOW_POS_Z",-1*m_hull.depth);   // Positive up
       
       // Converting heading to yaw.
       double yaw_rad = m_hull.heading>M_PI ? -1*(m_hull.heading-2*M_PI) : -m_hull.heading;
-      Notify(m_log_time_sufix+"YAW",yaw_rad);
-			Notify(m_log_time_sufix+"YAW_RATE",-1*m_hull.rdot);
-			Notify(m_log_time_sufix+"DEPTH",m_hull.depth);
-			Notify(m_log_time_sufix+"SPEED",m_hull.u);
-			Notify(m_log_time_sufix+"HEADING",m_hull.heading*180/M_PI);    // in degrees
-			Notify(m_log_time_sufix+"BODY_VEL_Y",m_hull.u);        // Y is surge
-			Notify(m_log_time_sufix+"BODY_VEL_X",-m_hull.v);       // X is sway. But positive port
-			Notify(m_log_time_sufix+"BODY_VEL_Z",-m_hull.w);       // Z is heave, positive up
-			Notify(m_log_time_sufix+"PITCH",m_hull.pitch);         // in radians
-			Notify(m_log_time_sufix+"PITCH_RATE",m_hull.q);        // in radians
-			Notify(m_log_time_sufix+"ROLL",m_hull.roll);           // in radians
+      Notify(m_legacy_prefix+"YAW",yaw_rad);
+			Notify(m_legacy_prefix+"YAW_RATE",-1*m_hull.rdot);
+			Notify(m_legacy_prefix+"DEPTH",m_hull.depth);
+			Notify(m_legacy_prefix+"SPEED",m_hull.u);
+			Notify(m_legacy_prefix+"HEADING",m_hull.heading*180/M_PI);    // in degrees
+			Notify(m_legacy_prefix+"BODY_VEL_Y",m_hull.u);        // Y is surge
+			Notify(m_legacy_prefix+"BODY_VEL_X",-m_hull.v);       // X is sway. But positive port
+			Notify(m_legacy_prefix+"BODY_VEL_Z",-m_hull.w);       // Z is heave, positive up
+			Notify(m_legacy_prefix+"PITCH",m_hull.pitch);         // in radians
+			Notify(m_legacy_prefix+"PITCH_RATE",m_hull.q);        // in radians
+			Notify(m_legacy_prefix+"ROLL",m_hull.roll);           // in radians
 			// Notify(m_log_time_sufix+"RUDDER",dfRudder);
 			// Notify(m_log_time_sufix+"ELEVATOR",dfElevator);
 			// Notify(m_log_time_sufix+"RPM",dfRPM);
-			Notify(m_log_time_sufix+"TOW_VEL_X",-m_hull.v);        // X is sway. But positive port
-			Notify(m_log_time_sufix+"TOW_VEL_Y",m_hull.u);         // Y is surge
-			Notify(m_log_time_sufix+"TOW_VEL_Z",-m_hull.w);        // Z is heave, positive up
+			Notify(m_legacy_prefix+"TOW_VEL_X",-m_hull.v);        // X is sway. But positive port
+			Notify(m_legacy_prefix+"TOW_VEL_Y",m_hull.u);         // Y is surge
+			Notify(m_legacy_prefix+"TOW_VEL_Z",-m_hull.w);        // Z is heave, positive up
       
     }
   }
