@@ -1,0 +1,110 @@
+/*****************************************************************/
+/*    NAME: Supun Randeni                                        */
+/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
+/*    FILE: ActuatorMap_Glider.h                                 */
+/*    DATE: 2022-10-01                                           */
+/*                                                               */
+/*****************************************************************/
+
+#ifndef ActuatorMap_HybridUUV_HEADER
+#define ActuatorMap_HybridUUV_HEADER
+
+#include "MOOS/libMOOS/Thirdparty/AppCasting/AppCastingMOOSApp.h"
+#include "lamss/lib_lamss_protobuf/hybrid_uuv_frontseat.pb.h"
+#include "goby/moos/moos_protobuf_helpers.h"
+
+class ActuatorMap_Glider : public AppCastingMOOSApp
+{
+ public:
+   ActuatorMap_Glider();
+   ~ActuatorMap_Glider();
+
+ protected: // Standard MOOSApp functions to overload
+   bool OnNewMail(MOOSMSG_LIST &NewMail);
+   bool Iterate();
+   bool OnConnectToServer();
+   bool OnStartUp();
+
+ protected: // Standard AppCastingMOOSApp function to overload
+   bool buildReport();
+
+ protected:
+   void registerVariables();
+
+   void handle_control_cmd(double rcvd_time, const lamss::hybrid_uuv::protobuf::ControlCommand& cmd_in_);
+   void handle_corrected_imu_data(double rcvd_time, const lamss::hybrid_uuv::protobuf::EulerAngles& imu_);
+   void handle_glider_mode(bool glider_mode_active);
+   void map_to_gliding_actuators();
+   void map_to_propelled_actuators();
+
+ private: // Configuration variables
+
+ bool m_enable_rudder         = true;
+ bool m_enable_wgt_roll       = false;
+ bool m_enable_wgt_shft       = false;
+ bool m_enable_trim_tnk       = true;
+
+ double m_rud_limit           = 20;
+ double m_elv_limit           = 20;
+ double m_zero_offset_upper_rud     = 0;
+ double m_zero_offset_lower_rud     = 0;
+ double m_zero_offset_port_elv      = 0;
+ double m_zero_offset_stbd_elv      = 0;
+ bool   m_enable_roll_comp_fins     = false;
+ 
+ double m_wgt_shft_lat_limit  = 0.2;
+ double m_wgt_shft_axl_limit  = 0.3;
+ 
+ double m_fwd_tt_max_wgt      = 0.8; // in kg
+ double m_fwd_tt_min_wgt      = 0.0; // in kg
+ double m_fwd_tt_neutral_wgt  = 0.4; // in kg
+ double m_aft_tt_max_wgt      = 0.8; // in kg
+ double m_aft_tt_min_wgt      = 0.0; // in kg
+ double m_aft_tt_neutral_wgt  = 0.4; // in kg
+ double m_mbt_max_wgt         = 0.8; // in kg
+ double m_mbt_min_wgt         = 0.0; // in kg
+ double m_mbt_neutral_wgt     = 0.4; // in kg
+ double m_trim_limit          = 0.1; // in kg
+
+
+ private: // State variables
+ 
+ struct POSE
+   {
+       double roll    = 0;
+       double pitch   = 0;
+       double heading = 0;
+   };
+ POSE m_current_pose;
+
+ double m_corrective_roll     = 0;
+ double m_corrective_heading  = 0;
+ double m_corrective_pitch    = 0;
+ double m_corrective_depth    = 0;
+ double m_corrective_speed    = 0;
+ double m_desired_glide_angle = 0;
+
+ double m_cmd_rudder          = 0;
+ double m_cmd_wgt_shft_axial  = 0;
+ double m_cmd_wgt_shft_latrl  = 0;
+ double m_cmd_fwd_trim_tnk    = 0;
+ double m_cmd_aft_trim_tnk    = 0;
+ double m_cmd_bmt             = 0;
+ 
+ unsigned int m_glider_mode_id = 2;
+ unsigned int m_prop_mode_id   = 1;
+ unsigned int m_current_mode_id= 1;
+ 
+ double m_cmd_rud_up_angle          = 0;
+ double m_cmd_rud_lo_angle          = 0;
+ double m_cmd_elv_stbd_angle        = 0;
+ double m_cmd_elv_port_angle        = 0;
+ double m_cmd_rud_up_state          = 0;
+ double m_cmd_rud_lo_state          = 0;
+ double m_cmd_elv_stbd_state        = 0;
+ double m_cmd_elv_port_state        = 0;
+ double m_thruster_percentage       = 0;
+
+};
+
+#endif
