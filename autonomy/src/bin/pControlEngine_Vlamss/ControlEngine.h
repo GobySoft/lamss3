@@ -109,7 +109,7 @@ class ControlEngine : public AppCastingMOOSApp
    ERROR m_error_pitch;
    ERROR m_error_speed;
 
-   int    m_vehicle_mode_id        = 0;
+   int    m_vehicle_mode_id        = 1;
    std::string m_vehicle_mode_name = "base";
 
    double m_corrective_roll  = 0;
