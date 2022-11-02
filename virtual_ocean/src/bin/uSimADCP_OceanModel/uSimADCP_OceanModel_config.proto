@@ -1,0 +1,35 @@
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+
+
+message SimADCP_OceanModelConfig
+{
+  optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [(goby.field).description="Configuration common to all Goby MOOS applications"]; // see goby_moos_app.proto
+
+  optional NetCdfFileEnum nc_file_type = 2 [default = GDEM];
+  enum NetCdfFileEnum {
+      GDEM = 1;
+      HYCOM = 2;
+      MSEAS = 3;
+      SIO = 4;
+      MATEOF = 5;
+      }
+  optional string gdem_uvel_file = 6 [(goby.field).description="Path to GDEM NetCDF temperature file", default = "gdem_uvel.dat"];
+
+  optional string gdem_vvel_file = 7 [(goby.field).description="Path to GDEM NetCDF salinity file", default = "gdem_vvel.dat"];
+  
+  optional string hycom_uv_file = 8 [(goby.field).description="Path to HYCOM NetCDF u- and v-velocity file", default = "hycom_uv_file.dat"];
+
+  optional string mseas_file_path = 9 [(goby.field).description="Path to MSEAS NetCDF files (or SIO mat file) (e.g., /home/yourname/missions-lamss/cruise/current/data/environment)", default = "mseas_uv_file.dat"];
+
+optional int32 month = 11 [(goby.field).description="Month of the year for GDEM SVP extraction. If <=0 will use current time in GDEM year", default=0];
+
+  optional bool fixed_model_start_time = 13 [(goby.field).description="1 aligns moosapp_start_time with the model start time; 0 dynamically shifts the moosapp_start_time back in time by the model duration until it is within the model time range, dynamically changing the start time within the model", default=true];
+  
+optional double minimum_altitude = 21  [default=0];
+optional int32 number_altitudes = 22 [default=1];
+optional double altitude_increment = 23 [default=1];
+
+optional double publish_interval = 24 [(goby.field).description="Update interval for ADCP sensor simulation in seconds"];
+
+}
