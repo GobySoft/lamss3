@@ -520,7 +520,7 @@ void HydroMAN_LAMSS::handle_icex_vehicle_tracking_msg(const CMOOSMsg& msg)
 {
     try 
     {
-      lamss::hydroman::protobuf::HydromanInternal data_;
+      lamss::hydroman::protobuf::LamssHydromanInternal data_;
       parse_for_moos(msg.GetString(), &data_);
 
       if(data_.has_track_update())
