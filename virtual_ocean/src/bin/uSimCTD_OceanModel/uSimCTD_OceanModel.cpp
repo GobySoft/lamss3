@@ -198,22 +198,27 @@ void SimCTD_OceanModel::slow_loop(double curr_time)
 	  exit(EXIT_FAILURE);
 	}
 
-
-      double ssp = boost::units::quantity<boost::units::si::velocity>(
-              goby::util::seawater::mackenzie_soundspeed(
-                  temp.at(0)*boost::units::absolute<boost::units::celsius::temperature>(),
-                  sal.at(0),
-                  dep[0]*boost::units::si::meters)).value();      
-
-      glog.is(DEBUG1) && glog << "depth: " << dep[0]
-			      << " temp: " << temp[0]
-			      << " sal: " << sal[0]
-			      << " ssp: " << ssp << std::endl;
-      
-					  //input units: [degC, non-dim, m]
-      publish("CTD_SOUND_VELOCITY",ssp);	// to publishes list
-      publish("CTD_TEMPERATURE", temp[0]);	// to publishes list
-      publish("CTD_SALINITY", sal[0]);	// to publishes list
+      if (dep[0] >= 0) {
+	double ssp = boost::units::quantity<boost::units::si::velocity>(
+									goby::util::seawater::mackenzie_soundspeed(
+														   temp.at(0)*boost::units::absolute<boost::units::celsius::temperature>(),
+														   sal.at(0),
+														   dep[0]*boost::units::si::meters)).value();      
+	
+	glog.is(DEBUG1) && glog << "depth: " << dep[0]
+				<< " temp: " << temp[0]
+				<< " sal: " << sal[0]
+				<< " ssp: " << ssp << std::endl;
+	
+	//input units: [degC, non-dim, m]
+	publish("CTD_SOUND_VELOCITY",ssp);	// to publishes list
+	publish("CTD_TEMPERATURE", temp[0]);	// to publishes list
+	publish("CTD_SALINITY", sal[0]);	// to publishes list
+      } else {
+	glog.is(DEBUG1) && glog << "depth: " << dep[0]
+				<< " - No sound speed calculated" << std::endl;
+      }
+	
     }
       
 
