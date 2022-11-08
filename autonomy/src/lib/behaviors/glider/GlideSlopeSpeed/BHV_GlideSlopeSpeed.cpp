@@ -37,13 +37,13 @@ BHV_GlideSlopeSpeed::BHV_GlideSlopeSpeed(IvPDomain gdomain) :
   //determines initial direction when the behavior
   //activates. -1 = down, +1 = up
   current_direc = -1;
-
+  current_alt = 0;
   //makes sure the parameters get set
   upper_set = false;
   lower_set = false;
 
   //minimum safe altitude
-  alt_min = 0.0;
+  alt_min = 2.0;
 
   //subscribe to vehicle depth info
   addInfoVars("NAV_DEPTH, NAV_ALTITUDE");
@@ -147,7 +147,7 @@ IvPFunction *BHV_GlideSlopeSpeed::onRunState()
   if (alt_set)
     {
       current_alt = getBufferDoubleVal("NAV_ALTITUDE", ok2);
-       if(!ok2)
+       if(!ok2 )
 	 {
 	   postEMessage("BHV_GlideSlopeSpeed: no altitude info available");
 	   return(0);
@@ -167,7 +167,8 @@ IvPFunction *BHV_GlideSlopeSpeed::onRunState()
     }
   
   //unless we hit the minimum altitude first, then toggle
-  if (current_alt <= alt_min)
+  // NAV_ALTITUDE == 0 indicates no bottom lock. Ignore altitude.
+  if (current_alt > 0.1 && current_alt <= alt_min)
     {
       current_direc = "1";
     }
