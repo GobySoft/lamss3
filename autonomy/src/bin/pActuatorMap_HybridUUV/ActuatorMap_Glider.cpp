@@ -94,7 +94,9 @@ bool ActuatorMap_Glider::Iterate()
   m_cmd_rud_lo_angle        = 0;
   m_cmd_elv_stbd_angle      = 0;
   m_cmd_elv_port_angle      = 0;
-  m_thruster_percentage     = 0;
+  m_thruster_percentage_main= 0;
+  m_thruster_percentage_port  = 0;
+  m_thruster_percentage_stbd  = 0;
   
   m_cmd_wgt_shft_latrl      = 0;
   m_cmd_wgt_shft_axial      = 0;
@@ -117,7 +119,6 @@ bool ActuatorMap_Glider::Iterate()
   lamss::hybrid_uuv::protobuf::Frontseat act_data_;
   act_data_.set_time(MOOSTime());
   
-  // Zero out unused actuators
   act_data_.mutable_actuator_data()->set_stbd_elevator_angle(-m_cmd_elv_stbd_angle); 
   act_data_.mutable_actuator_data()->set_port_elevator_angle(-m_cmd_elv_port_angle);
         // Since Morpheus elev positive values pitched the nose down
@@ -127,7 +128,7 @@ bool ActuatorMap_Glider::Iterate()
   act_data_.mutable_actuator_data()->set_lower_rudder_state(m_cmd_rud_lo_state);
   act_data_.mutable_actuator_data()->set_stbd_elevator_state(-m_cmd_elv_stbd_state);
   act_data_.mutable_actuator_data()->set_port_elevator_state(-m_cmd_elv_port_state);
-  act_data_.mutable_actuator_data()->set_thrust_percentage(m_thruster_percentage);
+  act_data_.mutable_actuator_data()->set_thrust_percentage(m_thruster_percentage_main);
   
   // if (m_enable_rudder){
   //   act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
@@ -172,6 +173,10 @@ bool ActuatorMap_Glider::Iterate()
   // #11 | forward trim tank
   // #12 | aft trim tank
   // #13 | buoyancy tank (mbt)
+  // #15 | port wing (non actuated)
+  // #16 | stbd wing (non actuated) 
+  // #17 | port thruster 
+  // #18 | stbd thruster
   // =========================================
   
   lamss::hybrid_uuv::protobuf::Sim usimuv_act_;
@@ -183,7 +188,7 @@ bool ActuatorMap_Glider::Iterate()
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("prop");
   actuator_->set_actuator_id(0);
-  actuator_->set_rpm(m_thruster_percentage/100);
+  actuator_->set_rpm(m_thruster_percentage_main);
   
   // #1 -> Upper rudder
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
@@ -226,21 +231,33 @@ bool ActuatorMap_Glider::Iterate()
   actuator_->set_actuator_name("fwd_trim_tank");
   actuator_->set_actuator_id(11);
   actuator_->set_mass(m_cmd_fwd_trim_tnk);
-  actuator_->set_mass_rate(0.5);
+  actuator_->set_mass_rate(500);
 
   // #12 -> aft trim tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("aft_trim_tank");
   actuator_->set_actuator_id(12);
   actuator_->set_mass(m_cmd_aft_trim_tnk);
-  actuator_->set_mass_rate(0.5);
+  actuator_->set_mass_rate(500);
 
   // #13 -> buoyancy tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("buoyancy_tank");
   actuator_->set_actuator_id(13);
   actuator_->set_mass(m_cmd_bmt);
-  actuator_->set_mass_rate(0.5);
+  actuator_->set_mass_rate(500);
+  
+  // #13 -> buoyancy tank
+  actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+  actuator_->set_actuator_name("port_thrust");
+  actuator_->set_actuator_id(17);
+  actuator_->set_rpm(m_thruster_percentage_port);
+  
+  // #13 -> buoyancy tank
+  actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+  actuator_->set_actuator_name("stbd_thrust");
+  actuator_->set_actuator_id(18);
+  actuator_->set_rpm(m_thruster_percentage_stbd);
   
   std::string serialized2;
   serialize_for_moos(&serialized2,usimuv_act_);
@@ -285,11 +302,26 @@ bool ActuatorMap_Glider::OnStartUp()
     else if(param == "glide_mode_enable_trim_tanks") {
       handled = setBooleanOnString(m_enable_trim_tnk, value);
     }
+    else if(param == "prop_mode_enable_differential_thrust") {
+      handled = setBooleanOnString(m_prop_mode_enable_diff_thrust, value);
+    }
+    else if(param == "prop_mode_enable_rudder") {
+      handled = setBooleanOnString(m_prop_mode_enable_rudder, value);
+    }
     else if(param == "rudder_limit") {
       handled = setDoubleOnString(m_rud_limit, value);
     }
     else if(param == "elevator_limit") {
       handled = setDoubleOnString(m_elv_limit, value);
+    }
+    else if(param == "thrust_percentage_max") {
+      handled = setDoubleOnString(m_thrust_max, value);
+    }
+    else if(param == "thrust_percentage_min") {
+      handled = setDoubleOnString(m_thrust_min, value);
+    }
+    else if(param == "differential_thrust_percentage_limit") {
+      handled = setDoubleOnString(m_diff_thrust_limit, value);
     }
     else if(param == "zero_offset_upper_rudder") {
       handled = setDoubleOnString(m_zero_offset_upper_rud, value);
@@ -594,10 +626,53 @@ void ActuatorMap_Glider::map_to_gliding_actuators()
   m_cmd_bmt               = vclip(m_cmd_bmt,            m_mbt_min_wgt,        m_mbt_max_wgt);
 }
 
+
+
+
+
+
 //---------------------------------------------------------
 // Map and mix control commands to propelled mode actuators
 void ActuatorMap_Glider::map_to_propelled_actuators()
 {
+  // -------------------------------------------------------------
+  // SPEED MIXING
+  double thrust_speed = 0;
+  if (m_prop_mode_enable_diff_thrust){
+    thrust_speed                = m_corrective_speed;
+  }
+  else {
+    // Single main prop
+    m_thruster_percentage_main  = m_corrective_speed;
+  }
+  
+  // -------------------------------------------------------------
+  // PROP - RUDDER MIXING
+  double rudder_      = 0;
+  double thrust_port  = 0; double thrust_stbd = 0;
+  if (m_prop_mode_enable_rudder && !m_prop_mode_enable_diff_thrust){
+    // Rudder Only
+    rudder_     = m_corrective_heading;
+  }
+  if (!m_prop_mode_enable_rudder && m_prop_mode_enable_diff_thrust){
+    // Diff thrust only
+    rudder_     = 0;
+    thrust_port = thrust_speed + vclip(m_corrective_heading, -m_diff_thrust_limit, m_diff_thrust_limit);
+    thrust_stbd = thrust_speed + vclip(-m_corrective_heading, -m_diff_thrust_limit, m_diff_thrust_limit);
+    
+  }
+  if (m_prop_mode_enable_rudder && m_prop_mode_enable_diff_thrust){
+    // Both rudder and diff thrust
+    double rud_ratio  = m_rud_limit/(m_rud_limit+m_diff_thrust_limit*2);
+    double diff_ratio = m_diff_thrust_limit*2/(m_rud_limit+m_diff_thrust_limit*2);
+    
+    rudder_     = m_corrective_heading*rud_ratio;
+    thrust_port = thrust_speed + 
+                diff_ratio * vclip(m_corrective_heading, -m_diff_thrust_limit, m_diff_thrust_limit);
+    thrust_stbd = thrust_speed + 
+                diff_ratio * vclip(-m_corrective_heading, -m_diff_thrust_limit, m_diff_thrust_limit);
+  }  
+  
   // -------------------------------------------------------------
   // CONTROL MIXING
   double publishing_rudder  = 0;
@@ -611,30 +686,30 @@ void ActuatorMap_Glider::map_to_propelled_actuators()
   if (m_enable_roll_comp_fins)
   {
     // Control mixing with roll compensation + roll correction
-    cmd_rud_up   = m_corrective_heading * cos(m_current_pose.roll * M_PI/180) -
+    cmd_rud_up   = rudder_ * cos(m_current_pose.roll * M_PI/180) -
       m_corrective_pitch * sin(m_current_pose.roll * M_PI/180) + m_corrective_roll;
 
-    cmd_rud_lo   = m_corrective_heading * cos(m_current_pose.roll * M_PI/180) -
+    cmd_rud_lo   = rudder_ * cos(m_current_pose.roll * M_PI/180) -
       m_corrective_pitch * sin(m_current_pose.roll * M_PI/180) - m_corrective_roll;
 
-    cmd_elv_port = m_corrective_heading * sin(m_current_pose.roll * M_PI/180) +
+    cmd_elv_port = rudder_ * sin(m_current_pose.roll * M_PI/180) +
       m_corrective_pitch * cos(m_current_pose.roll * M_PI/180) - m_corrective_roll;
 
-    cmd_elv_stbd = m_corrective_heading * sin(m_current_pose.roll * M_PI/180) +
+    cmd_elv_stbd = rudder_ * sin(m_current_pose.roll * M_PI/180) +
       m_corrective_pitch * cos(m_current_pose.roll * M_PI/180) + m_corrective_roll;
 
     // Only roll compensation
-    publishing_rudder       = m_corrective_heading * cos(m_current_pose.roll * M_PI/180) -
+    publishing_rudder       = rudder_ * cos(m_current_pose.roll * M_PI/180) -
             m_corrective_pitch * sin(m_current_pose.roll * M_PI/180);
-    publishing_elv          = m_corrective_heading * sin(m_current_pose.roll * M_PI/180) +
+    publishing_elv          = rudder_ * sin(m_current_pose.roll * M_PI/180) +
       m_corrective_pitch * cos(m_current_pose.roll * M_PI/180);
   }
   else {
     // Without roll compensation, only roll correction
     // Heading and roll control mixing
-    cmd_rud_up              = m_corrective_heading + m_corrective_roll;
-    cmd_rud_lo              = m_corrective_heading - m_corrective_roll;
-    publishing_rudder       = m_corrective_heading;
+    cmd_rud_up              = rudder_ + m_corrective_roll;
+    cmd_rud_lo              = rudder_ - m_corrective_roll;
+    publishing_rudder       = rudder_;
     // depth and pitch control with roll mixing
     cmd_elv_stbd            = m_corrective_pitch + m_corrective_roll;
     cmd_elv_port            = m_corrective_pitch - m_corrective_roll;
@@ -648,6 +723,7 @@ void ActuatorMap_Glider::map_to_propelled_actuators()
   cmd_elv_stbd              = cmd_elv_stbd + m_zero_offset_stbd_elv;
   cmd_elv_port              = cmd_elv_port + m_zero_offset_port_elv;
 
+  // Setting up limits
   cmd_rud_up                = vclip(cmd_rud_up,         -m_rud_limit, m_rud_limit);
   cmd_rud_lo                = vclip(cmd_rud_lo,         -m_rud_limit, m_rud_limit);
   publishing_rudder         = vclip(publishing_rudder,  -m_rud_limit, m_rud_limit);
@@ -655,6 +731,11 @@ void ActuatorMap_Glider::map_to_propelled_actuators()
   cmd_elv_stbd              = vclip(cmd_elv_stbd,       -m_elv_limit, m_elv_limit);
   cmd_elv_port              = vclip(cmd_elv_port,       -m_elv_limit, m_elv_limit);
   publishing_elv            = vclip(publishing_elv,     -m_elv_limit, m_elv_limit);
+  
+  m_thruster_percentage_main= vclip(m_thruster_percentage_main, m_thrust_min, m_thrust_max);
+  m_thruster_percentage_port= vclip(thrust_port,                m_thrust_min, m_thrust_max);
+  m_thruster_percentage_stbd= vclip(thrust_stbd,                m_thrust_min, m_thrust_max);
+
 
   Notify("ACTUATOR_MAP_CMD_ROLL", m_corrective_roll);
   Notify("ACTUATOR_MAP_CMD_RUDDER", publishing_rudder);
@@ -671,9 +752,6 @@ void ActuatorMap_Glider::map_to_propelled_actuators()
   m_cmd_rud_lo_angle        = cmd_rud_lo;
   m_cmd_elv_stbd_angle      = cmd_elv_stbd;
   m_cmd_elv_port_angle      = cmd_elv_port;
-  
-  // Speed controller
-  m_thruster_percentage     = m_corrective_speed;
   
 }
 

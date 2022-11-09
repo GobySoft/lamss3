@@ -43,6 +43,8 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  bool m_enable_wgt_roll       = false;
  bool m_enable_wgt_shft       = false;
  bool m_enable_trim_tnk       = true;
+ bool m_prop_mode_enable_diff_thrust = false;
+ bool m_prop_mode_enable_rudder      = true;
 
  double m_rud_limit           = 20;
  double m_elv_limit           = 20;
@@ -65,6 +67,10 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_mbt_min_wgt         = 0.0; // in kg
  double m_mbt_neutral_wgt     = 0.4; // in kg
  double m_trim_limit          = 0.1; // in kg
+ 
+ double m_thrust_max          = 100;
+ double m_thrust_min          = 0;
+ double m_diff_thrust_limit   = 50;
 
 
  private: // State variables
@@ -103,7 +109,9 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_cmd_rud_lo_state          = 0;
  double m_cmd_elv_stbd_state        = 0;
  double m_cmd_elv_port_state        = 0;
- double m_thruster_percentage       = 0;
+ double m_thruster_percentage_main  = 0;
+ double m_thruster_percentage_port  = 0;
+ double m_thruster_percentage_stbd  = 0;
 
 };
 
