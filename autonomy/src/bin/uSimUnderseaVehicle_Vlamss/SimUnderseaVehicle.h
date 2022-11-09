@@ -294,7 +294,7 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
     double m_sim_freq= 500;
     double m_app_time_prev  = MOOSTime();
     double m_app_launch_t   = MOOSTime();
-    double m_startup_delay  = 10;
+    double m_startup_delay  = 5;
     bool   m_bind_pose      = false;
 
     struct SIXDOF_FORCE{

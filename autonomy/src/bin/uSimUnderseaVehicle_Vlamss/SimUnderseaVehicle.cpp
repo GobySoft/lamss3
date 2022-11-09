@@ -226,6 +226,15 @@ bool SimUnderseaVehicle::OnStartUp()
   // Plot the vehicle config diagram
   // plotVehicleConfigSketch();
   
+  // Increase the startup time delay if it is on time warp
+  double warp=1;
+  if (m_MissionReader.GetValue("MOOSTimeWarp", warp)){
+    m_startup_delay = m_startup_delay*warp;
+  }
+  
+  m_app_time_prev   = MOOSTime();
+  m_app_launch_t    = MOOSTime();
+  
   RegisterVariables();  
   return(true);
 }
@@ -505,6 +514,7 @@ bool SimUnderseaVehicle::GeodesySetup()
     return(false);
   }
   std::cout << "Geodesy Initialized. "  << std::endl;
+    
   return(true);
 }
 
@@ -2055,7 +2065,7 @@ void SimUnderseaVehicle::publishGroundTruth()
         << ",SPD=" << std::fixed <<  m_hull.u
         << ",DEP=" << std::fixed <<  m_hull.depth
         << ",HDG=" << std::fixed << m_hull.heading*180/M_PI
-        << ",LENGTH=1";
+        << ",LENGTH=" << std::fixed <<  m_hull.length;
   // std::cout << "Publishing node report: " << node_report.str() << '\n';
   Notify("NODE_REPORT", node_report.str());
 
