@@ -45,6 +45,9 @@ class HydroMAN_LAMSS : public CMOOSApp
    void handle_ifs_raw(const CMOOSMsg& msg);
    void handle_icex_vehicle_tracking_msg(const CMOOSMsg& msg); 
    void handle_utm_update(const CMOOSMsg& msg); 
+   
+   // HydroMAN 3.0 related =================
+   void handle_glider_mode(bool is_glider_mode);
 
  private: // Configuration variables
 
@@ -66,7 +69,10 @@ class HydroMAN_LAMSS : public CMOOSApp
   std::string m_vehicle_name = "";
   double m_altitude = 0;
   int utm_datum_update_cnt = 0;
-
+  
+  // HydroMAN 3.0 related =====================
+  unsigned int m_glider_mode_id = 2;
+  unsigned int m_prop_mode_id   = 1;
 };
 
 #endif 

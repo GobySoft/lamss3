@@ -69,6 +69,13 @@ bool HydroMAN_LAMSS::OnNewMail(MOOSMSG_LIST &NewMail)
       handle_utm_update(msg);
       m_new_origin = false;
     }
+    
+    if (key == "GLIDER_MODE") { 
+      if (tolower(msg.GetString())=="active")
+        handle_glider_mode(true);
+      else
+        handle_glider_mode(false);
+    }
 	}
    return(true);
 }
@@ -92,7 +99,7 @@ bool HydroMAN_LAMSS::Iterate()
     io_.poll();
   }
   else {
-    MOOSTrace("Disconnected from HydroMAN gateway.. ");
+    std::cout << "Disconnected from HydroMAN gateway.. \n";
     // Try to reconnect
     // TO DO - IF WE RECONNECTED, WE NEED TO MAKE SURE NAV SOLUTION CONTINUES SMOOTHLY
     client_->connect(m_hm_gateway_ip_str, m_hm_gateway_port);
@@ -105,7 +112,6 @@ bool HydroMAN_LAMSS::Iterate()
       std::cout << "Trying to reconnect to HydroMAN gateway. Error = " << ec << "\n";
     }
   }
-
 
   return(true);
 }
@@ -128,21 +134,34 @@ bool HydroMAN_LAMSS::OnStartUp()
   }
 
   string sVal;
+  
+  // Vehicle modes
+  if(m_MissionReader.GetValue("glider_mode_id",sVal)) {
+    if (!setUIntOnString(m_glider_mode_id, sVal)){
+      std::cout << "WARNING - glider_mode_id is not configured. Using the default value of: " <<
+        m_glider_mode_id << " \n"; }
+  }
+  if(m_MissionReader.GetValue("propelled_mode_id",sVal)) {
+    if (!setUIntOnString(m_prop_mode_id, sVal)){
+      std::cout << "WARNING - propelled_mode_id is not configured. Using the default value of: " <<
+        m_prop_mode_id << " \n"; }
+  }
+  
   if(m_MissionReader.GetValue("hydroman_gateway_port",sVal))
   {
     m_hm_gateway_port = atoi(sVal.c_str());
-    MOOSTrace("  HydroMAN gateway TCP port  = %i \n",m_hm_gateway_port);
+    std::cout << "  HydroMAN gateway TCP port =  " << m_hm_gateway_port << " \n";
   }
   else
   {
-    MOOSTrace("HydroMAN gateway TCP port is not specified! - FAIL\n");
+    std::cout << "HydroMAN gateway TCP port is not specified! - FAIL \n";
     return false;
   }
 
   if(m_MissionReader.GetValue("hydroman_gateway_ip",sVal))
   {
     m_hm_gateway_ip_str = sVal;
-    MOOSTrace("  HydroMAN gateway IP address  = %s \n",m_hm_gateway_ip_str.c_str());
+    std::cout << "  HydroMAN gateway IP address =  " << m_hm_gateway_ip_str.c_str() << " \n";
 
     // Check if this string contains an IP address
     boost::system::error_code err_code_;
@@ -171,27 +190,27 @@ bool HydroMAN_LAMSS::OnStartUp()
   if(m_MissionReader.GetValue("LatOrigin",sVal))
   {
     dfLatOrigin = atof(sVal.c_str());
-    MOOSTrace("  LatOrigin  = %10.5f deg.\n",dfLatOrigin);
+    std::cout << "  LatOrigin  = " << dfLatOrigin << " \n";
   }
   else
   {
-    MOOSTrace("LatOrigin not specified in mission file - FAIL\n");
+    std::cout << "LatOrigin not specified in mission file - FAIL \n";
     return false;
   }
 
   if(m_MissionReader.GetValue("LongOrigin",sVal))
   {
     dfLongOrigin = atof(sVal.c_str());
-    MOOSTrace("  LongOrigin = %10.5f deg.\n",dfLongOrigin);
+    std::cout << "  LongOrigin  = " << dfLongOrigin << " \n";
   }
   else
   {
-    MOOSTrace("LongOrigin not specified in mission file - FAIL\n");
+    std::cout << "LongOrigin not specified in mission file - FAIL \n";
     return false;
   }
   if(!m_Geodesy.Initialise(dfLatOrigin,dfLongOrigin))
   {
-    MOOSTrace("Geodesy Init inside pTargetSim failed - FAIL\n");
+    std::cout << "Geodesy Init inside pTargetSim failed - FAIL \n";
     return false;
   }
   //Done initializaing m_Geodesy
@@ -211,13 +230,16 @@ void HydroMAN_LAMSS::RegisterVariables()
   Register("IFS_RAW_IN", 0);
   Register("HYDROMAN_ICEX_TRACK_UPDATE", 0);
   Register("VEHICLE_NAME", 0);
+  
+  // HydroMAN 3.0 related
+  Register("GLIDER_MODE", 0);
 }
 
 //---------------------------------------------------------
 void HydroMAN_LAMSS::connectToiHydroMAN_Gateway()
 {
   bool printed_loop_error = false;
-  MOOSTrace("Connecting to the HydroMAN gateway.. \n");
+  std::cout << "Connecting to the HydroMAN gateway.. \n";
   client_->connect(m_hm_gateway_ip_str, m_hm_gateway_port);
   while (!client_->connected())
   {
@@ -235,7 +257,7 @@ void HydroMAN_LAMSS::connectToiHydroMAN_Gateway()
       }
     }
   }
-  MOOSTrace("Connected to HydroMAN gateway. \n");
+  std::cout << "Connected to HydroMAN gateway. \n \n";
 }
 
 //---------------------------------------------------------
@@ -418,7 +440,7 @@ void HydroMAN_LAMSS::handle_ifs_data(const CMOOSMsg& msg)
           hydroman::interface::DataToHydroMAN actuator_data_;
           actuator_data_.set_time(MOOSTime());
           actuator_data_.mutable_actuator_data()->set_prop_rpm(rpm_data.rotation());
-          MOOSTrace("RPM = %.2f \n",rpm_data.rotation());
+          std::cout << "RPM =  " << rpm_data.rotation() << " \n";
           if (client_->connected() && actuator_data_.has_actuator_data())
           {
               client_->write(actuator_data_);
@@ -460,12 +482,12 @@ void HydroMAN_LAMSS::handle_ifs_raw(const CMOOSMsg& msg)
           if (quality_of_position==1)
           {
               gps_locked=true;
-              MOOSTrace("GPS lock available \n");                    
+              std::cout << "GPS lock available \n";                    
           }
           else
           {
               gps_locked=false;
-              MOOSTrace("No GPS lock \n");
+              std::cout << "No GPS lock \n";
           }
       }
 
@@ -605,5 +627,25 @@ void HydroMAN_LAMSS::handle_utm_update(const CMOOSMsg& msg)
   if (client_->connected() && to_hm_utm_datum_.has_utm_datum_data())
   {
       client_->write(to_hm_utm_datum_);
+  }
+}
+
+//---------------------------------------------------------
+// Handle glider mode active/inactive
+void HydroMAN_LAMSS::handle_glider_mode(bool is_glider_mode)
+{
+  hydroman::interface::DataToHydroMAN to_hm_veh_mode_;
+  to_hm_veh_mode_.set_time(MOOSTime());
+  
+  if (is_glider_mode){
+    to_hm_veh_mode_.mutable_vehicle_mode()->set_mode_id(m_glider_mode_id);
+    to_hm_veh_mode_.mutable_vehicle_mode()->set_mode_name("glider");
+  } else {
+    to_hm_veh_mode_.mutable_vehicle_mode()->set_mode_id(m_prop_mode_id);
+    to_hm_veh_mode_.mutable_vehicle_mode()->set_mode_name("propelled");
+  }
+  if (client_->connected() && to_hm_veh_mode_.has_vehicle_mode())
+  {
+      client_->write(to_hm_veh_mode_);
   }
 }
