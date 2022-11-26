@@ -187,76 +187,76 @@ bool ActuatorMap_Glider::Iterate()
   // #0 -> Prop
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("prop");
-  actuator_->set_actuator_id(0);
+  actuator_->set_actuator_id(m_act_id_prop);
   actuator_->set_rpm(m_thruster_percentage_main);
   
   // #1 -> Upper rudder
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("up_rud");
-  actuator_->set_actuator_id(1);
+  actuator_->set_actuator_id(m_act_id_top_rud);
   actuator_->set_angle(m_cmd_rud_up_angle);
   
   // #2 -> Lower rudder
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("low_rud");
-  actuator_->set_actuator_id(2);
+  actuator_->set_actuator_id(m_act_id_btm_rud);
   actuator_->set_angle(m_cmd_rud_lo_angle);
 
   // #3 -> Port elevator
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("port_elv");
-  actuator_->set_actuator_id(3);
+  actuator_->set_actuator_id(m_act_id_port_elv);
   actuator_->set_angle(-m_cmd_elv_port_angle);
 
   // #4 -> STBD elevator
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("stbd_elv");
-  actuator_->set_actuator_id(4);
+  actuator_->set_actuator_id(m_act_id_stbd_elv);
   actuator_->set_angle(-m_cmd_elv_stbd_angle);
 
   // #9 -> moving-weight position - axial (for pitching)
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("wgt_shft_lateral");
-  actuator_->set_actuator_id(9);
+  actuator_->set_actuator_id(m_act_id_moving_w_latrl);
   actuator_->set_yg(m_cmd_wgt_shft_latrl);
 
   // #10 -> moving-weight position - lateral (for rolling)
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("wgt_shft_axial");
-  actuator_->set_actuator_id(10);
+  actuator_->set_actuator_id(m_act_id_moving_w_axial);
   actuator_->set_xg(m_cmd_wgt_shft_axial);
 
   // #11 -> forward trim tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("fwd_trim_tank");
-  actuator_->set_actuator_id(11);
+  actuator_->set_actuator_id(m_act_id_fwd_tt);
   actuator_->set_mass(m_cmd_fwd_trim_tnk);
   actuator_->set_mass_rate(500);
 
   // #12 -> aft trim tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("aft_trim_tank");
-  actuator_->set_actuator_id(12);
+  actuator_->set_actuator_id(m_act_id_aft_tt);
   actuator_->set_mass(m_cmd_aft_trim_tnk);
   actuator_->set_mass_rate(500);
 
   // #13 -> buoyancy tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("buoyancy_tank");
-  actuator_->set_actuator_id(13);
+  actuator_->set_actuator_id(m_act_id_mbt);
   actuator_->set_mass(m_cmd_bmt);
   actuator_->set_mass_rate(500);
   
   // #13 -> buoyancy tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("port_thrust");
-  actuator_->set_actuator_id(17);
+  actuator_->set_actuator_id(m_act_id_port_thrust);
   actuator_->set_rpm(m_thruster_percentage_port);
   
   // #13 -> buoyancy tank
   actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
   actuator_->set_actuator_name("stbd_thrust");
-  actuator_->set_actuator_id(18);
+  actuator_->set_actuator_id(m_act_id_stbd_thrust);
   actuator_->set_rpm(m_thruster_percentage_stbd);
   
   std::string serialized2;
@@ -379,6 +379,43 @@ bool ActuatorMap_Glider::OnStartUp()
     }
     else if(param == "propelled_mode_id") {
       handled = setUIntOnString(m_prop_mode_id, value);
+    }
+    
+    else if(param == "actuator_id_main_propeller") {
+      handled = setUIntOnString(m_act_id_prop, value);
+    }
+    else if(param == "actuator_id_top_rudder") {
+      handled = setUIntOnString(m_act_id_top_rud, value);
+    }
+    else if(param == "actuator_id_bottom_rudder") {
+      handled = setUIntOnString(m_act_id_btm_rud, value);
+    }
+    else if(param == "actuator_id_port_elevator") {
+      handled = setUIntOnString(m_act_id_port_elv, value);
+    }
+    else if(param == "actuator_id_stbd_elevator") {
+      handled = setUIntOnString(m_act_id_stbd_elv, value);
+    }
+    else if(param == "actuator_id_axial_moving_weight") {
+      handled = setUIntOnString(m_act_id_moving_w_axial, value);
+    }
+    else if(param == "actuator_id_lateral_moving_weight") {
+      handled = setUIntOnString(m_act_id_moving_w_latrl, value);
+    }
+    else if(param == "actuator_id_fwd_trimtank") {
+      handled = setUIntOnString(m_act_id_fwd_tt, value);
+    }
+    else if(param == "actuator_id_aft_trimtank") {
+      handled = setUIntOnString(m_act_id_aft_tt, value);
+    }
+    else if(param == "actuator_id_main_ballast_tank") {
+      handled = setUIntOnString(m_act_id_mbt, value);
+    }
+    else if(param == "actuator_id_port_thruster") {
+      handled = setUIntOnString(m_act_id_port_thrust, value);
+    }
+    else if(param == "actuator_id_stbd_thruster") {
+      handled = setUIntOnString(m_act_id_stbd_thrust, value);
     }
     
     if(!handled)

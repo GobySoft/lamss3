@@ -71,7 +71,19 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_thrust_max          = 100;
  double m_thrust_min          = 0;
  double m_diff_thrust_limit   = 50;
-
+ 
+ unsigned int m_act_id_prop           = 21;
+ unsigned int m_act_id_top_rud        = 22;
+ unsigned int m_act_id_btm_rud        = 23;
+ unsigned int m_act_id_port_elv       = 24;
+ unsigned int m_act_id_stbd_elv       = 25;
+ unsigned int m_act_id_moving_w_axial = 26;
+ unsigned int m_act_id_moving_w_latrl = 27;
+ unsigned int m_act_id_fwd_tt         = 28;
+ unsigned int m_act_id_aft_tt         = 29;
+ unsigned int m_act_id_mbt            = 30;
+ unsigned int m_act_id_port_thrust    = 31;
+ unsigned int m_act_id_stbd_thrust    = 32;
 
  private: // State variables
  
