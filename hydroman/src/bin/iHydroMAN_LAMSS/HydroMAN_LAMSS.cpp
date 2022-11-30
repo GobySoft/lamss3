@@ -76,6 +76,13 @@ bool HydroMAN_LAMSS::OnNewMail(MOOSMSG_LIST &NewMail)
       else
         handle_glider_mode(false);
     }
+    if (key == "ACTUATOR_DATA") { 
+      lamss::hybrid_uuv::protobuf::Sim raw_msg_;
+      parse_for_moos(msg.GetString(), &raw_msg_);
+      if (raw_msg_.has_act_data()){
+        handle_actuator_data(raw_msg_.time(), raw_msg_.act_data());
+      }
+    }
 	}
    return(true);
 }
@@ -147,6 +154,72 @@ bool HydroMAN_LAMSS::OnStartUp()
         m_prop_mode_id << " \n"; }
   }
   
+  
+  // Configuring the Actuator IDs
+  if(m_MissionReader.GetValue("vehicle_type",sVal)) {
+    m_vehicle_type = tolower(sVal);
+  }
+  
+  if(m_MissionReader.GetValue("actuator_id_main_propeller",sVal)) {
+    if (!setUIntOnString(m_act_id_prop, sVal)){
+      std::cout << "WARNING - actuator_id_main_propeller is not configured. Using the default value of: " <<
+        m_act_id_prop << " \n"; }
+  }
+  
+  if (m_vehicle_type == "micro_hybrid" || m_vehicle_type == "xl_hybrid"){
+    // Read the actuator IDs common for micro or xl hybrid gliders
+    if(m_MissionReader.GetValue("actuator_id_top_rudder",sVal)) {
+      if (!setUIntOnString(m_act_id_top_rud, sVal)){
+        std::cout << "WARNING - actuator_id_upper_rudder is not configured. Using the default value of: " <<
+          m_act_id_top_rud << " \n"; }
+    }
+    if(m_MissionReader.GetValue("actuator_id_port_elevator",sVal)) {
+      if (!setUIntOnString(m_act_id_port_elv, sVal)){
+        std::cout << "WARNING - actuator_id_port_elevator is not configured. Using the default value of: " <<
+          m_act_id_port_elv << " \n"; }
+    }
+    if(m_MissionReader.GetValue("actuator_id_stbd_elevator",sVal)) {
+      if (!setUIntOnString(m_act_id_stbd_elv, sVal)){
+        std::cout << "WARNING - actuator_id_stbd_elevator is not configured. Using the default value of: " <<
+          m_act_id_stbd_elv << " \n"; }
+    }
+    if(m_MissionReader.GetValue("actuator_id_fwd_trimtank",sVal)) {
+      if (!setUIntOnString(m_act_id_fwd_tt, sVal)){
+        std::cout << "WARNING - actuator_id_fwd_trimtank is not configured. Using the default value of: " <<
+          m_act_id_fwd_tt << " \n"; }
+    }
+    if(m_MissionReader.GetValue("actuator_id_aft_trimtank",sVal)) {
+      if (!setUIntOnString(m_act_id_aft_tt, sVal)){
+        std::cout << "WARNING - actuator_id_aft_trimtank is not configured. Using the default value of: " <<
+          m_act_id_aft_tt << " \n"; }
+    }
+  }
+  
+  if (m_vehicle_type == "micro_hybrid"){
+    // Read the actuator IDs common for micro hybrid gliders
+    if(m_MissionReader.GetValue("actuator_id_bottom_rudder",sVal)) {
+      if (!setUIntOnString(m_act_id_btm_rud, sVal)){
+        std::cout << "WARNING - actuator_id_lower_rudder is not configured. Using the default value of: " <<
+          m_act_id_btm_rud << " \n"; }
+    }
+  }
+  
+  if (m_vehicle_type == "xl_hybrid"){
+    // Read the actuator IDs common for xl hybrid gliders
+    if(m_MissionReader.GetValue("actuator_id_port_thruster",sVal)) {
+      if (!setUIntOnString(m_act_id_port_thrust, sVal)){
+        std::cout << "WARNING - actuator_id_port_thruster is not configured. Using the default value of: " <<
+          m_act_id_port_thrust << " \n"; }
+    }
+    if(m_MissionReader.GetValue("actuator_id_stbd_thruster",sVal)) {
+      if (!setUIntOnString(m_act_id_stbd_thrust, sVal)){
+        std::cout << "WARNING - actuator_id_stbd_thruster is not configured. Using the default value of: " <<
+          m_act_id_stbd_thrust << " \n"; }
+    }
+  }
+  
+  
+  // Gateway TCP related configs
   if(m_MissionReader.GetValue("hydroman_gateway_port",sVal))
   {
     m_hm_gateway_port = atoi(sVal.c_str());
@@ -233,6 +306,7 @@ void HydroMAN_LAMSS::RegisterVariables()
   
   // HydroMAN 3.0 related
   Register("GLIDER_MODE", 0);
+  Register("ACTUATOR_DATA", 0);
 }
 
 //---------------------------------------------------------
@@ -436,15 +510,30 @@ void HydroMAN_LAMSS::handle_ifs_data(const CMOOSMsg& msg)
         if(bluefin_data.has_thruster())
         {
           const auto& rpm_data = bluefin_data.thruster();
-          // Actuator data
-          hydroman::interface::DataToHydroMAN actuator_data_;
-          actuator_data_.set_time(MOOSTime());
-          actuator_data_.mutable_actuator_data()->set_prop_rpm(rpm_data.rotation());
-          std::cout << "RPM =  " << rpm_data.rotation() << " \n";
-          if (client_->connected() && actuator_data_.has_actuator_data())
-          {
-              client_->write(actuator_data_);
-          }            
+          // // Actuator data
+          // hydroman::interface::DataToHydroMAN actuator_data_;
+          // actuator_data_.set_time(MOOSTime());
+          // actuator_data_.mutable_actuator_data()->set_prop_rpm(rpm_data.rotation());
+          // std::cout << "RPM =  " << rpm_data.rotation() << " \n";
+          // if (client_->connected() && actuator_data_.has_actuator_data())
+          // {
+          //     client_->write(actuator_data_);
+          // } 
+          
+          // HydroMAN3 actuator data
+          if (m_vehicle_type == "bluefin"){
+            hydroman::interface::DataToHydroMAN to_hm_act_;
+            to_hm_act_.set_time(MOOSTime());
+            hydroman::interface::ACTUATOR2* actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+            actuator_->set_actuator_id(m_act_id_prop);
+            actuator_->set_value(rpm_data.rotation());
+            actuator_->set_actuator_name("bluefin_prop");
+            
+            if (client_->connected() && to_hm_act_.has_actuator_data2())
+            {
+                client_->write(to_hm_act_);
+            }
+          }               
         }
     }
 }
@@ -649,3 +738,94 @@ void HydroMAN_LAMSS::handle_glider_mode(bool is_glider_mode)
       client_->write(to_hm_veh_mode_);
   }
 }
+
+//---------------------------------------------------------
+// Handle ACTUATOR_DATA data
+void HydroMAN_LAMSS::handle_actuator_data(double rcvd_time,
+  const lamss::hybrid_uuv::protobuf::ACTUATOR_DATA& act_)
+{
+  hydroman::interface::DataToHydroMAN to_hm_act_;
+  to_hm_act_.set_time(MOOSTime());
+  
+  for (int j=0; j<act_.actuator2_size(); j++) { // Iterating through the actuators in the MOOS msg
+    hydroman::interface::ACTUATOR2* actuator_;
+    
+    if (m_vehicle_type == "xl_hybrid"){
+      if(act_.actuator2(j).actuator_id() == m_act_id_port_thrust){
+        // Port thruster
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_port_thrust);
+        actuator_->set_value(act_.actuator2(j).rpm());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+      if(act_.actuator2(j).actuator_id() == m_act_id_stbd_thrust){
+        // STBD thruster
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_stbd_thrust);
+        actuator_->set_value(act_.actuator2(j).rpm());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+    }
+    
+    if (m_vehicle_type == "micro_hybrid"){
+      if(act_.actuator2(j).actuator_id() == m_act_id_prop){
+        // Main prop
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_prop);
+        actuator_->set_value(act_.actuator2(j).rpm());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+      if(act_.actuator2(j).actuator_id() == m_act_id_btm_rud){
+        // Lower rudder
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_btm_rud);
+        actuator_->set_value(act_.actuator2(j).angle());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+    }
+    
+    if (m_vehicle_type == "xl_hybrid" || m_vehicle_type == "micro_hybrid"){
+      if(act_.actuator2(j).actuator_id() == m_act_id_top_rud){
+        // Upper rudder
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_top_rud);
+        actuator_->set_value(act_.actuator2(j).angle());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+      if(act_.actuator2(j).actuator_id() == m_act_id_port_elv){
+        // Port elev
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_port_elv);
+        actuator_->set_value(act_.actuator2(j).angle());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+      if(act_.actuator2(j).actuator_id() == m_act_id_stbd_elv){
+        // STBD elev
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_stbd_elv);
+        actuator_->set_value(act_.actuator2(j).angle());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+      if(act_.actuator2(j).actuator_id() == m_act_id_fwd_tt){
+        // Fwd trim tank
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_fwd_tt);
+        actuator_->set_value(act_.actuator2(j).mass());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+      if(act_.actuator2(j).actuator_id() == m_act_id_aft_tt){
+        // Aft trim tank
+        actuator_ = to_hm_act_.mutable_actuator_data2()->add_actuator2();
+        actuator_->set_actuator_id(m_act_id_aft_tt);
+        actuator_->set_value(act_.actuator2(j).mass());
+        actuator_->set_actuator_name(act_.actuator2(j).actuator_name());
+      }
+    }
+  } // end - iterating through the actuators in the MOOS msg
+  
+  if (client_->connected() && to_hm_act_.has_actuator_data2())
+  {
+      client_->write(to_hm_act_);
+  }
+}
+
