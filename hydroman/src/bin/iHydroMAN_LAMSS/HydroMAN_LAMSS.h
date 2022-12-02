@@ -74,19 +74,20 @@ class HydroMAN_LAMSS : public CMOOSApp
   int utm_datum_update_cnt = 0;
   
   // HydroMAN 3.0 related =====================
-  unsigned int m_glider_mode_id     = 2;
-  unsigned int m_prop_mode_id       = 1;
+  bool m_is_hydroman3 = false;
+  int m_glider_mode_id     = 2;
+  int m_prop_mode_id       = 1;
   // Vehicle type, and actuator IDs
   std::string  m_vehicle_type       = "bluefin";
-  unsigned int m_act_id_prop        = 21;
-  unsigned int m_act_id_top_rud     = 22;
-  unsigned int m_act_id_btm_rud     = 23;
-  unsigned int m_act_id_port_elv    = 24;
-  unsigned int m_act_id_stbd_elv    = 25;
-  unsigned int m_act_id_fwd_tt      = 28;
-  unsigned int m_act_id_aft_tt      = 29;
-  unsigned int m_act_id_port_thrust = 31;
-  unsigned int m_act_id_stbd_thrust = 32;
+  int m_act_id_prop        = 21;
+  int m_act_id_top_rud     = 22;
+  int m_act_id_btm_rud     = 23;
+  int m_act_id_port_elv    = 24;
+  int m_act_id_stbd_elv    = 25;
+  int m_act_id_fwd_tt      = 28;
+  int m_act_id_aft_tt      = 29;
+  int m_act_id_port_thrust = 31;
+  int m_act_id_stbd_thrust = 32;
 };
 
 #endif 
