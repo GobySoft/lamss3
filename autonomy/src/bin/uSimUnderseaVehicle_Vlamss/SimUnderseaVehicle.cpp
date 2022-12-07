@@ -70,6 +70,12 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST &NewMail)
                                 raw_msg_.current_response());
       }
     }
+    else if (key == "CURRENT_X") {
+        m_current_xdot = dval;             // east
+    }
+    else if (key == "CURRENT_Y") {
+        m_current_ydot = dval;             // north
+    }
     // Dynamic UTM support
     else if (key == "LAT_ORIGIN") {
         m_lat_origin_new  = dval;
@@ -148,6 +154,9 @@ bool SimUnderseaVehicle::Iterate()
   // TO DO
   // Publish ground truth
   publishGroundTruth();
+  
+  // Convert earth-fixed water current response to body-fixed
+  convertCurrentRespose();
 
   // AppCastingMOOSApp::PostReport();
   return(true);
@@ -248,6 +257,8 @@ void SimUnderseaVehicle::RegisterVariables()
   Register("VECTORS_CURRENT_RESPONSE", 0);
   Register("LAT_ORIGIN", 0);
   Register("LONG_ORIGIN", 0);
+  Register("CURRENT_X", 0);
+  Register("CURRENT_Y", 0);
 }
 
 //---------------------------------------------------------
@@ -1762,15 +1773,14 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
 void SimUnderseaVehicle::handle_current_response(double rcvd_time, int platform_id,
   const lamss::hybrid_uuv::protobuf::CurrentResponse& current_)
 {
-  double current_xdot=0; double current_ydot=0;
   if (current_.has_ref_current_xdot() && !std::isnan(current_.ref_current_xdot()))
-    current_xdot = current_.ref_current_xdot();
+    m_current_xdot = current_.ref_current_xdot();
   if (current_.has_ref_current_ydot() && !std::isnan(current_.ref_current_ydot()))
-    current_ydot = current_.ref_current_ydot();
+    m_current_ydot = current_.ref_current_ydot();
 
   // Converting current to body fixed
   lamss::util::NED2Body(m_current_u, m_current_v, m_current_w,
-                        current_xdot, current_ydot, 0,
+                        m_current_xdot, m_current_ydot, 0,
                         m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
 }
 
@@ -1974,7 +1984,7 @@ void SimUnderseaVehicle::publishGroundTruth()
   // std::cout<<"TOTAL Accel rdot:   "<< m_hull.rdot << std::endl;
 }
 
-
+//---------------------------------------------------------
 // Returns the altitude for the requested x/y, using the latest bathy response information
 double SimUnderseaVehicle::computeAltitude(double x, double y)
 {
@@ -1988,6 +1998,17 @@ double SimUnderseaVehicle::computeAltitude(double x, double y)
 
   // TO DO -  we are simply using the average for now. Improvements might be required
   return (alt_along_x+alt_along_y)/2;
+}
+
+//---------------------------------------------------------
+// Converts earth-fixed current response to body-fixed, according to the current vehicle pose
+void SimUnderseaVehicle::convertCurrentRespose()
+{
+  // Converting current to body fixed
+  lamss::util::NED2Body(m_current_u, m_current_v, m_current_w,
+                        m_current_xdot, m_current_ydot, 0,
+                        m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
+
 }
 
 //------------------------------------------------------------

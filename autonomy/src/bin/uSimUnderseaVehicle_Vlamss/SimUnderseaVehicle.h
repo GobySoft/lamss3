@@ -63,6 +63,7 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
    void publishGroundTruth();
 
    double computeAltitude(double x, double y);
+   void convertCurrentRespose();
    
    // LAMSS RELATED
    void handle_utm_update(const CMOOSMsg& msg); 
@@ -360,6 +361,8 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
     double m_current_u  = 0;
     double m_current_v  = 0;
     double m_current_w  = 0;
+    double m_current_xdot = 0;
+    double m_current_ydot = 0;
 
     unsigned int m_platform_id = 1;
 
