@@ -72,6 +72,9 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
   double m_rho           = 1000;
   int m_rigid_fins       = 4;
   int m_thrusters        = 1;
+  
+  double m_thread_freq           = 100;
+  double m_startup_thread_freq   = 10000;
 
   // Hullform profile specific
   struct PROFILE{

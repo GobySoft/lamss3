@@ -139,11 +139,11 @@ bool SimUnderseaVehicle::Iterate()
   // Below step will boost the iterate frequency at startup so that the forces will quickly come to
   // an equilibrium state
   if (MOOSTime()-m_app_launch_t < m_startup_delay){
-    m_sim_freq  = 10000;
+    m_sim_freq  = m_startup_thread_freq;
     m_bind_pose = true;
   }
   else {
-    m_sim_freq = 100;
+    m_sim_freq = m_thread_freq;
     m_bind_pose = false;
   }
 
@@ -193,6 +193,12 @@ bool SimUnderseaVehicle::OnStartUp()
 
     else if(param == "water_density"){
       handled = setDoubleOnString(m_rho, value);
+    }
+    else if(param == "normal_thread_frequency"){
+      handled = setDoubleOnString(m_thread_freq, value);
+    }
+    else if(param == "startup_thread_frequency"){
+      handled = setDoubleOnString(m_startup_thread_freq, value);
     }
 
     else if(param_csv == "hullform_profile") {
