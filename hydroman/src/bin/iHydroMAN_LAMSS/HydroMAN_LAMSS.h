@@ -88,6 +88,13 @@ class HydroMAN_LAMSS : public CMOOSApp
   int m_act_id_aft_tt      = 29;
   int m_act_id_port_thrust = 31;
   int m_act_id_stbd_thrust = 32;
+  
+  int m_act_id_fwdport_tt  = 33;
+  int m_act_id_fwdstbd_tt  = 34;
+  int m_act_id_aftport_tt  = 35;
+  int m_act_id_aftstbd_tt  = 36;
+  int m_act_id_port_canard = 37;
+  int m_act_id_stbd_canard = 38;
 };
 
 #endif 
