@@ -119,41 +119,41 @@ bool ActuatorMap_Glider::Iterate()
   }
   
   
-  // Publishing as a protobuf message
-  lamss::hybrid_uuv::protobuf::Frontseat act_data_;
-  act_data_.set_time(MOOSTime());
-  
-  act_data_.mutable_actuator_data()->set_stbd_elevator_angle(-m_cmd_elv_stbd_angle); 
-  act_data_.mutable_actuator_data()->set_port_elevator_angle(-m_cmd_elv_port_angle);
-        // Since Morpheus elev positive values pitched the nose down
-  act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
-  act_data_.mutable_actuator_data()->set_lower_rudder_angle(m_cmd_rud_lo_angle);
-  act_data_.mutable_actuator_data()->set_upper_rudder_state(m_cmd_rud_up_state);
-  act_data_.mutable_actuator_data()->set_lower_rudder_state(m_cmd_rud_lo_state);
-  act_data_.mutable_actuator_data()->set_stbd_elevator_state(-m_cmd_elv_stbd_state);
-  act_data_.mutable_actuator_data()->set_port_elevator_state(-m_cmd_elv_port_state);
-  act_data_.mutable_actuator_data()->set_thrust_percentage(m_thruster_percentage_main);
-  
-  // if (m_glide_mode_enable_rudder){
-  //   act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
-  //   act_data_.mutable_actuator_data()->set_lower_rudder_angle(m_cmd_rud_lo_angle);
+  // // Publishing as a protobuf message
+  // lamss::hybrid_uuv::protobuf::Frontseat act_data_;
+  // act_data_.set_time(MOOSTime());
+  // 
+  // act_data_.mutable_actuator_data()->set_stbd_elevator_angle(-m_cmd_elv_stbd_angle); 
+  // act_data_.mutable_actuator_data()->set_port_elevator_angle(-m_cmd_elv_port_angle);
+  //       // Since Morpheus elev positive values pitched the nose down
+  // act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
+  // act_data_.mutable_actuator_data()->set_lower_rudder_angle(m_cmd_rud_lo_angle);
+  // act_data_.mutable_actuator_data()->set_upper_rudder_state(m_cmd_rud_up_state);
+  // act_data_.mutable_actuator_data()->set_lower_rudder_state(m_cmd_rud_lo_state);
+  // act_data_.mutable_actuator_data()->set_stbd_elevator_state(-m_cmd_elv_stbd_state);
+  // act_data_.mutable_actuator_data()->set_port_elevator_state(-m_cmd_elv_port_state);
+  // act_data_.mutable_actuator_data()->set_thrust_percentage(m_thruster_percentage_main);
+  // 
+  // // if (m_glide_mode_enable_rudder){
+  // //   act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
+  // //   act_data_.mutable_actuator_data()->set_lower_rudder_angle(m_cmd_rud_lo_angle);
+  // // }
+  // if (m_glide_mode_enable_wgt_roll){
+  //   act_data_.mutable_actuator_data()->set_weight_pos_lateral(m_cmd_wgt_shft_latrl);
   // }
-  if (m_glide_mode_enable_wgt_roll){
-    act_data_.mutable_actuator_data()->set_weight_pos_lateral(m_cmd_wgt_shft_latrl);
-  }
-  if (m_glide_mode_enable_wgt_shft){
-    act_data_.mutable_actuator_data()->set_weight_pos_axial(m_cmd_wgt_shft_axial);
-  }
-  if (m_glide_mode_enable_trim_tnk){
-    act_data_.mutable_actuator_data()->set_fwd_trim_tank_wgt(m_cmd_fwd_trim_tnk);
-    act_data_.mutable_actuator_data()->set_aft_trim_tank_wgt(m_cmd_aft_trim_tnk);
-  } else {
-    act_data_.mutable_actuator_data()->set_buoyancy_tank_wgt(m_cmd_bmt);
-  }
-  std::string serialized;
-  serialize_for_moos(&serialized,act_data_);
-  
-  Notify("LOG_ACTUATOR_DATA", serialized);
+  // if (m_glide_mode_enable_wgt_shft){
+  //   act_data_.mutable_actuator_data()->set_weight_pos_axial(m_cmd_wgt_shft_axial);
+  // }
+  // if (m_glide_mode_enable_trim_tnk){
+  //   act_data_.mutable_actuator_data()->set_fwd_trim_tank_wgt(m_cmd_fwd_trim_tnk);
+  //   act_data_.mutable_actuator_data()->set_aft_trim_tank_wgt(m_cmd_aft_trim_tnk);
+  // } else {
+  //   act_data_.mutable_actuator_data()->set_buoyancy_tank_wgt(m_cmd_bmt);
+  // }
+  // std::string serialized;
+  // serialize_for_moos(&serialized,act_data_);
+  // 
+  // Notify("LOG_ACTUATOR_DATA", serialized);
   
   // Publishing as a VECTORS ACTUATOR_DATA message, so that it will be ingested by
   // the uSimUnderseaVehicle and HydroMAN3
@@ -235,46 +235,86 @@ bool ActuatorMap_Glider::Iterate()
 
   if (m_glide_mode_enable_trim_tnk) {
     // Trim tanks are enabled
-    
-    if (m_tt_arrangement==FWD_AFT) {
-      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-      actuator_->set_actuator_name("fwd_trim_tank");
-      actuator_->set_actuator_id(m_act_id_fwd_tt);
-      actuator_->set_mass(m_cmd_fwd_trim_tnk);
-      actuator_->set_mass_rate(500);
+    if (m_tt_type==VARIABLE_WEIGHT) {
+      if (m_tt_arrangement==FWD_AFT) {
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("fwd_trim_tank");
+        actuator_->set_actuator_id(m_act_id_fwd_tt);
+        actuator_->set_mass(m_cmd_fwd_trim_tnk);
+        actuator_->set_mass_rate(500);
 
-      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-      actuator_->set_actuator_name("aft_trim_tank");
-      actuator_->set_actuator_id(m_act_id_aft_tt);
-      actuator_->set_mass(m_cmd_aft_trim_tnk);
-      actuator_->set_mass_rate(500);
-    } 
-    else if (m_tt_arrangement==FWD_AFT_PORT_STBD){
-      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-      actuator_->set_actuator_name("fwd_port_trim_tank");
-      actuator_->set_actuator_id(m_act_id_fwd_port_tt);
-      actuator_->set_mass(m_cmd_fwd_port_trim_t);
-      actuator_->set_mass_rate(500);
-      
-      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-      actuator_->set_actuator_name("fwd_stbd_trim_tank");
-      actuator_->set_actuator_id(m_act_id_fwd_stbd_tt);
-      actuator_->set_mass(m_cmd_fwd_stbd_trim_t);
-      actuator_->set_mass_rate(500);
-      
-      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-      actuator_->set_actuator_name("aft_port_trim_tank");
-      actuator_->set_actuator_id(m_act_id_aft_port_tt);
-      actuator_->set_mass(m_cmd_aft_port_trim_t);
-      actuator_->set_mass_rate(500);
-      
-      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-      actuator_->set_actuator_name("aft_stbd_trim_tank");
-      actuator_->set_actuator_id(m_act_id_aft_stbd_tt);
-      actuator_->set_mass(m_cmd_aft_stbd_trim_t);
-      actuator_->set_mass_rate(500);
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("aft_trim_tank");
+        actuator_->set_actuator_id(m_act_id_aft_tt);
+        actuator_->set_mass(m_cmd_aft_trim_tnk);
+        actuator_->set_mass_rate(500);
+      } 
+      else if (m_tt_arrangement==FWD_AFT_PORT_STBD){
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("fwd_port_trim_tank");
+        actuator_->set_actuator_id(m_act_id_fwd_port_tt);
+        actuator_->set_mass(m_cmd_fwd_port_trim_t);
+        actuator_->set_mass_rate(500);
+        
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("fwd_stbd_trim_tank");
+        actuator_->set_actuator_id(m_act_id_fwd_stbd_tt);
+        actuator_->set_mass(m_cmd_fwd_stbd_trim_t);
+        actuator_->set_mass_rate(500);
+        
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("aft_port_trim_tank");
+        actuator_->set_actuator_id(m_act_id_aft_port_tt);
+        actuator_->set_mass(m_cmd_aft_port_trim_t);
+        actuator_->set_mass_rate(500);
+        
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("aft_stbd_trim_tank");
+        actuator_->set_actuator_id(m_act_id_aft_stbd_tt);
+        actuator_->set_mass(m_cmd_aft_stbd_trim_t);
+        actuator_->set_mass_rate(500);
+      }
     }
-    
+    else if (m_tt_type==VARIABLE_BUOYANCY) {
+      if (m_tt_arrangement==FWD_AFT) {
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("fwd_trim_tank");
+        actuator_->set_actuator_id(m_act_id_fwd_tt);
+        actuator_->set_buoyancy(m_cmd_fwd_trim_tnk);
+        actuator_->set_buoyancy_rate(500);
+
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("aft_trim_tank");
+        actuator_->set_actuator_id(m_act_id_aft_tt);
+        actuator_->set_buoyancy(m_cmd_aft_trim_tnk);
+        actuator_->set_buoyancy_rate(500);
+      } 
+      else if (m_tt_arrangement==FWD_AFT_PORT_STBD){
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("fwd_port_trim_tank");
+        actuator_->set_actuator_id(m_act_id_fwd_port_tt);
+        actuator_->set_buoyancy(m_cmd_fwd_port_trim_t);
+        actuator_->set_buoyancy_rate(500);
+        
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("fwd_stbd_trim_tank");
+        actuator_->set_actuator_id(m_act_id_fwd_stbd_tt);
+        actuator_->set_buoyancy(m_cmd_fwd_stbd_trim_t);
+        actuator_->set_buoyancy_rate(500);
+        
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("aft_port_trim_tank");
+        actuator_->set_actuator_id(m_act_id_aft_port_tt);
+        actuator_->set_buoyancy(m_cmd_aft_port_trim_t);
+        actuator_->set_buoyancy_rate(500);
+        
+        actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+        actuator_->set_actuator_name("aft_stbd_trim_tank");
+        actuator_->set_actuator_id(m_act_id_aft_stbd_tt);
+        actuator_->set_buoyancy(m_cmd_aft_stbd_trim_t);
+        actuator_->set_buoyancy_rate(500);
+      }
+    }
   }
   else {
     // No trim tanks. Use main ballast tank
@@ -350,6 +390,19 @@ bool ActuatorMap_Glider::OnStartUp()
     }
     else if(param == "glide_mode_enable_list_with_trim_tanks") {
       handled = setBooleanOnString(m_glide_mode_enable_tt_list, value);
+    }
+    else if(param == "glide_mode_trim_tank_type") {
+      handled = true;
+      if (tolower(value)=="variable_weight"){
+        m_tt_type = VARIABLE_WEIGHT;
+      }
+      else if (tolower(value)=="variable_buoyancy"){
+        m_tt_type = VARIABLE_BUOYANCY;
+      }
+      else{
+        m_tt_type = VARIABLE_WEIGHT;
+        handled = false;
+      }
     }
     
     else if(param == "prop_mode_enable_elevator") {
@@ -801,6 +854,19 @@ void ActuatorMap_Glider::map_to_gliding_actuators()
     aft_tt_diff           =  m_corrective_pitch*aft_tt_ratio; // +ve will increase the water vol 
     canard_               = -m_corrective_pitch*conard_ratio;
   }
+  
+  // -------------------------------------------------------------
+  // TRIM TANK TYPE - VARIABLE WEIGHT/BUOYANCY
+  if (m_tt_type == VARIABLE_BUOYANCY) {
+    tt_weight_diff  = -tt_weight_diff;
+    
+    fwd_tt_diff     = -fwd_tt_diff;
+    aft_tt_diff     = -aft_tt_diff;
+    
+    port_tt_diff    = -port_tt_diff;
+    stbd_tt_diff    = -stbd_tt_diff;
+  }
+  
   
   // -------------------------------------------------------------
   // MIXING SPEED AND GLIDE ANGLE (PITCH)
