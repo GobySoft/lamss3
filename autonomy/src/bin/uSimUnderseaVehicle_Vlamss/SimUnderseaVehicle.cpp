@@ -392,6 +392,7 @@ bool SimUnderseaVehicle::setAddActuatorConfig(std::string value_csv)
   }
   if(MOOSValFromString(dval,value_csv,"buoyancy_kg")){
     appen_.buoyancy_kg    = dval;  
+    appen_.byncy_kg_cmd   = dval;  
     appen_.buoyancy_N_eff = dval*9.81;
   }
   if(MOOSValFromString(dval,value_csv,"xg")){
@@ -1495,7 +1496,7 @@ void SimUnderseaVehicle::incrementActuatorPosition(double DT)
     // std::cout<<"Actuator vel p: " << act_->actuated_p << std::endl;
     // std::cout<<"Actuator vel q: " << act_->actuated_q << std::endl;
     
-    // Modeling buoyancy engine reaction time
+    // Modeling buoyancy engine mass change reaction time (i.e. pump reaction time)
     double mass_diff          = act_->mass_cmd - act_->mass;
     double max_mass_increment = act_->mass_maxrate * t_since_last;
     if (abs(mass_diff) < max_mass_increment)
@@ -1504,9 +1505,19 @@ void SimUnderseaVehicle::incrementActuatorPosition(double DT)
       act_->mass += max_mass_increment;
     else
       act_->mass -= max_mass_increment;
-
+      
+    // Modeling buoyancy engine volume change reaction time (i.e. piston reaction time)
+    double buoyncy_diff          = act_->byncy_kg_cmd - act_->buoyancy_kg;
+    double max_buoyncy_increment = act_->byncy_kg_maxrate * t_since_last;
+    if (abs(buoyncy_diff) < max_mass_increment)
+      act_->buoyancy_kg = act_->byncy_kg_cmd;
+    else if (act_->byncy_kg_cmd > act_->buoyancy_kg)
+      act_->buoyancy_kg += max_buoyncy_increment;
+    else
+      act_->buoyancy_kg -= max_buoyncy_increment;
 
     act_->last_incrmt_t = MOOSTime();
+    act_->buoyancy_N_eff = act_->buoyancy_kg*9.81;
   }
 }
 
@@ -1753,6 +1764,12 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
           if (act_.actuator2(j).has_mass_rate()){
             act_vector->mass_maxrate = act_.actuator2(j).mass_rate();}
           // std::cout<<"      Angle cmd:     "<< act_.actuator2(j).angle() << std::endl;
+        }
+        if (act_.actuator2(j).has_buoyancy()){
+          act_vector->byncy_kg_cmd   = act_.actuator2(j).buoyancy();
+          if (act_.actuator2(j).has_buoyancy_rate()){
+            act_vector->byncy_kg_maxrate = act_.actuator2(j).buoyancy_rate();}
+          // std::cout<<"      Buoyancy cmd:     "<< act_.actuator2(j).buoyancy() << std::endl;
         }
         if (act_.actuator2(j).has_angle()){
           act_vector->angle_cmd   = act_.actuator2(j).angle()* M_PI/180;

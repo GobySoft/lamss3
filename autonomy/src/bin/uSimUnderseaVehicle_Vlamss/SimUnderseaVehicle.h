@@ -283,6 +283,8 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
     double zg_maxrate       = 10.0; // in m/s
     double mass_cmd         = 0;
     double mass_maxrate     = 5.0;  // in kg/s
+    double byncy_kg_cmd     = 0;
+    double byncy_kg_maxrate = 5.0;  // in kg/s
 
     double last_incrmt_t = MOOSTime();
 
