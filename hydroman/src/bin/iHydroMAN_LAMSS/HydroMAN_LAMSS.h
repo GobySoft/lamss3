@@ -19,6 +19,7 @@
 #include "goby/util/linebasedcomms/nmea_sentence.h"
 #include "ivp/NodeRecord.h"
 #include "lamss/lib_newmat10D/newmatap.h"
+#include "lamss/lib_lamss_protobuf/hybrid_uuv_frontseat.pb.h"
 
 using namespace boost;
 using goby::util::NMEASentence;
@@ -45,6 +46,11 @@ class HydroMAN_LAMSS : public CMOOSApp
    void handle_ifs_raw(const CMOOSMsg& msg);
    void handle_icex_vehicle_tracking_msg(const CMOOSMsg& msg); 
    void handle_utm_update(const CMOOSMsg& msg); 
+   
+   // HydroMAN 3.0 related =================
+   void handle_glider_mode(bool is_glider_mode);
+   void handle_actuator_data(double rcvd_time, 
+                                    const lamss::hybrid_uuv::protobuf::ACTUATOR_DATA& raw_act);
 
  private: // Configuration variables
 
@@ -66,7 +72,29 @@ class HydroMAN_LAMSS : public CMOOSApp
   std::string m_vehicle_name = "";
   double m_altitude = 0;
   int utm_datum_update_cnt = 0;
-
+  
+  // HydroMAN 3.0 related =====================
+  bool m_is_hydroman3 = false;
+  int m_glider_mode_id     = 2;
+  int m_prop_mode_id       = 1;
+  // Vehicle type, and actuator IDs
+  std::string  m_vehicle_type       = "bluefin";
+  int m_act_id_prop        = 21;
+  int m_act_id_top_rud     = 22;
+  int m_act_id_btm_rud     = 23;
+  int m_act_id_port_elv    = 24;
+  int m_act_id_stbd_elv    = 25;
+  int m_act_id_fwd_tt      = 28;
+  int m_act_id_aft_tt      = 29;
+  int m_act_id_port_thrust = 31;
+  int m_act_id_stbd_thrust = 32;
+  
+  int m_act_id_fwdport_tt  = 33;
+  int m_act_id_fwdstbd_tt  = 34;
+  int m_act_id_aftport_tt  = 35;
+  int m_act_id_aftstbd_tt  = 36;
+  int m_act_id_port_canard = 37;
+  int m_act_id_stbd_canard = 38;
 };
 
 #endif 
