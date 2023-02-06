@@ -63,6 +63,7 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
    void publishGroundTruth();
 
    double computeAltitude(double x, double y);
+   void convertCurrentRespose();
    
    // LAMSS RELATED
    void handle_utm_update(const CMOOSMsg& msg); 
@@ -71,6 +72,9 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
   double m_rho           = 1000;
   int m_rigid_fins       = 4;
   int m_thrusters        = 1;
+  
+  double m_thread_freq           = 100;
+  double m_startup_thread_freq   = 10000;
 
   // Hullform profile specific
   struct PROFILE{
@@ -279,6 +283,8 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
     double zg_maxrate       = 10.0; // in m/s
     double mass_cmd         = 0;
     double mass_maxrate     = 5.0;  // in kg/s
+    double byncy_kg_cmd     = 0;
+    double byncy_kg_maxrate = 5.0;  // in kg/s
 
     double last_incrmt_t = MOOSTime();
 
@@ -360,6 +366,8 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
     double m_current_u  = 0;
     double m_current_v  = 0;
     double m_current_w  = 0;
+    double m_current_xdot = 0;
+    double m_current_ydot = 0;
 
     unsigned int m_platform_id = 1;
 

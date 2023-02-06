@@ -70,6 +70,12 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST &NewMail)
                                 raw_msg_.current_response());
       }
     }
+    else if (key == "CURRENT_X") {
+        m_current_xdot = dval;             // east
+    }
+    else if (key == "CURRENT_Y") {
+        m_current_ydot = dval;             // north
+    }
     // Dynamic UTM support
     else if (key == "LAT_ORIGIN") {
         m_lat_origin_new  = dval;
@@ -133,11 +139,11 @@ bool SimUnderseaVehicle::Iterate()
   // Below step will boost the iterate frequency at startup so that the forces will quickly come to
   // an equilibrium state
   if (MOOSTime()-m_app_launch_t < m_startup_delay){
-    m_sim_freq  = 10000;
+    m_sim_freq  = m_startup_thread_freq;
     m_bind_pose = true;
   }
   else {
-    m_sim_freq = 100;
+    m_sim_freq = m_thread_freq;
     m_bind_pose = false;
   }
 
@@ -148,6 +154,9 @@ bool SimUnderseaVehicle::Iterate()
   // TO DO
   // Publish ground truth
   publishGroundTruth();
+  
+  // Convert earth-fixed water current response to body-fixed
+  convertCurrentRespose();
 
   // AppCastingMOOSApp::PostReport();
   return(true);
@@ -184,6 +193,12 @@ bool SimUnderseaVehicle::OnStartUp()
 
     else if(param == "water_density"){
       handled = setDoubleOnString(m_rho, value);
+    }
+    else if(param == "normal_thread_frequency"){
+      handled = setDoubleOnString(m_thread_freq, value);
+    }
+    else if(param == "startup_thread_frequency"){
+      handled = setDoubleOnString(m_startup_thread_freq, value);
     }
 
     else if(param_csv == "hullform_profile") {
@@ -248,6 +263,8 @@ void SimUnderseaVehicle::RegisterVariables()
   Register("VECTORS_CURRENT_RESPONSE", 0);
   Register("LAT_ORIGIN", 0);
   Register("LONG_ORIGIN", 0);
+  Register("CURRENT_X", 0);
+  Register("CURRENT_Y", 0);
 }
 
 //---------------------------------------------------------
@@ -375,6 +392,7 @@ bool SimUnderseaVehicle::setAddActuatorConfig(std::string value_csv)
   }
   if(MOOSValFromString(dval,value_csv,"buoyancy_kg")){
     appen_.buoyancy_kg    = dval;  
+    appen_.byncy_kg_cmd   = dval;  
     appen_.buoyancy_N_eff = dval*9.81;
   }
   if(MOOSValFromString(dval,value_csv,"xg")){
@@ -1478,7 +1496,7 @@ void SimUnderseaVehicle::incrementActuatorPosition(double DT)
     // std::cout<<"Actuator vel p: " << act_->actuated_p << std::endl;
     // std::cout<<"Actuator vel q: " << act_->actuated_q << std::endl;
     
-    // Modeling buoyancy engine reaction time
+    // Modeling buoyancy engine mass change reaction time (i.e. pump reaction time)
     double mass_diff          = act_->mass_cmd - act_->mass;
     double max_mass_increment = act_->mass_maxrate * t_since_last;
     if (abs(mass_diff) < max_mass_increment)
@@ -1487,9 +1505,19 @@ void SimUnderseaVehicle::incrementActuatorPosition(double DT)
       act_->mass += max_mass_increment;
     else
       act_->mass -= max_mass_increment;
-
+      
+    // Modeling buoyancy engine volume change reaction time (i.e. piston reaction time)
+    double buoyncy_diff          = act_->byncy_kg_cmd - act_->buoyancy_kg;
+    double max_buoyncy_increment = act_->byncy_kg_maxrate * t_since_last;
+    if (abs(buoyncy_diff) < max_mass_increment)
+      act_->buoyancy_kg = act_->byncy_kg_cmd;
+    else if (act_->byncy_kg_cmd > act_->buoyancy_kg)
+      act_->buoyancy_kg += max_buoyncy_increment;
+    else
+      act_->buoyancy_kg -= max_buoyncy_increment;
 
     act_->last_incrmt_t = MOOSTime();
+    act_->buoyancy_N_eff = act_->buoyancy_kg*9.81;
   }
 }
 
@@ -1737,6 +1765,12 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
             act_vector->mass_maxrate = act_.actuator2(j).mass_rate();}
           // std::cout<<"      Angle cmd:     "<< act_.actuator2(j).angle() << std::endl;
         }
+        if (act_.actuator2(j).has_buoyancy()){
+          act_vector->byncy_kg_cmd   = act_.actuator2(j).buoyancy();
+          if (act_.actuator2(j).has_buoyancy_rate()){
+            act_vector->byncy_kg_maxrate = act_.actuator2(j).buoyancy_rate();}
+          // std::cout<<"      Buoyancy cmd:     "<< act_.actuator2(j).buoyancy() << std::endl;
+        }
         if (act_.actuator2(j).has_angle()){
           act_vector->angle_cmd   = act_.actuator2(j).angle()* M_PI/180;
           // std::cout<<"      Angle cmd:     "<< act_.actuator2(j).angle() << std::endl;
@@ -1762,15 +1796,14 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
 void SimUnderseaVehicle::handle_current_response(double rcvd_time, int platform_id,
   const lamss::hybrid_uuv::protobuf::CurrentResponse& current_)
 {
-  double current_xdot=0; double current_ydot=0;
   if (current_.has_ref_current_xdot() && !std::isnan(current_.ref_current_xdot()))
-    current_xdot = current_.ref_current_xdot();
+    m_current_xdot = current_.ref_current_xdot();
   if (current_.has_ref_current_ydot() && !std::isnan(current_.ref_current_ydot()))
-    current_ydot = current_.ref_current_ydot();
+    m_current_ydot = current_.ref_current_ydot();
 
   // Converting current to body fixed
   lamss::util::NED2Body(m_current_u, m_current_v, m_current_w,
-                        current_xdot, current_ydot, 0,
+                        m_current_xdot, m_current_ydot, 0,
                         m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
 }
 
@@ -1974,7 +2007,7 @@ void SimUnderseaVehicle::publishGroundTruth()
   // std::cout<<"TOTAL Accel rdot:   "<< m_hull.rdot << std::endl;
 }
 
-
+//---------------------------------------------------------
 // Returns the altitude for the requested x/y, using the latest bathy response information
 double SimUnderseaVehicle::computeAltitude(double x, double y)
 {
@@ -1988,6 +2021,17 @@ double SimUnderseaVehicle::computeAltitude(double x, double y)
 
   // TO DO -  we are simply using the average for now. Improvements might be required
   return (alt_along_x+alt_along_y)/2;
+}
+
+//---------------------------------------------------------
+// Converts earth-fixed current response to body-fixed, according to the current vehicle pose
+void SimUnderseaVehicle::convertCurrentRespose()
+{
+  // Converting current to body fixed
+  lamss::util::NED2Body(m_current_u, m_current_v, m_current_w,
+                        m_current_xdot, m_current_ydot, 0,
+                        m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
+
 }
 
 //------------------------------------------------------------
