@@ -39,39 +39,87 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
 
  private: // Configuration variables
 
- bool m_enable_rudder         = true;
- bool m_enable_wgt_roll       = false;
- bool m_enable_wgt_shft       = false;
- bool m_enable_trim_tnk       = true;
+ bool m_glide_mode_enable_rudder     = true;
+ bool m_glide_mode_enable_wgt_roll   = false;
+ bool m_glide_mode_enable_wgt_shft   = false;
+ bool m_glide_mode_enable_trim_tnk   = true;
+ bool m_glide_mode_enable_elv        = false;
+ bool m_glide_mode_enable_cnrd       = false;
+ bool m_glide_mode_enable_tt_list    = false;
+ 
  bool m_prop_mode_enable_diff_thrust = false;
  bool m_prop_mode_enable_rudder      = true;
+ bool m_prop_mode_enable_elv         = true;
+ bool m_prop_mode_enable_cnrd        = false;
+
+ enum TT_ARRANGEMENT
+ {
+   UNKNOWN           = 0,
+   FWD_AFT           = 1,
+   FWD_AFT_PORT_STBD = 2, 
+ };
+ TT_ARRANGEMENT m_tt_arrangement;
+ 
+ enum TT_TYPE
+ {
+   VARIABLE_WEIGHT     = 1,
+   VARIABLE_BUOYANCY   = 2, 
+ };
+ TT_TYPE m_tt_type;
 
  double m_rud_limit           = 20;
  double m_elv_limit           = 20;
+ double m_cnrd_limit          = 20;
  double m_zero_offset_upper_rud     = 0;
  double m_zero_offset_lower_rud     = 0;
  double m_zero_offset_port_elv      = 0;
  double m_zero_offset_stbd_elv      = 0;
+ double m_zero_offset_port_cnrd     = 0;
+ double m_zero_offset_stbd_cnrd     = 0;
  bool   m_enable_roll_comp_fins     = false;
  
  double m_wgt_shft_lat_limit  = 0.2;
  double m_wgt_shft_axl_limit  = 0.3;
  
- double m_fwd_tt_max_wgt      = 0.8; // in kg
- double m_fwd_tt_min_wgt      = 0.0; // in kg
- double m_fwd_tt_neutral_wgt  = 0.4; // in kg
- double m_aft_tt_max_wgt      = 0.8; // in kg
- double m_aft_tt_min_wgt      = 0.0; // in kg
- double m_aft_tt_neutral_wgt  = 0.4; // in kg
- double m_mbt_max_wgt         = 0.8; // in kg
- double m_mbt_min_wgt         = 0.0; // in kg
- double m_mbt_neutral_wgt     = 0.4; // in kg
- double m_trim_limit          = 0.1; // in kg
+ struct BUOYANCY_ENGINE_LIMIT
+ {
+   double max_wgt     = 0.8; // in kg
+   double min_wgt     = 0.0; // in kg
+   double neutral_wgt = 0.4; // in kg
+ };
+ BUOYANCY_ENGINE_LIMIT m_fwd_tt;
+ BUOYANCY_ENGINE_LIMIT m_aft_tt;
+ BUOYANCY_ENGINE_LIMIT m_mbt;
+ BUOYANCY_ENGINE_LIMIT m_fwd_port_tt;
+ BUOYANCY_ENGINE_LIMIT m_fwd_stbd_tt;
+ BUOYANCY_ENGINE_LIMIT m_aft_port_tt;
+ BUOYANCY_ENGINE_LIMIT m_aft_stbd_tt;
  
+ double m_trim_limit = 0.1; // in kg
+ double m_list_limit = 0.1; // in kg
+    
  double m_thrust_max          = 100;
  double m_thrust_min          = 0;
  double m_diff_thrust_limit   = 50;
-
+ 
+ unsigned int m_act_id_prop           = 21;
+ unsigned int m_act_id_top_rud        = 22;
+ unsigned int m_act_id_btm_rud        = 23;
+ unsigned int m_act_id_port_elv       = 24;
+ unsigned int m_act_id_stbd_elv       = 25;
+ unsigned int m_act_id_moving_w_axial = 26;
+ unsigned int m_act_id_moving_w_latrl = 27;
+ unsigned int m_act_id_fwd_tt         = 28;
+ unsigned int m_act_id_aft_tt         = 29;
+ unsigned int m_act_id_mbt            = 30;
+ unsigned int m_act_id_port_thrust    = 31;
+ unsigned int m_act_id_stbd_thrust    = 32;
+ unsigned int m_act_id_fwd_port_tt    = 33;
+ unsigned int m_act_id_fwd_stbd_tt    = 34;
+ unsigned int m_act_id_aft_port_tt    = 35;
+ unsigned int m_act_id_aft_stbd_tt    = 36;
+ unsigned int m_act_id_stbd_cnrd      = 37;
+ unsigned int m_act_id_port_cnrd      = 38;
 
  private: // State variables
  
@@ -90,12 +138,17 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_corrective_speed    = 0;
  double m_desired_glide_angle = 0;
 
- double m_cmd_rudder          = 0;
  double m_cmd_wgt_shft_axial  = 0;
  double m_cmd_wgt_shft_latrl  = 0;
  double m_cmd_fwd_trim_tnk    = 0;
  double m_cmd_aft_trim_tnk    = 0;
+ double m_cmd_fwd_port_trim_t = 0;
+ double m_cmd_fwd_stbd_trim_t = 0;
+ double m_cmd_aft_port_trim_t = 0;
+ double m_cmd_aft_stbd_trim_t = 0;
+ 
  double m_cmd_bmt             = 0;
+ 
  
  unsigned int m_glider_mode_id = 2;
  unsigned int m_prop_mode_id   = 1;
@@ -112,6 +165,10 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_thruster_percentage_main  = 0;
  double m_thruster_percentage_port  = 0;
  double m_thruster_percentage_stbd  = 0;
+ double m_cmd_cnrd_port_angle       = 0;
+ double m_cmd_cnrd_stbd_angle       = 0;
+ double m_cmd_cnrd_port_state       = 0;
+ double m_cmd_cnrd_stbd_state       = 0;
 
 };
 
