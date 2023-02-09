@@ -219,6 +219,10 @@ message Sim
 
     // Platform ground truth
     optional NODE_REPORT        node_report         = 30;
+    
+    // Motion of the DVL reference plane 
+    //  (e.g surface ice motion for ice-tracking DVL)
+    optional DVL_REF_VEL        dvl_ref_vel         = 40;
 }
 
 message IMU
