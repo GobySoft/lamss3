@@ -211,6 +211,7 @@ message Sim
     optional DVL                dvl_data            = 12;
     optional ADCP               adcp_data           = 14;
     optional GPS                gps_data            = 15;
+    optional CVL                cvl_data            = 16;
 
     // Virtual Ocean specific messages
     optional BathyResponse      bathy_response      = 20;
@@ -222,7 +223,7 @@ message Sim
     
     // Motion of the DVL reference plane 
     //  (e.g surface ice motion for ice-tracking DVL)
-    optional DVL_REF_VEL        dvl_ref_vel         = 40;
+    optional VEL_REF_PLANE      vel_ref_plane       = 40;
 }
 
 message IMU
@@ -259,7 +260,24 @@ message DVL
     optional double     stdev_xvel      = 11;
     optional double     stdev_yvel      = 12;
     optional double     stdev_zvel      = 14;
+    
+    optional int32     vel_ref_plane_id = 15;
 
+    optional double     sense_time      = 20;
+}
+
+message CVL
+{
+    optional int32      sensor_id       = 1;
+    required double     xdot            = 2; // Horizontal velocity
+    required double     ydot            = 3; // Horizontal velocity
+    required double     altitude        = 5;
+
+    optional double     stdev_xdot      = 11;
+    optional double     stdev_ydot      = 12;
+    
+    optional int32     vel_ref_plane_id = 14;
+    
     optional double     sense_time      = 20;
 }
 
@@ -404,15 +422,29 @@ message NODE_REPORT
 
 // Motion of the DVL reference plane 
 //  (e.g surface ice motion for ice-tracking DVL)
-message DVL_REF_VEL
+message VEL_REF_PLANE
 {
+    optional int32    vel_ref_plane_id    = 1; 
+    //optional string   vel_ref_plane_name  = 2; 
+    //optional double   sense_time          = 3;
+
     // Relative motion as speed and hdg values
-    optional double         speed           = 1;
-    optional double         heading         = 2;
+    optional double   speed               = 4;
+    optional double   heading             = 5;
 
     // Relative motion as earth-fixed velocity values
-    optional double         xdot            = 3;
-    optional double         ydot            = 4;
-    optional double         ddot            = 5;
+    optional double   xdot                = 6;
+    optional double   ydot                = 7;
+    optional double   ddot                = 8;
+    
+    //optional VelRefPlaneEnum vel_ref_plane_type = 10;
 }
+
+enum VelRefPlaneEnum
+{
+    UNKNOWN = 0;
+    GROUND  = 1;
+    WATER   = 2;
+    ICE     = 3;
+} 
 // ----------------------------------------------------
