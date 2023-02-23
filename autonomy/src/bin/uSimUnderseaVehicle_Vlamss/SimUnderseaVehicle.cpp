@@ -71,19 +71,27 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST &NewMail)
       }
     }
     else if (key == "CURRENT_X") {
+      if (!std::isnan(dval)){
         m_current_xdot = dval;             // east
+      }
     }
     else if (key == "CURRENT_Y") {
+      if (!std::isnan(dval)){
         m_current_ydot = dval;             // north
+      }
     }
     // Dynamic UTM support
     else if (key == "LAT_ORIGIN") {
+      if(!std::isnan(dval)){
         m_lat_origin_new  = dval;
         m_new_origin      = true;
+      }
     }
     else if (key == "LONG_ORIGIN") {
+      if(!std::isnan(dval)){
         m_lon_origin_new  = dval;
         m_new_origin      = true;
+      }
     }
 
    // if(key != "APPCAST_REQ") // handled by AppCastingMOOSApp
