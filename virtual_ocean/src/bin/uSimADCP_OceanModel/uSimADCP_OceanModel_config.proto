@@ -32,4 +32,5 @@ optional double altitude_increment = 23 [default=1];
 
 optional double publish_interval = 24 [(goby.field).description="Update interval for ADCP sensor simulation in seconds"];
 
+
 }
