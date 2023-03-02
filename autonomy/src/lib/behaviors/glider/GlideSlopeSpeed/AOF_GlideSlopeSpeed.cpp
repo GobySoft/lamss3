@@ -41,11 +41,11 @@ bool AOF_GlideSlopeSpeed::setParam(const std::string& param, std::string dbl_str
     num_utilities  = str2dbl_vec(dbl_str, utilities);
   else if(param == "sigma_slope") {
     sigma_slope = atof(dbl_str.c_str());
-    slope_fac = 1.0/pow(sigma_slope,2);
+    slope_fac = 1.0/sigma_slope;
   }
   else if(param == "sigma_speed") {
     sigma_speed  = atof(dbl_str.c_str());
-    speed_fac = 1.0/pow(sigma_speed,2);
+    speed_fac = 1.0/sigma_speed;
   }
   else if (param == "allowed_direction")
     allowed_direction = (int) atof(dbl_str.c_str());
@@ -67,11 +67,9 @@ double AOF_GlideSlopeSpeed::evalBox(const IvPBox *ptbox) const
   double val = 0;
 
   for (unsigned int i = 0; i< num_slopes; i++) {
-    if (allowed_direction*glideslopes[i] > 0 &&
-	fabs(speed_val-glidespeeds[i]) < 3*sigma_speed &&
-	fabs(slope_val-glideslopes[i]) < 3*sigma_slope )
-      val += utilities[i] * exp(-(speed_fac*pow(speed_val-glidespeeds[i],2) +
-				  slope_fac*pow(slope_val-glideslopes[i],2)));
+    if (allowed_direction*glideslopes[i] > 0) 
+      val += utilities[i] * exp(-(speed_fac*fabs(speed_val-glidespeeds[i]) +
+				  slope_fac*fabs(slope_val-glideslopes[i])));
   }
   return(val);
 }
