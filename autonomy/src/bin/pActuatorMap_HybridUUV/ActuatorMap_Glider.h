@@ -36,8 +36,11 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
    void handle_glider_mode(bool glider_mode_active);
    void map_to_gliding_actuators();
    void map_to_propelled_actuators();
+   void map_to_buoyancy_control_actuators();
 
  private: // Configuration variables
+ 
+ bool m_enable_buoyancy_control      = false;
 
  bool m_glide_mode_enable_rudder     = true;
  bool m_glide_mode_enable_wgt_roll   = false;
@@ -102,6 +105,10 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_thrust_min          = 0;
  double m_diff_thrust_limit   = 50;
  
+ double m_desd_buoyancy_max           = 10;
+ double m_desd_buoyancy_min           = -10;
+ double m_desd_buoyancy_neutral       = 0;
+ 
  unsigned int m_act_id_prop           = 21;
  unsigned int m_act_id_top_rud        = 22;
  unsigned int m_act_id_btm_rud        = 23;
@@ -137,6 +144,7 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  double m_corrective_depth    = 0;
  double m_corrective_speed    = 0;
  double m_desired_glide_angle = 0;
+ double m_desired_buoyancy    = 0;
 
  double m_cmd_wgt_shft_axial  = 0;
  double m_cmd_wgt_shft_latrl  = 0;

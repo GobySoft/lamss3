@@ -60,6 +60,12 @@ bool ActuatorMap_Glider::OnNewMail(MOOSMSG_LIST &NewMail)
       else
         handle_glider_mode(false);
     }
+    else if (key == "DESIRED_BUOYANCY") { 
+      // We assume this is a percentage, with 50% corresponds to neutral buoyancy
+      if (!std::isnan(dval)){
+        m_desired_buoyancy = dval;            
+      }
+    }
 
      else if(key != "APPCAST_REQ") // handled by AppCastingMOOSApp
        reportRunWarning("Unhandled Mail: " + key);
@@ -118,45 +124,9 @@ bool ActuatorMap_Glider::Iterate()
     map_to_gliding_actuators();
   }
   
-  
-  // // Publishing as a protobuf message
-  // lamss::hybrid_uuv::protobuf::Frontseat act_data_;
-  // act_data_.set_time(MOOSTime());
-  // 
-  // act_data_.mutable_actuator_data()->set_stbd_elevator_angle(-m_cmd_elv_stbd_angle); 
-  // act_data_.mutable_actuator_data()->set_port_elevator_angle(-m_cmd_elv_port_angle);
-  //       // Since Morpheus elev positive values pitched the nose down
-  // act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
-  // act_data_.mutable_actuator_data()->set_lower_rudder_angle(m_cmd_rud_lo_angle);
-  // act_data_.mutable_actuator_data()->set_upper_rudder_state(m_cmd_rud_up_state);
-  // act_data_.mutable_actuator_data()->set_lower_rudder_state(m_cmd_rud_lo_state);
-  // act_data_.mutable_actuator_data()->set_stbd_elevator_state(-m_cmd_elv_stbd_state);
-  // act_data_.mutable_actuator_data()->set_port_elevator_state(-m_cmd_elv_port_state);
-  // act_data_.mutable_actuator_data()->set_thrust_percentage(m_thruster_percentage_main);
-  // 
-  // // if (m_glide_mode_enable_rudder){
-  // //   act_data_.mutable_actuator_data()->set_upper_rudder_angle(m_cmd_rud_up_angle);
-  // //   act_data_.mutable_actuator_data()->set_lower_rudder_angle(m_cmd_rud_lo_angle);
-  // // }
-  // if (m_glide_mode_enable_wgt_roll){
-  //   act_data_.mutable_actuator_data()->set_weight_pos_lateral(m_cmd_wgt_shft_latrl);
-  // }
-  // if (m_glide_mode_enable_wgt_shft){
-  //   act_data_.mutable_actuator_data()->set_weight_pos_axial(m_cmd_wgt_shft_axial);
-  // }
-  // if (m_glide_mode_enable_trim_tnk){
-  //   act_data_.mutable_actuator_data()->set_fwd_trim_tank_wgt(m_cmd_fwd_trim_tnk);
-  //   act_data_.mutable_actuator_data()->set_aft_trim_tank_wgt(m_cmd_aft_trim_tnk);
-  // } else {
-  //   act_data_.mutable_actuator_data()->set_buoyancy_tank_wgt(m_cmd_bmt);
-  // }
-  // std::string serialized;
-  // serialize_for_moos(&serialized,act_data_);
-  // 
-  // Notify("LOG_ACTUATOR_DATA", serialized);
-  
-  // Publishing as a VECTORS ACTUATOR_DATA message, so that it will be ingested by
-  // the uSimUnderseaVehicle and HydroMAN3
+  if (m_enable_buoyancy_control){
+    map_to_buoyancy_control_actuators();
+  }
   
   lamss::hybrid_uuv::protobuf::Sim usimuv_act_;
   usimuv_act_.set_time(MOOSTime());
@@ -319,7 +289,16 @@ bool ActuatorMap_Glider::Iterate()
   else {
     // No trim tanks. Use main ballast tank
     actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-    actuator_->set_actuator_name("buoyancy_tank");
+    actuator_->set_actuator_name("main_ballast_tank");
+    actuator_->set_actuator_id(m_act_id_mbt);
+    actuator_->set_mass(m_cmd_bmt);
+    actuator_->set_mass_rate(500);
+  }
+  
+  if (m_enable_buoyancy_control){
+    // No trim tanks. Use main ballast tank
+    actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+    actuator_->set_actuator_name("main_ballast_tank");
     actuator_->set_actuator_id(m_act_id_mbt);
     actuator_->set_mass(m_cmd_bmt);
     actuator_->set_mass_rate(500);
@@ -417,6 +396,11 @@ bool ActuatorMap_Glider::OnStartUp()
     else if(param == "prop_mode_enable_rudder") {
       handled = setBooleanOnString(m_prop_mode_enable_rudder, value);
     }
+    
+    else if(param == "enable_buoyancy_control") {
+      handled = setBooleanOnString(m_enable_buoyancy_control, value);
+    }
+    
     else if(param == "rudder_limit") {
       handled = setDoubleOnString(m_rud_limit, value);
     }
@@ -524,6 +508,15 @@ bool ActuatorMap_Glider::OnStartUp()
     else if(param == "list_limit") {
       handled = setDoubleOnString(m_list_limit, value);
     }
+    else if(param == "desired_buoyancy_max") {
+      handled = setDoubleOnString(m_desd_buoyancy_max, value);
+    }
+    else if(param == "desired_buoyancy_min") {
+      handled = setDoubleOnString(m_desd_buoyancy_min, value);
+    }
+    else if(param == "desired_buoyancy_neutral") {
+      handled = setDoubleOnString(m_desd_buoyancy_neutral, value);
+    }
     
     else if(param == "main_ballast_tank_max") {
       handled = setDoubleOnString(m_mbt.max_wgt, value);
@@ -613,6 +606,9 @@ void ActuatorMap_Glider::registerVariables()
   Register("CONTROL_COMMAND", 0);
   Register("CORRECTED_IMU_DATA", 0);
   Register("GLIDER_MODE", 0);
+  Register("DESIRED_BUOYANCY", 0);
+  
+  
 }
 
 //---------------------------------------------------------
@@ -1083,6 +1079,31 @@ void ActuatorMap_Glider::map_to_propelled_actuators()
   m_cmd_cnrd_port_angle     = cmd_cnrd_port;
   m_cmd_cnrd_stbd_angle     = cmd_cnrd_stbd;
   
+}
+
+
+//---------------------------------------------------------
+// Map desired buoyancy commands to the actuators
+void ActuatorMap_Glider::map_to_buoyancy_control_actuators()
+{
+  double desd_buoy_pos_range = m_desd_buoyancy_max - m_desd_buoyancy_neutral;
+  double desd_buoy_neg_range = m_desd_buoyancy_neutral - m_desd_buoyancy_min;
+  double mbt_pos_range       = m_mbt.max_wgt - m_mbt.neutral_wgt;
+  double mbt_neg_range       = m_mbt.neutral_wgt - m_mbt.min_wgt;
+  
+  double bmt_diff       = 0;
+  double desd_buoyancy_diff = m_desired_buoyancy - m_desd_buoyancy_neutral; 
+  if (m_desired_buoyancy>m_desd_buoyancy_neutral){
+    // Positive buoyancy
+    bmt_diff = desd_buoyancy_diff*mbt_pos_range/desd_buoy_pos_range; 
+  }
+  else {
+    // Negative buoyancy
+    bmt_diff = desd_buoyancy_diff*mbt_neg_range/desd_buoy_neg_range;  
+  }
+  
+  m_cmd_bmt = m_mbt.neutral_wgt + bmt_diff;
+  m_cmd_bmt = vclip(m_cmd_bmt, m_mbt.min_wgt, m_mbt.max_wgt); // This is not really necessary, but..
 }
 
 
