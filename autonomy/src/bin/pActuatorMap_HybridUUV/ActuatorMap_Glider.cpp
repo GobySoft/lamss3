@@ -296,12 +296,21 @@ bool ActuatorMap_Glider::Iterate()
   }
   
   if (m_enable_buoyancy_control){
-    // No trim tanks. Use main ballast tank
-    actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
-    actuator_->set_actuator_name("main_ballast_tank");
-    actuator_->set_actuator_id(m_act_id_mbt);
-    actuator_->set_mass(m_cmd_bmt);
-    actuator_->set_mass_rate(500);
+    // For bottoming/grounding
+    if (m_mbt_type==VARIABLE_WEIGHT){
+      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+      actuator_->set_actuator_name("main_ballast_tank");
+      actuator_->set_actuator_id(m_act_id_mbt);
+      actuator_->set_mass(m_cmd_bmt);
+      actuator_->set_mass_rate(500);
+    }
+    else if (m_mbt_type==VARIABLE_BUOYANCY){
+      actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
+      actuator_->set_actuator_name("main_ballast_tank");
+      actuator_->set_actuator_id(m_act_id_mbt);
+      actuator_->set_buoyancy(m_cmd_bmt);
+      actuator_->set_buoyancy_rate(500);
+    }
   }
   
   std::string serialized2;
@@ -397,8 +406,40 @@ bool ActuatorMap_Glider::OnStartUp()
       handled = setBooleanOnString(m_prop_mode_enable_rudder, value);
     }
     
+    // Buoyancy control for bottoming/grounding related
     else if(param == "enable_buoyancy_control") {
       handled = setBooleanOnString(m_enable_buoyancy_control, value);
+    }
+    else if(param == "desired_buoyancy_max") {
+      handled = setDoubleOnString(m_desd_buoyancy_max, value);
+    }
+    else if(param == "desired_buoyancy_min") {
+      handled = setDoubleOnString(m_desd_buoyancy_min, value);
+    }
+    else if(param == "desired_buoyancy_neutral") {
+      handled = setDoubleOnString(m_desd_buoyancy_neutral, value);
+    }
+    else if(param == "main_ballast_tank_max") {
+      handled = setDoubleOnString(m_mbt.max_wgt, value);
+    }
+    else if(param == "main_ballast_tank_min") {
+      handled = setDoubleOnString(m_mbt.min_wgt, value);
+    }
+    else if(param == "main_ballast_tank_neutral") {
+      handled = setDoubleOnString(m_mbt.neutral_wgt, value);
+    }
+    else if(param == "main_ballast_tank_type") {
+      handled = true;
+      if (tolower(value)=="variable_weight"){
+        m_mbt_type = VARIABLE_WEIGHT;
+      }
+      else if (tolower(value)=="variable_buoyancy"){
+        m_mbt_type = VARIABLE_BUOYANCY;
+      }
+      else{
+        m_mbt_type = VARIABLE_BUOYANCY;
+        handled = false;
+      }
     }
     
     else if(param == "rudder_limit") {
@@ -508,25 +549,7 @@ bool ActuatorMap_Glider::OnStartUp()
     else if(param == "list_limit") {
       handled = setDoubleOnString(m_list_limit, value);
     }
-    else if(param == "desired_buoyancy_max") {
-      handled = setDoubleOnString(m_desd_buoyancy_max, value);
-    }
-    else if(param == "desired_buoyancy_min") {
-      handled = setDoubleOnString(m_desd_buoyancy_min, value);
-    }
-    else if(param == "desired_buoyancy_neutral") {
-      handled = setDoubleOnString(m_desd_buoyancy_neutral, value);
-    }
     
-    else if(param == "main_ballast_tank_max") {
-      handled = setDoubleOnString(m_mbt.max_wgt, value);
-    }
-    else if(param == "main_ballast_tank_min") {
-      handled = setDoubleOnString(m_mbt.min_wgt, value);
-    }
-    else if(param == "main_ballast_tank_neutral") {
-      handled = setDoubleOnString(m_mbt.neutral_wgt, value);
-    }
     else if(param == "glider_mode_id") {
       handled = setUIntOnString(m_glider_mode_id, value);
     }
@@ -1100,6 +1123,11 @@ void ActuatorMap_Glider::map_to_buoyancy_control_actuators()
   else {
     // Negative buoyancy
     bmt_diff = desd_buoyancy_diff*mbt_neg_range/desd_buoy_neg_range;  
+  }
+  
+  if (m_mbt_type==VARIABLE_WEIGHT){
+    // If higher values of m_cmd_bmt means higher weight
+    bmt_diff = -bmt_diff;
   }
   
   m_cmd_bmt = m_mbt.neutral_wgt + bmt_diff;

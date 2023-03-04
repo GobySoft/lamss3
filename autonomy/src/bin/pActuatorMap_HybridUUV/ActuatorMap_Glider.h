@@ -63,12 +63,13 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  };
  TT_ARRANGEMENT m_tt_arrangement;
  
- enum TT_TYPE
+ enum TANK_TYPE
  {
    VARIABLE_WEIGHT     = 1,
    VARIABLE_BUOYANCY   = 2, 
  };
- TT_TYPE m_tt_type;
+ TANK_TYPE m_tt_type;
+ TANK_TYPE m_mbt_type;
 
  double m_rud_limit           = 20;
  double m_elv_limit           = 20;
