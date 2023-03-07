@@ -25,7 +25,7 @@ SimUnderseaVehicle::SimUnderseaVehicle()
   // TEMP - initializing a fake bathy response until we write the uSimBathy app
   m_latest_bathy.ref_x   = 10;
   m_latest_bathy.ref_y   = 20;
-  m_latest_bathy.ref_alt = 5;
+  m_latest_bathy.ref_alt = 1000;
   m_latest_bathy.B_x     = 0.5;
   m_latest_bathy.B_y     = -0.2;
 
@@ -93,6 +93,20 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST &NewMail)
         m_new_origin      = true;
       }
     }
+    // For grounding
+    else if (key == "BATHY_Z") {
+      if(!std::isnan(dval)){
+        // note: Bathy response input in uSimUnderseaVehicle is compatible for slopes in the seabed. 
+        //        But in Vlamss, we assume that the seabed is a flat surface.
+        m_latest_bathy.ref_x   = m_hull.x;
+        m_latest_bathy.ref_y   = m_hull.y;
+        m_latest_bathy.ref_alt = -dval;     // MOOS Z is positive up
+        m_latest_bathy.A_xx    = 0;
+        m_latest_bathy.A_yy    = 0;
+        m_latest_bathy.B_x     = 0;
+        m_latest_bathy.B_y     = 0;
+      }
+    }  
 
    // if(key != "APPCAST_REQ") // handled by AppCastingMOOSApp
    //   reportRunWarning("Unhandled Mail: " + key);
@@ -273,6 +287,7 @@ void SimUnderseaVehicle::RegisterVariables()
   Register("LONG_ORIGIN", 0);
   Register("CURRENT_X", 0);
   Register("CURRENT_Y", 0);
+  Register("BATHY_Z", 0);
 }
 
 //---------------------------------------------------------
@@ -825,18 +840,14 @@ void SimUnderseaVehicle::simulationIterateThread()
   for (int i=1; i<sim_timesteps; i+=1)
   {
 
-    //
+    // First we re-compute the buoyancy and COB, if the vehicle is on the surface
     computeDyn_nearSurfaceHydrostatics();
 
-    //
-    // computeDyn_grounding();
-
+    // Compute grounding forces and moments
+    computeDyn_grounding();
 
     // Let's compute the hydrostatic forces and moments of hulls and actuators first
     computeDyn_hydrostatics();
-
-    // Then compute actuator (i.e. control surfaces and thrusters) forces
-    // computeDyn_actuatorForces();
 
     // Then compute hydrodynamic forces from sub hulls using previous poses and velocities
     computeDyn_appendageForces();
@@ -847,10 +858,10 @@ void SimUnderseaVehicle::simulationIterateThread()
     // Increment the actuator positions towards command position, accounting for max rate
     incrementActuatorPosition(DT);
 
-    // Compute velocity
+    // Integrate the acceleration vector and compute velocity
     computeVelocity(DT);
 
-    // Compute pose
+    // Integrate the velocity vector and compute pose
     computePose(DT);
   }
 }
@@ -920,22 +931,25 @@ void SimUnderseaVehicle::computeDyn_grounding()
 {
   // Using the reaction force from groundings, we update the effective weight and weight
   // distribution.
-
-  // Main hull first
-  m_grounding_force.X=0; m_grounding_force.Y=0; m_grounding_force.Z=0;
-  m_grounding_force.K=0; m_grounding_force.M=0; m_grounding_force.N=0;
+  
+  
+  // If the vehicle is well above the seabed, there is no need to waste computational power here
+  double alt_below_veh_ori = computeAltitude(m_hull.x, m_hull.y, m_hull.depth);
+  std::cout<<"Altitude:   "<< alt_below_veh_ori << std::endl;
+  if (alt_below_veh_ori> 2*m_hull.length)
+    return;
 
   // We devide the hull into 10 sections length-wise, and compute the hydrostatics of each section
   int nmbr_of_seg = 10;
   std::vector<bool> is_seg_grounded;
-  int is_seg_grounded_cnt = 0;
-  for (int seg=1; seg<nmbr_of_seg; seg++){
+  int grounded_seg_cnt = 0;
+  for (int seg=0; seg<nmbr_of_seg; seg++){
 
     // use roll, pitch and hdg to compute x, y and depth values at each section's bottom
     double seg_length   = m_hull.length/nmbr_of_seg;
     double xgSeg_to_o   = (m_hull.length/2) - seg_length*(seg - 0.5);
     double xgSeg_to_xg  = xgSeg_to_o - m_hull.xg; // dist from xg of the hull to xg of each section
-    double zgSeg_to_zg  = m_hull.diam - m_hull.yg;
+    double zgSeg_to_zg  = m_hull.zg;
 
     // calculate earth fixed x, y and depth at the bottom of the section
     double cgSeg_y = xgSeg_to_xg*cos(m_hull.heading)*cos(m_hull.pitch)
@@ -950,49 +964,174 @@ void SimUnderseaVehicle::computeDyn_grounding()
                 +sin(m_hull.roll)*sin(m_hull.pitch)*sin(m_hull.heading))
               +zgSeg_to_zg*(sin(m_hull.pitch)*sin(m_hull.heading)
                 *cos(m_hull.roll)-cos(m_hull.heading)*sin(m_hull.roll))
-              + m_hull.y;
+              + m_hull.x;
 
     double cgSeg_depth = -xgSeg_to_xg *sin(m_hull.pitch) + 0.0*cos(m_hull.pitch)*sin(m_hull.roll) 
               + zgSeg_to_zg*cos(m_hull.pitch)*cos(m_hull.roll)
               + m_hull.depth;
 
     // Let's get the altitude at the bottom plane of the section
-    double seg_alt = computeAltitude(cgSeg_x, cgSeg_y);
+    double seg_alt = computeAltitude(cgSeg_x, cgSeg_y, cgSeg_depth);
+    std::cout<<"Seg:  " << seg << ".  Seg altitude:   "<< seg_alt << std::endl;
 
     // Check if the section is grounded or not
-    if (cgSeg_depth >= seg_alt){
+    if (seg_alt<m_hull.diam/2){
       is_seg_grounded.push_back(true);
-      is_seg_grounded_cnt +=1;      
+      grounded_seg_cnt +=1;      
     }
     else
       is_seg_grounded.push_back(false);
   }
 
-  // TO DO - check if its grounded from the bow
-  // TO DO - check if its grounded from the stern
-
   // Ignore the rest if the vehicle is not grounded
-  if (is_seg_grounded_cnt==0)
+  if (grounded_seg_cnt==0)
     return;
-
-
-  for (int seg=1; seg<nmbr_of_seg; seg++){
-    double force_per_seg = m_hull.Z/ is_seg_grounded_cnt;
-
+    
+  // Convert body-fixed forces to earth-fixed
+  double hull_force_wo_gnd_E = 0;
+  double hull_force_wo_gnd_N = 0;
+  double hull_force_wo_gnd_D = 0;
+  lamss::util::Body2NED(hull_force_wo_gnd_E, hull_force_wo_gnd_N, hull_force_wo_gnd_D,
+                        m_hull.X-m_grounding_force.X, m_hull.Y-m_grounding_force.Y, m_hull.Z-m_grounding_force.Z,
+                        m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
+  
+  m_grounding_force.X=0; m_grounding_force.Y=0; m_grounding_force.Z=0;
+  m_grounding_force.K=0; m_grounding_force.M=0; m_grounding_force.N=0;
+  double reactionF_Nrth=0; double reactionF_East=0; double reactionF_Down=0; 
+  double reactionM_M=0;
+  double momtum_linr_Nrth=0; double momtum_linr_East=0; double momtum_linr_Down=0; 
+  double momtum_angular_M=0;
+  
+  for (int seg=0; seg<nmbr_of_seg; seg++){
+  
     if (is_seg_grounded[seg]==true){
+      std::cout<<"Grounded seg:   "<< seg << std::endl;
+      
       double seg_length   = m_hull.length/nmbr_of_seg;
       double xgSeg_to_o   = (m_hull.length/2) - seg_length*(seg - 0.5);
       double xgSeg_to_xg  = xgSeg_to_o - m_hull.xg;
-
-      // m_grounding_force.Z +=  -force_per_seg; 
-      // m_grounding_force.M +=  force_per_seg*xgSeg_to_xg;
+      
+      // For now, this assumes that the seabed is flat
+      
+      double force_per_seg_D        = hull_force_wo_gnd_D/ grounded_seg_cnt;
+      double momentum_per_seg_Nrth  = (m_hull.ydot*m_hull.mass)/ grounded_seg_cnt;  // m.ddot
+      double momentum_per_seg_East  = (m_hull.xdot*m_hull.mass)/ grounded_seg_cnt;  // m.ddot
+      double momentum_per_seg_D     = (m_hull.ddot*m_hull.mass)/ grounded_seg_cnt;  // m.ddot
+        
+      if (hull_force_wo_gnd_D>0) {
+        reactionF_Down  += -force_per_seg_D;
+        reactionM_M     +=  force_per_seg_D*xgSeg_to_xg;
+      }
+      
+      if (m_hull.ddot > 0.05){
+        momtum_linr_Nrth  += -momentum_per_seg_Nrth;
+        momtum_linr_East  += -momentum_per_seg_East;
+        momtum_linr_Down  += -momentum_per_seg_D;
+        momtum_angular_M  += momentum_per_seg_D*xgSeg_to_xg;
+        // need to handle q angular momentum
+      }
+        
+      // if (m_hull.qdot > 0) {
+      //   if (xgSeg_to_xg<0){
+      //     // angular momentum on tail
+      //     momtum_angular_M += -(m_hull.qdot*m_hull.Iyy)/grounded_seg_cnt; 
+      //   }
+      // }
+      // else {
+      //   if (xgSeg_to_xg>0){
+      //     // angular momentum on nose
+      //     momtum_angular_M += -(m_hull.qdot*m_hull.Iyy)/grounded_seg_cnt; 
+      //   }
+      // }
+      
     }
-
   }
-
-    // std::cout<<"------------------------------------"<<std::endl;
-    // std::cout<<"Section: "<< sec << "  Buoy loss: " << inAirAr << " xg to xgSec: " << xgSec_to_xg 
-    //           << std::endl;
+   
+  
+  double total_reaction_Nrth = momtum_linr_Nrth;
+  double total_reaction_East = momtum_linr_East;
+  double total_reaction_D = reactionF_Down + momtum_linr_Down;
+  
+  // Handling the friction force -------------------------
+  // Seabed friction coefficeint data: https://www.orcina.com/webhelp/OrcaFlex/Content/html/Linetypes,Frictiondata.htm
+  double friction_coe_static = 0.98;
+  double friction_coe_dyn    = 0.24;
+  
+  // Friction force
+  double max_friction_Nrth = 0;
+  double max_friction_East = 0;
+  if (abs(m_hull.xdot)>0.1 || abs(m_hull.ydot)>0.1){
+    // using dynamic friction coefficient
+    max_friction_Nrth  =  abs(total_reaction_D)*friction_coe_dyn;
+    max_friction_East  =  abs(total_reaction_D)*friction_coe_dyn;
+  }
+  else {
+    // Using static friction coefficient
+    max_friction_Nrth  =  abs(total_reaction_D)*friction_coe_static;
+    max_friction_East  =  abs(total_reaction_D)*friction_coe_static;
+  }
+  
+  if (abs(hull_force_wo_gnd_E)>max_friction_East){
+    if (hull_force_wo_gnd_E>0)
+      total_reaction_East += hull_force_wo_gnd_E - max_friction_East;
+    else
+      total_reaction_East += hull_force_wo_gnd_E + max_friction_East;
+  }
+  else {
+    total_reaction_East += -hull_force_wo_gnd_E;
+  }
+  
+  if (abs(hull_force_wo_gnd_N)>max_friction_Nrth){
+    if (hull_force_wo_gnd_N>0)
+      total_reaction_Nrth += hull_force_wo_gnd_N - max_friction_Nrth;
+    else
+      total_reaction_Nrth += hull_force_wo_gnd_N + max_friction_Nrth;
+  }
+  else {
+    total_reaction_Nrth += -hull_force_wo_gnd_N;
+  }
+  // --------------------------------------------------------
+  
+  // total_reaction_Nrth += -hull_force_wo_gnd_N;
+  // total_reaction_East += -hull_force_wo_gnd_E;
+    
+  lamss::util::NED2Body(m_grounding_force.X, m_grounding_force.Y, m_grounding_force.Z,
+                        total_reaction_East, total_reaction_Nrth, total_reaction_D,
+                        m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
+                        
+  m_grounding_force.M = reactionM_M + momtum_angular_M;
+    
+  // // Applying the friction force
+  // if ( abs(m_hull.X) < abs(max_friction_X) ){
+    // m_grounding_force.X = -hull_X_without_groundingX;
+  // }
+  // else {
+  //   if (m_hull.X>0)
+  //     m_grounding_force.X = max_friction_X;
+  //   else
+  //     m_grounding_force.X = -max_friction_X;
+  // }
+  // 
+  // if ( abs(m_hull.Y) < abs(max_friction_Y) ){
+    // m_grounding_force.Y = -hull_Y_without_groundingY;
+  // }
+  // else {
+  //   if (m_hull.Y>0)
+  //     m_grounding_force.Y = max_friction_Y;
+  //   else
+  //     m_grounding_force.Y = -max_friction_Y;
+  // }
+  
+  std::cout<<"Grounding Force N:   "<< total_reaction_Nrth << std::endl;
+  std::cout<<"Grounding Force E:   "<< total_reaction_East << std::endl;
+  std::cout<<"Grounding Force D:   "<< total_reaction_D << std::endl;
+  
+  std::cout<<"Grounding X:   "<< m_grounding_force.X << std::endl;
+  std::cout<<"Grounding Y:   "<< m_grounding_force.Y << std::endl;
+  std::cout<<"Grounding Z:   "<< m_grounding_force.Z << std::endl;
+  std::cout<<"Grounding K:   "<< m_grounding_force.K << std::endl;
+  std::cout<<"Grounding M:   "<< m_grounding_force.M << std::endl;
+  std::cout<<"Grounding N:   "<< m_grounding_force.N << std::endl;
 
 
 }
@@ -1998,13 +2137,13 @@ void SimUnderseaVehicle::publishGroundTruth()
   //   std::cout<<"RPM:     "<< act_vector->RPM << std::endl;
   // }
 
-  // std::cout<<"TOTAL FORCE X:   "<< m_hull.X << std::endl;
-  // std::cout<<"TOTAL FORCE Y:   "<< m_hull.Y << std::endl;
-  // std::cout<<"TOTAL FORCE Z:   "<< m_hull.Z << std::endl;
-  // std::cout<<"TOTAL FORCE K:   "<< m_hull.K << std::endl;
-  // std::cout<<"TOTAL FORCE M:   "<< m_hull.M << std::endl;
-  // std::cout<<"TOTAL FORCE N:   "<< m_hull.N << std::endl;
-  // std::cout<<"------------------------------------"<<std::endl;
+  std::cout<<"TOTAL FORCE X:   "<< m_hull.X << std::endl;
+  std::cout<<"TOTAL FORCE Y:   "<< m_hull.Y << std::endl;
+  std::cout<<"TOTAL FORCE Z:   "<< m_hull.Z << std::endl;
+  std::cout<<"TOTAL FORCE K:   "<< m_hull.K << std::endl;
+  std::cout<<"TOTAL FORCE M:   "<< m_hull.M << std::endl;
+  std::cout<<"TOTAL FORCE N:   "<< m_hull.N << std::endl;
+  std::cout<<"------------------------------------"<<std::endl;
 
   // std::cout<<"Accelerations-----------------------"<<std::endl;
   // std::cout<<"TOTAL Accel udot:   "<< m_hull.udot << std::endl;
@@ -2017,18 +2156,21 @@ void SimUnderseaVehicle::publishGroundTruth()
 
 //---------------------------------------------------------
 // Returns the altitude for the requested x/y, using the latest bathy response information
-double SimUnderseaVehicle::computeAltitude(double x, double y)
+double SimUnderseaVehicle::computeAltitude(double x, double y, double veh_depth)
 {
   double dist_x = x - m_latest_bathy.ref_x;
   double dist_y = y - m_latest_bathy.ref_y;
 
-  double alt_along_x = m_latest_bathy.A_xx * pow(dist_x,2)
+  double bathy_along_x = m_latest_bathy.A_xx * pow(dist_x,2)
                       + m_latest_bathy.B_x * dist_x + m_latest_bathy.ref_alt;
-  double alt_along_y = m_latest_bathy.A_yy * pow(dist_y,2)
+  double bathy_along_y = m_latest_bathy.A_yy * pow(dist_y,2)
                       + m_latest_bathy.B_y * dist_y + m_latest_bathy.ref_alt;
+                      
+  double water_depth = (bathy_along_x+bathy_along_y)/2;
+  double altitude    = water_depth - veh_depth;
 
   // TO DO -  we are simply using the average for now. Improvements might be required
-  return (alt_along_x+alt_along_y)/2;
+  return altitude;
 }
 
 //---------------------------------------------------------
