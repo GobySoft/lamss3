@@ -70,7 +70,8 @@ def read_config(self,config,process_name):
 
         if not process_name == '':
           try:
-            p_cfg = [x for x in cfg.split('ProcessConfig') if process_name in x.split('\n')[0]]
+            p_cfg = [x for x in cfg.split('ProcessConfig') if process_name in x.split('\n')[0].split('=')[-1].strip()]
+            #p_cfg = [x for x in cfg.split('ProcessConfig') if process_name in x.split('\n')[0]]
             logger.info(self.name + ' Valid process configurations found : %d' % (len(p_cfg)))
             len(p_cfg)>1 and logger.warning(ansi.yellow + self.name + ' Using last configuration entry only!' + ansi.reset)
 
