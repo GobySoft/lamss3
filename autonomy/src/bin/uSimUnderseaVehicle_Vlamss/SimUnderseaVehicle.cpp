@@ -943,6 +943,7 @@ void SimUnderseaVehicle::computeDyn_grounding()
   int nmbr_of_seg = 10;
   std::vector<bool> is_seg_grounded;
   int grounded_seg_cnt = 0;
+  bool is_grounded_fwd=false, is_grounded_aft=false;
   for (int seg=0; seg<nmbr_of_seg; seg++){
 
     // use roll, pitch and hdg to compute x, y and depth values at each section's bottom
@@ -978,6 +979,10 @@ void SimUnderseaVehicle::computeDyn_grounding()
     if (seg_alt<m_hull.diam/2){
       is_seg_grounded.push_back(true);
       grounded_seg_cnt +=1;      
+      if (xgSeg_to_xg>0)
+        is_grounded_fwd = true;
+      else
+        is_grounded_aft = true;
     }
     else
       is_seg_grounded.push_back(false);
@@ -988,19 +993,16 @@ void SimUnderseaVehicle::computeDyn_grounding()
     return;
     
   // Convert body-fixed forces to earth-fixed
-  double hull_force_wo_gnd_E = 0;
-  double hull_force_wo_gnd_N = 0;
-  double hull_force_wo_gnd_D = 0;
-  lamss::util::Body2NED(hull_force_wo_gnd_E, hull_force_wo_gnd_N, hull_force_wo_gnd_D,
+  double hull_force_wo_gnd_East=0, hull_force_wo_gnd_Nrth=0, hull_force_wo_gnd_Down=0;
+  double hull_momnt_wo_gnd_M = m_hull.M - m_grounding_force.M;
+  lamss::util::Body2NED(hull_force_wo_gnd_East, hull_force_wo_gnd_Nrth, hull_force_wo_gnd_Down,
                         m_hull.X-m_grounding_force.X, m_hull.Y-m_grounding_force.Y, m_hull.Z-m_grounding_force.Z,
                         m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
   
   m_grounding_force.X=0; m_grounding_force.Y=0; m_grounding_force.Z=0;
   m_grounding_force.K=0; m_grounding_force.M=0; m_grounding_force.N=0;
-  double reactionF_Nrth=0; double reactionF_East=0; double reactionF_Down=0; 
-  double reactionM_M=0;
-  double momtum_linr_Nrth=0; double momtum_linr_East=0; double momtum_linr_Down=0; 
-  double momtum_angular_M=0;
+  double reactionF_Nrth=0, reactionF_East=0, reactionF_Down=0, reactionM_M=0;
+  double impulse_linear_Nrth=0, impulse_linear_East=0, impulse_linear_Down=0, impulse_angular_M=0;
   
   for (int seg=0; seg<nmbr_of_seg; seg++){
   
@@ -1011,46 +1013,59 @@ void SimUnderseaVehicle::computeDyn_grounding()
       double xgSeg_to_o   = (m_hull.length/2) - seg_length*(seg - 0.5);
       double xgSeg_to_xg  = xgSeg_to_o - m_hull.xg;
       
-      // For now, this assumes that the seabed is flat
-      
-      double force_per_seg_D        = hull_force_wo_gnd_D/ grounded_seg_cnt;
-      double momentum_per_seg_Nrth  = (m_hull.ydot*m_hull.mass)/ grounded_seg_cnt;  // m.ddot
-      double momentum_per_seg_East  = (m_hull.xdot*m_hull.mass)/ grounded_seg_cnt;  // m.ddot
-      double momentum_per_seg_D     = (m_hull.ddot*m_hull.mass)/ grounded_seg_cnt;  // m.ddot
+      // See if it is an impulse (i.e. a colliding with the seabed for the first time)
+      if (m_hull.ddot > 0) 
+      {
+        // std::cout<<"Impulse seg:   "<< seg << std::endl;
+        // It is a collision. Compute the impulse forces and moments
+        double impulseF_per_seg_Nrth  = 2*(m_hull.ydot*m_hull.mass)/ grounded_seg_cnt;  // m * delta(v)
+        double impulseF_per_seg_East  = 2*(m_hull.xdot*m_hull.mass)/ grounded_seg_cnt;  // m * delta(v)
+        double impulseF_per_seg_Down  = 3*(m_hull.ddot*m_hull.mass)/ grounded_seg_cnt;  // m * delta(v)
+        // double impulseM_per_seg_M     = 10*(m_hull.q*m_hull.mass)/ grounded_seg_cnt;   // I * delta(omega)
         
-      if (hull_force_wo_gnd_D>0) {
-        reactionF_Down  += -force_per_seg_D;
-        reactionM_M     +=  force_per_seg_D*xgSeg_to_xg;
+        impulse_linear_Nrth  += -impulseF_per_seg_Nrth;
+        impulse_linear_East  += -impulseF_per_seg_East;
+        if (m_hull.ddot > 0.0){
+          impulse_linear_Down += -impulseF_per_seg_Down;
+          impulse_angular_M   += impulseF_per_seg_Down*xgSeg_to_xg;
+        }
+        // impulse_angular_M    += -impulseM_per_seg_M;
       }
       
-      if (m_hull.ddot > 0.05){
-        momtum_linr_Nrth  += -momentum_per_seg_Nrth;
-        momtum_linr_East  += -momentum_per_seg_East;
-        momtum_linr_Down  += -momentum_per_seg_D;
-        momtum_angular_M  += momentum_per_seg_D*xgSeg_to_xg;
-        // need to handle q angular momentum
-      }
+      // if (m_is_sef_grounded_prev[seg])
+      {
+        // std::cout<<"Reaction seg:   "<< seg << std::endl;
+        // Not a collision. Compute the reaction forces and moments
+        double reactionF_per_seg_Down = hull_force_wo_gnd_Down/ grounded_seg_cnt;
+        // double reactionM_per_seg_M    = hull_momnt_wo_gnd_M/ grounded_seg_cnt;
         
-      // if (m_hull.qdot > 0) {
-      //   if (xgSeg_to_xg<0){
-      //     // angular momentum on tail
-      //     momtum_angular_M += -(m_hull.qdot*m_hull.Iyy)/grounded_seg_cnt; 
-      //   }
-      // }
-      // else {
-      //   if (xgSeg_to_xg>0){
-      //     // angular momentum on nose
-      //     momtum_angular_M += -(m_hull.qdot*m_hull.Iyy)/grounded_seg_cnt; 
-      //   }
-      // }
-      
+        if (hull_force_wo_gnd_Down>0) {
+          reactionF_Down  += -reactionF_per_seg_Down;
+          // reactionM_M     +=  reactionF_per_seg_Down*xgSeg_to_xg;  // Get issues during liftoff
+        }
+        // reactionM_M     += -reactionM_per_seg_M;
+      }
+            
     }
   }
-   
   
-  double total_reaction_Nrth = momtum_linr_Nrth;
-  double total_reaction_East = momtum_linr_East;
-  double total_reaction_D = reactionF_Down + momtum_linr_Down;
+  if (is_grounded_fwd && m_hull.q<0){
+    impulse_angular_M += -10*(m_hull.q*m_hull.mass);
+  }
+  if (is_grounded_aft && m_hull.q>0){
+    impulse_angular_M += -10*(m_hull.q*m_hull.mass);
+  }
+  
+  if (is_grounded_fwd && hull_momnt_wo_gnd_M<0){
+    reactionM_M += -hull_momnt_wo_gnd_M;
+  }
+  if (is_grounded_aft && hull_momnt_wo_gnd_M>0){
+    reactionM_M += -hull_momnt_wo_gnd_M;
+  }
+   
+  double total_reaction_Nrth = impulse_linear_Nrth;
+  double total_reaction_East = impulse_linear_East;
+  double total_reaction_D = reactionF_Down + impulse_linear_Down;
   
   // Handling the friction force -------------------------
   // Seabed friction coefficeint data: https://www.orcina.com/webhelp/OrcaFlex/Content/html/Linetypes,Frictiondata.htm
@@ -1071,57 +1086,33 @@ void SimUnderseaVehicle::computeDyn_grounding()
     max_friction_East  =  abs(total_reaction_D)*friction_coe_static;
   }
   
-  if (abs(hull_force_wo_gnd_E)>max_friction_East){
-    if (hull_force_wo_gnd_E>0)
-      total_reaction_East += hull_force_wo_gnd_E - max_friction_East;
+  if (abs(hull_force_wo_gnd_East)>max_friction_East){
+    if (hull_force_wo_gnd_East>0)
+      total_reaction_East += hull_force_wo_gnd_East - max_friction_East;
     else
-      total_reaction_East += hull_force_wo_gnd_E + max_friction_East;
+      total_reaction_East += hull_force_wo_gnd_East + max_friction_East;
   }
   else {
-    total_reaction_East += -hull_force_wo_gnd_E;
+    total_reaction_East += -hull_force_wo_gnd_East;
   }
   
-  if (abs(hull_force_wo_gnd_N)>max_friction_Nrth){
-    if (hull_force_wo_gnd_N>0)
-      total_reaction_Nrth += hull_force_wo_gnd_N - max_friction_Nrth;
+  if (abs(hull_force_wo_gnd_Nrth)>max_friction_Nrth){
+    if (hull_force_wo_gnd_Nrth>0)
+      total_reaction_Nrth += hull_force_wo_gnd_Nrth - max_friction_Nrth;
     else
-      total_reaction_Nrth += hull_force_wo_gnd_N + max_friction_Nrth;
+      total_reaction_Nrth += hull_force_wo_gnd_Nrth + max_friction_Nrth;
   }
   else {
-    total_reaction_Nrth += -hull_force_wo_gnd_N;
+    total_reaction_Nrth += -hull_force_wo_gnd_Nrth;
   }
   // --------------------------------------------------------
-  
-  // total_reaction_Nrth += -hull_force_wo_gnd_N;
-  // total_reaction_East += -hull_force_wo_gnd_E;
     
   lamss::util::NED2Body(m_grounding_force.X, m_grounding_force.Y, m_grounding_force.Z,
                         total_reaction_East, total_reaction_Nrth, total_reaction_D,
                         m_hull.roll*180/M_PI, m_hull.pitch*180/M_PI, m_hull.heading*180/M_PI);
                         
-  m_grounding_force.M = reactionM_M + momtum_angular_M;
+  m_grounding_force.M = reactionM_M + impulse_angular_M;
     
-  // // Applying the friction force
-  // if ( abs(m_hull.X) < abs(max_friction_X) ){
-    // m_grounding_force.X = -hull_X_without_groundingX;
-  // }
-  // else {
-  //   if (m_hull.X>0)
-  //     m_grounding_force.X = max_friction_X;
-  //   else
-  //     m_grounding_force.X = -max_friction_X;
-  // }
-  // 
-  // if ( abs(m_hull.Y) < abs(max_friction_Y) ){
-    // m_grounding_force.Y = -hull_Y_without_groundingY;
-  // }
-  // else {
-  //   if (m_hull.Y>0)
-  //     m_grounding_force.Y = max_friction_Y;
-  //   else
-  //     m_grounding_force.Y = -max_friction_Y;
-  // }
-  
   std::cout<<"Grounding Force N:   "<< total_reaction_Nrth << std::endl;
   std::cout<<"Grounding Force E:   "<< total_reaction_East << std::endl;
   std::cout<<"Grounding Force D:   "<< total_reaction_D << std::endl;
@@ -1132,8 +1123,6 @@ void SimUnderseaVehicle::computeDyn_grounding()
   std::cout<<"Grounding K:   "<< m_grounding_force.K << std::endl;
   std::cout<<"Grounding M:   "<< m_grounding_force.M << std::endl;
   std::cout<<"Grounding N:   "<< m_grounding_force.N << std::endl;
-
-
 }
 
 //---------------------------------------------------------
@@ -1830,7 +1819,6 @@ void SimUnderseaVehicle::computePose(double DT)
   // m_hull.pitch    = 0;
 
   // Propagating main hull pose to actuators
-  // TO DO - compute and include independant poses of actuators as well
   for (int n=0; n<m_appendage.size(); n++){
     HULL_DYN *act_vector = &m_appendage[n];
     act_vector->roll = m_hull.roll;
