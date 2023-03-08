@@ -66,7 +66,7 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
    void convertCurrentRespose();
    
    // LAMSS RELATED
-   void handle_utm_update(const CMOOSMsg& msg); 
+   void handle_utm_update(); 
 
  private: // Configuration variables
   double m_rho           = 1000;

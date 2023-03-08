@@ -106,14 +106,61 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST &NewMail)
         m_latest_bathy.B_x     = 0;
         m_latest_bathy.B_y     = 0;
       }
-    }  
+    }
+    
+    // Runtime simulator re-initialialization related
+    else if (key == "SIM_RESET_X") {
+      if(!std::isnan(dval)){
+        m_hull.x = dval;
+      }
+    }
+    else if (key == "SIM_RESET_Y") {
+      if(!std::isnan(dval)){
+        m_hull.y = dval;
+      }
+    }
+    else if (key == "SIM_RESET_DEPTH") {
+      if(!std::isnan(dval)){
+        m_hull.depth = dval;
+      }
+    }
+    else if (key == "SIM_RESET_U") {
+      if(!std::isnan(dval)){
+        m_hull.u = dval;
+      }
+    }
+    else if (key == "SIM_RESET_V") {
+      if(!std::isnan(dval)){
+        m_hull.v = dval;
+      }
+    }
+    else if (key == "SIM_RESET_W") {
+      if(!std::isnan(dval)){
+        m_hull.w = dval;
+      }
+    }
+    else if (key == "SIM_RESET_ROLL") { // SIM_RESET_ROLL should be in radians
+      if(!std::isnan(dval)){
+        m_hull.roll = dval*M_PI/180;
+      }
+    }
+    else if (key == "SIM_RESET_PITCH") { // SIM_RESET_ROLL should be in radians
+      if(!std::isnan(dval)){
+        m_hull.pitch = dval*M_PI/180;
+      }
+    }
+    else if (key == "SIM_RESET_HEADING") { // SIM_RESET_ROLL should be in degrees
+      if(!std::isnan(dval)){
+        m_hull.heading = dval;
+      }
+    }
 
    // if(key != "APPCAST_REQ") // handled by AppCastingMOOSApp
    //   reportRunWarning("Unhandled Mail: " + key);
    
    if (m_new_origin)
    {
-     handle_utm_update(msg);
+     handle_utm_update();
      m_new_origin = false;
    }
 
@@ -288,6 +335,17 @@ void SimUnderseaVehicle::RegisterVariables()
   Register("CURRENT_X", 0);
   Register("CURRENT_Y", 0);
   Register("BATHY_Z", 0);
+  
+  // Runtime simulator re-initialialization related
+  Register("SIM_RESET_X", 0);
+  Register("SIM_RESET_Y", 0);
+  Register("SIM_RESET_DEPTH", 0);
+  Register("SIM_RESET_U", 0);
+  Register("SIM_RESET_V", 0);
+  Register("SIM_RESET_W", 0);
+  Register("SIM_RESET_ROLL", 0);
+  Register("SIM_RESET_PITCH", 0);
+  Register("SIM_RESET_HEADING", 0);
 }
 
 //---------------------------------------------------------
@@ -2396,7 +2454,7 @@ void SimUnderseaVehicle::plotVehicleConfigSketch()
 
 //---------------------------------------------------------
 // Handle UTM update
-void SimUnderseaVehicle::handle_utm_update(const CMOOSMsg& msg)
+void SimUnderseaVehicle::handle_utm_update()
 {
   double new_x; double new_y;
   lamss::util::UpdateUTMDatum(new_x, new_y, m_hull.x, m_hull.y,
@@ -2409,7 +2467,7 @@ void SimUnderseaVehicle::handle_utm_update(const CMOOSMsg& msg)
   m_lon_origin = m_lon_origin_new;
   if(!m_geodesy.Initialise(m_lat_origin,m_lon_origin))
   {
-    std::cout << "ERROR Geodesy re-initialization inside pHM_basicModel failed - FAIL" << "\n";
+    std::cout << "ERROR Geodesy re-initialization failed - FAIL" << "\n";
   }
   
 }
