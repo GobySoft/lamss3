@@ -211,38 +211,38 @@ bool ActuatorMap_Glider::Iterate()
         actuator_->set_actuator_name("fwd_trim_tank");
         actuator_->set_actuator_id(m_act_id_fwd_tt);
         actuator_->set_mass(m_cmd_fwd_trim_tnk);
-        actuator_->set_mass_rate(500);
+        actuator_->set_mass_rate(m_pump_rate_fwd_tt);
 
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("aft_trim_tank");
         actuator_->set_actuator_id(m_act_id_aft_tt);
         actuator_->set_mass(m_cmd_aft_trim_tnk);
-        actuator_->set_mass_rate(500);
+        actuator_->set_mass_rate(m_pump_rate_aft_tt);
       } 
       else if (m_tt_arrangement==FWD_AFT_PORT_STBD){
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("fwd_port_trim_tank");
         actuator_->set_actuator_id(m_act_id_fwd_port_tt);
         actuator_->set_mass(m_cmd_fwd_port_trim_t);
-        actuator_->set_mass_rate(500);
+        actuator_->set_mass_rate(m_pump_rate_fwd_port_tt);
         
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("fwd_stbd_trim_tank");
         actuator_->set_actuator_id(m_act_id_fwd_stbd_tt);
         actuator_->set_mass(m_cmd_fwd_stbd_trim_t);
-        actuator_->set_mass_rate(500);
+        actuator_->set_mass_rate(m_pump_rate_fwd_stbd_tt);
         
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("aft_port_trim_tank");
         actuator_->set_actuator_id(m_act_id_aft_port_tt);
         actuator_->set_mass(m_cmd_aft_port_trim_t);
-        actuator_->set_mass_rate(500);
+        actuator_->set_mass_rate(m_pump_rate_aft_port_tt);
         
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("aft_stbd_trim_tank");
         actuator_->set_actuator_id(m_act_id_aft_stbd_tt);
         actuator_->set_mass(m_cmd_aft_stbd_trim_t);
-        actuator_->set_mass_rate(500);
+        actuator_->set_mass_rate(m_pump_rate_aft_stbd_tt);
       }
     }
     else if (m_tt_type==VARIABLE_BUOYANCY) {
@@ -251,38 +251,38 @@ bool ActuatorMap_Glider::Iterate()
         actuator_->set_actuator_name("fwd_trim_tank");
         actuator_->set_actuator_id(m_act_id_fwd_tt);
         actuator_->set_buoyancy(m_cmd_fwd_trim_tnk);
-        actuator_->set_buoyancy_rate(500);
+        actuator_->set_buoyancy_rate(m_pump_rate_fwd_tt);
 
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("aft_trim_tank");
         actuator_->set_actuator_id(m_act_id_aft_tt);
         actuator_->set_buoyancy(m_cmd_aft_trim_tnk);
-        actuator_->set_buoyancy_rate(500);
+        actuator_->set_buoyancy_rate(m_pump_rate_aft_tt);
       } 
       else if (m_tt_arrangement==FWD_AFT_PORT_STBD){
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("fwd_port_trim_tank");
         actuator_->set_actuator_id(m_act_id_fwd_port_tt);
         actuator_->set_buoyancy(m_cmd_fwd_port_trim_t);
-        actuator_->set_buoyancy_rate(500);
+        actuator_->set_buoyancy_rate(m_pump_rate_fwd_port_tt);
         
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("fwd_stbd_trim_tank");
         actuator_->set_actuator_id(m_act_id_fwd_stbd_tt);
         actuator_->set_buoyancy(m_cmd_fwd_stbd_trim_t);
-        actuator_->set_buoyancy_rate(500);
+        actuator_->set_buoyancy_rate(m_pump_rate_fwd_stbd_tt);
         
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("aft_port_trim_tank");
         actuator_->set_actuator_id(m_act_id_aft_port_tt);
         actuator_->set_buoyancy(m_cmd_aft_port_trim_t);
-        actuator_->set_buoyancy_rate(500);
+        actuator_->set_buoyancy_rate(m_pump_rate_aft_port_tt);
         
         actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
         actuator_->set_actuator_name("aft_stbd_trim_tank");
         actuator_->set_actuator_id(m_act_id_aft_stbd_tt);
         actuator_->set_buoyancy(m_cmd_aft_stbd_trim_t);
-        actuator_->set_buoyancy_rate(500);
+        actuator_->set_buoyancy_rate(m_pump_rate_aft_stbd_tt);
       }
     }
   }
@@ -292,7 +292,7 @@ bool ActuatorMap_Glider::Iterate()
     actuator_->set_actuator_name("main_ballast_tank");
     actuator_->set_actuator_id(m_act_id_mbt);
     actuator_->set_mass(m_cmd_bmt);
-    actuator_->set_mass_rate(500);
+    actuator_->set_mass_rate(m_pump_rate_mbt);
   }
   
   if (m_enable_buoyancy_control){
@@ -302,14 +302,14 @@ bool ActuatorMap_Glider::Iterate()
       actuator_->set_actuator_name("main_ballast_tank");
       actuator_->set_actuator_id(m_act_id_mbt);
       actuator_->set_mass(m_cmd_bmt);
-      actuator_->set_mass_rate(500);
+      actuator_->set_mass_rate(m_pump_rate_mbt);
     }
     else if (m_mbt_type==VARIABLE_BUOYANCY){
       actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
       actuator_->set_actuator_name("main_ballast_tank");
       actuator_->set_actuator_id(m_act_id_mbt);
       actuator_->set_buoyancy(m_cmd_bmt);
-      actuator_->set_buoyancy_rate(500);
+      actuator_->set_buoyancy_rate(m_pump_rate_mbt);
     }
   }
   
@@ -609,6 +609,28 @@ bool ActuatorMap_Glider::OnStartUp()
     }
     else if(param == "actuator_id_stbd_canard") {
       handled = setUIntOnString(m_act_id_stbd_cnrd, value);
+    }
+    
+    else if(param == "pump_rate_fwd_trim_tank") {
+      handled = setDoubleOnString(m_pump_rate_fwd_tt, value);
+    }
+    else if(param == "pump_rate_aft_trim_tank") {
+      handled = setDoubleOnString(m_pump_rate_aft_tt, value);
+    }
+    else if(param == "pump_rate_fwd_port_trim_tank") {
+      handled = setDoubleOnString(m_pump_rate_fwd_port_tt, value);
+    }
+    else if(param == "pump_rate_fwd_stbd_trim_tank") {
+      handled = setDoubleOnString(m_pump_rate_fwd_stbd_tt, value);
+    }
+    else if(param == "pump_rate_aft_port_trim_tank") {
+      handled = setDoubleOnString(m_pump_rate_aft_port_tt, value);
+    }
+    else if(param == "pump_rate_aft_stbd_trim_tank") {
+      handled = setDoubleOnString(m_pump_rate_aft_stbd_tt, value);
+    }
+    else if(param == "pump_rate_main_ballast_tank") {
+      handled = setDoubleOnString(m_pump_rate_mbt, value);
     }
     
     if(!handled)

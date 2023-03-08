@@ -128,6 +128,15 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  unsigned int m_act_id_aft_stbd_tt    = 36;
  unsigned int m_act_id_stbd_cnrd      = 37;
  unsigned int m_act_id_port_cnrd      = 38;
+ 
+ 
+ double m_pump_rate_fwd_tt            = 500; // in kg/s
+ double m_pump_rate_aft_tt            = 500; // in kg/s
+ double m_pump_rate_fwd_port_tt       = 500; // in kg/s
+ double m_pump_rate_fwd_stbd_tt       = 500; // in kg/s
+ double m_pump_rate_aft_port_tt       = 500; // in kg/s
+ double m_pump_rate_aft_stbd_tt       = 500; // in kg/s
+ double m_pump_rate_mbt               = 500; // in kg/s
 
  private: // State variables
  
