@@ -139,12 +139,12 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST &NewMail)
         m_hull.w = dval;
       }
     }
-    else if (key == "SIM_RESET_ROLL") { // SIM_RESET_ROLL should be in radians
+    else if (key == "SIM_RESET_ROLL") { // SIM_RESET_ROLL should be in degrees
       if(!std::isnan(dval)){
         m_hull.roll = dval*M_PI/180;
       }
     }
-    else if (key == "SIM_RESET_PITCH") { // SIM_RESET_ROLL should be in radians
+    else if (key == "SIM_RESET_PITCH") { // SIM_RESET_ROLL should be in degrees
       if(!std::isnan(dval)){
         m_hull.pitch = dval*M_PI/180;
       }
