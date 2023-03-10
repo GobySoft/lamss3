@@ -865,7 +865,7 @@ void ActuatorMap_Glider::map_to_gliding_actuators()
   double canard_ = 0;
   if (!m_glide_mode_enable_wgt_shft && !m_glide_mode_enable_trim_tnk && m_glide_mode_enable_cnrd){
     // Canards only
-    canard_  = -m_corrective_pitch;
+    canard_  = m_corrective_pitch;
   }
   
   if (m_glide_mode_enable_wgt_shft && m_glide_mode_enable_trim_tnk && !m_glide_mode_enable_cnrd){
@@ -893,7 +893,7 @@ void ActuatorMap_Glider::map_to_gliding_actuators()
     
     fwd_tt_diff           = -m_corrective_pitch*fwd_tt_ratio; // +ve will increase the water vol
     aft_tt_diff           =  m_corrective_pitch*aft_tt_ratio; // +ve will increase the water vol 
-    canard_               = -m_corrective_pitch*conard_ratio;
+    canard_               = m_corrective_pitch*conard_ratio;
   }
   
   // -------------------------------------------------------------
@@ -1024,14 +1024,15 @@ void ActuatorMap_Glider::map_to_propelled_actuators()
   }
   else if (!m_prop_mode_enable_elv && m_prop_mode_enable_cnrd){
     // canards Only
-    canard_  = -m_corrective_pitch;
+    canard_  = m_corrective_pitch;  // Doesn't need to provide opposite values, uSimUnderseaVehicle 
+    //                                 handles it from the configured xg of the canard
   }
   else if (m_prop_mode_enable_elv && m_prop_mode_enable_cnrd){
     double cnrd_ratio  = m_cnrd_limit/(m_cnrd_limit+m_elv_limit);
     double elv_ratio   = m_elv_limit/(m_cnrd_limit+m_elv_limit);
     
     elvator_  = m_corrective_pitch * elv_ratio;
-    canard_   = -m_corrective_pitch * cnrd_ratio;
+    canard_   = m_corrective_pitch * cnrd_ratio;
   }
   
   // -------------------------------------------------------------
