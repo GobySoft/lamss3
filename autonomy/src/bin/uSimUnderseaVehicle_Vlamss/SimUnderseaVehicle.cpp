@@ -1904,6 +1904,14 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
   const lamss::hybrid_uuv::protobuf::ACTUATOR_DATA& act_)
 {
   // std::cout<<"ACTUATOR_DATA received -------------"<<std::endl;
+  
+  // As a response, we publish a ACTUATOR_STATUS message that contains current actuator positions
+  //    mostly for debugging purposes
+  lamss::hybrid_uuv::protobuf::Sim act_status_msg_;
+  act_status_msg_.set_time(MOOSTime());
+  act_status_msg_.set_platform_id(1);
+  lamss::hybrid_uuv::protobuf::ACTUATOR2* act_status_;
+  
   // Iterating through the actuators in the message
   for (int j=0; j<act_.actuator2_size(); j++) {
     // Iterating through the configured actuators
@@ -1914,59 +1922,85 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
         // std::cout<<"Actuator name (app):   "<< act_vector->hull_name << std::endl;
         // std::cout<<"Actuator name (msg): "<< act_.actuator2(j).actuator_name() << std::endl;
         // std::cout<<"Actuator ID:     "<< act_.actuator2(j).actuator_id() << std::endl;
+        
+        // Filling in actuator info for the actuator status message
+        act_status_ = act_status_msg_.mutable_act_data()->add_actuator2();
+        act_status_->set_actuator_name(act_.actuator2(j).actuator_name());
+        act_status_->set_actuator_id(act_.actuator2(j).actuator_id());
+        
         if (act_.actuator2(j).has_rpm()){
           act_vector->RPM_cmd   = act_.actuator2(j).rpm();
           // std::cout<<"      RPM cmd:       "<< act_.actuator2(j).rpm() << std::endl;
+          
+          act_status_->set_rpm(act_vector->RPM);  // Actuator status msg
         }
         if (act_.actuator2(j).has_rel_roll()){
           act_vector->rel_roll_cmd = act_.actuator2(j).rel_roll()* M_PI/180;
           if (act_.actuator2(j).has_rel_roll_rate()){
             act_vector->rel_roll_maxrate = act_.actuator2(j).rel_roll_rate();}
           // std::cout<<"      Rel roll cmd:  "<< act_.actuator2(j).rel_roll() << std::endl;
+          
+          act_status_->set_rel_roll(act_vector->rel_roll);  // Actuator status msg
         }
         if (act_.actuator2(j).has_rel_pitch()){
           act_vector->rel_pitch_cmd = act_.actuator2(j).rel_pitch()* M_PI/180;
           if (act_.actuator2(j).has_rel_pitch_rate()){
             act_vector->rel_pitch_maxrate = act_.actuator2(j).rel_pitch_rate();}
           // std::cout<<"      Rel pitch cmd: "<< act_.actuator2(j).rel_pitch() << std::endl;
+          
+          act_status_->set_rel_pitch(act_vector->rel_pitch);  // Actuator status msg
         }
         if (act_.actuator2(j).has_rel_heading()){
           act_vector->rel_heading = act_.actuator2(j).rel_heading()* M_PI/180;
           // std::cout<<"      Rel hdg cmd:   "<< act_.actuator2(j).rel_heading() << std::endl;
+          
+          act_status_->set_rel_heading(act_vector->rel_heading);  // Actuator status msg
         }
         if (act_.actuator2(j).has_xg()){
           act_vector->xg = act_.actuator2(j).xg();
           if (act_.actuator2(j).has_xg_rate()){
             act_vector->xg_maxrate  = act_.actuator2(j).xg_rate();}
           // std::cout<<"      Xg cmd:        "<< act_.actuator2(j).xg() << std::endl;
+          
+          act_status_->set_xg(act_vector->xg);  // Actuator status msg
         }
         if (act_.actuator2(j).has_yg()){
           act_vector->yg = act_.actuator2(j).yg();
           if (act_.actuator2(j).has_yg_rate()){
             act_vector->yg_maxrate  = act_.actuator2(j).yg_rate();}
           // std::cout<<"      Yg cmd:        "<< act_.actuator2(j).yg() << std::endl;
+          
+          act_status_->set_yg(act_vector->yg);  // Actuator status msg
         }
         if (act_.actuator2(j).has_zg()){
           act_vector->zg_cmd      = act_.actuator2(j).zg();
           if (act_.actuator2(j).has_zg_rate()){
             act_vector->zg_maxrate  = act_.actuator2(j).zg_rate();}
           // std::cout<<"      Zg cmd:        "<< act_.actuator2(j).zg() << std::endl;
+          
+          act_status_->set_zg(act_vector->zg);  // Actuator status msg
         }
         if (act_.actuator2(j).has_mass()){
           act_vector->mass_cmd    = act_.actuator2(j).mass();
           if (act_.actuator2(j).has_mass_rate()){
             act_vector->mass_maxrate = act_.actuator2(j).mass_rate();}
           // std::cout<<"      Angle cmd:     "<< act_.actuator2(j).angle() << std::endl;
+          
+          act_status_->set_mass(act_vector->mass);  // Actuator status msg
         }
         if (act_.actuator2(j).has_buoyancy()){
           act_vector->byncy_kg_cmd   = act_.actuator2(j).buoyancy();
           if (act_.actuator2(j).has_buoyancy_rate()){
             act_vector->byncy_kg_maxrate = act_.actuator2(j).buoyancy_rate();}
           // std::cout<<"      Buoyancy cmd:     "<< act_.actuator2(j).buoyancy() << std::endl;
+          
+          act_status_->set_buoyancy(act_vector->buoyancy_kg);  // Actuator status msg
         }
         if (act_.actuator2(j).has_angle()){
           act_vector->angle_cmd   = act_.actuator2(j).angle()* M_PI/180;
           // std::cout<<"      Angle cmd:     "<< act_.actuator2(j).angle() << std::endl;
+          
+          act_status_->set_angle(act_vector->angle);  // Actuator status msg
         }
         if (act_.actuator2(j).has_is_deployed()){
           act_vector->is_deployed = act_.actuator2(j).is_deployed();
@@ -1982,6 +2016,11 @@ void SimUnderseaVehicle::handle_actuator_data(double rcvd_time, int platform_id,
       m_appendage[n] = *act_vector;
     }
   }
+  
+  // Publishing the actuator status message
+  std::string serialized2;
+  serialize_for_moos(&serialized2,act_status_msg_);
+  Notify("ACTUATOR_STATUS", serialized2);
 }
 
 //---------------------------------------------------------
