@@ -51,6 +51,7 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
  bool m_glide_mode_enable_tt_list    = false;
  
  bool m_prop_mode_enable_diff_thrust = false;
+ bool m_prop_mode_disable_diff_thrust_at_zero_des_spd = false;
  bool m_prop_mode_enable_rudder      = true;
  bool m_prop_mode_enable_elv         = true;
  bool m_prop_mode_enable_cnrd        = false;

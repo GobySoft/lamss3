@@ -133,7 +133,7 @@ bool ActuatorMap_Glider::Iterate()
   usimuv_act_.set_platform_id(1);
   lamss::hybrid_uuv::protobuf::ACTUATOR2* actuator_;
   
-  if (m_prop_mode_enable_diff_thrust){
+  if (m_prop_mode_enable_diff_thrust || m_prop_mode_disable_diff_thrust_at_zero_des_spd){
     // Diff thrust. No main prop
     actuator_ = usimuv_act_.mutable_act_data()->add_actuator2();
     actuator_->set_actuator_name("port_thrust");
@@ -401,6 +401,9 @@ bool ActuatorMap_Glider::OnStartUp()
     }
     else if(param == "prop_mode_enable_differential_thrust") {
       handled = setBooleanOnString(m_prop_mode_enable_diff_thrust, value);
+    }
+    else if(param == "prop_mode_disable_differential_thrust_at_zero_desired_speed") {
+      handled = setBooleanOnString(m_prop_mode_disable_diff_thrust_at_zero_des_spd, value);
     }
     else if(param == "prop_mode_enable_rudder") {
       handled = setBooleanOnString(m_prop_mode_enable_rudder, value);
@@ -684,6 +687,16 @@ void ActuatorMap_Glider::handle_control_cmd(double rcvd_time,
   if (cntl_cmd.desired_course().has_desired_pitch()){
     if (!std::isnan(cntl_cmd.desired_course().desired_pitch()))
       m_desired_glide_angle = cntl_cmd.desired_course().desired_pitch();
+  }
+  if (cntl_cmd.desired_course().has_desired_speed()){
+    if (cntl_cmd.desired_course().desired_speed()==0 && 
+          m_prop_mode_disable_diff_thrust_at_zero_des_spd){
+      m_prop_mode_enable_diff_thrust = false;
+    }
+    if (abs(cntl_cmd.desired_course().desired_speed())>0 && 
+          m_prop_mode_disable_diff_thrust_at_zero_des_spd){
+      m_prop_mode_enable_diff_thrust = true;
+    }
   }
 }
 
