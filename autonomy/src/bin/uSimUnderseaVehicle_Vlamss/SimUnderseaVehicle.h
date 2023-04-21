@@ -47,7 +47,7 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
    void plotVehicleConfigSketch();
    void simulationIterateThread();
    void computeDyn_nearSurfaceHydrostatics();
-   void computeDyn_grounding();
+   void computeDyn_grounding(double DT);
    void computeDyn_hydrostatics();
    void computeDyn_appendageForces();
    void computeDyn_mainHullDynamics();
@@ -359,6 +359,9 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
       // Bathy variation along y axis as a function Ay^2 + By + ref_alt
       double A_yy     = 0;
       double B_y      = 0;
+      
+      // Coefficient of restitution of the ground
+      double restitution_coe = 0.5;
     };
     BATHY_RESPOSE m_latest_bathy;
 
