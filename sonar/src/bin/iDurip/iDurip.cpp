@@ -82,6 +82,8 @@ void CiDurip::read_configuration()
     glog << "publishing directory [" << cfg_.durip_config().file_write_directory() << "] to variable [" << cfg_.directory_moos_var() << "]" << std::endl;
     
     publish(cfg_.directory_moos_var(), cfg_.durip_config().file_write_directory());
+    using boost::placeholders::_1;
+    using boost::placeholders::_2;
     DM7820DuripController::signal_new_file.connect(boost::bind(&CiDurip::new_frame, this, _1, _2));
     DM7820DuripController::signal_nas_data.connect(boost::bind(&CiDurip::new_nas, this, _1));
     
