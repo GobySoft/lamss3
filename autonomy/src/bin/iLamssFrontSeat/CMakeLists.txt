@@ -1,17 +1,6 @@
-protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS
-  ${CMAKE_CURRENT_BINARY_DIR}
-  "iLamssFrontSeat_config.proto"
-  )
+# Copyright 2023-2026 Massachusetts Institute of Technology
+# SPDX-License-Identifier: GPL-3.0-or-later
 
-add_executable(iLamssFrontSeat
-  iLamssFrontSeat.cpp
-  ${PROTO_SRCS} ${PROTO_HDRS}
-  )
-
-target_link_libraries(iLamssFrontSeat
-  goby_moos
-  ${MOOS_LIBRARIES}
-  ${Boost_LIBRARIES}
-  ${PROTOBUF_LIBRARY}
-  ${CMAKE_DL_LIBS}
-  )
+lamss_add_app(iLamssFrontSeat MOOS
+  SOURCES iLamssFrontSeat.cpp
+  PROTOS iLamssFrontSeat_config.proto)

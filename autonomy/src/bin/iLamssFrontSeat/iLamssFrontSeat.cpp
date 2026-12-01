@@ -1,14 +1,26 @@
+// Copyright 2023-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // #include "goby/middleware/frontseat/bluefin/bluefin.pb.h" // don't bring in Bluefin stuff
 #include "goby/moos/goby_moos_app.h"
-//#include "mantaray_anchor.pb.h"
+#include "goby/moos/moos_geodesy.h"
+#include "goby/moos/moos_protobuf_helpers.h"
+#include "goby/time/convert.h"
 #include <MOOS/libMOOS/Utils/MOOSUtilityFunctions.h>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
 #include <goby/middleware/protobuf/frontseat.pb.h>
 #include <goby/middleware/protobuf/frontseat_data.pb.h>
+#include <iomanip>
+#include <sstream>
+#include <sys/time.h>
 #include <unordered_map>
 
 #include "iLamssFrontSeat_config.pb.h"
 
 using goby::glog;
+using lamss::autonomy::iLamssFrontSeatConfig;
 
 const double last_pose_time_not_present = -1;
 
@@ -70,8 +82,8 @@ iLamssFrontSeat* iLamssFrontSeat::get_instance()
 
 iLamssFrontSeat::iLamssFrontSeat(iLamssFrontSeatConfig& cfg)
     : goby::moos::GobyMOOSApp(&cfg),
-      last_pose_time_(last_pose_time_not_present),
       new_fs_data_(false),
+      last_pose_time_(last_pose_time_not_present),
       gps_received_at_(0.0)
 {
     // UTM Origin (from pFrontSeatData)
@@ -138,7 +150,7 @@ void iLamssFrontSeat::handle_rpm(const CMOOSMsg& msg)
     send_raw_nmea(bfrvl.str(), "Raw Vehicle Speed");
 }
 
-void iLamssFrontSeat::handle_gps_update(const CMOOSMsg& msg) { gps_received_at_ = MOOSTime(); }
+void iLamssFrontSeat::handle_gps_update(const CMOOSMsg&) { gps_received_at_ = MOOSTime(); }
 
 std::string iLamssFrontSeat::SecondsSinceMidnight(int nDigits)
 {
@@ -171,7 +183,7 @@ std::string iLamssFrontSeat::SecondsSinceMidnight(int nDigits)
 std::string iLamssFrontSeat::gen_NMEAchecksum(const char* str)
 {
     // This is a modified version of the VerifyChecksum() code written by
-    // Andrew Patrikalakis (anrp@mit.edu)
+    // Andrew Patrikalakis
     // The original code can be found in <MOOSPATH>/lib/anrp_util/NMEAMessage.h
 
     const char *st, *ed;
@@ -326,7 +338,7 @@ void iLamssFrontSeat::loop()
 
     data.set_time_with_units(
         goby::time::convert_from_nmea<goby::time::MicroTime>(SecondsSinceMidnight(3)));
-    data.set_name("mantaray");
+    data.set_name(cfg_.common().community());
     data.set_type(goby::middleware::frontseat::protobuf::AUV);
 
     data.mutable_global_fix()->set_lat(latitude);
