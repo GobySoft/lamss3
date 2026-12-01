@@ -1,8 +1,7 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""pHelmIvP with the LAMSS behavior set (modes driven by pLamssMissionManager), and
-pBasicContactMgr for the behaviors that act on contacts. The behaviors are .bhv plugs named after
-the missions-lamss auv_plugs they come from; other components add their own."""
+"""pHelmIvP, reading the behaviors other components add as .bhv plugs, and pBasicContactMgr for
+the behaviors that act on contacts."""
 
 import re
 import shutil
@@ -12,18 +11,11 @@ from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
-AUV_BEHAVIORS = ("initialize", "modes", "surface", "deploy_return", "deploy_transit", "deploy_stationkeep",
-                 "deploy_racetrack", "deploy_loiter", "deploy_zigzag", "deploy_depth", "deploy_trail",
-                 "deploy_acommsdepth", "descent", "deploy_bottoming", "prosecute_search",
-                 "prosecute_ambiguous", "drifting", "abort", "prosecute_tracking", "ops_safety",
-                 "avoid_obstacles", "avoid_collision", "auv_safety", "misc")
-
-
 class Ivp(Component):
     requires = [Interprocess, "mission_manager"]
     # "auto" asks the pHelmIvP on PATH when the mission is generated
     params = {"moos_ivp_version": "auto"}
-    plugs = ["pBasicContactMgr.moos.j2", "pHelmIvP.moos.j2"] + [f"bhv_{b}.bhv.j2" for b in AUV_BEHAVIORS]
+    plugs = ["pBasicContactMgr.moos.j2", "pHelmIvP.moos.j2"]
 
     def derived(self):
         version = self.params["moos_ivp_version"]
