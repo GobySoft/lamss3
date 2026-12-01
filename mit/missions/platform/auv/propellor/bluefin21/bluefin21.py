@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """MIT's Bluefin 21, with a LAMSS backseat, acomms to the topside and the DURIP towed array. In
 simulation frontseat_sim stands in for the vehicle, and sensor_sim simulates the array and the
-targets it hears, linked to main by pMOOSLink."""
+targets it hears, linked to main by pMOOSLink. At run time iDurip records the array."""
 
 from lamss.mission import Subsystem
 
 from missions.component.acomms.udp import UdpAcomms
 from missions.component.auv_behaviors import AuvBehaviors
+from missions.component.durip import Durip
 from missions.component.frontseat.bluefin import BluefinFrontseat
 from missions.component.frontseat_sim.bluefin_sim import BluefinFrontseatSim
 from missions.component.gps_sim import GpsSim
@@ -29,6 +30,7 @@ SENSOR_SIM_LINK = MoosLink(
 
 class Bluefin21(Propellor):
     components = Propellor.components + [BluefinFrontseat, UdpAcomms, AuvBehaviors, PassiveSonar]
+    run_components = Propellor.run_components + [Durip]
     subsystems = Propellor.subsystems + [
         Subsystem("frontseat_sim", [Interprocess, Health, Logging, BluefinFrontseatSim, GpsSim],
                   mode="sim"),
