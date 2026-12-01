@@ -93,7 +93,22 @@ flowchart LR
 **Decisions**
 
 - The environment data (890 MB in `missions-lamss/cruise/*/data`) moves to an AWS S3 bucket fetched on demand by `lm m` (`environment.data_url`, cached under `missions/data/cache`), with a 1 MB flat-bottom synthetic environment in-tree for tests.
-- `uSimCTD_OceanModel`, `uSimADCP_OceanModel`, `uSVP_OceanModel` share their NetCDF reader; merge into one `lamss_ocean_model` Goby3 app with three output groups when rewritten.
+
+  *This section written by Claude*
+
+  The bucket is `s3://lamss-virtual-ocean` (`https://lamss-virtual-ocean.s3.ap-southeast-2.amazonaws.com/`), laid out `<ocean>/<region>/<source>/<file>`. Its contents on 2026-12-01:
+
+  | Path | Size | For |
+  |---|---|---|
+  | `atlantic/mass_bay/hycom/mbat-box-dec2018-3days.nc`, `mbat-dec2018-3days-uv.nc` | 1.4 MB each | `mbat hycom` (sound speed, temperature and salinity; currents) |
+  | `atlantic/mass_bay/gdem/0E4F81DCDFB60D9C18400D5B6FFC6808_ferret_listing.nc` | 2.4 MB | Mass Bay climatology (GDEM) |
+  | `atlantic/jersey_shelf/mseas/MIT_sw06subsamAW_07may2013_geo_2006082800_2006082801_01h.nc` | 38 MB | `mab_sw06` (MSEAS) |
+  | `global/hycom/hycom_glbv_930_2018073112_t180_ts3z.nc`, `..._uv3z.nc` | 2.4 GB each | global HYCOM (e.g. `irminger`) |
+  | `pacific/ne_pacific/bathymetric/ETOP01_Bed_c_gmt4_nwpac.nc` | 13 MB | NE Pacific bathymetry |
+  | `pacific/ne_pacific/hycom/GLBu008_expt91p1_2015_06_01.nc`, `hycom_glb_regp07_2020060100_t021.nc` | 61 MB, 128 MB | NE Pacific HYCOM |
+
+  Fetching is not built yet, and comes before `hycom`: an environment names its files by bucket path, and `lm m generate` downloads each once into a cache outside the source tree (the global files are 2.4 GB), then gives templates the local path.
+- `uSimCTD_OceanModel`, `uSimADCP_OceanModel` and `uSVP_OceanModel` are ported as three apps, as they are, sharing `CLamssNetcdf` (`lamss_virtual_ocean_henrik_util`); they are not merged (decided 2026-12-01).
 - Bellhop runs come from netsim: its `acousticstoolbox` library (`environment.proto`, `svp_request_response.proto`, `iBellhop_messages.proto`) and the `iBellhop` app ship in `libnetsim-dev`/`netsim-apps`, and `netsim_core`/`netsim_manager`/`netsim_udp` provide the modem network. Only BELLHOP (2D) and `toasc` are carried from `thirdparty/at`, as `virtual_ocean/src/thirdparty/at`, because nothing packages `bellhop.exe` (decided 2026-12-01; the rest of the toolbox is not carried).
 - lamss3's `lib_netsim_processor` is the *processor plugin* netsim needs to simulate propagation (netsim's own docs point at the old `github.mit.edu/lamss` repos for it). Once it lives in `virtual_ocean`, ask GobySoft to update netsim's documentation to point at lamss3.
 - netsim links `libgoby_moos` and MOOS 10 for its `netsim_goby_moos_gateway` plugin, so removing MOOS from lamss3 (M4) does not by itself remove MOOS from a netsim host; that is a netsim decision.
@@ -117,10 +132,10 @@ flowchart LR
 
 - Liaison plugins for lamss3: a `lamss.core` group viewer and `lamss_appcast_viewer` for the shim's AppCast group ([05](05-middleware-moos-to-goby3.md#cmoosapp-shim-population-b)).
 - The `viewer` mission component: `goby_liaison`, pMarineViewer while it is still used, and configuration for `goby_geov_interface` and `goby_opencpn_interface` (both headless, from `goby3-apps` in `core`).
-- The LAMSS Display Center and its plot servers (`btr_plot`, `tloss_display`, `eeof_plot`, `small_uVis`, `tda_plot`, `lamssDC_server`), fed from Goby3 groups instead of pymoos.
+- The LAMSS Display Center and its plot servers (`btr_plot`, `tloss_display`, `eeof_plot`, `small_uVis`, `tda_plot`, `lamssDC_server`), ported as they are, reading MOOS through pymoos; moving them to Goby3 groups is Phase 4 work (decided 2026-12-01).
 - Any future desktop GUI (FLTK, Qt).
 
-**Dependencies**: `goby3-gui`, `libgoby3-gui-dev` (Wt), `moos-ivp-gui` (pMarineViewer: FLTK + OpenGL), `python3-websockets`, and Bokeh, which Ubuntu does not package and so comes from a pinned pip venv ([04](04-dependencies-ci-packaging.md#dependenciesyml-files)). `gui` requires only `core`.
+**Dependencies**: `goby3-gui`, `libgoby3-gui-dev` (Wt), `moos-ivp-gui` (pMarineViewer: FLTK + OpenGL), `python3-websockets`, pymoos and `lib_pylamss` for the Display Center (pymoos is not packaged for Ubuntu: a pip build against MOOS 10 or a lamss3 build), and Bokeh, which Ubuntu does not package and so comes from a pinned pip venv ([04](04-dependencies-ci-packaging.md#dependenciesyml-files)). `gui` requires only `core`.
 
 **Order of work**: the viewer component (M1 topside, optional), Liaison plugins, then the Display Center and plot servers for the `displays` variant (M2).
 

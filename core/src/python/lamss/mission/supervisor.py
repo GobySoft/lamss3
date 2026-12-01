@@ -89,11 +89,16 @@ def prepare(layout: Layout, subsystems: Sequence[tuple[str, str]]) -> Path:
     return log_dir
 
 
-def record_http_url(layout: Layout, cruise: dict) -> str:
-    """The address of supervisord's web page for this launch, recorded for `status`."""
+def http_url_of(cruise: dict) -> str:
+    """The address of supervisord's web page for a mission."""
     address, port = http_endpoint(cruise)
     host = socket.gethostname() if address in ("*", "0.0.0.0", "") else address
-    url = f"http://{host}:{port}/"
+    return f"http://{host}:{port}/"
+
+
+def record_http_url(layout: Layout, cruise: dict) -> str:
+    """The address of supervisord's web page for this launch, recorded for `status`."""
+    url = http_url_of(cruise)
     (layout.run / HTTP_URL).write_text(url + "\n")
     return url
 
