@@ -201,7 +201,7 @@ Everything not named above. Highlights so nobody goes looking:
 | Octave, MATLAB MCR, Lua, mysqlclient | attic | not in core |
 | Wt, FLTK, OpenGL, Bokeh, websockets | `gui` (Liaison, pMarineViewer, Display Center); icex's Liaison plugin through `gui` | only installed when `gui` is active |
 | Python: pymoos, bokeh 2.2.3, websockets, pandas, numpy, scipy, netCDF4, jinja2 | python tools, missions | apt `python3-*`; PEP 668 forbids system `pip install` |
-| HydroMAN 3 | `hydroman` wrapper toolbox | git submodule, own CMake build; repository access controls who can activate the toolbox |
+| HydroMAN 3 | `hydroman` wrapper toolbox | fetched at a pinned commit when the toolbox is built, own CMake build; repository access controls who can build the toolbox |
 
 ### Engineering debt to fix during the port (not after)
 

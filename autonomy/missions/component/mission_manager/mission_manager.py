@@ -17,7 +17,9 @@ class MissionManager(Component):
                            "upper_depth": 15, "lower_depth": 50, "altitude": 6, "loiter_radius": 200,
                            "loiter_segments": 6, "survey_heading": 120, "survey_length": 3000,
                            "survey_width": 200, "survey_period": 300, "clockwise": False},
-        "initial_transit": {"mode": "DIRECT", "depth": 10, "speed": 1.6}}
+        "initial_transit": {"mode": "DIRECT", "depth": 10, "speed": 1.6},
+        # NAV_* from HYDROMAN_NAV_DATA instead of the frontseat's IFS_DATA_IN
+        "navigating_with_hydroman": False}
     plugs = ["pLamssMissionManager.moos.j2"]
 
     def derived(self):

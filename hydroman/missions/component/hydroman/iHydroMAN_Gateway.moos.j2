@@ -1,0 +1,8 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = iHydroMAN_Gateway
+{
+  AppTick   = 10
+  CommsTick = 10
+  tcp_port = {{ subsystem.ports.gateway }}
+  hydroman_client_ip = {{ component.hydroman.client_address }}
+}
