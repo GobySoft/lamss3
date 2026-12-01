@@ -20,13 +20,14 @@ from pathlib import Path
 from lamss.mission import Registry, Toolbox, resolve
 
 root = Path("/path/to/lamss3")
-registry = Registry([Toolbox(t, root / t / "missions") for t in ("core", "extra")]).load()
-mission = resolve(registry, "trial", "deep", mode="sim", sets=["warp=10"])
-print(mission.to_dict()["platform"]["glider"]["max_depth"])   # 1000
-value, layers = mission.explain("platform.glider.max_depth")
+toolboxes = ("core", "autonomy", "virtual_ocean", "sonar", "mit")
+registry = Registry([Toolbox(t, root / t / "missions") for t in toolboxes]).load()
+mission = resolve(registry, "mbat", "two_auv", mode="sim", sets=["warp=10"])
+print(mission.to_dict()["fleet"]["platforms"])   # ['resolution', 'macrura', 'unicorn']
+value, layers = mission.explain("platform.unicorn.subsystem.main.component.mission_manager.initial_deploy.x")
 ```
 
-Give the toolboxes' `missions/` directories as absolute paths. `lamss.mission.workspace.toolboxes(root)` gives the active toolboxes of a checkout, as the command line uses them. Only one registry is active in a process at a time: loading one replaces the `missions` package.
+The [`mbat`](../../mit/src/doc/missions/mbat.md) cruise is in the mit toolbox, so the list holds mit and the toolboxes it requires. Give the toolboxes' `missions/` directories as absolute paths. `lamss.mission.workspace.toolboxes(root)` gives the active toolboxes of a checkout, as the command line uses them. Only one registry is active in a process at a time: loading one replaces the `missions` package.
 
 The reference below is generated from the docstrings.
 
