@@ -23,7 +23,7 @@ The cruise is three small classes:
 class Example(Cruise):
     fleet = "example_fleet"
     environment = "synthetic"
-    params = dict(datum=dict(lat=42.358, lon=-71.087))
+    params = {"datum": {"lat": 42.358, "lon": -71.087}}
 
 # core/missions/fleet/example_fleet/example_fleet.py
 class ExampleFleet(Fleet):
@@ -31,7 +31,7 @@ class ExampleFleet(Fleet):
 
 # core/missions/platform/topside/topside.py
 class Topside(Platform):
-    params = dict(type="topside")
+    params = {"type": "topside"}
     components = [Interprocess, Health, Logging, ViewMessage, optional("viewer")]
 ```
 
@@ -149,7 +149,7 @@ from missions.cruise.example import Example
 
 @variant("fast")
 class ExampleFast(Example):
-    params = dict(warp=10)
+    params = {"warp": 10}
 ```
 
 ```
@@ -176,7 +176,7 @@ from missions.component.interprocess import Interprocess
 
 class Opencpn(Component):
     requires = [Interprocess]
-    params = dict(mmsi_start=988700000)
+    params = {"mmsi_start": 988700000}
     ports = ["ais"]
     plugs = ["goby_opencpn_interface.pb.cfg.j2"]
 ```

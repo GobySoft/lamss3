@@ -6,4 +6,4 @@ from lamss.mission import Environment
 
 
 class Synthetic(Environment):
-    params = dict(bathymetry=dict(kind="flat", depth=100.0), sound_speed=1500.0, currents=None, ice=None)
+    params = {"bathymetry": {"kind": "flat", "depth": 100.0}, "sound_speed": 1500.0, "currents": None, "ice": None}

@@ -10,7 +10,7 @@ Examples on this page come from the test fixture checkout [`core/src/test/missio
 
 ```python
 class Daemon(Component):
-    params = dict(seconds=300)
+    params = {"seconds": 300}
     ports = ["daemon"]
     plugs = ["daemon.cfg.j2"]
     processes = [Process("daemon", "sleep {{ component.daemon.seconds }}")]
@@ -149,7 +149,7 @@ A MOOS community's configuration is one file with a `ProcessConfig` block per ap
 ```python
 class App(Component):
     requires = [Moos]
-    params = dict(rate=4, label="100% app")
+    params = {"rate": 4, "label": "100% app"}
     plugs = ["app.moos.j2", "app.bhv.j2"]
     processes = [Process("app", "sleep 302", autorestart=True)]
 ```

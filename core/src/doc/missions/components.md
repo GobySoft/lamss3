@@ -102,7 +102,7 @@ so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on s
 
 ```python
 class Interprocess(Component):
-    params = dict(moos=True, verbosity="WARN")
+    params = {"moos": True, "verbosity": "WARN"}
     ports = ["moosdb"]
     plugs = ["gobyd.pb.cfg.j2", "MOOSDB.moos.j2", "goby_moos_gateway.pb.cfg.j2"]
     processes = [Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",

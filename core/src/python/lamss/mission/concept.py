@@ -166,7 +166,7 @@ class Subsystem(Concept):
     """Part of a platform with its own processes and supervisord fragment (often its own computer)."""
 
     kind = "subsystem"
-    params = dict(host="localhost", ports={})
+    params = {"host": "localhost", "ports": {}}
 
     def __init__(self, name: str, components: Sequence[ComponentEntry] = (),
                  mode: Opt[str] = None, **overrides: Any):
@@ -195,7 +195,7 @@ class Platform(Concept):
     """A vehicle, ship, mooring or topside station. `components` go to the `main_subsystem`."""
 
     kind = "platform"
-    params = dict(type="platform", modem_id=None)
+    params = {"type": "platform", "modem_id": None}
     components: ClassVar[Sequence[ComponentEntry]] = []
     sim_components: ClassVar[Sequence[ComponentEntry]] = []
     run_components: ClassVar[Sequence[ComponentEntry]] = []
@@ -237,9 +237,9 @@ class Cruise(Concept):
     """Bounds a deployment: datum, region, acomms network, fleet and environment."""
 
     kind = "cruise"
-    params = dict(datum=dict(lat=0.0, lon=0.0), warp=1, port_base=9000,
-                  port_ranges=dict(http=50000, supervisor=51000),
-                  supervisor=dict(http_port=None, http_address="127.0.0.1"))
+    params = {"datum": {"lat": 0.0, "lon": 0.0}, "warp": 1, "port_base": 9000,
+              "port_ranges": {"http": 50000, "supervisor": 51000},
+              "supervisor": {"http_port": None, "http_address": "127.0.0.1"}}
     fleet: ClassVar[Union[type[Fleet], Fleet, str, None]] = None
     environment: ClassVar[Union[type[Environment], Environment, str, None]] = None
     overrides: ClassVar[dict[str, Any]] = {}

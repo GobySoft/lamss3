@@ -35,12 +35,12 @@ A mission class says what something *is* through class attributes. Nothing is in
 
 ```python
 class Auv(Platform):
-    params = dict(type="auv", max_depth=100, speed=1.5)
+    params = {"type": "auv", "max_depth": 100, "speed": 1.5}
     components = [Interprocess, Logging]
 
 
 class Glider(Auv):
-    params = dict(max_depth=200, speed=0.3)
+    params = {"max_depth": 200, "speed": 0.3}
     components = Auv.components + [Health, SimOnlyThing]
 ```
 
@@ -56,7 +56,7 @@ class Pair(Fleet):
 class Trial(Cruise):
     fleet = "pair"
     environment = "flat"
-    params = dict(datum=dict(lat=42.5, lon=-70.5))
+    params = {"datum": {"lat": 42.5, "lon": -70.5}}
 ```
 
 ## Entries in lists
@@ -153,7 +153,7 @@ platform:
 
 ```python
 class Depth(Component):
-    params = dict(feet=10)
+    params = {"feet": 10}
 
     def derived(self):
         return {"meters": round(self.params["feet"] * 0.3048, 3),

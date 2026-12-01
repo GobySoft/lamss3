@@ -5,7 +5,7 @@ from lamss.mission import Component, Process
 
 
 class Daemon(Component):
-    params = dict(seconds=300)
+    params = {"seconds": 300}
     ports = ["daemon"]
     plugs = ["daemon.cfg.j2"]
     processes = [Process("daemon", "sleep {{ component.daemon.seconds }}")]

@@ -9,5 +9,5 @@ from missions.component.view_message import ViewMessage
 
 
 class Topside(Platform):
-    params = dict(type="topside")
+    params = {"type": "topside"}
     components = [Interprocess, Health, Logging, ViewMessage, optional("viewer")]

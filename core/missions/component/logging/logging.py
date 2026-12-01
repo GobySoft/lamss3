@@ -9,5 +9,5 @@ from missions.component.interprocess import Interprocess
 
 class Logging(Component):
     requires = [Interprocess]
-    params = dict(group_regex=".*", type_regex=".*")
+    params = {"group_regex": ".*", "type_regex": ".*"}
     plugs = ["goby_logger.pb.cfg.j2"]

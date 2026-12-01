@@ -11,7 +11,7 @@ from lamss.mission.render import socket_path
 
 
 class Interprocess(Component):
-    params = dict(moos=True, verbosity="WARN")
+    params = {"moos": True, "verbosity": "WARN"}
     ports = ["moosdb"]
 
     def active_ports(self):

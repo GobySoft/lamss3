@@ -9,7 +9,7 @@ from missions.component.interprocess import Interprocess
 
 class Health(Component):
     requires = [Interprocess]
-    params = dict(request_interval=5, response_timeout=3)
+    params = {"request_interval": 5, "response_timeout": 3}
     plugs = ["goby_coroner.pb.cfg.j2"]
 
     def derived(self):

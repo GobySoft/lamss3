@@ -94,7 +94,7 @@ def test_duplicate_variant_for_one_concept_is_an_error(tree):
             from missions.platform.auv.glider import Glider
             @variant("deep")
             class GliderDeeper(Glider):
-                params = dict(max_depth=2000)
+                params = {"max_depth": 2000}
             """})
 
 

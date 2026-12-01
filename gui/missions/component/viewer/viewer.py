@@ -13,7 +13,7 @@ from missions.component.interprocess import Interprocess
 
 class Viewer(Component):
     requires = [Interprocess]
-    params = dict(http_address="localhost", marine_viewer="auto")
+    params = {"http_address": "localhost", "marine_viewer": "auto"}
     ports = {"liaison": "http"}
     plugs = ["goby_liaison.pb.cfg.j2", "pMarineViewer.moos.j2"]
 

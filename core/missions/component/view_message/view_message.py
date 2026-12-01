@@ -9,7 +9,7 @@ from missions.component.interprocess import Interprocess
 
 class ViewMessage(Component):
     requires = [Interprocess]
-    params = dict(generate_view_objects=True, destination=1)
+    params = {"generate_view_objects": True, "destination": 1}
     plugs = ["pViewMessage.moos.j2"]
 
     def derived(self):

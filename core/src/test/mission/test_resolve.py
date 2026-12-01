@@ -182,7 +182,7 @@ def test_subsystems_by_mode(tree):
 def test_derived_values_reach_the_dict(tree):
     m = resolve(tree({"extra/missions/component/depth/depth.py": """
         class Depth(Component):
-            params = dict(feet=10)
+            params = {"feet": 10}
             def derived(self):
                 return {"meters": round(self.params["feet"] * 0.3048, 3),
                         "platform_max": self.platform.params["max_depth"]}
@@ -190,7 +190,7 @@ def test_derived_values_reach_the_dict(tree):
         "extra/missions/platform/auv/glider/glider.py": """
         from missions.platform.auv import Auv
         class Glider(Auv):
-            params = dict(max_depth=200)
+            params = {"max_depth": 200}
             components = Auv.components + ["depth"]
         """}, remove=[k for k in __import__("conftest").BASIC if "glider_" in k]), "trial")
     depth = m.to_dict()["platform"]["glider"]["subsystem"]["main"]["component"]["depth"]
@@ -213,7 +213,7 @@ WEB = {
         from missions.component.logging import Logging
         from missions.component.web import Web
         class Auv(Platform):
-            params = dict(type="auv", max_depth=100, speed=1.5)
+            params = {"type": "auv", "max_depth": 100, "speed": 1.5}
             components = [Interprocess, Logging, Web]
         """,
 }
@@ -269,7 +269,7 @@ def test_explain_derived_value(tree):
         from missions.component.interprocess import Interprocess
         class Logging(Component):
             requires = [Interprocess]
-            params = dict(level="INFO", dir="log")
+            params = {"level": "INFO", "dir": "log"}
             def derived(self):
                 return {"path": self.params["dir"] + "/" + self.name}
         """})

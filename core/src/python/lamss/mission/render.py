@@ -362,7 +362,7 @@ class Renderer:
                  "", f"[group:{group}]", f"programs={','.join(f'{group}_{n}' for n in names)}"]
         for component, process, priority in programs:
             command = self.render_string(process.command, context, f"{component.path} {process.name} command")
-            program_env = dict(env, **process.environment)
+            program_env = {**env, **process.environment}
             program_env["PATH"] = f"{context['paths']['prefix']}/bin:%(ENV_PATH)s"
             program_env["LD_LIBRARY_PATH"] = f"{context['paths']['prefix']}/lib"
             lines += [
