@@ -4,7 +4,7 @@
 
 import pytest
 
-from lamss.mission import MissionError, resolve
+from lamss.mission import Component, MissionError, Process, resolve
 
 
 def test_tree_shape(tree):
@@ -182,7 +182,7 @@ def test_subsystems_by_mode(tree):
 def test_derived_values_reach_the_dict(tree):
     m = resolve(tree({"extra/missions/component/depth/depth.py": """
         class Depth(Component):
-            params = dict(feet=10)
+            params = {"feet": 10}
             def derived(self):
                 return {"meters": round(self.params["feet"] * 0.3048, 3),
                         "platform_max": self.platform.params["max_depth"]}
@@ -190,7 +190,7 @@ def test_derived_values_reach_the_dict(tree):
         "extra/missions/platform/auv/glider/glider.py": """
         from missions.platform.auv import Auv
         class Glider(Auv):
-            params = dict(max_depth=200)
+            params = {"max_depth": 200}
             components = Auv.components + ["depth"]
         """}, remove=[k for k in __import__("conftest").BASIC if "glider_" in k]), "trial")
     depth = m.to_dict()["platform"]["glider"]["subsystem"]["main"]["component"]["depth"]
@@ -213,7 +213,7 @@ WEB = {
         from missions.component.logging import Logging
         from missions.component.web import Web
         class Auv(Platform):
-            params = dict(type="auv", max_depth=100, speed=1.5)
+            params = {"type": "auv", "max_depth": 100, "speed": 1.5}
             components = [Interprocess, Logging, Web]
         """,
 }
@@ -269,7 +269,7 @@ def test_explain_derived_value(tree):
         from missions.component.interprocess import Interprocess
         class Logging(Component):
             requires = [Interprocess]
-            params = dict(level="INFO", dir="log")
+            params = {"level": "INFO", "dir": "log"}
             def derived(self):
                 return {"path": self.params["dir"] + "/" + self.name}
         """})
@@ -319,3 +319,27 @@ def test_location_of_a_key_set_on_its_own_line(tmp_path, monkeypatch):
     assert locate(Ref(Spread, "params"), "speed") == (str(source), 3)
     assert locate(Ref(Spread, "params"), "datum.lon") == (str(source), 5)
     assert locate(Ref(Spread, "overrides", key="a")) == (str(source), 7)
+
+
+def test_plugs_configure_the_processes():
+    """A .moos.j2 or .pb.cfg.j2 plug runs the program it is named after; `processes` replaces one
+    by name or adds a program no plug configures, and an inactive plug takes its process with it."""
+
+    class Sonar(Component):
+        plugs = ["pBeam.moos.j2", "goby_sonar.pb.cfg.j2", "pTrack.moos.j2", "pBeam.bhv.j2",
+                 "cleaner.sh.j2"]
+        processes = [Process("pTrack", "pTrack_wrapper {{ files.moos }}", autorestart=True),
+                     Process("cleaner", "sh cleaner.sh")]
+
+        def active_plugs(self):
+            return [p for p in self.plugs if p != "pTrack.moos.j2"] if self.params["quiet"] else self.plugs
+
+    sonar = Sonar()
+    sonar.params = {"quiet": False}
+    on = {p.name: p for p in sonar.active_processes()}
+    assert list(on) == ["pBeam", "goby_sonar", "pTrack", "cleaner"]
+    assert on["pBeam"].command == "pBeam {{ files.moos }}" and not on["pBeam"].health
+    assert on["goby_sonar"].command == "goby_sonar goby_sonar.pb.cfg" and on["goby_sonar"].health
+    assert on["pTrack"].autorestart is True
+    sonar.params = {"quiet": True}
+    assert [p.name for p in sonar.active_processes()] == ["pBeam", "goby_sonar", "cleaner"]

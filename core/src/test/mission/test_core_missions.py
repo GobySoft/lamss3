@@ -62,7 +62,7 @@ def test_render_is_reproducible_and_complete(tmp_path):
     main = Path("topside/main")
     assert {p.name for p in first if p.parent == main} == {
         "context.yaml", "env.sh", "supervisord.conf", "gobyd.pb.cfg", "goby_moos_gateway.pb.cfg",
-        "goby_coroner.pb.cfg", "goby_logger.pb.cfg", "last.moos", "liaison.pb.cfg"}
+        "goby_coroner.pb.cfg", "goby_logger.pb.cfg", "last.moos", "goby_liaison.pb.cfg"}
     assert "ProcessConfig = pViewMessage" in first[main / "last.moos"]
     assert 'expected_name: "goby_moos_gateway"' in first[main / "goby_coroner.pb.cfg"]
 
@@ -82,6 +82,20 @@ def test_moos_off_allocates_no_moosdb_port():
     assert interprocess.active_ports() == ["moosdb"]
     interprocess.params = {"moos": False, "verbosity": "WARN"}
     assert interprocess.active_ports() == []
+
+
+def test_moos_off_runs_only_gobyd():
+    registry()
+    from missions.component.interprocess import Interprocess
+
+    interprocess = Interprocess()
+    interprocess.params = {"moos": True, "verbosity": "WARN"}
+    on = {p.name: p for p in interprocess.active_processes()}
+    assert list(on) == ["gobyd", "MOOSDB", "goby_moos_gateway"]
+    assert on["goby_moos_gateway"].command.startswith("lamss_goby_moos_gateway ")
+    assert on["gobyd"].health and not on["MOOSDB"].health
+    interprocess.params = {"moos": False, "verbosity": "WARN"}
+    assert [p.name for p in interprocess.active_processes()] == ["gobyd"]
 
 
 def test_every_value_of_the_example_explains():

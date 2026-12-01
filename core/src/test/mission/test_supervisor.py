@@ -67,7 +67,7 @@ def test_failing_process_is_reported(checkout, capsys):
 
 
 def test_foreground_until_interrupted(checkout):
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
     process = subprocess.Popen([sys.executable, "-m", "lamss.mission", "sim", "harbor", "--foreground"],
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
                                start_new_session=True)

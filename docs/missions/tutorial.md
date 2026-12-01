@@ -21,9 +21,9 @@ The cruise is three small classes:
 ```python
 # core/missions/cruise/example/example.py
 class Example(Cruise):
-    fleet = "example_fleet"
-    environment = "synthetic"
-    params = dict(datum=dict(lat=42.358, lon=-71.087))
+    fleet = ExampleFleet
+    environment = Synthetic
+    params = {"datum": {"lat": 42.358, "lon": -71.087}}
 
 # core/missions/fleet/example_fleet/example_fleet.py
 class ExampleFleet(Fleet):
@@ -31,7 +31,7 @@ class ExampleFleet(Fleet):
 
 # core/missions/platform/topside/topside.py
 class Topside(Platform):
-    params = dict(type="topside")
+    params = {"type": "topside"}
     components = [Interprocess, Health, Logging, ViewMessage, optional("viewer")]
 ```
 
@@ -86,7 +86,7 @@ $ lm m generate example
 generated /home/me/lamss3/core/missions/build/example
 $ ls core/missions/build/example/topside/main
 context.yaml  env.sh  goby_coroner.pb.cfg  goby_logger.pb.cfg  goby_moos_gateway.pb.cfg
-gobyd.pb.cfg  last.moos  supervisord.conf
+gobyd.pb.cfg  supervisord.conf  last.moos
 ```
 
 Each file is a rendered [template](templates.md); `context.yaml` is what the templates saw. `gobyd.pb.cfg`:
@@ -101,7 +101,7 @@ interprocess {
 }
 ```
 
-`last.moos` holds the MOOS community, with `pViewMessage`'s block added by the `view_message` component as a [fragment](templates.md#fragments). Try `lm m generate example --set warp=10` and look again: `gobyd.pb.cfg` gains `simulation { time { use_sim_time: true warp_factor: 10 } }` and `last.moos` has `MOOSTimeWarp = 10`. The [output page](output.md) describes `supervisord.conf` and `env.sh`.
+`last.moos` holds the MOOS community: `interprocess`'s header, then `pViewMessage`'s block, added by the `view_message` component as a [plug](templates.md#plugs). Try `lm m generate example --set warp=10` and look again: `gobyd.pb.cfg` gains `simulation { time { use_sim_time: true warp_factor: 10 } }` and `last.moos` has `MOOSTimeWarp = 10`. The [output page](output.md) describes `supervisord.conf` and `env.sh`.
 
 ## 3. Run
 
@@ -149,7 +149,7 @@ from missions.cruise.example import Example
 
 @variant("fast")
 class ExampleFast(Example):
-    params = dict(warp=10)
+    params = {"warp": 10}
 ```
 
 ```
@@ -169,20 +169,19 @@ The variant's instance is `example_fast`, with its own directories, so it can ru
 Goby's `goby_opencpn_interface` serves the vehicles' positions as AIS to OpenCPN. A component runs it. Create `core/missions/component/opencpn/opencpn.py`:
 
 ```python
-from lamss.mission import Component, Process
+from lamss.mission import Component
 
 from missions.component.interprocess import Interprocess
 
 
 class Opencpn(Component):
     requires = [Interprocess]
-    params = dict(mmsi_start=988700000)
+    params = {"mmsi_start": 988700000}
     ports = ["ais"]
-    processes = [Process("goby_opencpn_interface", "goby_opencpn_interface opencpn.pb.cfg",
-                         "opencpn.pb.cfg.j2")]
+    plugs = ["goby_opencpn_interface.pb.cfg.j2"]
 ```
 
-and its template beside it, `core/missions/component/opencpn/opencpn.pb.cfg.j2`, which starts with the shared Goby `app` and `interprocess` blocks:
+and its template beside it, `core/missions/component/opencpn/goby_opencpn_interface.pb.cfg.j2`, which starts with the shared Goby `app` and `interprocess` blocks:
 
 ```jinja
 {% include "app.pb.cfg.j2" %}
@@ -213,7 +212,7 @@ $ lm m list example
 ...
   variants: fast, opencpn
 $ lm m generate example opencpn
-$ cat core/missions/build/example_opencpn/topside/main/opencpn.pb.cfg
+$ cat core/missions/build/example_opencpn/topside/main/goby_opencpn_interface.pb.cfg
 app {
   glog_config { tty_verbosity: WARN }
 }

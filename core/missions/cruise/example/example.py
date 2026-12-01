@@ -4,8 +4,11 @@
 
 from lamss.mission import Cruise
 
+from missions.environment.synthetic import Synthetic
+from missions.fleet.example_fleet import ExampleFleet
+
 
 class Example(Cruise):
-    fleet = "example_fleet"
-    environment = "synthetic"
-    params = dict(datum=dict(lat=42.358, lon=-71.087))
+    fleet = ExampleFleet
+    environment = Synthetic
+    params = {"datum": {"lat": 42.358, "lon": -71.087}}

@@ -16,7 +16,7 @@ class E(Component): pass
 
 
 class Base(Platform):
-    params = dict(depth=10, speed=1)
+    params = {"depth": 10, "speed": 1}
     components = [A, B, C]
 
 
@@ -28,7 +28,7 @@ class One(Base):
 @variant("two")
 class Two(Base):
     components = Base.components + [E]
-    params = dict(speed=2)
+    params = {"speed": 2}
 
 
 def test_variant_targets_its_base():
@@ -68,7 +68,7 @@ def test_explicit_attribute_resolves_a_conflict():
 def test_conflicting_params_are_reported():
     @variant("slow")
     class Slow(Base):
-        params = dict(speed=0.5)
+        params = {"speed": 0.5}
 
     with pytest.raises(VariantConflict, match="params 'speed': Two sets 2, Slow sets 0.5"):
         @variant("two_slow")

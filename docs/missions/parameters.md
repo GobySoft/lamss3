@@ -26,7 +26,7 @@ So a value set by a variant beats one from the cruise's `overrides` even when th
 
 ## Merging
 
-- Nested dictionaries merge key by key: a cruise with `params = dict(datum=dict(lat=42.5))` keeps the default `datum.lon`.
+- Nested dictionaries merge key by key: a cruise with `params = {"datum": {"lat": 42.5}}` keeps the default `datum.lon`.
 - Any other value, lists included, replaces what was there.
 - Values must be plain data: strings, numbers, booleans, `None`, lists and dictionaries. Keys are non-empty strings without `.`.
 
@@ -45,7 +45,7 @@ class Pair(Fleet):
 
 
 class Trial(Cruise):
-    fleet = "pair"
+    fleet = Pair
     overrides = {"platform.glider.speed": 0.5}
 ```
 

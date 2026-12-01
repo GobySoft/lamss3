@@ -18,8 +18,8 @@ lm m sim example
 
 | Process | Command | Configuration |
 |---|---|---|
-| `goby_liaison` | `goby_liaison liaison.pb.cfg` | [`liaison.pb.cfg.j2`](../../../missions/component/viewer/liaison.pb.cfg.j2) |
-| `pMarineViewer` | `pMarineViewer last.moos` | [`pMarineViewer.moos.j2`](../../../missions/component/viewer/pMarineViewer.moos.j2), a fragment of `last.moos` |
+| `goby_liaison` | `goby_liaison goby_liaison.pb.cfg` | [`goby_liaison.pb.cfg.j2`](../../../missions/component/viewer/goby_liaison.pb.cfg.j2) |
+| `pMarineViewer` | `pMarineViewer last.moos` | [`pMarineViewer.moos.j2`](../../../missions/component/viewer/pMarineViewer.moos.j2), a plug of the subsystem's MOOS file |
 
 - It requires the [`interprocess`](../../../../core/src/doc/missions/components.md#interprocess) component and needs a port, `liaison`, [allocated](../../../../docs/missions/templates.md#ports) from the `http` port range (50000 by default, away from MOOS's 9000s); `lm m show <cruise>` prints it as the subsystem's `ports.liaison`, and goby_liaison serves on `http://<http_address>:<port>/`.
 - goby_liaison answers health requests, so the [`health`](../../../../core/src/doc/missions/components.md#health) component expects it. Its access log and its commander database are in the subsystem's run directory.

@@ -32,7 +32,7 @@ extra/missions/
 (The fixture tree of [`core/src/test/mission/conftest.py`](../../core/src/test/mission/conftest.py).)
 
 - The top-level directories are the concept kinds: `cruise/`, `fleet/`, `platform/`, `subsystem/`, `component/` and `environment/`. Their base classes are built into `lamss.mission`, so no toolbox defines `cruise/cruise.py`.
-- `templates/`, `data/`, `build/`, `log/`, `run/` and `test/` are reserved at any depth and hold no classes. Directories starting with `.` or `_` are skipped, as are `.py` files starting with `_`.
+- `data/`, `build/`, `log/`, `run/` and `test/` are reserved at any depth and hold no classes; a class keeps its data files in a `data/` beside it (`environment/atlantic/mass_bay/data/`). Templates live beside the class that uses them, or in `component/` itself for those every component may include ([Templates](templates.md#where-templates-are-found)). Directories starting with `.` or `_` are skipped, as are `.py` files starting with `_`.
 - Any other top-level directory is an error.
 - Under `environment/`, a `component/` subtree holds components that simulate the environment (`environment/component/ocean_model/...`); its classes are components.
 
@@ -48,13 +48,13 @@ from missions.component.health import Health
 
 
 class Glider(Auv):
-    params = dict(max_depth=200, speed=0.3)
+    params = {"max_depth": 200, "speed": 0.3}
     components = Auv.components + [Health]
 ```
 
 `x/x.py` is the code of package `missions.<path>.x`, so `from missions.platform.auv import Auv` works. A variant file is a module of that package: `from missions.platform.auv.glider.glider_deep import GliderDeep`.
 
-To avoid an import from a toolbox that may be inactive, name the class instead: `fleet = "pair"`, `requires = ["interprocess"]`, `components = [optional("viewer")]`.
+Import the classes a concept uses: `fleet = Pair`, `requires = [Interprocess]`. Name a class instead only when it is in a toolbox that may be inactive, where the import would fail: `fleet = "pair"`, `requires = ["interprocess"]`, `components = [optional("viewer")]`.
 
 ## Toolboxes extend each other's trees
 

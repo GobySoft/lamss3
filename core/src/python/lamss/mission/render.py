@@ -31,7 +31,8 @@ from .concept import Component, Platform, Process, Subsystem
 from .errors import MissionError
 from .resolve import Mission
 
-PACKAGE_TEMPLATES = Path(__file__).parent / "templates"
+# plugs of these kinds (file suffixes) are assembled into one file per subsystem; see assembled_files
+ASSEMBLED = ("moos", "bhv")
 # priority = PRIORITY_STEP * (component index + 1) + process index, so earlier components start first
 PRIORITY_STEP = 10
 # sun_path holds 107 bytes; supervisord binds <path>.<pid> first and gobyd adds suffixes
@@ -208,8 +209,8 @@ class Renderer:
                 d = self.registry.directory_of(cls)
                 if d is not None:
                     dirs.append(d)
-        dirs += [t.missions / "templates" for t in reversed(self.registry.toolboxes)]
-        dirs.append(PACKAGE_TEMPLATES)
+            # the built-in Component's directory: templates every component can include
+            dirs += [t.missions / "component" for t in reversed(self.registry.toolboxes)]
         unique: list[Path] = []
         for d in dirs:
             if d.is_dir() and d not in unique:
@@ -250,7 +251,6 @@ class Renderer:
             "build": str(lay.subsystem_build(platform.name, subsystem.name)),
             "run": str(lay.subsystem_run(platform.name, subsystem.name)),
             "log": str(lay.subsystem_log(platform.name, subsystem.name)),
-            "data": {t.name: str(t.missions / "data") for t in self.registry.toolboxes},
             "proto_libs": proto_libraries(lay.root, lay.prefix, self.toolbox_names),
         }
 
@@ -269,6 +269,7 @@ class Renderer:
             "subsystem": subsystem_dict,
             "component": subsystem_dict["component"],
             "paths": self.paths(platform, subsystem),
+            "files": assembled_files(platform.name, subsystem.name),
             "platforms": {name: p for name, p in d["platform"].items() if name != platform.name},
         }
 
@@ -311,32 +312,34 @@ class Renderer:
         context = self.context(platform, subsystem)
         written = [_write(out / "context.yaml", _yaml(context))]
 
-        fragments: dict[str, list[str]] = {}
-        for component in subsystem.components:
-            for target, names in component.active_fragments().items():
-                for name in names:
-                    fragments.setdefault(target, []).append(self.render_template(name, context, component))
-        context = dict(context, fragments=fragments)
-
+        assembled = {kind: [] for kind in ASSEMBLED}
+        reserved = {"context.yaml", "env.sh", "supervisord.conf", *context["files"].values()}
         files: dict[str, str] = {}
         programs: list[tuple[Component, Process, int]] = []
         for index, component in enumerate(subsystem.components):
-            names = component.active_templates()
             processes = component.active_processes()
-            names += [p.config_template for p in processes if p.config_template]
-            for name in names:
+            for name in component.active_plugs():
                 target = _output_name(name)
-                if target in ("context.yaml", "env.sh", "supervisord.conf"):
-                    raise MissionError(f"{component.path}: template {name} would overwrite {target}")
+                text = self.render_template(name, context, component)
+                kind = Path(target).suffix.lstrip(".")
+                if kind in assembled:
+                    assembled[kind].append(text)
+                    continue
+                if target in reserved:
+                    raise MissionError(f"{component.path}: plug {name} would overwrite {target}")
                 if target in files:
-                    raise MissionError(f"{subsystem.path}: two templates render {target} ({files[target]} "
+                    raise MissionError(f"{subsystem.path}: two plugs render {target} ({files[target]} "
                                        f"and {component.path})")
                 files[target] = component.path
-                written.append(_write(out / target, self.render_template(name, context, component)))
+                written.append(_write(out / target, text))
             for j, process in enumerate(processes):
                 if j >= PRIORITY_STEP:
                     raise MissionError(f"{component.path} has more than {PRIORITY_STEP} processes")
                 programs.append((component, process, PRIORITY_STEP * (index + 1) + j))
+
+        for kind, parts in assembled.items():
+            if parts:
+                written.append(_write(out / context["files"][kind], _assemble(parts)))
 
         env = self.environment_variables(context, subsystem.components)
         written.append(_write(out / "env.sh", env_sh(env)))
@@ -357,7 +360,7 @@ class Renderer:
                  "", f"[group:{group}]", f"programs={','.join(f'{group}_{n}' for n in names)}"]
         for component, process, priority in programs:
             command = self.render_string(process.command, context, f"{component.path} {process.name} command")
-            program_env = dict(env, **process.environment)
+            program_env = {**env, **process.environment}
             program_env["PATH"] = f"{context['paths']['prefix']}/bin:%(ENV_PATH)s"
             program_env["LD_LIBRARY_PATH"] = f"{context['paths']['prefix']}/lib"
             lines += [
@@ -423,6 +426,15 @@ def _template_location(error: jinja2.TemplateError, name: str) -> tuple[str, Opt
             location = (Path(filename).name, tb.tb_lineno)
         tb = tb.tb_next
     return location
+
+
+def assembled_files(platform: str, subsystem: str) -> dict[str, str]:
+    """The files that every plug of a kind in ASSEMBLED goes into, by kind."""
+    return {"moos": "last.moos", "bhv": f"{platform}__{subsystem}.bhv"}
+
+
+def _assemble(parts: Sequence[str]) -> str:
+    return "\n".join(p if p.endswith("\n") else p + "\n" for p in parts)
 
 
 def _output_name(template: str) -> str:

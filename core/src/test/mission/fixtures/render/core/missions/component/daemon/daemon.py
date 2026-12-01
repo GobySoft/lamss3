@@ -5,9 +5,10 @@ from lamss.mission import Component, Process
 
 
 class Daemon(Component):
-    params = dict(seconds=300)
+    params = {"seconds": 300}
     ports = ["daemon"]
-    processes = [Process("daemon", "sleep {{ component.daemon.seconds }}", "daemon.cfg.j2")]
+    plugs = ["daemon.cfg.j2"]
+    processes = [Process("daemon", "sleep {{ component.daemon.seconds }}")]
 
     def environment(self, paths):
         return {"DAEMON_PORT": str(self.subsystem.allocated_ports["daemon"])}

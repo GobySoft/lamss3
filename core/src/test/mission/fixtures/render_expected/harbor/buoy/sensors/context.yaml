@@ -58,10 +58,10 @@ paths:
   build: @ROOT@/extra/missions/build/harbor/buoy/sensors
   run: @ROOT@/extra/missions/run/harbor/buoy/sensors
   log: @ROOT@/extra/missions/run/harbor/log/buoy/sensors
-  data:
-    core: @ROOT@/core/missions/data
-    extra: @ROOT@/extra/missions/data
   proto_libs: []
+files:
+  moos: last.moos
+  bhv: buoy__sensors.bhv
 platforms:
   shore:
     name: shore
