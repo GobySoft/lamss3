@@ -60,7 +60,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.venv is None:
         parser.error("give --venv, or set LAMSS_ROOT (source the lamss environment)")
-    create(args.venv)
+    if problem(args.venv) is not None:
+        create(args.venv)
     print(f"{args.venv} is ready for the Display Center")
     return 0
 

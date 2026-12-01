@@ -65,7 +65,7 @@ The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit
 
 ```sh
 lm tb activate mit gui
-lamss_display_venv                                # once: Bokeh and websockets from PyPI
+lm dep install                                    # also Bokeh and websockets from PyPI
 lm m sim mbat displays                            # prints `displays: http://localhost:50001/`
 ```
 

@@ -16,7 +16,8 @@ def run(module, argv=None):
     reason = problem(venv)
     if reason:
         print(f"{program}: the Display Center's Python environment is not ready: {reason}.\n"
-              f"Create it with `lamss_display_venv` (downloads Bokeh and websockets from PyPI).",
+              f"Create it with `lamss dependencies install` or `lamss_display_venv` "
+              f"(downloads Bokeh and websockets from PyPI).",
               file=sys.stderr)
         sys.exit(1)
     packages = str(Path(__file__).resolve().parents[1])

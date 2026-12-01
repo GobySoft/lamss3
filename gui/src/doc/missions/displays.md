@@ -8,9 +8,8 @@ On a **topside** (`server: auto`), `lamssDC_server` serves the page and relays p
 
 ```sh
 lm tb activate mit gui
-lm dep install            # pybind11-dev and python3-dev for pymoos, python3-numpy and python3-scipy
+lm dep install            # apt packages for pymoos and the plots, then Bokeh and websockets from PyPI
 lm b
-lamss_display_venv        # once: Bokeh and websockets from PyPI (needs network)
 lm m sim mbat displays    # prints `displays: http://localhost:<port>/`
 ```
 
@@ -19,8 +18,8 @@ lm m sim mbat displays    # prints `displays: http://localhost:<port>/`
 The Display Center needs Bokeh and websockets, which are not packaged for Ubuntu in usable versions, and `pymoos`, which has no PyPI release for Python 3.11 or later:
 
 - `pymoos` is built by the gui toolbox from [`gui/src/thirdparty/python-moos`](../../thirdparty/python-moos/README.md) against apt's libMOOS and `pybind11-dev`, and installed with the lamss Python packages. Without `pybind11-dev` it is not built and the build says so.
-- `lamss_display_venv` creates a virtual environment, `$LAMSS_ROOT/build/gui-venv` (or `$LAMSS_DISPLAY_VENV`), on top of apt's numpy, scipy and PyYAML, and installs the versions pinned in [`requirements.txt`](../../python/lamss_display/requirements.txt): Bokeh 3.9.2 and websockets 15.0.1. It downloads them, so it is not part of `lamss build`; run it again when `requirements.txt` changes.
-- `lamssDC_server`, `btr_plot`, `tloss_display` and `small_uVis` are launchers that run the program in that environment. Without it they exit with a message saying to run `lamss_display_venv`, so the mission shows them `FATAL` and everything else runs as usual.
+- `lamss dependencies install` creates a virtual environment, `$LAMSS_ROOT/build/gui-venv` (or `$LAMSS_DISPLAY_VENV`), on top of apt's numpy, scipy and PyYAML, and installs the versions pinned in [`requirements.txt`](../../python/lamss_display/requirements.txt): Bokeh 3.9.2 and websockets 15.0.1. It is the gui toolbox's `source` dependency ([`lamss_display_venv.sh`](../../sh/lamss_display_venv.sh)); `lm dep install --apt-only` skips it, and the installed `lamss_display_venv` does the same on its own. It downloads them, so it is not part of `lamss build`; run either again when `requirements.txt` changes.
+- `lamssDC_server`, `btr_plot`, `tloss_display` and `small_uVis` are launchers that run the program in that environment. Without it they exit with a message saying to run `lamss_display_venv` (or `lm dep install`), so the mission shows them `FATAL` and everything else runs as usual.
 
 ## Parameters
 
