@@ -6,7 +6,7 @@
 
 | Component | Processes | Placed by | Notes |
 |---|---|---|---|
-| [`bathymetry`](../../../missions/component/bathymetry/bathymetry.py) | [iNoaaBathy](../apps/iNoaaBathy.md) | an environment's `components` | reads `environment.data_dir`/`environment.bathymetry.file` (NetCDF); `publish_interval` (5 s) |
+| [`bathymetry`](../../../missions/component/bathymetry/bathymetry.py) | [iNoaaBathy](../apps/iNoaaBathy.md) | an environment's `components` | reads `environment.bathymetry.data`, a NetCDF file in the `lamss-virtual-ocean` bucket, or else `environment.data_dir`/`environment.bathymetry.file`; `publish_interval` (5 s) |
 | [`gps_sim`](../../../missions/component/gps_sim/gps_sim.py) | [uSimGPS](../apps/uSimGPS.md) | a platform's simulation subsystem | fixes while shallower than `max_depth` (5 m), every `interval` (2 s), after `min_time` (15 s) at the surface |
 | [`targets`](../../../missions/component/targets/targets.py) | [uSimTargets](../apps/uSimTargets.md) | a platform's simulation subsystem | starts the cruise's `target` (`x`, `y`, `depth`, `heading`, `speed`, `freq`, `bandwidth`, `spl`, `strength`, `tones`) as `auto_target`; more arrive as `TGT_STATE_IN` |
 | [`ctd_ocean_model`](../../../missions/component/ctd_ocean_model/ctd_ocean_model.py) | [uSimCTD_OceanModel](../apps/uSimCTD_OceanModel.md) | an environment's `platform_components` (a platform's main subsystem) | see [ocean model](#ocean-model); `publish_interval` (1 s) |
