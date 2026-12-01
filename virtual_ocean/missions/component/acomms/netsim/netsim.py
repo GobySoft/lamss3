@@ -4,7 +4,8 @@
 the fleet): pAcommsHandler's UDP driver sends every packet to netsim_udp, which delivers it to the
 other modems after the travel time, if it arrives. iNetSimManager reports the platform's position
 (its NODE_REPORT) to netsim_manager; a platform without one, such as a ship holding station, sets
-its `position` (x, y, depth) instead. Simulation only."""
+its `position` (x, y, depth) instead, or takes x and y from the cruise parameter `station` names
+(such as `gateway_buoy`). Simulation only."""
 
 from lamss.mission import MissionError
 
@@ -12,12 +13,22 @@ from missions.component.acomms import Acomms
 
 
 class NetsimAcomms(Acomms):
-    params = {"ip": "127.0.0.1", "position": {"x": None, "y": None, "depth": None}}
+    params = {"ip": "127.0.0.1", "position": {"x": None, "y": None, "depth": None}, "station": None}
     ports = ["acomms"]
     plugs = Acomms.plugs + ["iNetSimManager.moos.j2"]
 
+    def position(self):
+        position = dict(self.params["position"])
+        station = self.params["station"]
+        if station:
+            cruise = self.platform.parent.parent
+            if station not in cruise.params:
+                raise MissionError(f"{self.path}: station '{station}' is not a parameter of cruise {cruise.name}")
+            position.update(x=cruise.params[station]["x"], y=cruise.params[station]["y"])
+        return position
+
     def stationary(self):
-        return self.params["position"]["x"] is not None
+        return self.position()["x"] is not None
 
     def active_plugs(self):
         return [p for p in self.plugs if not self.stationary() or p != "iNetSimManager.moos.j2"]

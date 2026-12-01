@@ -51,12 +51,13 @@ A spec that a variant adds (`Unicorn(topside="resolution")`) is in the variant l
 
 Asking for a variant replaces each concept it changes by the variant class wherever the cruise uses it: `two_auv` replaces the cruise `Mbat` by `MbatTwoAuv` and its fleet `MitBf21` by `MitBf21TwoAuv`, still named `mit_bf21`. A variant of a platform replaces it the same way, keeping the overrides and name of the spec that listed it.
 
+- *This item written by Claude.* A variant of a class also applies to each subclass of it that the cruise uses, unless the subclass has a variant of that name of its own. `displays` and `netsim` are variants of `MitTopside`, so both its ships, Resolution and Pelagia, get them. The engine builds the subclass's variant, `ResolutionDisplays`, from the variant and the subclass: the variant's changes to its base's lists are applied to the subclass's own lists, as for a [combination](#combining-variants), and its `params` and `overrides` are in the variant layer. A change that clashes with the subclass's own list is an error: give the subclass its own variant.
 - One name may be defined for several concepts, once each, and they are applied together: `two_auv` is a variant of both the cruise and the fleet. Defining it twice for one concept is an error.
 - The variant must change something the cruise uses: `python3 -m lamss.mission show example ci` fails with `variant 'ci' does not apply to cruise example (it changes cruise/mbat)`.
 - *This item written by Claude.* It must apply fully, or the cruise is refused with `variant '<name>' only partly applies to cruise <cruise>`:
   - every kind of concept it changes somewhere (cruise, fleet, environment, platform, component), it must also change in this cruise. A `ci` that changes the cruise `Mbat` and the platform Macrura is refused for another cruise using Macrura until that cruise has its own `ci`. A platform variant that sets its own subsystems' parameters needs no such half: it does that in its `overrides` (see [Parameters](parameters.md#overriding-a-parameter));
-  - every platform type it changes (`topside`, `auv`), it must change on every platform of that type in this cruise. `displays` changes the topside Resolution, so it is refused for `irminger`, whose topside is Pelagia.
-  `list` shows only the variants that apply fully.
+  - every platform type it changes (`topside`, `auv`), it must change on every platform of that type in this cruise. A `radio` variant of `Resolution` alone would be refused for a cruise whose fleet also has Pelagia.
+  In `run` mode, where there is no environment, a variant's environment half is not required. `list` shows only the variants that apply fully.
 - An unknown name lists the known ones: `show mbat nope` fails with `no variant named 'nope' (variants: ci, two_auv)`.
 - Variant names are letters, digits and `_`.
 

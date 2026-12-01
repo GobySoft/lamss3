@@ -22,9 +22,11 @@ LIST_ATTRIBUTES = ("components", "sim_components", "run_components", "subsystems
                    "processes", "templates", "requires")
 DICT_ATTRIBUTES = ("params", "overrides")
 _VARIANT = "_lamss_variant"
+_TARGET = "_lamss_target"
+_APPLIED = "_lamss_applied"
 _IGNORED = {"__module__", "__qualname__", "__doc__", "__dict__", "__weakref__",
             "__annotations__", "__orig_bases__", "__firstlineno__", "__static_attributes__",
-            _VARIANT}
+            _VARIANT, _TARGET, _APPLIED}
 
 
 def is_variant(cls: type) -> bool:
@@ -39,6 +41,8 @@ def variant_target(cls: type) -> type:
     """The concept a variant class changes: its nearest non-variant ancestor."""
     if not is_variant(cls):
         return cls
+    if _TARGET in cls.__dict__:
+        return cls.__dict__[_TARGET]
     targets = {variant_target(base) for base in cls.__bases__}
     if len(targets) != 1:
         names = ", ".join(sorted(t.__name__ for t in targets))
@@ -49,6 +53,38 @@ def variant_target(cls: type) -> type:
 def variant_classes(cls: type) -> list[type]:
     """The variant classes in `cls`'s MRO, lowest precedence first."""
     return [c for c in reversed(cls.__mro__) if is_variant(c)]
+
+
+def applied_variant(cls: type) -> type:
+    """The variant written in a file that `cls` is, or was built from by `apply_to`."""
+    return cls.__dict__.get(_APPLIED, cls)
+
+
+def apply_to(variant_cls: type, cls: type) -> type:
+    """`variant_cls`, a variant of a base of `cls`, applied to `cls`: a variant of `cls` whose lists
+    carry both `cls`'s and `variant_cls`'s changes to that base."""
+    target = variant_target(variant_cls)
+    attrs: dict[str, Any] = {"__module__": cls.__module__, _VARIANT: variant_name(variant_cls),
+                             _TARGET: cls, _APPLIED: variant_cls}
+    conflicts = []
+    for attr in LIST_ATTRIBUTES:
+        if not hasattr(target, attr):
+            continue
+        base = list(getattr(target, attr))
+        changed = [(c.__name__, list(getattr(c, attr))) for c in (cls, variant_cls)]
+        try:
+            attrs[attr] = merge_lists(base, [c for c in changed if c[1] != base])
+        except VariantConflict as e:
+            conflicts.append(f"{attr}: {e}")
+    if conflicts:
+        raise VariantConflict(
+            f"variant {variant_cls.__name__} ({variant_name(variant_cls)}) of {target.__name__} "
+            f"conflicts with {cls.__name__}; give {cls.__name__} a "
+            f"{variant_name(variant_cls)} variant of its own:\n  " + "\n  ".join(conflicts))
+    suffix = variant_cls.__name__.removeprefix(target.__name__)
+    name = cls.__name__ + suffix if suffix != variant_cls.__name__ else f"{cls.__name__}_{variant_cls.__name__}"
+    attrs["__qualname__"] = name
+    return type(variant_cls)(name, (variant_cls, cls), attrs)
 
 
 def variant(name: str) -> Callable[[T], T]:

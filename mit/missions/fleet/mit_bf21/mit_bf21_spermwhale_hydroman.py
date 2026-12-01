@@ -8,7 +8,7 @@ from missions.fleet.mit_bf21 import MitBf21
 from missions.platform.auv.hybrid.lamss_hybrid.lamss_hybrid_hydroman import overrides
 from missions.platform.auv.hybrid.lamss_hybrid.spermwhale import Spermwhale
 from missions.platform.auv.hybrid.lamss_hybrid.spermwhale.spermwhale_hydroman import ACTUATORS, MODEL
-from missions.platform.topside.resolution import Resolution
+from missions.platform.topside.mit_topside.resolution import Resolution
 
 
 @variant("spermwhale_hydroman")

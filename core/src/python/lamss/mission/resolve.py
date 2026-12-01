@@ -23,7 +23,7 @@ from .errors import MissionError
 from .location import Location, Ref, class_location, locate, method_location
 from .params import Explanation, Params
 from .registry import Registry
-from .variant import is_variant, variant_target
+from .variant import applied_variant, apply_to, is_variant, variant_target
 
 OWN_KIND = {"component": "default", "subsystem": "default", "environment": "default",
             "platform": "platform", "fleet": "fleet", "cruise": "cruise"}
@@ -182,9 +182,11 @@ class Mission:
         out = [Explanation(key, "listed", origin.listed or "the command line", value, False,
                            locate(origin.ref))]
         if origin.replaced is not None:
-            out.append(Explanation(key, "variant", f"{origin.cls.__name__} replaces "
+            written = applied_variant(origin.cls)
+            via = f" ({written.__name__} applied)" if written is not origin.cls else ""
+            out.append(Explanation(key, "variant", f"{origin.cls.__name__}{via} replaces "
                                    f"{origin.replaced.__name__} (variant {self.variant})", value, False,
-                                   class_location(origin.cls)))
+                                   class_location(written)))
         out.append(Explanation(key, "class", self._where(origin.cls), value, True,
                                class_location(origin.cls)))
         return out
@@ -260,6 +262,7 @@ class _Resolver:
         self.params: dict[str, Params] = {}
         self.origins: dict[str, Origin] = {}
         self.replaced: dict[type, type] = {}
+        self.applied: dict[type, type] = {}
 
     def lookup(self, entry: Any, base: type, where: str) -> Optional[type]:
         if isinstance(entry, OptionalRef):
@@ -275,10 +278,20 @@ class _Resolver:
         if cls is None or not issubclass(cls, base):
             raise MissionError(f"{where}: {entry!r} is not a {base.kind}")
         self.used.add(cls)
-        substitute = self.substitutions.get(cls, cls)
+        substitute = self.substitutions.get(cls) or self.inherited_variant(cls) or cls
         if substitute is not cls:
             self.replaced[substitute] = cls
         return substitute
+
+    def inherited_variant(self, cls: type) -> Optional[type]:
+        """The variant of `cls`'s nearest base that has one, applied to `cls`."""
+        for base in cls.__mro__[1:]:
+            if base in self.substitutions:
+                self.used.add(base)
+                if cls not in self.applied:
+                    self.applied[cls] = apply_to(self.substitutions[base], cls)
+                return self.applied[cls]
+        return None
 
     def node(self, cls: type, entry: Any, origin: Optional[tuple[type, str]], key: str,
              name: str, parent: Optional[Concept]) -> Concept:
@@ -369,7 +382,7 @@ class _Resolver:
             raise MissionError(f"variant '{self.variant}' does not apply to cruise {cruise.name} "
                                f"(it changes {changes})")
         if self.variant:
-            problems = variant_problems(list(self.substitutions.values()), self.used, platforms)
+            problems = variant_problems(list(self.substitutions.values()), self.used, platforms, self.mode)
             if problems:
                 raise MissionError(f"variant '{self.variant}' only partly applies to cruise {cruise.name}: "
                                    + "; ".join(problems))
@@ -547,14 +560,17 @@ def platform_type(cls: type) -> Optional[str]:
     return None
 
 
-def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequence[Platform]) -> list[str]:
+def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequence[Platform],
+                     mode: str) -> list[str]:
     """Why a variant would only partly apply to a mission, where `used` holds the classes the mission
     looks up and `platforms` its resolved platforms: a kind of concept it changes elsewhere but not
     here (a cruise half for another cruise), or a platform type it changes but not every platform of
-    that type here (resolution's half but not pelagia's)."""
+    that type here (a half for one ship's class but not the other's)."""
     targets = {variant_target(c) for c in classes}
     problems = []
     for kind in sorted({t.kind for t in targets}):
+        if kind == "environment" and mode == "run":
+            continue
         of_kind = sorted(t.__name__ for t in targets if t.kind == kind)
         if not any(t in used for t in targets if t.kind == kind):
             problems.append(f"it changes {kind} {', '.join(of_kind)} but not this cruise's {kind}")
@@ -562,7 +578,7 @@ def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequen
     for platform in platforms:
         base = variant_target(type(platform))
         kind = platform_type(base)
-        if kind in changed_types and base not in targets:
+        if kind in changed_types and not any(issubclass(base, t) for t in targets):
             problems.append(f"it changes {kind} {changed_types[kind].__name__} but not {kind} "
                             f"{platform.name} ({base.__name__})")
     return problems
