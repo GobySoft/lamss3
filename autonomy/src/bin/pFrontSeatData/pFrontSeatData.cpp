@@ -1,11 +1,16 @@
+// Copyright 2023-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "goby/moos/goby_moos_app.h"
-//#include "mantaray_anchor.pb.h"
+#include "goby/moos/moos_geodesy.h"
 #include <MOOS/libMOOS/Utils/MOOSUtilityFunctions.h>
+#include <cmath>
 #include <unordered_map>
 
 #include "pFrontSeatData_config.pb.h"
 
 using goby::glog;
+using lamss::autonomy::pFrontSeatDataConfig;
 
 const double bathy_z_not_present = 99999;
 
