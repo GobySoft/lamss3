@@ -51,3 +51,5 @@ f03eea47cf9460504196de482cc699b61ce2b70a
 62a6ec70a7f904cdc6aaf81931c66207ae644d28
 # Format python-moos with clang-format
 7544e833a99271f0b37cfa61b0cdbb18abb54aca
+# Format iDurip and lib_durip with clang-format
+93bae34099efe6951d28b35de8c0acf7cfae08ea
