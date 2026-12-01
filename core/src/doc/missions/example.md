@@ -72,4 +72,4 @@ It runs in three places:
 
   then fails if any mission process is left running, and prints the processes' logs when a step fails.
 
-The engine's tests of the real trees are in [`core/src/test/mission/test_core_missions.py`](../../test/mission/test_core_missions.py): `example` with and without `gui`, its rendered files, that turning MOOS off is refused while `view_message` is listed, and that `warp` reaches the Goby apps and `last.moos`.
+The engine's tests of the real trees are in [`core/src/test/mission/test_core_missions.py`](../../test/mission/test_core_missions.py): `example` with and without `gui`, its rendered files, that turning MOOS off is refused while `view_message` is listed, and that `warp` reaches the Goby apps and the MOOS file.

@@ -5,5 +5,3 @@ Community    = {{ component.interprocess.community }}
 MOOSTimeWarp = {{ cruise.warp }}
 LatOrigin    = {{ cruise.datum.lat }}
 LongOrigin   = {{ cruise.datum.lon }}
-{% for fragment in fragments.get("last.moos", []) %}
-{{ fragment }}{% endfor %}

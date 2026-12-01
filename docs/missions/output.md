@@ -36,7 +36,7 @@ extra/missions/
 │   ├── mission.yaml                      the whole mission dictionary
 │   ├── shore/main/
 │   │   ├── context.yaml                  what this subsystem's templates saw
-│   │   ├── daemon.cfg, last.moos         rendered templates
+│   │   ├── daemon.cfg, shore__main.moos  rendered plugs
 │   │   ├── env.sh                        environment, for running a process by hand
 │   │   └── supervisord.conf              one group, one program per process
 │   ├── buoy/main/...
