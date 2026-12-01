@@ -1,7 +1,9 @@
-import "dccl/protobuf/option_extensions.proto";
-import "goby/protobuf/option_extensions.proto";
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
-package lamss.hybrid_uuv.protobuf;
+syntax = "proto2";
+
+package lamss.autonomy.hybrid_uuv;
 
 // ==============================================================================================
 // Frontseat related
@@ -444,4 +446,3 @@ enum VelRefPlaneEnum
     WATER = 2;
     ICE = 3;
 }
-// ----------------------------------------------------

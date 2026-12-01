@@ -4,6 +4,7 @@
 lamss_add_proto(protobuf
   PROTOS
     lamss/autonomy/deploy.proto
+    lamss/autonomy/hybrid_uuv_frontseat.proto
     lamss/autonomy/prosecute.proto
     lamss/autonomy/stovepipe.proto
     lamss/autonomy/transit.proto)
