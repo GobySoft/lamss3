@@ -1,0 +1,14 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set displays = component.displays %}
+ProcessConfig = tloss_display
+{
+  AppTick = 10
+  display_center_host = {{ displays.server_host }}
+  display_center_port = {{ displays.server_ws_port }}
+  directory = {{ displays.tloss_directory if displays.tloss_directory else paths.run }}
+  vehicle1  = {{ displays.tloss_vehicles[0] }}
+  vehicle2  = {{ displays.tloss_vehicles[1] }}
+{%- for key, value in displays.tloss | dictsort %}
+  {{ key }} = {{ value }}
+{%- endfor %}
+}

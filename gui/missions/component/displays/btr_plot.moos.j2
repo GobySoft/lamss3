@@ -1,0 +1,12 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set displays = component.displays %}
+ProcessConfig = btr_plot
+{
+  AppTick = 10
+  display_center_host = {{ displays.server_host }}
+  display_center_port = {{ displays.server_ws_port }}
+{%- if platform.type != "topside" %}
+  btr_src   = BEAM_DATA
+  target_id = plot_uvis2
+{%- endif %}
+}

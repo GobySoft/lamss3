@@ -1,0 +1,17 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set displays = component.displays %}
+ProcessConfig = small_uVis
+{
+  AppTick = 10
+  display_center_host = {{ displays.server_host }}
+  display_center_port = {{ displays.server_ws_port }}
+  vname = {{ platform.name }}
+{%- if cruise.op_box is defined %}
+  x_opbox = {{ cruise.op_box | map(attribute=0) | join(",") }}
+  y_opbox = {{ cruise.op_box | map(attribute=1) | join(",") }}
+{%- endif %}
+{%- if cruise.gateway_buoy is defined %}
+  buoy_x = {{ cruise.gateway_buoy.x }}
+  buoy_y = {{ cruise.gateway_buoy.y }}
+{%- endif %}
+}

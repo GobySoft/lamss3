@@ -51,6 +51,6 @@ lm m test <cruise>                # run the cruise's goby test files against it
 | [`lamss mission`](cli.md) | the command line |
 | [Python API](api.md) | the `lamss.mission` package |
 
-`core`'s own [components](../../core/src/doc/missions/components.md), [platforms](../../core/src/doc/missions/platforms.md) and [example cruise](../../core/src/doc/missions/example.md), and `gui`'s [viewer](../../gui/src/doc/missions/viewer.md), are documented with their toolboxes.
+`core`'s own [components](../../core/src/doc/missions/components.md), [platforms](../../core/src/doc/missions/platforms.md) and [example cruise](../../core/src/doc/missions/example.md), and `gui`'s [viewer](../../gui/src/doc/missions/viewer.md) and [displays](../../gui/src/doc/missions/displays.md), are documented with their toolboxes.
 
 The design is in [plan 06](../../core/src/doc/plan/claude/06-missions-framework.md), from the "Missions" section of the [core plan](../../core/src/doc/plan/core.md#missions).
