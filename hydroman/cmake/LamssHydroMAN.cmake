@@ -36,8 +36,8 @@ ExternalProject_Add(hydroman_upstream
   INSTALL_COMMAND ""
   BUILD_BYPRODUCTS ${_hm_byproducts})
 
-# imported targets need their include directory to exist before the clone
-file(MAKE_DIRECTORY "${_hm_src}/include")
+# imported targets need their include directories to exist before the clone
+file(MAKE_DIRECTORY "${_hm_src}/include/lib_hydroman_protobuf")
 
 foreach(_lib IN LISTS _hm_libs)
   add_library(lamss_hydroman_upstream_${_lib} SHARED IMPORTED GLOBAL)
