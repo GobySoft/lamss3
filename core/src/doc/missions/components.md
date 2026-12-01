@@ -8,7 +8,7 @@
 |---|---|---|---|
 | [`interprocess`](#interprocess) | `gobyd`; with `moos`: `MOOSDB`, `goby_moos_gateway` | | `moosdb` |
 | [`health`](#health) | `goby_coroner` | `interprocess` | |
-| [`logging`](#logging) | `goby_logger` | `interprocess` | |
+| [`logging`](#logging) | `goby_logger`; with `moos`: `pLogger` | `interprocess` | |
 | [`view_message`](#view_message) | `pViewMessage` | `interprocess` with `moos` | |
 | [`node_report`](#node_report) | `pNodeReporter` | `interprocess` with `moos` | |
 | [`acomms`](#acomms) (`udp`) | `pAcommsHandler` | `interprocess` with `moos` | `acomms` |
@@ -50,12 +50,13 @@ The coroner expects (`expected_name`) every process of the subsystem with `healt
 
 ## logging
 
-[`logging.py`](../../../missions/component/logging/logging.py): `goby_logger`, writing the subsystem's interprocess messages to its log directory (`paths.log`, inside the launch's [log directory](../../../../docs/missions/output.md#logs)).
+[`logging.py`](../../../missions/component/logging/logging.py): `goby_logger`, writing the subsystem's interprocess messages to its log directory (`paths.log`, inside the launch's [log directory](../../../../docs/missions/output.md#logs)), and, while the subsystem runs a MOOSDB (`interprocess.moos`), `pLogger` writing its MOOS variables there as an alog (`<platform>_<subsystem>_<time>/`).
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `group_regex` | `.*` | groups to log |
 | `type_regex` | `.*` | types to log |
+| `moos_wildcard` | `true` | pLogger logs every MOOS variable (`WildCardLogging`) |
 
 It loads every installed `liblamss_<toolbox>_protobuf.so`, so lamss messages are logged with their types.
 
@@ -104,6 +105,7 @@ Each template is beside the component in the last column; `app.pb.cfg.j2` is in 
 | `MOOSDB.moos.j2` | the MOOS file's header: `ServerPort`, `Community`, `MOOSTimeWarp`, origin | `interprocess` |
 | `goby_coroner.pb.cfg.j2` | `goby_coroner.pb.cfg` | `health` |
 | `goby_logger.pb.cfg.j2` | `goby_logger.pb.cfg` | `logging` |
+| `pLogger.moos.j2` | pLogger's `ProcessConfig` in the MOOS file | `logging`, with MOOS |
 | `pViewMessage.moos.j2` | pViewMessage's `ProcessConfig` in the MOOS file | `view_message` |
 
 ## Choosing files and processes from parameters
