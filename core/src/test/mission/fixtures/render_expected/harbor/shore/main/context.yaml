@@ -54,7 +54,7 @@ paths:
     extra: @ROOT@/extra/missions/data
   proto_libs: []
 files:
-  moos: shore__main.moos
+  moos: last.moos
   bhv: shore__main.bhv
 platforms:
   buoy:
