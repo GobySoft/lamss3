@@ -1,0 +1,42 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_WiggleTail
+{
+  name = ambiguous_arrayturn
+  turn_angle =        120
+  pwt  = 700
+  heading_variable =  AEL_HEADING
+  bearing_variable =  BEARING_STAT
+  condition = (MODE == AMBIGUOUS)
+}
+Behavior = BHV_ConstantSpeed
+{
+  name      = ambiguous_speed
+  speed     = 1.6
+  duration  = no-time-limit
+  condition = (MODE == AMBIGUOUS)
+}
+ Behavior = BHV_ConstantDepth
+{
+  name      = drift_depth
+  updates   = SENSOR_DEPTH_DEPLOY
+  duration  = no-time-limit
+  condition = (MODE == DRIFTING)
+}
+ Behavior = BHV_ConstantSpeed
+{
+  name      = drift_speed
+  speed     = 0
+  duration  = no-time-limit
+  condition = (MODE == DRIFTING)
+}
+ Behavior = BHV_MaintainHeading
+{
+  name       = drift_heading
+  pwt        = 100
+  duration  = no-time-limit
+  condition = (MODE == DRIFTING)
+         heading = on_active
+       peakwidth = 150
+       basewidth = 300
+     summitdelta = 50
+}

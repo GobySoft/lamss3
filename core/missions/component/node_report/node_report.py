@@ -10,5 +10,5 @@ from missions.component.interprocess import Interprocess
 
 class NodeReport(Component):
     requires = [Interprocess]
-    processes = [Process("pNodeReporter", "pNodeReporter last.moos")]
-    fragments = {"last.moos": ["pNodeReporter.moos.j2"]}
+    processes = [Process("pNodeReporter", "pNodeReporter {{ files.moos }}")]
+    plugs = ["pNodeReporter.moos.j2"]

@@ -10,8 +10,8 @@ from missions.component.frontseat import Frontseat
 
 class BluefinFrontseat(Frontseat):
     params = dict(huxley_address="localhost", huxley_port=None)
-    processes = [Process("iFrontSeat_bluefin", "iFrontSeat_bluefin last.moos")]
-    fragments = {"last.moos": ["iFrontSeat_bluefin.moos.j2"]}
+    processes = [Process("iFrontSeat_bluefin", "iFrontSeat_bluefin {{ files.moos }}")]
+    plugs = ["iFrontSeat_bluefin.moos.j2"]
 
     def derived(self):
         port = self.params["huxley_port"]

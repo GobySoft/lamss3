@@ -1,0 +1,46 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set topside = component.mission_manager.topside %}
+Behavior = BHV_OptAcommsDepth
+{
+  name      = opt_snr_depth
+  duration  = no-time-limit
+  updates            = ADAPTIVE_DEPTH
+    contact            = {{ topside | upper }}
+  look_ahead_seconds = 120
+  calculate_interval = 17
+  sonar              = passive
+  depth_min          = 10
+  depth_max          = 300
+  number_depths      = 291
+  theta_min          = -60
+  theta_max          = 60
+  number_theta       = 601
+  depth_envelope     = 200
+  depth_uncertainty  = 5
+  departure_range    = 100
+  approach_range     = 10000
+  range_max          = 10000
+  adapt_tl_threshold = 3.0
+  optimize           = snr
+  multipath_penalty  = 3
+  bounce_penalty  = 3
+  water_depth = 100
+  surface_sound_speed = 1480.0
+  sound_speed_gradient = 0.001;
+   max_number_bounces = 4
+  beam_width = 60
+  condition = (MODE == DIVING)
+  condition = (DEPTH_MODE = ADAPTIVE_ACOMMS)
+  activeflag =     DEPLOY_DEPTH_ADAPT = TRUE
+  inactiveflag =   DEPLOY_DEPTH_ADAPT = FALSE
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = last_acomms_depth
+  updates   = ACOMMS_DEPTH
+  depth     = 20
+  duration  = no-time-limit
+  condition = (MODE == DIVING)
+  condition = (DEPTH_MODE = ADAPTIVE_ACOMMS)
+  condition = (DEPLOY_DEPTH_ADAPT = FALSE)
+}
