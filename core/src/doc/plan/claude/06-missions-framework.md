@@ -328,6 +328,41 @@ startsecs=2
 
 and a wrapper that includes it and the test file, then runs `goby test run` on the wrapper with `-l` for each installed `liblamss_<tb>_protobuf.so` and `-D` values from the context: `LAMSS_ROOT`, `LAMSS_PREFIX`, `LAMSS_INSTANCE`, `LAMSS_CRUISE`, `LAMSS_RUN`, `CRUISE_<param>`, `PLATFORM_<platform>_<param>` (scalars, dots as `_`), `PORT_<platform>_<subsystem>_<name>`, `RUN_<platform>_<subsystem>` and `LOG_<platform>_<subsystem>`. Its exit status is `goby test`'s (0 pass, 1 fail, 2 could not run). In CMake, `lamss_add_mission_test(NAME <n> CRUISE <c> [VARIANT <v>] TEST <file> [SET k=v...] [WAIT s])` registers one in ctest, using `GOBY_EXECUTABLE` from `find_package(goby)` or `goby` on `PATH`; it runs the installed mission, so it belongs after `install` (as in `lamss build --test`).
 
+## Visualizing a mission
+
+*This section written by Claude*
+
+`lamss mission visualize <cruise> [variant]` draws the resolved mission as a Graphviz graph, so a user can see the whole tree from the cruise down to each process without reading the classes or the generated files. It works from the same resolved `Mission` as `show` and `generate`, so it shows what would actually run, variants and `--set` included.
+
+```sh
+lm m visualize mbat                           # writes mbat.svg (and mbat.dot)
+lm m visualize mbat hydroman -o hydroman.png  # format from the extension: svg, png, pdf or dot
+lm m visualize mbat --platform macrura        # one platform only
+lm m visualize mbat --mode run --platform macrura
+lm m visualize mbat --depth subsystem         # stop at subsystems (or platform, component)
+```
+
+What it draws:
+
+- **The tree:** cruise → fleet → platforms → subsystems → components → processes, one Graphviz cluster per platform and one per subsystem. Each node is labelled with its name and class, plus key parameters: the platform's `modem_id` and `type`, the subsystem's mode and allocated ports, and the component's non-default parameters (`--params all` for every one).
+- **The environment:** its own node, with an edge to each subsystem its `components` join and to each main subsystem its `platform_components` join.
+- **Relations between platforms and subsystems:** dashed edges for a platform's `topside`, MoosLinks between subsystems (labelled with the variable count), and the acomms network as edges between modem ids from the cruise's `acomms.slots`.
+- **Where things came from:** a concept replaced by a variant is highlighted and labelled `Macrura → MacruraHydroMAN (hydroman)`. Sim-only and run-only parts are drawn dashed, and an `optional()` component that was left out is shown greyed with its note. `--explain` adds the class's file to each node's tooltip in SVG output.
+
+How it works:
+
+- A small `lamss.mission.graph` module walks the `Mission` and writes DOT text itself, so it adds no Python dependency.
+- The command runs Graphviz's `dot` to make the image. Graphviz (apt `graphviz`) is an optional dependency of `core`: without it the command writes the `.dot` file and says how to install it.
+- The DOT output is deterministic (sorted, no addresses or timestamps), so it can be checked against a golden file.
+
+Tests:
+
+- A golden `.dot` for the core `example` cruise.
+- A variant case: `mbat hydroman` shows the substitution and the `nav` subsystem.
+- When `dot` is installed, a check that the DOT renders.
+
+Docs: an entry in `docs/missions/cli.md`, with the rendered `example` graph as its figure.
+
 ## Runtime (vehicle) deployment
 
 - `lm m run <cruise> --platform macrura --subsystem main` on the payload computer generates into the local `missions/build` and starts supervisord. A `--remote host` option rsyncs the generated directory to the target and runs there, replacing the ad-hoc `payload_ip`/`rsync` plugs.
@@ -356,7 +391,7 @@ Unit tests: registry discovery over a fixture tree, MRO merge order, variant com
 
 *This section written by Claude*
 
-Status: steps 1–3 are built, and step 4 without the MBAT content: `core/missions/` has the `interprocess` (gobyd, MOOSDB, `lamss_goby_moos_gateway`; `moos: false` drops the last two), `logging` (goby_logger), `health` (goby_coroner, expecting each process created with `health=True`) and `view_message` (pViewMessage) components, the `auv`, `topside` and `mooring` platforms, a `synthetic` environment and an `example` cruise (`example_fleet`: one topside) whose `test/example.yml` checks `gobyd`, `goby_logger`, `goby_coroner` and `goby_moos_gateway` are healthy and that a `NODE_REPORT` makes the round trip Goby → gateway → MOOS → gateway → Goby. ctest runs it (`lamss_core_mission_example`), and the `mission` CI job runs `lamss mission sim|status|test|stop example`. The shared Goby templates include `app.pb.cfg.j2` (glog verbosity, sim time when `warp` ≠ 1, interprocess block). `gui/missions/component/viewer` adds goby_liaison and, when it is installed and a display is set (or `marine_viewer: true`), pMarineViewer; the topside lists it as `optional("viewer")`. Not built yet: pLogger, the supervisord event listener for process health (goby_coroner covers the Goby apps meanwhile), `lamss mission install-service`, `freeze`, `--remote`.
+Status: steps 1–3 are built, and step 4 without the MBAT content: `core/missions/` has the `interprocess` (gobyd, MOOSDB, `lamss_goby_moos_gateway`; `moos: false` drops the last two), `logging` (goby_logger), `health` (goby_coroner, expecting each process created with `health=True`) and `view_message` (pViewMessage) components, the `auv`, `topside` and `mooring` platforms, a `synthetic` environment and an `example` cruise (`example_fleet`: one topside) whose `test/example.yml` checks `gobyd`, `goby_logger`, `goby_coroner` and `goby_moos_gateway` are healthy and that a `NODE_REPORT` makes the round trip Goby → gateway → MOOS → gateway → Goby. ctest runs it (`lamss_core_mission_example`), and the `mission` CI job runs `lamss mission sim|status|test|stop example`. The shared Goby templates include `app.pb.cfg.j2` (glog verbosity, sim time when `warp` ≠ 1, interprocess block). `gui/missions/component/viewer` adds goby_liaison and, when it is installed and a display is set (or `marine_viewer: true`), pMarineViewer; the topside lists it as `optional("viewer")`. Not built yet: `lamss mission visualize`, pLogger, the supervisord event listener for process health (goby_coroner covers the Goby apps meanwhile), `lamss mission install-service`, `freeze`, `--remote`.
 
 ## Open questions for the human plan
 
