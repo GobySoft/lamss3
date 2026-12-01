@@ -26,11 +26,11 @@ SENSOR_SIM_LINK = MoosLink(
             "SONAR_CONTROL", "TGT_STATE_IN"],
     outputs=["SONAR_DIR", "SONAR_FILE_NUM", "SONAR_FILENAME"])
 
+FRONTSEAT_SIM = [Interprocess, Health, Logging, BluefinFrontseatSim, GpsSim]
+SENSOR_SIM_COMPONENTS = [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK]
+SENSOR_SIM = Subsystem("sensor_sim", SENSOR_SIM_COMPONENTS, mode="sim")
+
 
 class Bluefin21(Propellor):
     components = Propellor.components + [BluefinFrontseat, UdpAcomms, AuvBehaviors, PassiveSonar]
-    subsystems = Propellor.subsystems + [
-        Subsystem("frontseat_sim", [Interprocess, Health, Logging, BluefinFrontseatSim, GpsSim],
-                  mode="sim"),
-        Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
-                  mode="sim")]
+    subsystems = Propellor.subsystems + [Subsystem("frontseat_sim", FRONTSEAT_SIM, mode="sim"), SENSOR_SIM]

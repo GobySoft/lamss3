@@ -77,6 +77,36 @@ lm m test mbat morpheus --test-file mit/src/test/mission_mbat/morpheus.yml
 
 Each test ([`spermwhale.yml`](../../test/mission_mbat/spermwhale.yml), [`morpheus.yml`](../../test/mission_mbat/morpheus.yml)) checks that the vehicle dives to 15 m, holds 15 ± 3 m inside its loiter for 40 s and that its status reaches resolution. Configuring with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` registers them with ctest as `lamss_mit_mission_mbat_spermwhale` and `lamss_mit_mission_mbat_morpheus`.
 
+## Bellhop
+
+*This section written by Claude*
+
+`lm m sim mbat bellhop` gives Macrura's simulated passive sonar ray acoustics from BELLHOP: `sensor_sim` gains the `bellhop` component (iBellhop), and uSimPassiveSonar asks it for the arrivals from the target to the array instead of using analytic rays alone. iBellhop's environment is Mass Bay's (100 m, the linear winter profile) over a half-space bottom. It needs iBellhop (`netsim-apps`) and `bellhop.exe`, which `virtual_ocean` builds when it finds `gfortran`.
+
+```sh
+lm m test mbat bellhop --set warp=2   # the mbat test, about 7 minutes
+```
+
+The same test as `mbat ci` passes with it, and the track's bearing is within 1° of the target's (`check_track_bearing.py`). ctest runs it as `lamss_mit_mission_mbat_bellhop` with the other mission tests (`-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`). The acoustic link between vehicle and topside is still Goby's UDP driver; modelling it with BELLHOP through netsim is to come.
+
+## HydroMAN
+
+*This section written by Claude*
+
+`lm m sim mbat hydroman` navigates Macrura with HydroMAN 3, the hydrodynamic model-aided navigation engine. It needs the `hydroman` toolbox, which fetches the private HydroMAN repository when it is built ([`hydroman`](../../../../hydroman/src/doc/index.md)); without it the variant stops with "no component named 'hydroman_client' in the active toolboxes" and everything else here is unchanged.
+
+| Subsystem | Adds |
+|---|---|
+| `macrura/nav` (new, its own MOOSDB) | `hydroman`: `iHydroMAN_Gateway`, `pHM_BasicModel` with Macrura's model ([`macrura_hydroman_model.txt`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura_hydroman_model.txt)), `pHM_ModelCalibrator`, `pHM_LBLProcessor`, `pHM_DVLProcessor`, `pHM_SensorFusion`, `pHM_Manager` |
+| `macrura/main` | `hydroman_client` (`iHydroMAN_LAMSS`); iFrontSeat no longer publishes `NAV_*` and pLamssMissionManager publishes HydroMAN's solution instead (`navigating_with_hydroman`) |
+| `macrura/frontseat_sim` | `dvl_sim` (`uSimDVL`), whose velocities iBackSeatServer sends as `$BFDVL` |
+
+```sh
+lm m test mbat hydroman --test-file mit/src/test/mission_mbat/hydroman.yml   # about 2 minutes
+```
+
+The test ([`hydroman.yml`](../../test/mission_mbat/hydroman.yml), ctest `lamss_mit_mission_mbat_hydroman` when `hydroman` is active) checks that the nav subsystem's Goby apps are healthy and that Macrura, with `NAV_*` from HydroMAN alone, reports, dives to 15 m and holds its loiter.
+
 ## What runs
 
 | Concept | Class | Notes |

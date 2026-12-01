@@ -1,0 +1,9 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = pHM_BasicModel
+{
+  AppTick   = 4
+  CommsTick = 4
+
+{{ component.hydroman.model | indent(2, true) }}
+  reset_ekf_with_gps = 1
+}

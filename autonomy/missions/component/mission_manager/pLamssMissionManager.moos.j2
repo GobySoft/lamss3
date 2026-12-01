@@ -22,6 +22,7 @@ ProcessConfig = pLamssMissionManager
   abort_x_offset: {{ mm.abort.x_offset }}
   abort_y_offset: {{ mm.abort.y_offset }}
   abort_depth: {{ mm.abort.depth }}
+  navigating_with_hydroman: {{ mm.navigating_with_hydroman | lower }}
   initial_deploy {
     Deploy_Mode: DEPLOY_MODE_{{ deploy.mode }}
     Depth_Mode: DEPTH_MODE_{{ deploy.depth_mode }}

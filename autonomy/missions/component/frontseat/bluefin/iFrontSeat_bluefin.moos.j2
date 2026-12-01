@@ -28,7 +28,7 @@ ProcessConfig = iFrontSeat
     subscribe_ctd: true
     subscribe_acomms_raw: true
     pub_sub_bf_commands: true
-    publish_nav: true
+    publish_nav: {{ fs.publish_nav | lower }}
     publish_fs_bs_ready: true
   }
 }
