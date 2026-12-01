@@ -239,32 +239,38 @@ endfunction()
 
 function(lamss_add_library name)
   _lamss_require_toolbox(lamss_add_library)
-  cmake_parse_arguments(_A "NO_EXPORT" "" "SOURCES;PROTOS;LINK_LIBRARIES" ${ARGN})
+  cmake_parse_arguments(_A "NO_EXPORT;HEADER_ONLY" "" "SOURCES;PROTOS;LINK_LIBRARIES" ${ARGN})
   set(_target lamss_${LAMSS_TOOLBOX}_${name})
   set(_srcs ${_A_SOURCES})
   if(_A_PROTOS)
     _lamss_generate_protos(_proto_srcs "${CMAKE_CURRENT_BINARY_DIR}" ${_A_PROTOS})
     list(APPEND _srcs ${_proto_srcs})
   endif()
-  add_library(${_target} SHARED ${_srcs})
+  if(_A_HEADER_ONLY)
+    add_library(${_target} INTERFACE)
+    set(_scope INTERFACE)
+  else()
+    add_library(${_target} SHARED ${_srcs})
+    set(_scope PUBLIC)
+    string(REPLACE "." ";" _v "${LAMSS_VERSION}")
+    list(GET _v 0 _major)
+    set_target_properties(${_target} PROPERTIES
+      VERSION ${LAMSS_VERSION}
+      SOVERSION ${_major})
+  endif()
   if(_A_PROTOS)
     target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
   endif()
   add_library(lamss::${LAMSS_TOOLBOX}_${name} ALIAS ${_target})
-  string(REPLACE "." ";" _v "${LAMSS_VERSION}")
-  list(GET _v 0 _major)
-  set_target_properties(${_target} PROPERTIES
-    EXPORT_NAME ${LAMSS_TOOLBOX}_${name}
-    VERSION ${LAMSS_VERSION}
-    SOVERSION ${_major})
+  set_target_properties(${_target} PROPERTIES EXPORT_NAME ${LAMSS_TOOLBOX}_${name})
   if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    target_include_directories(${_target} PUBLIC
+    target_include_directories(${_target} ${_scope}
       $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
       DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
   endif()
   target_include_directories(${_target} INTERFACE $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
-  target_link_libraries(${_target} PUBLIC ${_A_LINK_LIBRARIES})
+  target_link_libraries(${_target} ${_scope} ${_A_LINK_LIBRARIES})
   # NO_EXPORT: only ever loaded with dlopen, so nothing downstream links it
   if(_A_NO_EXPORT)
     install(TARGETS ${_target} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
