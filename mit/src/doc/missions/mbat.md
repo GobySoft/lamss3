@@ -9,7 +9,7 @@
 | Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py) | datum |
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py) | `resolution` |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md), modem 1 |
-| Environment | [`mass_bay`](../../../missions/environment/mass_bay/mass_bay.py) | 100 m flat bottom, 1480 m/s at the surface |
+| Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py) | 100 m flat bottom, 1480 m/s at the surface |
 
 ```sh
 lamss toolbox activate mit gui   # gui is optional: it adds goby_liaison and pMarineViewer

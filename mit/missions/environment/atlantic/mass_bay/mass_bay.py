@@ -3,9 +3,9 @@
 """Massachusetts Bay around the MBAT dumping area: about 100 m deep, downward-refracting winter
 profile."""
 
-from lamss.mission import Environment
+from missions.environment.atlantic import Atlantic
 
 
-class MassBay(Environment):
+class MassBay(Atlantic):
     params = dict(bathymetry=dict(kind="flat", depth=100.0),
                   sound_speed=dict(surface=1480.0, gradient=0.001), currents=None, ice=None)
