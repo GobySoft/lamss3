@@ -74,7 +74,7 @@ def test_unknown_top_level_directory_is_an_error(tree):
 
 def test_reserved_directories_are_skipped(tree):
     registry = tree({"extra/missions/build/trial/junk.py": "raise RuntimeError('imported')\n",
-                     "extra/missions/templates/x.j2": "{{ x }}\n"})
+                     "extra/missions/platform/auv/glider/data/x.py": "raise RuntimeError('imported')\n"})
     assert registry.find("trial") is not None
 
 

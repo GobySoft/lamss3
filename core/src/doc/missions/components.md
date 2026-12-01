@@ -2,7 +2,7 @@
 
 *This page written by Claude*
 
-`core` provides the components every platform needs: interprocess communication, logging and health monitoring, plus `view_message` for the MOOS apps. They live in [`core/missions/component/`](../../../missions/component), with the shared templates in [`core/missions/templates/`](../../../missions/templates). See [Concepts](../../../../docs/missions/concepts.md) and [Templates](../../../../docs/missions/templates.md) for how components work in general.
+`core` provides the components every platform needs: interprocess communication, logging and health monitoring, plus `view_message` for the MOOS apps. They live in [`core/missions/component/`](../../../missions/component), each with its templates beside it. See [Concepts](../../../../docs/missions/concepts.md) and [Templates](../../../../docs/missions/templates.md) for how components work in general.
 
 | Component | Processes | Requires | Port |
 |---|---|---|---|
@@ -70,7 +70,7 @@ It requires `interprocess` with `moos: true`; otherwise resolving the mission fa
 
 ## Shared templates
 
-The Goby apps' configurations all start with [`app.pb.cfg.j2`](../../../missions/templates/app.pb.cfg.j2):
+The Goby apps' configurations all start with [`app.pb.cfg.j2`](../../../missions/component/app.pb.cfg.j2), in `core/missions/component/` so that every component's templates find it, which includes `interprocess`'s [`interprocess.pb.cfg.j2`](../../../missions/component/interprocess/interprocess.pb.cfg.j2):
 
 ```jinja
 app {
@@ -79,6 +79,10 @@ app {
   simulation { time { use_sim_time: true warp_factor: {{ cruise.warp }} } }
 {%- endif %}
 }
+{% include "interprocess/interprocess.pb.cfg.j2" -%}
+```
+
+```jinja
 interprocess {
   platform: {{ platform.name | pb_string }}
   socket_name: {{ paths.run | socket_path("gobyd") | pb_string }}
@@ -87,9 +91,12 @@ interprocess {
 
 so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `MOOSDB.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
 
+Each template is beside the component in the last column; `app.pb.cfg.j2` is in `component/` itself.
+
 | Template | Renders | For |
 |---|---|---|
-| `app.pb.cfg.j2` | the `app` and `interprocess` blocks | included by the others |
+| `app.pb.cfg.j2` | the `app` block, then `interprocess.pb.cfg.j2` | included by the others |
+| `interprocess/interprocess.pb.cfg.j2` | the `interprocess` block | `app.pb.cfg.j2` |
 | `gobyd.pb.cfg.j2` | `gobyd.pb.cfg` | `interprocess` |
 | `goby_moos_gateway.pb.cfg.j2` | `goby_moos_gateway.pb.cfg`: the MOOSDB port, the lamss plugin's libraries | `interprocess` |
 | `MOOSDB.moos.j2` | the MOOS file's header: `ServerPort`, `Community`, `MOOSTimeWarp`, origin | `interprocess` |
