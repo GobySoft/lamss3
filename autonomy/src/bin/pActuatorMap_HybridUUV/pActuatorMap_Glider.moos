@@ -1,0 +1,9 @@
+//------------------------------------------------
+// pActuatorMap_Glider config block
+
+ProcessConfig = pActuatorMap_Glider
+{
+   AppTick   = 4
+   CommsTick = 4
+}
+
