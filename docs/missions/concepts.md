@@ -54,8 +54,8 @@ class Pair(Fleet):
 
 
 class Trial(Cruise):
-    fleet = "pair"
-    environment = "flat"
+    fleet = Pair
+    environment = Flat
     params = {"datum": {"lat": 42.5, "lon": -70.5}}
 ```
 

@@ -54,7 +54,7 @@ class Glider(Auv):
 
 `x/x.py` is the code of package `missions.<path>.x`, so `from missions.platform.auv import Auv` works. A variant file is a module of that package: `from missions.platform.auv.glider.glider_deep import GliderDeep`.
 
-To avoid an import from a toolbox that may be inactive, name the class instead: `fleet = "pair"`, `requires = ["interprocess"]`, `components = [optional("viewer")]`.
+Import the classes a concept uses: `fleet = Pair`, `requires = [Interprocess]`. Name a class instead only when it is in a toolbox that may be inactive, where the import would fail: `fleet = "pair"`, `requires = ["interprocess"]`, `components = [optional("viewer")]`.
 
 ## Toolboxes extend each other's trees
 
