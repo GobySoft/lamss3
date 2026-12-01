@@ -2,7 +2,7 @@
 // ocean engineering graduate student - mit / whoi joint program
 // massachusetts institute of technology (mit)
 // laboratory for autonomous marine sensing systems (lamss)
-// 
+//
 // copyright 2011 MIT & t. schneider
 //
 // see the readme file within this directory for information
@@ -22,8 +22,8 @@
 // along with this software.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "iDurip.h"
- 
-int main(int argc, char * argv[])
+
+int main(int argc, char* argv[])
 {
     // Block all signals for background threads (CMOOSClient, etc.)
     sigset_t new_mask;
