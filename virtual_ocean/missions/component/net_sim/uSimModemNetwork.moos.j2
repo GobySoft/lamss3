@@ -1,0 +1,14 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set ns = component.net_sim %}
+ProcessConfig = uSimModemNetwork
+{
+  common { verbosity: WARN }
+  base_dir_name: {{ (paths.run ~ "/") | pb_string }}
+  modem_id_lookup_path: {{ (paths.build ~ "/modemidlookup.txt") | pb_string }}
+  acomms_frequency: {{ ns.frequency }}
+  acomms_bandwidth: {{ ns.bandwidth }}
+  max_number_bounces: {{ ns.max_bounces }}
+{%- for modem in ns.modems %}
+  node: "{{ modem.modem_id }}"
+{%- endfor %}
+}

@@ -1,0 +1,55 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Run with `lamss mission test mbat netsim --test-file mit/src/test/mission_mbat/netsim.yml`.
+# Acomms go through netsim_udp in resolution's net_sim, so every packet needs an impulse response
+# computed from both modems' positions before it is delivered.
+test:
+  name: mbat cruise with acomms through netsim
+  default_timeout: 10
+  require_app:
+    - { endpoint: resolution_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: resolution_net_sim, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway, netsim_manager, netsim_udp, netsim_goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: macrura_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+  run:
+    - name: macrura's position reaches netsim_manager
+      expect:
+        - { endpoint: resolution_net_sim, group: '^environment_nav_update$', timeout: 60 }
+    - name: macrura dives to the 15 m deploy depth
+      expect:
+        - endpoint: macrura_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "macrura"'
+          condition: [{ field: depth, op: GT, value: 14.5 }]
+          timeout: 240
+    - name: netsim answers netsim_udp's impulse requests
+      expect:
+        - { endpoint: resolution_net_sim, group: '^impulse_request$', timeout: 60 }
+        - { endpoint: resolution_net_sim, group: '^impulse_response$', timeout: 60 }
+    - name: macrura's LAMSS_STATUS reaches resolution through netsim
+      expect:
+        - endpoint: resolution_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "macrura"'
+          timeout: 90
+        - endpoint: resolution_main
+          group: '^goby::middleware::frontseat::node_status$'
+          type: goby.middleware.frontseat.protobuf.NodeStatus
+          match: 'name: "macrura"'
+          timeout: 90
+    # sent the way goby_liaison's commander sends it; the next resolution slot carries it
+    - name: resolution redeploys macrura to 25 m through netsim
+      publish:
+        - endpoint: resolution_main
+          group: 'lamss::goby::pAcommsHandler_multiplex'
+          type: PROTOBUF/lamss.autonomy.LAMSS_DEPLOY
+          value: '_rcv_id: 4 Deploy_Mode: DEPLOY_MODE_LOITER Depth_Mode: DEPTH_MODE_SINGLE Deploy_X: 0 Deploy_Y: 0 Deploy_Speed: 1.8 Deploy_Upper_Depth: 25 Loiter_Radius: 200 Loiter_Segments: 6'
+      expect:
+        - endpoint: macrura_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "macrura"'
+          condition: [{ field: depth, op: GT, value: 23 }]
+          timeout: 180

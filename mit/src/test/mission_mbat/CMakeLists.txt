@@ -11,6 +11,7 @@ lamss_add_pytest(lamss_mit_mission_mbat_generate ${CMAKE_CURRENT_SOURCE_DIR}/tes
 lamss_add_pytest(lamss_mit_mission_mbat_check_loiter_waypoints
   ${CMAKE_CURRENT_SOURCE_DIR}/test_check_loiter_waypoints.py)
 
+option(LAMSS_MIT_MBAT_MISSION_TESTS "Run the mbat variants' mission tests" OFF)
 option(LAMSS_MIT_MBAT_REALTIME_TEST "Also run the mbat mission test at warp 1 (about 10 minutes)" OFF)
 
 find_program(LAMSS_SUPERVISORD supervisord)
@@ -46,6 +47,13 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     lamss_add_mission_test(NAME lamss_mit_mission_mbat_bellhop CRUISE mbat VARIANT bellhop SET warp=2
       TIMEOUT 900 TEST ${_test})
     set_tests_properties(lamss_mit_mission_mbat_bellhop PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+  endif()
+  # acomms through netsim; also needs netsim_udp and netsim_manager (netsim-apps)
+  find_program(LAMSS_NETSIM_UDP netsim_udp)
+  if(LAMSS_MIT_MBAT_MISSION_TESTS AND LAMSS_IBELLHOP AND LAMSS_NETSIM_UDP AND CMAKE_Fortran_COMPILER)
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_netsim CRUISE mbat VARIANT netsim TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/netsim.yml)
+    set_tests_properties(lamss_mit_mission_mbat_netsim PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
   get_property(_active GLOBAL PROPERTY LAMSS_ACTIVE_TOOLBOXES)
   if("hydroman" IN_LIST _active)
