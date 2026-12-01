@@ -111,7 +111,7 @@ None **[code]**.
 
 ## Known issues and open questions
 
-- Who reads `OLD_VIEW_*`? Nothing in lamss3 subscribes to them, yet the gateway plugin also posts `OLD_VIEW_POLYGON` (`core/src/lib/moos_gateway_plugin/moos_gateway_plugin.cpp`). Are they for GEOV or an old topside display, and can they be removed?
+- Who reads `OLD_VIEW_*`? Nothing in lamss3 subscribes to them, yet the gateway plugin also posts `OLD_VIEW_POLYGON` (`core/src/lib/moos_gateway_plugin/moos_gateway_plugin.cpp`). Are they for GEOV or an old topside display, and can they be removed? GEOV is not supported in lamss3.
 - A code comment says seglists of "more than 9 points" become a polygon, but the limit is 13. Which is intended?
 - `ViewPoint_GEO` and `ViewSegList_GEO` are defined in `view_message.proto` but not used by this app. Are they used elsewhere?
 - Points whose label lacks `waypoint` are silently dropped. Is that intended for every point type (`TRAILPOINT`, `ATTRACTOR`, `STATION` exist in the proto)?

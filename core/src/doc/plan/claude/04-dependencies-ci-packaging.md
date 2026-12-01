@@ -42,7 +42,7 @@ Format defined in [03](03-lamss-tool.md#lamss-dependencies-listinstall--lm-dep).
 
 Notes:
 
-- `gui` exists to keep the display stack (Wt, FLTK, OpenGL, Bokeh) off machines that do not need it: `core` no longer lists `goby3-gui`, `python3-bokeh` or `python3-websockets`, and `sonar` no longer lists FLTK (its FLTK viewer `uTDA` is attic; any other sonar display moves to `gui`). The GEOV and OpenCPN interfaces (`goby_geov_interface`, `goby_opencpn_interface`) are headless and come with `goby3-apps` in `core`.
+- `gui` exists to keep the display stack (Wt, FLTK, OpenGL, Bokeh) off machines that do not need it: `core` no longer lists `goby3-gui`, `python3-bokeh` or `python3-websockets`, and `sonar` no longer lists FLTK (its FLTK viewer `uTDA` is attic; any other sonar display moves to `gui`). The OpenCPN interface (`goby_opencpn_interface`) is headless and comes with `goby3-apps` in `core`.
 - Python packages come from apt only. The old `pip install -U bokeh websockets pymoos ...` is replaced; `pymoos` is not needed once the mission framework does not talk MOOS. Where a tool genuinely needs a pip package it runs in a venv created by `lamss dependencies install --python-venv`.
 - `apt-key adv` is dead on 24.04; the GobySoft repo is added with a keyring file under `/etc/apt/keyrings/` and a `signed-by=` sources entry.
 - `DEBIAN_FRONTEND=noninteractive` and `--no-install-recommends` for CI.
