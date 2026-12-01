@@ -57,11 +57,25 @@ lm m test mbat two_auv --test-file mit/src/test/mission_mbat/two_auv.yml   # abo
 
 The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
 
+## Display Center
+
+*This section written by Claude*
+
+`lm m sim mbat displays` adds the LAMSS Display Center ([`displays`](../../../../gui/src/doc/missions/displays.md), from the `gui` toolbox): resolution serves the page, with its BTR and TLoss plots, and macrura sends its small_uVis track and its beamformer's BTR to it. The variant changes the platforms: [`resolution_displays`](../../../missions/platform/topside/resolution/resolution_displays.py) and [`macrura_displays`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura_displays.py) (and [`unicorn_displays`](../../../missions/platform/auv/propellor/bluefin21/unicorn/unicorn_displays.py)) name the component as `"displays"`, so `mit` needs `gui` only for this variant; without it generating fails with `no component named 'displays'`.
+
+```sh
+lm tb activate mit gui
+lamss_display_venv                                # once: Bokeh and websockets from PyPI
+lm m sim mbat displays                            # prints `displays: http://localhost:50001/`
+```
+
+Open the page and select AUV: macrura's track appears within seconds. Its BTR appears once the sonar is on (a deploy with `Sonar_Control: SONAR_CONTROL_ON` and `Sonar_Process: SONAR_PROCESS_ON`). The Topside BTR and TLoss panels stay empty: mbat's acomms carry no BTR (`IN_BTR_DB`), and nothing answers tloss_display's `BELLHOP_REQUEST`s until the `bellhop` variant. `lamss_mit_mission_mbat_generate` checks the variant generates reproducibly when `gui` is active.
+
 ## What runs
 
 | Concept | Class | Notes |
 |---|---|---|
-| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), `target` (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
+| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py); [`displays`](#display-center) is a variant of the platforms | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), `target` (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py), variant [`two_auv`](../../../missions/fleet/mit_bf21/mit_bf21_two_auv.py) | `resolution`, `macrura` (topside `resolution`); `two_auv` adds `unicorn` |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`bluefin21`](../../../missions/platform/auv/propellor/bluefin21/bluefin21.py) | MIT's Bluefin 21: a [`propellor`](../../../../autonomy/src/doc/missions/components.md) with the Bluefin frontseat, `udp` acomms, `auv_behaviors` and the [passive sonar](../../../../sonar/src/doc/missions/components.md); in simulation, `frontseat_sim` and `sensor_sim` subsystems |
