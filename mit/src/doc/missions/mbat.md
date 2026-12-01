@@ -33,6 +33,13 @@ Thirty seconds after its first GPS fix, macrura's mission manager carries out th
 
 Every 24 s cycle, macrura's `LAMSS_STATUS` reaches resolution, where it becomes a `NODE_REPORT`. The gateway plugin publishes that to Goby, so macrura appears on resolution's goby_liaison map. Resolution can command macrura from goby_liaison's commander, or from anything that publishes a `lamss.autonomy.LAMSS_DEPLOY` with `_rcv_id: 4` on `lamss::goby::pAcommsHandler_multiplex`. The test does this to send macrura to 25 m.
 
+## Acomms messages
+
+MIT's messages for the [`acomms`](../../../../core/src/doc/missions/components.md#acomms) component, which a cruise names in `acomms.messages`, are in [`missions/component/acomms/messages/`](../../../missions/component/acomms/messages):
+
+- [`lamss_status`](../../../missions/component/acomms/messages/lamss_status.pb.cfg.j2) is the `missions-lamss` `LAMSS_STATUS` entry, sent every 5 s on demand. Where it is received it posts `LAMSS_STATUS_IN`, `NODE_REPORT`, `<NAME>_NAV_*` and the rest the old topside read. The publishes of the thermocline fields that `lamss.core.LAMSS_STATUS` no longer has are dropped.
+- [`lamss_deploy`](../../../missions/component/acomms/messages/lamss_deploy.pb.cfg.j2) carries `lamss.autonomy.LAMSS_DEPLOY` from `LAMSS_DEPLOY_OUT` to the receiver's `LAMSS_DEPLOY_IN`, which `pLamssMissionManager` acts on. A topside queues it to send (`NO_MANIP`); a vehicle only loops its own back (`LOOPBACK`, `NO_QUEUE`), as in `missions-lamss`. `pLamssMissionManager` also sets the startup variables `pInitializer` used to set: `LAT_ORIGIN`, `LONG_ORIGIN`, `OP_BOX` and `SONAR_CONTROL`/`SONAR_PROCESS` `OFF`.
+
 ## auv_behaviors
 
 [`auv_behaviors.py`](../../../missions/component/auv_behaviors/auv_behaviors.py): MIT's AUV behaviours for the [`ivp`](../../../../autonomy/src/doc/missions/components.md#ivp) component's pHelmIvP, as `.bhv` plugs. They are the macrura behavior set of `missions-lamss` (mode tree driven by `pLamssMissionManager`), one plug per `missions-lamss` `auv_plugs` file they come from: `bhv_initialize`, `bhv_modes`, `bhv_surface`, the `bhv_deploy_*` and `bhv_prosecute_*` modes, `bhv_drifting`, `bhv_abort`, `bhv_descent`, `bhv_misc`, and the safety plugs `bhv_ops_safety`, `bhv_avoid_obstacles` (from the `missions-lamss` mbat cruise), `bhv_avoid_collision`, `bhv_auv_safety` and `bhv_array_safety`. The changes from `missions-lamss`:
