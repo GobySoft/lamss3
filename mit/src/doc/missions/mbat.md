@@ -46,7 +46,7 @@ lm m test mbat ci                                 # about 6 minutes
 | macrura reaches at least 3 consecutive waypoints of its loiter clockwise, at 15 ± 2 m throughout | `check_loiter_waypoints.py`, after the test |
 | generating the cruise twice gives byte-identical output | `test_mbat_generate.py` |
 
-ctest runs these as `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing`, `lamss_mit_mission_mbat_ci_waypoints` and `lamss_mit_mission_mbat_generate`; `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. Configuring with `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
+ctest always runs `lamss_mit_mission_mbat_generate`, and `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. The mission tests are off by default, to keep CI fast: configuring with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` adds `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing`, `lamss_mit_mission_mbat_ci_waypoints` and `lamss_mit_mission_mbat_two_auv` (below), and `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
 
 ## Two vehicles
 
@@ -56,7 +56,20 @@ ctest runs these as `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bear
 lm m test mbat two_auv --test-file mit/src/test/mission_mbat/two_auv.yml   # about 4 minutes
 ```
 
-The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
+The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`, with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
+
+## Ocean model
+
+*This section written by Claude*
+
+`lm m sim mbat hycom` gives macrura a CTD and an ADCP that sample three days of the HYCOM ocean model for Massachusetts Bay from December 2018: [uSimCTD_OceanModel](../../../../virtual_ocean/src/doc/apps/uSimCTD_OceanModel.md) publishes `CTD_TEMPERATURE`, `CTD_SALINITY` and `CTD_SOUND_VELOCITY`, and [uSimADCP_OceanModel](../../../../virtual_ocean/src/doc/apps/uSimADCP_OceanModel.md) `ADCP_CURRENT_X`, `ADCP_CURRENT_Y` and `ADCP_PROFILE`, at macrura's position. The model's files are in the `lamss-virtual-ocean` bucket and are fetched into the cache on first use (see [environment data](../../../../docs/missions/templates.md#environment-data)).
+
+```sh
+lm m test mbat hycom --test-file mit/src/test/mission_mbat/hycom.yml          # about 3 minutes
+python3 mit/src/test/mission_mbat/check_ocean_model.py mit/missions/log/mbat_hycom_test
+```
+
+The test ([`hycom.yml`](../../test/mission_mbat/hycom.yml)) dives macrura to 15 m; `check_ocean_model.py` then reads macrura's pLogger log and checks that each value was published at least 30 times and lies within wide physical bounds for the bay in winter. Configuring with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` registers both with ctest as `lamss_mit_mission_mbat_hycom` and `lamss_mit_mission_mbat_hycom_values`.
 
 ## Bellhop
 
@@ -96,9 +109,9 @@ The test ([`hydroman.yml`](../../test/mission_mbat/hydroman.yml), ctest `lamss_m
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py), variant [`two_auv`](../../../missions/fleet/mit_bf21/mit_bf21_two_auv.py) | `resolution`, `macrura` (topside `resolution`); `two_auv` adds `unicorn` |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`bluefin21`](../../../missions/platform/auv/propellor/bluefin21/bluefin21.py) | MIT's Bluefin 21: a [`propellor`](../../../../autonomy/src/doc/missions/components.md) with the Bluefin frontseat, `udp` acomms, `auv_behaviors` and the [passive sonar](../../../../sonar/src/doc/missions/components.md); in simulation, `frontseat_sim` and `sensor_sim` subsystems |
-| Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura.py), [`unicorn`](../../../missions/platform/auv/propellor/bluefin21/unicorn/unicorn.py) | `bluefin21`s, modems 4 and 3 |
+| Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura.py), variant [`hycom`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura_hycom.py); [`unicorn`](../../../missions/platform/auv/propellor/bluefin21/unicorn/unicorn.py) | `bluefin21`s, modems 4 and 3; `hycom` adds the [`ctd_ocean_model` and `adcp_ocean_model`](../../../../virtual_ocean/src/doc/missions/components.md#ocean-model) components to macrura's main |
 | Component | [`auv_behaviors`](#auv_behaviors) | the pHelmIvP behaviours of macrura and unicorn |
-| Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/atlantic/mass_bay/data/README.md)), 1480 m/s at the surface, 100 m for the acoustics |
+| Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py), variant [`hycom`](../../../missions/environment/atlantic/mass_bay/mass_bay_hycom.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/atlantic/mass_bay/data/README.md)), 1480 m/s at the surface, 100 m for the acoustics; `hycom` sets `ocean_model` to the HYCOM files `atlantic/mass_bay/hycom/mbat-box-dec2018-3days.nc` (temperature, salinity) and `mbat-dec2018-3days-uv.nc` (currents) |
 
 | Subsystem | Processes besides gobyd, MOOSDB, the gateway, goby_coroner, goby_logger, pLogger |
 |---|---|

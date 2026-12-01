@@ -11,6 +11,7 @@ lamss_add_pytest(lamss_mit_mission_mbat_generate ${CMAKE_CURRENT_SOURCE_DIR}/tes
 lamss_add_pytest(lamss_mit_mission_mbat_check_loiter_waypoints
   ${CMAKE_CURRENT_SOURCE_DIR}/test_check_loiter_waypoints.py)
 
+option(LAMSS_MIT_MBAT_MISSION_TESTS "Run the mbat mission tests that are off in CI" OFF)
 option(LAMSS_MIT_MBAT_REALTIME_TEST "Also run the mbat mission test at warp 1 (about 10 minutes)" OFF)
 
 find_program(LAMSS_SUPERVISORD supervisord)
@@ -19,27 +20,41 @@ find_program(LAMSS_MOOSDB MOOSDB)
 find_program(LAMSS_GOBY_LOG_TOOL goby_log_tool)
 if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   set(_test ${PROJECT_SOURCE_DIR}/missions/cruise/mbat/test/mbat.yml)
-  lamss_add_mission_test(NAME lamss_mit_mission_mbat_ci CRUISE mbat VARIANT ci TIMEOUT 900 TEST ${_test})
-  if(LAMSS_GOBY_LOG_TOOL)
-    find_package(Python3 COMPONENTS Interpreter REQUIRED)
-    set_tests_properties(lamss_mit_mission_mbat_ci PROPERTIES FIXTURES_SETUP mbat_ci_logs)
-    add_test(NAME lamss_mit_mission_mbat_ci_bearing
-      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_track_bearing.py
-        ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --tolerance 20
-        -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
-    add_test(NAME lamss_mit_mission_mbat_ci_waypoints
-      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_loiter_waypoints.py
-        ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --clockwise
-        --center 0 0 --radius 200 --segments 6 --depth 15 --tolerance 2 --count 3
-        -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
-    set_tests_properties(lamss_mit_mission_mbat_ci_bearing lamss_mit_mission_mbat_ci_waypoints
-      PROPERTIES FIXTURES_REQUIRED mbat_ci_logs)
+  if(LAMSS_MIT_MBAT_MISSION_TESTS)
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_ci CRUISE mbat VARIANT ci TIMEOUT 900 TEST ${_test})
+    if(LAMSS_GOBY_LOG_TOOL)
+      find_package(Python3 COMPONENTS Interpreter REQUIRED)
+      set_tests_properties(lamss_mit_mission_mbat_ci PROPERTIES FIXTURES_SETUP mbat_ci_logs)
+      add_test(NAME lamss_mit_mission_mbat_ci_bearing
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_track_bearing.py
+          ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --tolerance 20
+          -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
+      add_test(NAME lamss_mit_mission_mbat_ci_waypoints
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_loiter_waypoints.py
+          ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --clockwise
+          --center 0 0 --radius 200 --segments 6 --depth 15 --tolerance 2 --count 3
+          -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
+      set_tests_properties(lamss_mit_mission_mbat_ci_bearing lamss_mit_mission_mbat_ci_waypoints
+        PROPERTIES FIXTURES_REQUIRED mbat_ci_logs)
+    endif()
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_two_auv CRUISE mbat VARIANT two_auv TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/two_auv.yml)
+    # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
+    set_tests_properties(lamss_mit_mission_mbat_ci lamss_mit_mission_mbat_two_auv
+      PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
-  lamss_add_mission_test(NAME lamss_mit_mission_mbat_two_auv CRUISE mbat VARIANT two_auv TIMEOUT 900
-    TEST ${CMAKE_CURRENT_SOURCE_DIR}/two_auv.yml)
-  # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
-  set_tests_properties(lamss_mit_mission_mbat_ci lamss_mit_mission_mbat_two_auv
-    PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+  if(LAMSS_MIT_MBAT_MISSION_TESTS)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    # fetches its two HYCOM files (2.8 MB) from the lamss-virtual-ocean bucket on first run
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_hycom CRUISE mbat VARIANT hycom TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/hycom.yml)
+    set_tests_properties(lamss_mit_mission_mbat_hycom PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim
+      FIXTURES_SETUP mbat_hycom_logs)
+    add_test(NAME lamss_mit_mission_mbat_hycom_values
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_ocean_model.py
+        ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_hycom)
+    set_tests_properties(lamss_mit_mission_mbat_hycom_values PROPERTIES FIXTURES_REQUIRED mbat_hycom_logs)
+  endif()
   # the mbat test with BELLHOP ray acoustics; needs iBellhop (netsim-apps) and bellhop.exe (Fortran)
   find_program(LAMSS_IBELLHOP iBellhop)
   if(LAMSS_MIT_MBAT_MISSION_TESTS AND LAMSS_IBELLHOP AND CMAKE_Fortran_COMPILER)
@@ -58,5 +73,5 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     set_tests_properties(lamss_mit_mission_mbat PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
 else()
-  message(STATUS "lamss_mit_mission_mbat_ci: not registered, needs supervisord, gobyd and MOOSDB")
+  message(STATUS "lamss_mit mbat mission tests: not registered, needs supervisord, gobyd and MOOSDB")
 endif()

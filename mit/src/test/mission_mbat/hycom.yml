@@ -1,0 +1,25 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Run with `lamss mission test mbat hycom --test-file mit/src/test/mission_mbat/hycom.yml`; then
+# check_ocean_model.py reads what the CTD and ADCP published from macrura's pLogger log.
+test:
+  name: mbat cruise with macrura's CTD and ADCP in the HYCOM model
+  default_timeout: 10
+  require_app:
+    - { endpoint: resolution_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: macrura_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+  run:
+    - name: macrura reports its position
+      expect:
+        - { endpoint: macrura_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "macrura"', timeout: 60 }
+    - name: macrura dives to the 15 m deploy depth, sampling the water column
+      expect:
+        - endpoint: macrura_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "macrura"'
+          condition: [{ field: depth, op: GT, value: 14.5 }]
+          timeout: 240
+    - name: macrura samples at depth
+      wait: 30

@@ -117,6 +117,7 @@ lamss mission: error: daemon.cfg.j2:9 for platform.shore.subsystem.main.componen
 | `latlon` | `lat: <lat> lon: <lon>` from a `{lat, lon}` dictionary | `datum { {{ cruise.datum \| latlon }} }` |
 | `utm` | `{zone, hemisphere, easting, northing}` (WGS84, metres) of a `{lat, lon}` dictionary | `{{ (cruise.datum \| utm).zone }}` → `19` |
 | `socket_path(name)` | `<directory>/<name>`, or a short path under `$TMPDIR/lamss-<uid>/` when that is too long for a unix socket | `{{ paths.run \| socket_path("gobyd") \| pb_string }}` |
+| `ocean_data` | the local path of a file in the [`lamss-virtual-ocean`](https://lamss-virtual-ocean.s3.ap-southeast-2.amazonaws.com/) bucket, named by its bucket path, downloading it the first time | `file: {{ "atlantic/mass_bay/hycom/mbat-box-dec2018-3days.nc" \| ocean_data }}` |
 
 The fixture's `Daemon` template, [`fixtures/render/core/missions/component/daemon/daemon.cfg.j2`](../../core/src/test/mission/fixtures/render/core/missions/component/daemon/daemon.cfg.j2):
 
@@ -140,6 +141,12 @@ port: 24000
 log_dir: "/home/me/lamss3/extra/missions/run/harbor/log/shore/main"
 peer { name: "buoy" modem_id: 2 }
 ```
+
+*This section written by Claude*
+
+### Environment data
+
+Data files over 1 MB live in the `lamss-virtual-ocean` S3 bucket, named `<ocean>/<region>/<source>/<file>`, and a template asks for one with `ocean_data`. Generating the mission downloads each file once into a cache outside the source tree: `$LAMSS_DATA_CACHE`, else `$XDG_CACHE_HOME/lamss/virtual-ocean` (`~/.cache/lamss/virtual-ocean`). `$LAMSS_DATA_URL` replaces the bucket's address (a mirror, or a `file://` directory offline). Smaller data stays in the toolbox, beside the environment that uses it.
 
 ## Plugs
 
