@@ -699,7 +699,7 @@ SUBROUTINE ReduceStep2D( x0, urayt, iSegz0, iSegr0, Topx, Topn, Botx, Botn, delt
   REAL (KIND=8), INTENT( IN  ) :: x0( 2 ), urayt( 2 )                        ! ray coordinate and tangent
   REAL (KIND=8), INTENT( IN  ) :: Topx( 2 ), Topn( 2 ), Botx( 2 ), Botn( 2 ) ! Top, bottom coordinate and normal
   REAL (KIND=8), INTENT( IN  ) :: deltas                                     ! default step size
-  REAL (KIND=8), INTENT( OUT ) :: h                                          ! reduced step size 
+  REAL (KIND=8), INTENT( INOUT ) :: h                                          ! reduced step size 
   REAL (KIND=8)                :: x( 2 ), d( 2 ), d0( 2 ), h1, h2, h3, h4, h5, h10
 
   ! Detect interface or boundary crossing and reduce step, if necessary, to land on that crossing.
