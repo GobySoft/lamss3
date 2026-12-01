@@ -16,7 +16,7 @@ BASIC = {
     "core/missions/component/interprocess/interprocess.py": """
         class Interprocess(Component):
             params = dict(socket="gobyd", moos=dict(enabled=False, port=9000))
-            processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2")]
+            plugs = ["gobyd.pb.cfg.j2"]
         """,
     "core/missions/component/logging/logging.py": """
         from missions.component.interprocess import Interprocess

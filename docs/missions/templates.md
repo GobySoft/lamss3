@@ -12,21 +12,32 @@ Examples on this page come from the test fixture checkout [`core/src/test/missio
 class Daemon(Component):
     params = dict(seconds=300)
     ports = ["daemon"]
-    processes = [Process("daemon", "sleep {{ component.daemon.seconds }}", "daemon.cfg.j2")]
+    plugs = ["daemon.cfg.j2"]
+    processes = [Process("daemon", "sleep {{ component.daemon.seconds }}")]
 
 
 class Moos(Component):
     ports = ["moosdb"]
-    plugs = ["moos.moos.j2"]
+    plugs = ["moosdb.moos.j2"]
     processes = [Process("moosdb", "sleep 301", startsecs=0)]
 ```
 
-For each component of a subsystem, in order, the renderer renders each of its `plugs` and the `config_template` of each of its active processes. What happens to the result depends on its type, the template's name without `.j2`:
+For each component of a subsystem, in order, the renderer renders each of its active plugs (`active_plugs()`, by default `plugs`). What happens to the result depends on its type, the template's name without `.j2`:
 
 - a `.moos` plug is appended to the subsystem's MOOS file, `<platform>__<subsystem>.moos`, and a `.bhv` plug to its behaviour file, `<platform>__<subsystem>.bhv` (see [Plugs](#plugs));
 - any other plug, Goby configurations (`.pb.cfg`) included, is a file of its own (`daemon.cfg.j2` → `daemon.cfg`).
 
 Two plugs writing the same file in one subsystem is an error, as is a plug named `context.yaml`, `env.sh`, `supervisord.conf` or an assembled file.
+
+A plug also names the process it configures, as the old `missions-lamss` launcher found its apps in the plugs' `ProcessConfig` blocks:
+
+| Plug | Process | Command | `health` |
+|---|---|---|---|
+| `<name>.moos.j2` | `<name>` | `<name> {{ files.moos }}` | false |
+| `<name>.pb.cfg.j2` | `<name>` | `<name> <name>.pb.cfg` | true |
+| any other | none | | |
+
+An entry of `processes` replaces the process of the same name (`Moos` runs `sleep 301` for its `moosdb.moos.j2`), and one that no plug names is added (`Daemon`'s `daemon.cfg.j2` configures no process of its own). A process whose plug `active_plugs()` leaves out is left out with it, so a component turns a program on or off by its plug. The component's processes are those of its plugs, in order, then the added ones.
 
 A process's `command` is itself a template string, rendered with the same context: `sleep {{ component.daemon.seconds }}` becomes `sleep 300`.
 
@@ -143,7 +154,7 @@ class App(Component):
     processes = [Process("app", "sleep 302", autorestart=True)]
 ```
 
-Here `shore__main.moos` holds `moos.moos.j2` (the community's `ServerHost`, `ServerPort` and origin, from `Moos`, listed first) followed by `app.moos.j2`, and `shore__main.bhv` holds `app.bhv.j2`. A subsystem without plugs of a type has no such file. Processes name the files through the context, e.g. `Process("pHelmIvP", "pHelmIvP {{ files.moos }}")`.
+Here `shore__main.moos` holds `moosdb.moos.j2` (the community's `ServerHost`, `ServerPort` and origin, from `Moos`, listed first) followed by `app.moos.j2`, and `shore__main.bhv` holds `app.bhv.j2`. A subsystem without plugs of a type has no such file. A process that is given rather than inferred names the files through the context, e.g. `Process("pHelmIvP", "pHelmIvP {{ files.moos }}")`.
 
 ## Ports
 

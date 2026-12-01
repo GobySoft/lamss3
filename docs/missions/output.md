@@ -95,7 +95,6 @@ environment=LAMSS_ROOT="...",LAMSS_INSTANCE="harbor",...,DAEMON_PORT="24000",PAT
 |---|---|---|
 | `name` | | `process_name`, and the program name `<group>_<name>` |
 | `command` | | `command`, after rendering as a template |
-| `config_template` | `None` | rendered into the build directory ([Templates](templates.md)) |
 | `priority` | from the component order | `priority` |
 | `autorestart` | `"unexpected"` | `autorestart` (`true`, `false` or `unexpected`) |
 | `startsecs` | `1` | `startsecs`: how long it must stay up to count as started |

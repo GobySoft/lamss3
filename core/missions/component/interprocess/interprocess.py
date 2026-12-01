@@ -17,18 +17,13 @@ class Interprocess(Component):
     def active_ports(self):
         return self.ports if self.params["moos"] else []
 
-    def active_processes(self):
-        processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2", health=True)]
-        if self.params["moos"]:
-            processes += [
-                Process("MOOSDB", "MOOSDB {{ files.moos }}"),
-                Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
-                        "goby_moos_gateway.pb.cfg.j2", health=True),
-            ]
-        return processes
+    # MOOSDB.moos.j2 is the MOOS file's header
+    plugs = ["gobyd.pb.cfg.j2", "MOOSDB.moos.j2", "goby_moos_gateway.pb.cfg.j2"]
+    processes = [Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
+                         health=True)]
 
     def active_plugs(self):
-        return ["community.moos.j2"] if self.params["moos"] else []
+        return self.plugs if self.params["moos"] else ["gobyd.pb.cfg.j2"]
 
     def derived(self):
         if self.params["verbosity"] not in ("QUIET", "WARN", "VERBOSE", "DEBUG1", "DEBUG2", "DEBUG3"):

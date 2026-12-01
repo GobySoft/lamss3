@@ -4,7 +4,7 @@
 
 import pytest
 
-from lamss.mission import MissionError, resolve
+from lamss.mission import Component, MissionError, Process, resolve
 
 
 def test_tree_shape(tree):
@@ -319,3 +319,27 @@ def test_location_of_a_key_set_on_its_own_line(tmp_path, monkeypatch):
     assert locate(Ref(Spread, "params"), "speed") == (str(source), 3)
     assert locate(Ref(Spread, "params"), "datum.lon") == (str(source), 5)
     assert locate(Ref(Spread, "overrides", key="a")) == (str(source), 7)
+
+
+def test_plugs_configure_the_processes():
+    """A .moos.j2 or .pb.cfg.j2 plug runs the program it is named after; `processes` replaces one
+    by name or adds a program no plug configures, and an inactive plug takes its process with it."""
+
+    class Sonar(Component):
+        plugs = ["pBeam.moos.j2", "goby_sonar.pb.cfg.j2", "pTrack.moos.j2", "pBeam.bhv.j2",
+                 "cleaner.sh.j2"]
+        processes = [Process("pTrack", "pTrack_wrapper {{ files.moos }}", autorestart=True),
+                     Process("cleaner", "sh cleaner.sh")]
+
+        def active_plugs(self):
+            return [p for p in self.plugs if p != "pTrack.moos.j2"] if self.params["quiet"] else self.plugs
+
+    sonar = Sonar()
+    sonar.params = {"quiet": False}
+    on = {p.name: p for p in sonar.active_processes()}
+    assert list(on) == ["pBeam", "goby_sonar", "pTrack", "cleaner"]
+    assert on["pBeam"].command == "pBeam {{ files.moos }}" and not on["pBeam"].health
+    assert on["goby_sonar"].command == "goby_sonar goby_sonar.pb.cfg" and on["goby_sonar"].health
+    assert on["pTrack"].autorestart is True
+    sonar.params = {"quiet": True}
+    assert [p.name for p in sonar.active_processes()] == ["pBeam", "goby_sonar", "cleaner"]

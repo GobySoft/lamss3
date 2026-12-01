@@ -169,7 +169,7 @@ The variant's instance is `example_fast`, with its own directories, so it can ru
 Goby's `goby_opencpn_interface` serves the vehicles' positions as AIS to OpenCPN. A component runs it. Create `core/missions/component/opencpn/opencpn.py`:
 
 ```python
-from lamss.mission import Component, Process
+from lamss.mission import Component
 
 from missions.component.interprocess import Interprocess
 
@@ -178,11 +178,10 @@ class Opencpn(Component):
     requires = [Interprocess]
     params = dict(mmsi_start=988700000)
     ports = ["ais"]
-    processes = [Process("goby_opencpn_interface", "goby_opencpn_interface opencpn.pb.cfg",
-                         "opencpn.pb.cfg.j2")]
+    plugs = ["goby_opencpn_interface.pb.cfg.j2"]
 ```
 
-and its template beside it, `core/missions/component/opencpn/opencpn.pb.cfg.j2`, which starts with the shared Goby `app` and `interprocess` blocks:
+and its template beside it, `core/missions/component/opencpn/goby_opencpn_interface.pb.cfg.j2`, which starts with the shared Goby `app` and `interprocess` blocks:
 
 ```jinja
 {% include "app.pb.cfg.j2" %}
@@ -213,7 +212,7 @@ $ lm m list example
 ...
   variants: fast, opencpn
 $ lm m generate example opencpn
-$ cat core/missions/build/example_opencpn/topside/main/opencpn.pb.cfg
+$ cat core/missions/build/example_opencpn/topside/main/goby_opencpn_interface.pb.cfg
 app {
   glog_config { tty_verbosity: WARN }
 }

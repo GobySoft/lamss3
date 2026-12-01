@@ -27,7 +27,7 @@ flowchart TB
 | `Component` | anything that contributes processes, configuration templates or parameters | `requires`, `sim_only`, `run_only`, `processes`, `plugs`, `ports` |
 | `Environment` | bathymetry, sound speed, currents, ice, time window; simulation only | `components`, `subsystem` |
 
-A `Process` is not a concept but a description of one program a component launches: `name`, `command`, `config_template`, `priority`, `autorestart`, `startsecs`, `stopsignal` and `environment`. Each becomes a supervisord program ([Output](output.md#the-subsystems-supervisordconf)).
+A `Process` is not a concept but a description of one program a component launches: `name`, `command`, `priority`, `autorestart`, `startsecs`, `stopsignal` and `environment`. Each becomes a supervisord program ([Output](output.md#the-subsystems-supervisordconf)). Most come from the component's plugs ([Templates](templates.md#what-a-component-renders)).
 
 ## Classes are definitions
 
@@ -107,11 +107,11 @@ Every resolved concept knows the mode as `self.mode`, and the mission dictionary
 | `params` | parameters and their defaults |
 | `requires` | components (classes or names) that must be in the same subsystem; a missing one is an error |
 | `sim_only`, `run_only` | exist only in that mode |
-| `processes` | the `Process` entries to launch |
+| `processes` | `Process` entries that replace the processes the plugs configure, by name, or add others |
 | `plugs` | configuration templates: `.moos` and `.bhv` plugs are assembled into the subsystem's `<platform>__<subsystem>.moos` and `.bhv`, others are files of their own ([Templates](templates.md#plugs)) |
 | `ports` | names of the TCP/UDP ports it needs ([Templates](templates.md#ports)) |
 
-`active_processes()` returns `processes`; override it when the processes depend on the parameters or the mode. `environment()` returns variables for the subsystem's processes ([Templates](templates.md#environment-variables)). Inside methods, `self.params` holds the merged parameters, `self.subsystem` and `self.platform` the resolved owners.
+`active_plugs()` returns `plugs`; override it when the plugs, and so the processes they configure, depend on the parameters or the mode. `active_processes()` returns the processes ([Templates](templates.md#what-a-component-renders)). `environment()` returns variables for the subsystem's processes ([Templates](templates.md#environment-variables)). Inside methods, `self.params` holds the merged parameters, `self.subsystem` and `self.platform` the resolved owners.
 
 ## Environments
 

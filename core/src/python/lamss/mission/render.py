@@ -319,10 +319,8 @@ class Renderer:
         files: dict[str, str] = {}
         programs: list[tuple[Component, Process, int]] = []
         for index, component in enumerate(subsystem.components):
-            names = component.active_plugs()
             processes = component.active_processes()
-            names += [p.config_template for p in processes if p.config_template]
-            for name in names:
+            for name in component.active_plugs():
                 target = _output_name(name)
                 text = self.render_template(name, context, component)
                 kind = Path(target).suffix.lstrip(".")
