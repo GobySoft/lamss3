@@ -1,5 +1,5 @@
 // Copyright 2011-2026 Massachusetts Institute of Technology
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 #ifndef LAMSS_SONAR_DURIP_DURIP_H
 #define LAMSS_SONAR_DURIP_DURIP_H
