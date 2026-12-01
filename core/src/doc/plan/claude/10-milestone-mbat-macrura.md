@@ -142,6 +142,7 @@ Status:
 | Variant | Status |
 |---|---|
 | `two_auv` | done. `unicorn` (modem 3) and `macrura` are both `mit_bluefin21` platforms, which hold the towed array, acomms and `sensor_sim` that the two share, as in the old `auv/macrura` and `auv/unicorn` configs. The fleet variant launches unicorn and its initial loiter 600 m east of macrura's; the cruise variant adds its 12 s slot. `lamss_mit_mission_mbat_two_auv` (real time, about 4 minutes) checks both vehicles dive and report to resolution, and that a deploy addressed to unicorn moves only unicorn. |
+| `hycom` | CTD and ADCP done: `mass_bay`'s `hycom` variant sets `ocean_model` to two HYCOM files (December 2018, 3 days) in the `lamss-virtual-ocean` bucket, fetched by the `ocean_data` filter; macrura's `hycom` variant runs uSimCTD_OceanModel and uSimADCP_OceanModel on main. `lamss_mit_mission_mbat_hycom` and `_values` (off in CI; `LAMSS_MIT_MBAT_MISSION_TESTS`) check the values in macrura's pLogger log: 8.4 °C, 32.75 psu, 1481 m/s, currents under 5 cm/s at 0–15 m. uSVP_OceanModel is built but waits for the `bellhop` variant, whose iBellhop it feeds. |
 
 ## M3: ICEX20
 
