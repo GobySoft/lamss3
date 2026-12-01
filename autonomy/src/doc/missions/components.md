@@ -33,7 +33,7 @@ flowchart LR
 | Component | Processes | Notes |
 |---|---|---|
 | [`mission_manager`](#mission_manager) | `pLamssMissionManager` | needs the platform's `topside` |
-| [`ivp`](#ivp) | `pBasicContactMgr`, `pHelmIvP` | the AUV behaviour plugs; requires `mission_manager` |
+| [`ivp`](#ivp) | `pBasicContactMgr`, `pHelmIvP` | reads the behaviour plugs of other components; requires `mission_manager` |
 | [`frontseat`](#frontseat) (Bluefin) | `iFrontSeat_bluefin` | Goby3's driver, from the `goby3-moos` package |
 | [`frontseat_sim`](#frontseat_sim) (Bluefin) | `uMVS_Bluefin`, `pMarinePID`, `iBackSeatServer` | simulation only; port `backseat` |
 
@@ -54,14 +54,9 @@ flowchart LR
 
 ### ivp
 
-[`ivp.py`](../../../missions/component/ivp/ivp.py): `pHelmIvP` loading the [LAMSS behaviors](../../lib/behaviors/README.md) from `<prefix>/lib/lamss/ivp_behaviors`, and `pBasicContactMgr`. Its behaviours are `.bhv` [plugs](../../../../docs/missions/templates.md#plugs), assembled with those of other components into the subsystem's `<platform>__<subsystem>.bhv`, which pHelmIvP reads. They are the macrura behavior set of `missions-lamss` (mode tree driven by `pLamssMissionManager`), one plug per `missions-lamss` `auv_plugs` file they come from: `bhv_initialize`, `bhv_modes`, `bhv_surface`, the `bhv_deploy_*` and `bhv_prosecute_*` modes, `bhv_drifting`, `bhv_abort`, `bhv_descent`, `bhv_misc`, and the safety plugs `bhv_ops_safety`, `bhv_avoid_obstacles` (from the `missions-lamss` mbat cruise), `bhv_avoid_collision`, `bhv_auv_safety` and `bhv_array_safety`. The changes from `missions-lamss`:
+[`ivp.py`](../../../missions/component/ivp/ivp.py): `pHelmIvP` loading the [LAMSS behaviors](../../lib/behaviors/README.md) from `<prefix>/lib/lamss/ivp_behaviors`, and `pBasicContactMgr`. The behaviours come from other components as `.bhv` [plugs](../../../../docs/missions/templates.md#plugs), assembled into the subsystem's `<platform>__<subsystem>.bhv`, which pHelmIvP reads; the `mit` toolbox's [`auv_behaviors`](../../../../mit/src/doc/missions/mbat.md#auv_behaviors) is MIT's set. A platform with `ivp` needs at least one such component.
 
-- The vehicle, topside, `operation_radius`, the cruise's `op_box` and its `gateway_buoy` are filled in.
-- Parameters renamed in MOOS-IvP 24.8: `active_grade` is `pwt_grade`, `BHV_Trail`'s `max_range` is `pwt_outer_dist`, and `all_clear_distance` is gone.
-- `BHV_AvoidObstacle` is `BHV_AvoidObstacleV24` with MOOS-IvP 24.8 or later, which no longer has the old behavior (its `buffer_dist` is dropped). The parameter `moos_ivp_version` decides; `auto`, the default, reads `pHelmIvP --version` when the mission is generated (Ubuntu 22.04's packages have 19.8.1, 24.04's have 24.8).
-- `BHV_ZigZag` is `BHV_LamssZigZag`.
-
-`bhv_ops_safety` reads `cruise.op_box` (a list of `[x, y]` vertices) and `bhv_avoid_obstacles` reads `cruise.gateway_buoy` (`x`, `y`), so a cruise using `ivp` must set both.
+`BHV_AvoidObstacle` is `BHV_AvoidObstacleV24` with MOOS-IvP 24.8 or later, which no longer has the old behavior. The parameter `moos_ivp_version` decides, and `ivp` gives the name to behaviour plugs as `component.ivp.avoid_obstacle`; `auto`, the default, reads `pHelmIvP --version` when the mission is generated (Ubuntu 22.04's packages have 19.8.1, 24.04's have 24.8).
 
 ### frontseat
 
