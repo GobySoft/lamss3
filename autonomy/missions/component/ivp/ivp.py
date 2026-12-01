@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 
-from lamss.mission import Component, MissionError, Process
+from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
@@ -22,9 +22,7 @@ AUV_BEHAVIORS = ("initialize", "modes", "surface", "deploy_return", "deploy_tran
 class Ivp(Component):
     requires = [Interprocess, "mission_manager"]
     # "auto" asks the pHelmIvP on PATH when the mission is generated
-    params = dict(moos_ivp_version="auto")
-    processes = [Process("pBasicContactMgr", "pBasicContactMgr {{ files.moos }}"),
-                 Process("pHelmIvP", "pHelmIvP {{ files.moos }}")]
+    params = {"moos_ivp_version": "auto"}
     plugs = ["pBasicContactMgr.moos.j2", "pHelmIvP.moos.j2"] + [f"bhv_{b}.bhv.j2" for b in AUV_BEHAVIORS]
 
     def derived(self):

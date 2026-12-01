@@ -10,8 +10,8 @@ from missions.environment.atlantic import Atlantic
 
 
 class MassBay(Atlantic):
-    params = dict(bathymetry=dict(kind="netcdf", file="gulf_of_maine_bathymetry.nc"),
-                  sound_speed=dict(surface=1480.0, gradient=0.001), currents=None, ice=None)
+    params = {"bathymetry": {"kind": "netcdf", "file": "gulf_of_maine_bathymetry.nc"},
+              "sound_speed": {"surface": 1480.0, "gradient": 0.001}, "currents": None, "ice": None}
     components = [Bathymetry]
     subsystem = "frontseat_sim"
 

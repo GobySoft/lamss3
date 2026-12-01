@@ -3,7 +3,7 @@
 """iNoaaBathy: the water depth under the vehicle, from the environment's NetCDF bathymetry grid
 (`environment.bathymetry.file`, relative to `environment.data_dir`)."""
 
-from lamss.mission import Component, Process
+from lamss.mission import Component
 
 from missions.component.interprocess import Interprocess
 
@@ -11,6 +11,5 @@ from missions.component.interprocess import Interprocess
 class Bathymetry(Component):
     requires = [Interprocess]
     sim_only = True
-    params = dict(publish_interval=5)
-    processes = [Process("iNoaaBathy", "iNoaaBathy {{ files.moos }}")]
+    params = {"publish_interval": 5}
     plugs = ["iNoaaBathy.moos.j2"]

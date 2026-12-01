@@ -11,7 +11,8 @@ resolved instances, one per use, whose `params` hold the merged values.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Optional as Opt, Sequence, Union
+from pathlib import Path
+from typing import Any, Callable, ClassVar, Optional as Opt, Sequence, Union
 
 from .errors import MissionError
 
@@ -74,7 +75,6 @@ class Process:
 
     name: str
     command: str
-    config_template: Opt[str] = None
     priority: Opt[int] = None
     autorestart: Union[bool, str] = "unexpected"
     startsecs: int = 1
@@ -95,6 +95,22 @@ def optional(ref: str) -> OptionalRef:
     return OptionalRef(ref)
 
 
+# a plug with one of these suffixes configures the program it is named after
+PROCESS_PLUGS: dict[str, Callable[[str], Process]] = {
+    ".moos.j2": lambda name: Process(name, f"{name} {{{{ files.moos }}}}"),
+    ".pb.cfg.j2": lambda name: Process(name, f"{name} {name}.pb.cfg", health=True),
+}
+
+
+def plug_process(plug: str) -> Opt[Process]:
+    """The process a plug configures, if any: pHelmIvP.moos.j2 runs pHelmIvP, gobyd.pb.cfg.j2 gobyd."""
+    name = Path(plug).name
+    for suffix, process in PROCESS_PLUGS.items():
+        if name.endswith(suffix):
+            return process(name[:-len(suffix)])
+    return None
+
+
 ComponentEntry = Union[type["Component"], "Component", str, OptionalRef]
 
 
@@ -105,10 +121,11 @@ class Component(Concept):
     requires: ClassVar[Sequence[Union[type["Component"], str]]] = []
     sim_only: ClassVar[bool] = False
     run_only: ClassVar[bool] = False
-    processes: ClassVar[Sequence[Process]] = []
     # templates; *.moos.j2 and *.bhv.j2 plugs are assembled into the subsystem's
     # <platform>__<subsystem>.moos and .bhv, any other plug is a file of its own
     plugs: ClassVar[Sequence[str]] = []
+    # replace the process a plug configures (see plug_process) by name, or add one no plug configures
+    processes: ClassVar[Sequence[Process]] = []
     # TCP/UDP ports this component needs, allocated per subsystem unless the subsystem's `ports`
     # parameter sets them: a list of names (from cruise.port_base) or {name: range} to draw from
     # cruise.port_ranges[range], e.g. {"liaison": "http"} keeps web pages away from MOOS's 9000s
@@ -129,8 +146,12 @@ class Component(Concept):
         return type(self).ports
 
     def active_processes(self) -> list[Process]:
-        """The processes to launch; override to make them depend on the parameters or mode."""
-        return list(self.processes)
+        """The processes the active plugs configure, then those of `processes` that no plug does."""
+        given = {p.name: p for p in self.processes}
+        configured = [given.get(p.name, p) for p in map(plug_process, self.active_plugs()) if p]
+        # a process of an inactive plug is left out with it
+        named = {p.name for p in configured} | {p.name for p in map(plug_process, self.plugs) if p}
+        return configured + [p for p in self.processes if p.name not in named]
 
     def active_plugs(self) -> list[str]:
         """`plugs`; override to make them depend on the parameters or mode."""
@@ -145,7 +166,7 @@ class Subsystem(Concept):
     """Part of a platform with its own processes and supervisord fragment (often its own computer)."""
 
     kind = "subsystem"
-    params = dict(host="localhost", ports={})
+    params = {"host": "localhost", "ports": {}}
 
     def __init__(self, name: str, components: Sequence[ComponentEntry] = (),
                  mode: Opt[str] = None, **overrides: Any):
@@ -174,7 +195,7 @@ class Platform(Concept):
     """A vehicle, ship, mooring or topside station. `components` go to the `main_subsystem`."""
 
     kind = "platform"
-    params = dict(type="platform", modem_id=None)
+    params = {"type": "platform", "modem_id": None}
     components: ClassVar[Sequence[ComponentEntry]] = []
     sim_components: ClassVar[Sequence[ComponentEntry]] = []
     run_components: ClassVar[Sequence[ComponentEntry]] = []
@@ -216,9 +237,9 @@ class Cruise(Concept):
     """Bounds a deployment: datum, region, acomms network, fleet and environment."""
 
     kind = "cruise"
-    params = dict(datum=dict(lat=0.0, lon=0.0), warp=1, port_base=9000,
-                  port_ranges=dict(http=50000, supervisor=51000),
-                  supervisor=dict(http_port=None, http_address="127.0.0.1"))
+    params = {"datum": {"lat": 0.0, "lon": 0.0}, "warp": 1, "port_base": 9000,
+              "port_ranges": {"http": 50000, "supervisor": 51000},
+              "supervisor": {"http_port": None, "http_address": "127.0.0.1"}}
     fleet: ClassVar[Union[type[Fleet], Fleet, str, None]] = None
     environment: ClassVar[Union[type[Environment], Environment, str, None]] = None
     overrides: ClassVar[dict[str, Any]] = {}

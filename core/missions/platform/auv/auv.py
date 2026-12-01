@@ -10,5 +10,5 @@ from missions.component.view_message import ViewMessage
 
 
 class Auv(Platform):
-    params = dict(type="auv", topside=None)
+    params = {"type": "auv", "topside": None}
     components = [Interprocess, Health, Logging, ViewMessage, NodeReport]

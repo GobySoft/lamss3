@@ -3,14 +3,13 @@
 """pAcommsHandler, sending the cruise's acomms messages (`cruise.acomms.messages`) in the cruise's MAC
 slots (`cruise.acomms.slots`). Each implementation provides its driver in `acomms_driver.pb.cfg.j2`."""
 
-from lamss.mission import Component, MissionError, Process
+from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
 
 class Acomms(Component):
     requires = [Interprocess]
-    processes = [Process("pAcommsHandler", "pAcommsHandler {{ files.moos }}")]
     plugs = ["pAcommsHandler.moos.j2", "modemidlookup.txt.j2"]
 
     def derived(self):
