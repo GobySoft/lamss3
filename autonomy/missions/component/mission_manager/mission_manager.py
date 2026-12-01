@@ -14,9 +14,9 @@ class MissionManager(Component):
         "operation_radius": 5000, "min_opbox_distance": 100, "deploy_duration": 4800,
         "prosecute_duration": 3600, "abort": {"x_offset": 50, "y_offset": 50, "depth": 5},
         "initial_deploy": {"mode": "LOITER", "depth_mode": "SINGLE", "x": 0, "y": 0, "speed": 1.8,
-                    "upper_depth": 15, "lower_depth": 50, "altitude": 6, "loiter_radius": 200,
-                    "loiter_segments": 6, "survey_heading": 120, "survey_length": 3000,
-                    "survey_width": 200, "survey_period": 300, "clockwise": False},
+                           "upper_depth": 15, "lower_depth": 50, "altitude": 6, "loiter_radius": 200,
+                           "loiter_segments": 6, "survey_heading": 120, "survey_length": 3000,
+                           "survey_width": 200, "survey_period": 300, "clockwise": False},
         "initial_transit": {"mode": "DIRECT", "depth": 10, "speed": 1.6}}
     plugs = ["pLamssMissionManager.moos.j2"]
 
