@@ -45,7 +45,7 @@ class Pair(Fleet):
 
 
 class Trial(Cruise):
-    fleet = "pair"
+    fleet = Pair
     overrides = {"platform.glider.speed": 0.5}
 ```
 
