@@ -1,0 +1,10 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set client = component.hydroman_client %}
+ProcessConfig = iHydroMAN_LAMSS
+{
+  AppTick   = 10
+  CommsTick = 10
+  hydroman_gateway_ip = {{ client.gateway_address }}
+  hydroman_gateway_port = {{ client.gateway_port }}
+  actuator_id_main_propeller = {{ client.main_propeller_actuator_id }}
+}
