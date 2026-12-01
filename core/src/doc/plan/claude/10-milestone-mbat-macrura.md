@@ -146,6 +146,7 @@ Status:
 | Variant | Status |
 |---|---|
 | `two_auv` | done. `unicorn` (modem 3) and `macrura` are both `mit_bluefin21` platforms, which hold the towed array, acomms and `sensor_sim` that the two share, as in the old `auv/macrura` and `auv/unicorn` configs. The fleet variant launches unicorn and its initial loiter 600 m east of macrura's; the cruise variant adds its 12 s slot. `lamss_mit_mission_mbat_two_auv` (real time, about 4 minutes) checks both vehicles dive and report to resolution, and that a deploy addressed to unicorn moves only unicorn. |
+| `displays` | done, without `eeof_plot` (Irminger/ICEX, not MBAT) and `tda_plot` (adaptive). The `gui` toolbox's [`displays`](../../../../../gui/src/doc/missions/displays.md) component runs the lamss-shared Display Center unconverted (pymoos, built from the vendored python-moos against apt libMOOS and pybind11; Bokeh 3.9.2 and websockets 15 in a pinned venv from `lamss_display_venv`): `lamssDC_server`, `btr_plot` and `tloss_display` on resolution, `small_uVis` and `btr_plot` of `BEAM_DATA` on macrura in simulation. Ports come from the `http` range and `lm m sim` prints the page. In a run the page showed macrura's track and, with the sonar on, its BTR; the topside BTR and TLoss stay empty until acomms carry a BTR and `bellhop` answers `BELLHOP_REQUEST`. `lamss_gui_display_center` tests the server's relaying (skipped without the venv) and `lamss_mit_mission_mbat_generate` the variant. |
 
 ## M3: ICEX20
 
