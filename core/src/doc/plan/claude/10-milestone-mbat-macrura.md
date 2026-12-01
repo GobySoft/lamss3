@@ -126,14 +126,18 @@ Each variant is a `@variant` class and a CI `generate` check (not all run in CI)
 |---|---|
 | `hydroman` | needs the `hydroman` toolbox active: `iHydroMAN_LAMSS`, `iHydroMAN_PHINS` on main, `nav` subsystem running HydroMAN 3 (`pHM3_BasicModel`, `pHM3_VelProcessor`, `iHydroMAN_Gateway`, `pHM_*`) |
 | `hybrid` | `uSimUnderseaVehicle_Vlamss` + actuator map + control engine, `iLamssFrontSeat`, `pFrontSeatData`, glideslope domain, `BHV_GlideSlopeSpeed` |
-| `hycom` | `uSVP_OceanModel`, `uSimCTD_OceanModel`, `uSimADCP_OceanModel` with the HYCOM environment |
+| `hycom` | `uSVP_OceanModel`, `uSimCTD_OceanModel`, `uSimADCP_OceanModel` (three apps, not merged) with the HYCOM environment: `atlantic/mass_bay/hycom/` in the `lamss-virtual-ocean` bucket, fetched by `lm m` ([09](09-toolboxes.md#virtual_ocean)) |
 | `two_auv` | adds `unicorn` (modem 3) to the fleet; MAC slot table grows |
-| `displays` | needs the `gui` toolbox active: LAMSS Display Center with `btr_plot`, `tloss_display`, `eeof_plot`, `small_uVis` fed from Goby3 groups |
+| `displays` | needs the `gui` toolbox active: LAMSS Display Center with `btr_plot`, `tloss_display`, `eeof_plot`, `small_uVis`, as they are (pymoos on the subsystems' MOOSDBs); Goby3 groups in Phase 4 |
 | `bellhop` | iBellhop (netsim) in `sensor_sim` answering uSimPassiveSonar's `BELLHOP_REQUEST`s with eigenray tables for the Mass Bay environment, with `passive_sonar_sim.bellhop` on; and in `topside/net_sim` for the acoustic link (from the old configs' `iBellhop` blocks) |
 | `hybrid_hydroman` | the combination of `hybrid` and `hydroman`, defined as its own variant file |
 | `runtime` (not a variant, `lm m run`) | `hw_modem` serial ports, `iFrontSeat_bluefin` against the real vehicle, `iDurip` |
 
 M2 is done when `irminger` is also expressed as a cruise reusing the same platform classes.
+
+*This section written by Claude*
+
+Order of the remaining M2 work (2026-12-01): `hybrid` then `hybrid_hydroman`; environment data fetching from the bucket, then `hycom`; `displays`; `irminger` (perhaps on the global HYCOM files); `runtime` and `bellhop`'s acoustic link through netsim.
 
 *This section written by Claude*
 
