@@ -9,7 +9,7 @@ from missions.component.frontseat import Frontseat
 
 
 class BluefinFrontseat(Frontseat):
-    params = {"huxley_address": "localhost", "huxley_port": None}
+    params = {"huxley_address": "localhost", "huxley_port": None, "publish_nav": True}
     plugs = ["iFrontSeat_bluefin.moos.j2"]
 
     def derived(self):
