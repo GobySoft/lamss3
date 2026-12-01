@@ -46,7 +46,7 @@ A process's `command` is itself a template string, rendered with the same contex
 The first match wins, in this order:
 
 1. the cruise class's directory, then those of its base classes: cruise-specific overrides (`cruise/harbor/daemon.cfg.j2` replaces every subsystem's `daemon.cfg`);
-2. the component class's directory, then those of its base classes: templates that belong to one component;
+2. the component class's directory, then those of its base classes, each followed by the directory at the same path in the other active toolboxes (last toolbox first): templates that belong to one component, which another toolbox can add to (`mit/missions/component/acomms/messages/` holds MIT's acomms messages);
 3. each active toolbox's `missions/component/`, the directory of the built-in `Component`, the last toolbox in `.lamss/toolboxes` first and `core` last: templates every component can include, such as core's `app.pb.cfg.j2`. A template there may include one beside a component by its path, as `app.pb.cfg.j2` includes `interprocess/interprocess.pb.cfg.j2`.
 
 A template may `{% include %}` or `{% extends %}` any template on the same path.

@@ -141,6 +141,10 @@ class Component(Concept):
         """`goby test` endpoint settings for this subsystem (e.g. {"zeromq": {...}}), if any."""
         return None
 
+    def links(self) -> dict[str, str]:
+        """Web pages this component serves, by label, printed when the mission is launched."""
+        return {}
+
     def active_ports(self) -> Union[Sequence[str], dict[str, Opt[str]]]:
         """`ports`; override when the ports depend on the parameters or the mode."""
         return type(self).ports

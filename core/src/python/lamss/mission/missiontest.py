@@ -28,7 +28,8 @@ from .params import flatten
 from .resolve import Mission, component_ports
 
 TEST_SUFFIXES = (".yml", ".yaml", ".json", ".pb.cfg")
-PORT_RANGE = (20000, 50000)
+# below Linux's ephemeral range (32768+), where a lingering client connection can hold a port
+PORT_RANGE = (20000, 32768)
 READY = "all [0-9]+ processes RUNNING"
 
 
@@ -194,5 +195,10 @@ def run(mission: Mission, layout: render.Layout, selection: Sequence[render.Sele
             raise MissionError(f"cannot run {goby}; is goby3-apps installed?") from None
         finally:
             supervisor.stop(layout)
+        exits = supervisor.unexpected_exits(layout)
+        if exits:
+            style.print_error("lamss mission test", MissionError(
+                f"{len(exits)} process exit(s) during the test:\n  " + "\n  ".join(exits[:20])))
+            status = status or 1
         worst = max(worst, status)
     return worst

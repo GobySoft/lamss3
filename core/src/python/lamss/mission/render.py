@@ -208,7 +208,7 @@ class Renderer:
             for cls in type(component).__mro__:
                 d = self.registry.directory_of(cls)
                 if d is not None:
-                    dirs.append(d)
+                    dirs += [d] + self.same_directory_elsewhere(d)
             # the built-in Component's directory: templates every component can include
             dirs += [t.missions / "component" for t in reversed(self.registry.toolboxes)]
         unique: list[Path] = []
@@ -216,6 +216,15 @@ class Renderer:
             if d.is_dir() and d not in unique:
                 unique.append(d)
         return unique
+
+    def same_directory_elsewhere(self, directory: Path) -> list[Path]:
+        """`directory`'s counterparts in the other toolboxes, so one toolbox can add templates to
+        another's component (mit's acomms messages)."""
+        owner = next((t for t in self.registry.toolboxes if directory.is_relative_to(t.missions)), None)
+        if owner is None:
+            return []
+        relative = directory.relative_to(owner.missions)
+        return [t.missions / relative for t in reversed(self.registry.toolboxes) if t is not owner]
 
     def environment(self, component: Optional[Component]) -> jinja2.Environment:
         env = jinja2.Environment(

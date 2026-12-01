@@ -64,7 +64,7 @@ test:
 lamss mission test [options] cruise [variant] [-- goby test run options]
 ```
 
-1. Resolves the mission in `sim` mode and, unless they are given with `--set`, picks `port_base` and each port range the mission uses (`port_ranges.supervisor`, and `port_ranges.http` when a component draws from it) with as many consecutive free ports as each needs, between 20000 and 50000, so a test never meets another mission on the same machine.
+1. Resolves the mission in `sim` mode and, unless they are given with `--set`, picks `port_base` and each port range the mission uses (`port_ranges.supervisor`, and `port_ranges.http` when a component draws from it) with as many consecutive free ports as each needs, between 20000 and 32767, so a test never meets another mission on the same machine nor a port that a lingering client connection holds (Linux gives those out from 32768).
 2. Generates it as instance `<cruise>[_<variant>]_test` (or `--instance`), refusing if that instance is running.
 3. Writes `build/<instance>/test/mission.yml`, with the endpoints and one fixture that runs the generated mission in the foreground and is ready once every process is `RUNNING`:
 
@@ -86,6 +86,7 @@ lamss mission test [options] cruise [variant] [-- goby test run options]
 
    and for each test file a wrapper of the same name (`test/pair.yml`) that includes `mission.yml` and the test file.
 4. Runs `goby test run <wrapper>` with the `-D` values and `-l` libraries above, `--log_dir run/<instance>/goby_test/<name>` (unless given), and the arguments after `--`; then makes sure the mission is stopped.
+5. Fails the file (status 1 when it had passed) if supervisord's log shows a process that ended on its own during the test (`exited:` or `gave up:`). supervisord restarts such a process, so a crash loop would otherwise go unnoticed.
 
 It exits with the worst status of the files: 0 when all passed, 1 when an expectation failed, 2 when a test could not run (a fixture that never became ready, an application that never answered). A failed test's report names the fixture's log; the processes' own output is in `run/<instance>/log/`.
 

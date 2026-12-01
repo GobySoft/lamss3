@@ -1,0 +1,24 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_Waypoint
+{
+  name      = transit_path
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  points    = 0,0
+  updates   = TRANSIT_ROUTE
+  duration  = no-time-limit
+  perpetual = true
+  wpt_index_var = TRANSIT_WPT_INDEX
+  condition = (MODE == TRANSIT)
+  inactiveflag  = TRANSIT_COMPLETED = TRUE
+  activeflag  = TRANSIT_COMPLETED = FALSE
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = transit_depth
+  depth     = 10
+  updates   = TRANSIT_DEPTH
+  duration  = no-time-limit
+  condition = (MODE == TRANSIT)
+}

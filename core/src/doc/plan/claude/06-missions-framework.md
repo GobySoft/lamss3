@@ -97,7 +97,7 @@ classDiagram
 - **Fleet**: the platforms that take part, with per-cruise platform parameters (which vehicle is modem 4, what loiter depth). A fleet class is reusable across cruises (`mit_bf21` = resolution + macrura + unicorn).
 - **Platform**: `auv` → `propellor` → `bluefin21` → `macrura`. Has a modem ID, a default component list, and one or more subsystems. The subsystem split differs between sim and runtime: in sim, `frontseat_sim` and `sensor_sim` exist; at runtime, `main` and optionally `nav` (external HydroMAN computer) and `secondary_payload`.
 - **Component**: anything that contributes processes, config templates or parameters: `ivp` (helm + behaviors), `acomms/micromodem`, `mission_manager`, `frontseat/bluefin`, `hydroman/external`, `sonar/passive_chain`, `virtual_ocean/netcdf_ocean`, `logging`, `health`. Components declare `requires` so composition errors are caught at generate time, and they can be `sim_only` or `run_only`. A platform can list a component as `optional` (the topside's `viewer`): when its toolbox is not active (`gui` for the viewer) it is left out with a note instead of failing, so vehicles and CI run without display packages.
-- **Environment**: bathymetry, sound speed, currents, ice, with a time window; only instantiated for simulation. The environment owns the virtual-ocean components that simulate it (ocean models, propagation, modem network, sonar/noise/target simulators), which run in the platforms' `sensor_sim` subsystems (and the topside's). Concrete environments (`global/atlantic/mass_bay`, `global/arctic/beaufort`, `global/atlantic/irminger`) are mission content and live in `mit`; `core` and `virtual_ocean` hold only the base classes.
+- **Environment**: bathymetry, sound speed, currents, ice, with a time window; only instantiated for simulation. The environment owns the virtual-ocean components that simulate it (ocean models, propagation, modem network, sonar/noise/target simulators), which run in the platforms' `sensor_sim` subsystems (and the topside's). Concrete environments, nested from global to local (`atlantic/mass_bay`, `atlantic/irminger`, `arctic/beaufort`, beneath the global `Environment` base class), are mission content and live in `mit`; `core` and `virtual_ocean` hold only the base classes.
 
 Each concept resolves to a plain `dict` (its `params` merged along the MRO, plus children's dicts) and that dict is the only thing templates see.
 
@@ -158,7 +158,7 @@ mit/missions/
 ├── platform/auv/propellor/bluefin21/{macrura,unicorn}/...
 ├── platform/topside/resolution/...
 ├── platform/mooring/hydrohole/...
-├── environment/global/atlantic/{mass_bay,irminger}/..., arctic/beaufort/...
+├── environment/{atlantic/{mass_bay,irminger},arctic/beaufort}/...   # global -> local; environment/ itself is the global level
 └── templates/                            # cruise-specific overrides only
 ```
 

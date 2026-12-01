@@ -169,3 +169,14 @@ def test_long_socket_paths_fall_back(tmp_path):
     assert len(str(path)) <= render.MAX_SOCKET_PATH
     assert path == render.socket_path(long_dir, "supervisor.sock")
     assert render.socket_path(tmp_path, "s.sock") == tmp_path / "s.sock"
+
+
+def test_a_toolbox_adds_templates_to_another_toolboxs_component(checkout):
+    app = checkout / "core" / "missions" / "component" / "app"
+    (app / "app.py").write_text((app / "app.py").read_text().replace(
+        '"app.bhv.j2"]', '"app.bhv.j2", "note.txt.j2"]'))
+    extra = checkout / "extra" / "missions" / "component" / "app"
+    extra.mkdir(parents=True)
+    (extra / "note.txt.j2").write_text("from extra\n")
+    build = generate(checkout, "harbor")
+    assert (build / "harbor" / "shore" / "main" / "note.txt").read_text() == "from extra\n"

@@ -50,6 +50,15 @@ def states(layout: Layout) -> Optional[list[ProgramState]]:
     return out
 
 
+def unexpected_exits(layout: Layout) -> list[str]:
+    """supervisord's log lines for programs that ended on their own (a stop logs `stopped:`)."""
+    log = layout.run / "log" / "supervisord.log"
+    if not log.is_file():
+        return []
+    return [line.strip() for line in log.read_text(errors="replace").splitlines()
+            if " exited: " in line or " gave up: " in line]
+
+
 def supervisord_pid(layout: Layout) -> Optional[int]:
     try:
         pid = int(layout.pidfile.read_text().strip())
@@ -154,10 +163,13 @@ def run_foreground(layout: Layout, conf: Path, timeout: float) -> int:
         print("lamss mission: " + style.good(f"{layout.instance}: all {len(programs)} processes RUNNING"),
               flush=True)
     except MissionError as e:
-        if not stopping:
-            style.print_error("lamss mission", e)
+        interrupted = stopping
+        if not interrupted:
             forward(None, None)
         process.wait()
+        if not interrupted:
+            # after supervisord's shutdown lines, so a fixture's log tail still shows which process failed
+            style.print_error("lamss mission", e)
         return 1
     while True:
         try:

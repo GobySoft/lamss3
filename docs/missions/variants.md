@@ -2,21 +2,24 @@
 
 *This page written by Claude*
 
-A variant is a named alternative of a concept, applied only when asked for: a deeper glider, a fleet with one more vehicle, a cruise at ten times real time. It is a subclass of the concept, decorated with `@variant("<name>")`, in its own file beside the concept's class. The code is in [`variant.py`](../../core/src/python/lamss/mission/variant.py).
+A variant is a named alternative of a concept, applied only when asked for: a fleet with one more vehicle, a cruise at twice real time. It is a subclass of the concept, decorated with `@variant("<name>")`, in its own file beside the concept's class. The code is in [`variant.py`](../../core/src/python/lamss/mission/variant.py).
+
+The examples use the [`mbat`](../../mit/src/doc/missions/mbat.md) cruise, which needs the mit toolbox active: `lamss toolbox activate mit`, which also activates the toolboxes it requires (autonomy, virtual_ocean and sonar).
 
 ```python
-# extra/missions/platform/auv/glider/glider_deep.py
+# mit/missions/cruise/mbat/mbat_ci.py
 from lamss.mission import variant
-from missions.platform.auv.glider import Glider
+
+from missions.cruise.mbat import Mbat
 
 
-@variant("deep")
-class GliderDeep(Glider):
-    params = {"max_depth": 1000}
+@variant("ci")
+class MbatCi(Mbat):
+    params = {"warp": 2}
 ```
 
 ```sh
-python3 -m lamss.mission show trial deep
+python3 -m lamss.mission show mbat ci
 ```
 
 Only one variant is named on the command line, after the cruise. Every runnable configuration therefore has a name, a file and a history.
@@ -26,93 +29,111 @@ Only one variant is named on the command line, after the cruise. Every runnable 
 Anything its class can set:
 
 - **parameters**: `params`, and on a cruise or fleet `overrides`. These form the `variant` layer, which beats the cruise and fleet (see [Parameters](parameters.md#precedence)).
-- **lists**: `components`, `sim_components`, `run_components`, `subsystems`, a fleet's `platforms`. Two helpers edit an inherited list, each taking a class, spec or name:
+- **lists**: `components`, `sim_components`, `run_components`, `subsystems`, a fleet's `platforms`. A variant can extend an inherited list, as `MitBf21TwoAuv` [below](#variants-of-cruises-and-fleets) does, or edit it with two helpers, each taking a class, spec or name. For instance, variants of `Macrura` (not in the repository) could read:
 
   ```python
-  @variant("quiet")
-  class GliderQuiet(Glider):
-      components = remove(Glider.components, Health)
+  @variant("no_sonar")
+  class MacruraNoSonar(Macrura):
+      components = remove(Macrura.components, PassiveSonar)
 
 
-  @variant("acomms")
-  class GliderAcomms(Glider):
-      components = Glider.components + [Udp(port=12000)]
+  @variant("slow_health")
+  class MacruraSlowHealth(Macrura):
+      components = replace(Macrura.components, Health, Health(request_interval=30))
   ```
 
-  `replace(entries, old, new)` puts `new` in `old`'s place, which swaps one implementation for another (`replace(Glider.components, FrontseatBluefin, FrontseatHybrid)`). Both raise an error when `old` is not in the list.
+  `replace(entries, old, new)` puts `new` in `old`'s place, which also swaps one implementation for another (another `frontseat/` component for `BluefinFrontseat`). Both raise an error when `old` is not in the list.
 - **methods**, like any subclass.
 
-A spec that a variant adds (`Udp(port=12000)`) is in the variant layer; an entry it inherits from its base keeps the base's precedence.
+A spec that a variant adds (`Unicorn(topside="resolution")`) is in the variant layer; an entry it inherits from its base keeps the base's precedence.
 
 ## How a variant is applied
 
-Asking for variant `deep` replaces each concept it changes by the variant class wherever the cruise uses it. The fleet above lists `Glider(modem_id=2, speed=0.4)`; with `deep` that entry becomes a `GliderDeep` with the same overrides, still named `glider`.
+Asking for a variant replaces each concept it changes by the variant class wherever the cruise uses it: `two_auv` replaces the cruise `Mbat` by `MbatTwoAuv` and its fleet `MitBf21` by `MitBf21TwoAuv`, still named `mit_bf21`. A variant of a platform replaces it the same way, keeping the overrides and name of the spec that listed it.
 
-- One name may be defined for several concepts, once each: a `hybrid` variant of each AUV class, applied together by `show <cruise> hybrid`. Defining it twice for one concept is an error.
-- The variant must change something the cruise uses: `variant 'deep' does not apply to cruise trial (it changes platform/auv/glider)`.
-- An unknown name lists the known ones: `no variant named 'nope' (variants: acomms, deep, deep_quiet, fast, quiet)`.
+- One name may be defined for several concepts, once each, and they are applied together: `two_auv` is a variant of both the cruise and the fleet. Defining it twice for one concept is an error.
+- The variant must change something the cruise uses: `python3 -m lamss.mission show example ci` fails with `variant 'ci' does not apply to cruise example (it changes cruise/mbat)`.
+- An unknown name lists the known ones: `show mbat nope` fails with `no variant named 'nope' (variants: ci, two_auv)`.
 - Variant names are letters, digits and `_`.
 
 `list` shows, for each cruise, the variants that apply to it:
 
 ```
-$ python3 -m lamss.mission list trial
-trial (extra): fleet pair, environment flat
-  topside/main: interprocess, logging
-  glider/main: interprocess, logging, health, sim_only_thing
-  variants: acomms, deep, deep_quiet, fast, quiet
+$ python3 -m lamss.mission list mbat
+note: platform.resolution.subsystem.main: optional component 'viewer' left out (no active toolbox defines it)
+mbat (mit): fleet mit_bf21, environment mass_bay
+  resolution/main: interprocess, health, logging, view_message, acomms
+  macrura/main: interprocess, health, logging, view_message, node_report, mission_manager, ivp, frontseat, acomms, auv_behaviors, sonar
+  macrura/frontseat_sim: interprocess, health, logging, frontseat_sim, gps_sim, bathymetry
+  macrura/sensor_sim: interprocess, health, logging, targets, passive_sonar_sim, moos_link
+  variants: ci, two_auv
 ```
+
+(The note is on stderr: `Topside`'s `optional("viewer")` comes from the gui toolbox, which is not active here.)
 
 ## Combining variants
 
-A combination is a variant of its own that inherits from the variants it combines:
+A combination is a variant of its own that inherits from the variants it combines, here the two `Macrura` variants above and a third:
 
 ```python
-# extra/missions/platform/auv/glider/glider_deep_quiet.py
-@variant("deep_quiet")
-class GliderDeepQuiet(GliderDeep, GliderQuiet, GliderAcomms):
+@variant("modem")
+class MacruraModem(Macrura):
+    params = {"modem_id": 5}
+
+
+@variant("quiet")
+class MacruraQuiet(MacruraNoSonar, MacruraSlowHealth, MacruraModem):
     pass
 ```
 
-Its lists are merged from each parent's changes to the common base, in place, so it needs no body. Here the glider gets `max_depth: 1000`, loses `health` and gains `acomms`:
+Its lists are merged from each parent's changes to the common base, in place, so it needs no body. With `quiet`, macrura loses `sonar`, its `health` gets `request_interval: 30` and it gets `modem_id: 5`:
 
 ```mermaid
 flowchart LR
-  base["Glider.components<br/>interprocess, logging,<br/>health, sim_only_thing"]
-  q["GliderQuiet<br/>remove health"]
-  a["GliderAcomms<br/>add Udp(port=12000)"]
-  d["GliderDeep<br/>max_depth=1000"]
-  base --> q & a & d
-  q & a & d --> c["GliderDeepQuiet<br/>interprocess, logging,<br/>sim_only_thing, acomms<br/>max_depth=1000"]
+  base["Macrura.components<br/>interprocess, health, ...,<br/>auv_behaviors, sonar"]
+  n["MacruraNoSonar<br/>remove PassiveSonar"]
+  h["MacruraSlowHealth<br/>replace Health with<br/>Health(request_interval=30)"]
+  m["MacruraModem<br/>modem_id=5"]
+  base --> n & h & m
+  n & h & m --> c["MacruraQuiet<br/>interprocess, health (30), ...,<br/>auv_behaviors<br/>modem_id=5"]
 ```
 
-When two parents change the same thing differently (replace one component with different ones, set one parameter to different values, change the same spec), defining the class fails at import with every conflict listed:
+When two parents change the same thing differently (replace one component with different ones, set one parameter to different values, change the same spec), defining the class fails at import with every conflict listed. Combining `MacruraSlowHealth` with a `MacruraFastHealth` that uses `Health(request_interval=1)`:
 
 ```
-variant OneThree (one_three) combines One, Three, which conflict; set these in OneThree to resolve them:
-  components: B is replaced differently by One and Three
+variant MacruraMixed (mixed) combines MacruraSlowHealth, MacruraFastHealth, which conflict; set these in MacruraMixed to resolve them:
+  components: Health is changed by both MacruraSlowHealth and MacruraFastHealth
 ```
 
 Setting the attribute in the combination resolves it:
 
 ```python
-@variant("one_three")
-class OneThree(One, Three):
-    components = [A, D, E, C]
+@variant("mixed")
+class MacruraMixed(MacruraSlowHealth, MacruraFastHealth):
+    components = replace(Macrura.components, Health, Health(request_interval=10))
 ```
 
 The parents must be variants of the same concept; a cruise variant and a platform variant cannot be combined into one class.
 
 ## Variants of cruises and fleets
 
-They work the same way. The fixture cruise has one:
+They work the same way. `mbat` has two: `ci`, above, and `two_auv`, which adds Unicorn to the fleet and gives it an acomms slot in the cruise:
 
 ```python
-# extra/missions/cruise/trial/trial_fast.py
-@variant("fast")
-class TrialFast(Trial):
-    params = {"warp": 10}
-    overrides = {"platform.glider.speed": 2.0}
+# mit/missions/cruise/mbat/mbat_two_auv.py
+@variant("two_auv")
+class MbatTwoAuv(Mbat):
+    overrides = {"cruise.acomms.slots": Mbat.params["acomms"]["slots"]
+                 + [{"src": 3, "dest": 1, "rate": 1, "seconds": 12}]}
 ```
 
-A fleet variant might add or remove platforms (`platforms = Pair.platforms + [Glider("g2", modem_id=3)]`).
+```python
+# mit/missions/fleet/mit_bf21/mit_bf21_two_auv.py
+@variant("two_auv")
+class MitBf21TwoAuv(MitBf21):
+    platforms = MitBf21.platforms + [Unicorn(topside="resolution")]
+    overrides = {"platform.unicorn.subsystem.frontseat_sim.component.frontseat_sim.launch.x": 600,
+                 "platform.unicorn.subsystem.main.component.mission_manager.initial_deploy.x": 600}
+```
+
+A fleet variant could likewise remove a platform, with `remove(MitBf21.platforms, Macrura)`.

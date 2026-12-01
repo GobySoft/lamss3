@@ -1,0 +1,27 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_MinAltitude
+{
+  name = min_altitude
+  pwt = 1000
+  min_altitude  = 6.0
+  condition = (MODE == DIVING)
+  condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:TOUCHDOWN)
+  condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:BOTTOMING)
+}
+Behavior = BHV_MaxDepth
+{
+  name = max_auv_depth
+  pwt = 1000
+  max_depth  = 600
+  condition = (MODE == DIVING)
+}
+Behavior = BHV_ConstantSpeed
+{
+  name          = diving_at_speed
+  pwt           = 200
+  speed         = 2.5
+  duration	= no-time-limit
+  condition     = NAV_DEPTH < 2.0
+  condition     = DESIRED_DEPTH  > 2.0
+  condition     = (MISSION_STATE != IDLE)
+}
