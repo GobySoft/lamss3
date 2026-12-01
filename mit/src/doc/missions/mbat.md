@@ -87,7 +87,7 @@ The test ([`hydroman.yml`](../../test/mission_mbat/hydroman.yml), ctest `lamss_m
 | Component | [`auv_behaviors`](#auv_behaviors) | the pHelmIvP behaviours of macrura and unicorn |
 | Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/atlantic/mass_bay/data/README.md)), 1480 m/s at the surface, 100 m for the acoustics |
 
-| Subsystem | Processes besides gobyd, MOOSDB, the gateway, goby_coroner, goby_logger |
+| Subsystem | Processes besides gobyd, MOOSDB, the gateway, goby_coroner, goby_logger, pLogger |
 |---|---|
 | `resolution_main` | pViewMessage, pAcommsHandler; with `gui`, goby_liaison and pMarineViewer |
 | `macrura_main` (and `unicorn_main`) | pViewMessage, pNodeReporter, pLamssMissionManager, pBasicContactMgr, pHelmIvP, iFrontSeat_bluefin, pAcommsHandler, pLamssAEL, pLamssCBF, pLamssBearingTracker, pGeoTracker, pLamssTrackManager; with `gui`, goby_liaison |
