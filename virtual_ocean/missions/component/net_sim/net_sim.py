@@ -52,7 +52,7 @@ class NetSim(Component):
         extent = self.params["extent"]
         modems = [{"name": p.name, "modem_id": p.params["modem_id"], "ip": c.params["ip"],
                    "port": s.allocated_ports["acomms"],
-                   "position": c.params["position"] if c.stationary() else None}
+                   "position": c.position() if c.stationary() else None}
                   for p, s, c in self.modems()]
         if not modems:
             raise MissionError(f"{self.path}: no platform has netsim acomms")

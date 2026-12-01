@@ -30,7 +30,7 @@ ProcessConfig = pAcommsHandler
   }
   mac_cfg {
     type: MAC_FIXED_DECENTRALIZED
-{%- for slot in cruise.acomms.slots %}
+{%- for slot in component.acomms.slots %}
     slot { type: DATA src: {{ slot.src }} dest: {{ slot.get("dest", -1) }} rate: {{ slot.get("rate", 0) }} slot_seconds: {{ slot.seconds }} }
 {%- endfor %}
   }

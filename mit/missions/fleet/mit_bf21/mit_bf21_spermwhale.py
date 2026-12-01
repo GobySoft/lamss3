@@ -6,7 +6,7 @@ from lamss.mission import variant
 
 from missions.fleet.mit_bf21 import MitBf21
 from missions.platform.auv.hybrid.lamss_hybrid.spermwhale import Spermwhale
-from missions.platform.topside.resolution import Resolution
+from missions.platform.topside.mit_topside.resolution import Resolution
 
 
 @variant("spermwhale")

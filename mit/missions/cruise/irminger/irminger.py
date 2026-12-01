@@ -20,4 +20,4 @@ class Irminger(Cruise):
                            {"type": "lamss.virtual_ocean.LAMSS_SIMULATE_TARGET",
                             "group": "lamss::goby::pAcommsHandler_multiplex"}],
               "acomms": {"messages": ["lamss_status", "lamss_deploy", "lamss_track", "lamss_simulate_target"],
-                         "slots": [{"src": 1, "seconds": 12}, {"src": 4, "dest": 1, "rate": 1, "seconds": 12}]}}
+                         "slot": {"seconds": 12, "rate": {"topside": 0, "auv": 1}}}}

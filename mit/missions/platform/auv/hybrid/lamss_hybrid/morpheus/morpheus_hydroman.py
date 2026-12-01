@@ -18,3 +18,4 @@ ACTUATORS = "1:rpm"
 class MorpheusHydroMAN(Morpheus):
     components = Morpheus.components + lamss_hybrid_hydroman.COMPONENTS
     subsystems = lamss_hybrid_hydroman.SUBSYSTEMS
+    overrides = lamss_hybrid_hydroman.overrides(MODEL, ACTUATORS)

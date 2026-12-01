@@ -34,8 +34,7 @@ mit/missions/
 ├── fleet/mit_bf21/mit_bf21.py            class MitBf21(Fleet)
 │   └── mit_bf21_two_auv.py               @variant("two_auv") class MitBf21TwoAuv(MitBf21)
 └── cruise/mbat/mbat.py                   class Mbat(Cruise)
-    ├── mbat_ci.py                        @variant("ci") class MbatCi(Mbat)
-    └── mbat_two_auv.py                   @variant("two_auv") class MbatTwoAuv(Mbat)
+    └── mbat_ci.py                        @variant("ci") class MbatCi(Mbat)
 ```
 
 An excerpt of the core, autonomy and mit trees. The mit classes, those of the [MBAT](../../mit/src/doc/missions/mbat.md) cruise, are loaded once the mit toolbox is active: `lamss toolbox activate mit`, which also activates the toolboxes it requires (autonomy, virtual_ocean and sonar).

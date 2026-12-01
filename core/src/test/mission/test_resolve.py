@@ -179,6 +179,92 @@ def test_variant_changing_a_platform_type_must_change_every_platform_of_it(tree)
     assert resolve(registry, "trial", "deep").platform("glider").params["max_depth"] == 1000
 
 
+# Two gliders under one base: a variant of the base applies to both, merged with each one's lists.
+SUBCLASSED = {
+    "extra/missions/platform/auv/glider/glider_sonar.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.acomms.udp import Udp
+        @variant("sonar")
+        class GliderSonar(Glider):
+            params = {"max_depth": 500}
+            components = Glider.components + [Udp]
+        """,
+    "extra/missions/platform/auv/glider/slocum/slocum.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.health import Health
+        class Slocum(Glider):
+            params = {"modem_id": 3}
+            components = remove(Glider.components, Health)
+        """,
+    "extra/missions/platform/auv/glider/seaglider/seaglider.py": """
+        from missions.platform.auv.glider import Glider
+        class Seaglider(Glider):
+            params = {"modem_id": 4}
+        """,
+    "extra/missions/platform/auv/glider/seaglider/seaglider_sonar.py": """
+        from missions.platform.auv.glider.seaglider import Seaglider
+        @variant("sonar")
+        class SeagliderSonar(Seaglider):
+            params = {"max_depth": 700}
+        """,
+    "extra/missions/fleet/pair/pair.py": """
+        from missions.platform.topside import Topside
+        from missions.platform.auv.glider.slocum import Slocum
+        from missions.platform.auv.glider.seaglider import Seaglider
+        class Pair(Fleet):
+            platforms = [Topside, Slocum, Seaglider]
+        """,
+    "extra/missions/cruise/trial/trial.py": """
+        class Trial(Cruise):
+            fleet = "pair"
+            environment = "flat"
+        """,
+}
+
+
+def test_variant_of_a_base_applies_to_its_subclasses(tree):
+    m = resolve(tree(SUBCLASSED), "trial", "sonar")
+    slocum, seaglider = m.platform("slocum"), m.platform("seaglider")
+    assert type(slocum).__name__ == "SlocumSonar"
+    # Slocum's removal of health and GliderSonar's udp both apply
+    assert [c.name for c in slocum.resolved_subsystems[0].components] == [
+        "interprocess", "logging", "sim_only_thing", "acomms"]
+    assert slocum.params["max_depth"] == 500 and slocum.params["modem_id"] == 3
+    # Seaglider's own variant wins over its base's
+    assert type(seaglider).__name__ == "SeagliderSonar"
+    assert seaglider.params["max_depth"] == 700
+    assert "acomms" not in [c.name for c in seaglider.resolved_subsystems[0].components]
+
+    _, layers = m.explain("platform.slocum.max_depth")
+    assert (layers[-1].kind, layers[-1].source, layers[-1].wins) == ("variant", "GliderSonar.params", True)
+    explained = m.explain("platform.slocum")[1]
+    assert any("SlocumSonar (GliderSonar applied) replaces Slocum (variant sonar)" in e.source
+               for e in explained)
+
+
+def test_variant_of_a_base_that_conflicts_with_a_subclass_is_refused(tree):
+    registry = tree({**SUBCLASSED, "extra/missions/platform/auv/glider/slocum/slocum.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.acomms.udp import Udp
+        class Slocum(Glider):
+            components = Glider.components + [Udp(port=1)]
+        """})
+    with pytest.raises(MissionError, match="GliderSonar .sonar. of Glider conflicts with Slocum; give "
+                                           "Slocum a sonar variant of its own"):
+        resolve(registry, "trial", "sonar")
+
+
+def test_environment_half_of_a_variant_is_not_required_in_run_mode(tree):
+    registry = tree({
+        "extra/missions/environment/flat/flat_deep.py": """
+            from missions.environment.flat import Flat
+            @variant("deep")
+            class FlatDeep(Flat):
+                params = {"depth": 500}
+            """})
+    assert resolve(registry, "trial", "deep", mode="run").platform("glider").params["max_depth"] == 1000
+
+
 def test_run_mode_drops_sim_only_and_environment(tree):
     m = resolve(tree(), "trial", mode="run")
     assert m.environment is None

@@ -141,9 +141,12 @@ The `moosdb` port is allocated whether or not MOOS runs.
 | Cruise parameter | Meaning |
 |---|---|
 | `acomms.messages` | names of message templates `messages/<name>.pb.cfg.j2`, found beside the `acomms` component in any active toolbox (`missions/component/acomms/messages/`). Each defines the macros `translator()` (its `translator_entry`) and `queue()` (its `message_entry`), and sees the platform, so a topside and a vehicle can queue a message differently |
-| `acomms.slots` | the `MAC_FIXED_DECENTRALIZED` cycle: a list of `src`, `dest` (default -1), `rate` (default 0) and `seconds` |
+| `acomms.slot.seconds` | the length of each slot of the derived cycle (default 12) |
+| `acomms.slot.rate` | the modem rate of each platform type's slots, e.g. `{"topside": 0, "auv": 1}` (default 0) |
+| `acomms.slots` | the `MAC_FIXED_DECENTRALIZED` cycle as a list of `src`, `dest` (default -1), `rate` (default 0) and `seconds`, instead of the derived one |
 
 - The platform's `modem_id` is required.
+- *This item written by Claude.* Unless the cruise lists `acomms.slots`, the cycle has one slot per platform with acomms, in the fleet's order: a platform with a `topside` sends to it, any other broadcasts. A fleet variant that adds or swaps a vehicle therefore changes the cycle with it.
 - `modemidlookup.txt` maps every platform's `modem_id` to its name and type, for the translator's `name2modem_id` and `modem_id2name`.
 - `pAcommsHandler` sets `VEHICLE_NAME` and `VEHICLE_TYPE`, which `pInitializer` used to set.
 - `LIAISON_COMMANDER_OUT` is its multiplex variable. A protobuf message published on the gateway plugin's `lamss::goby::pAcommsHandler_multiplex` group is therefore queued for sending, as goby_liaison's commander does.

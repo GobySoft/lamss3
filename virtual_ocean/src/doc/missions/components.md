@@ -110,3 +110,4 @@ flowchart LR
 |---|---|---|
 | `ip` | `127.0.0.1` | where netsim_udp reaches this platform's `acomms` port |
 | `position` | `x`, `y`, `depth` null | a fixed position (local metres) for a platform without `node_report`; otherwise its `main` subsystem needs `node_report` |
+| `station` | null | a cruise parameter with `x` and `y` (such as `gateway_buoy`) that sets `position`'s `x` and `y` |

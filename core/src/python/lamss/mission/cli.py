@@ -137,7 +137,7 @@ def _applicable_variants(registry: Registry, mission: Mission) -> list[str]:
     used = {type(n) for n in mission.nodes.values()}
     names = []
     for name, classes in sorted(registry.variants().items()):
-        if not any(variant_target(c) in used for c in classes):
+        if not any(issubclass(u, variant_target(c)) for c in classes for u in used):
             continue
         try:
             resolve(registry, mission.name, name, mission.mode)

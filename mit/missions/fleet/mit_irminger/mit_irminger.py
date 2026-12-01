@@ -5,7 +5,7 @@
 from lamss.mission import Fleet
 
 from missions.platform.auv.propellor.bluefin21.macrura import Macrura
-from missions.platform.topside.pelagia import Pelagia
+from missions.platform.topside.mit_topside.pelagia import Pelagia
 
 
 class MitIrminger(Fleet):
