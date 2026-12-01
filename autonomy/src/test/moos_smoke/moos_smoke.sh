@@ -142,11 +142,45 @@ write_moos iBackSeatServer "ProcessConfig = iBackSeatServer
 }"
 start iBackSeatServer "$LAMSS_IBACKSEATSERVER" "$work/iBackSeatServer.moos"
 
+write_moos pFrontSeatData 'ProcessConfig = pFrontSeatData
+{
+  common { app_tick: 4 comm_tick: 10 log: false }
+}'
+start pFrontSeatData "$LAMSS_PFRONTSEATDATA" "$work/pFrontSeatData.moos"
+
+write_moos pControlEngine_Vlamss 'ProcessConfig = pControlEngine_Vlamss
+{
+  AppTick = 4
+  CommsTick = 4
+  ADD_VEHICLE_PITCH_LIMIT: mode_id=1, value=20
+  ADD_DEPTH_P_GAIN: mode_id=1, value=30
+  ADD_DEPTH_MAX_INTEGRAL: mode_id=1, value=3
+  ADD_PITCH_P_GAIN: mode_id=1, value=0.5
+  ADD_PITCH_MAX_INTEGRAL: mode_id=1, value=5
+  ADD_ROLL_MAX_INTEGRAL: mode_id=1, value=5
+  ADD_HEADING_MAX_INTEGRAL: mode_id=1, value=100
+  ADD_SPEED_MAX_INTEGRAL: mode_id=1, value=50
+}'
+start pControlEngine_Vlamss "$LAMSS_PCONTROLENGINE_VLAMSS" "$work/pControlEngine_Vlamss.moos" \
+    --alias=pControlEngine_Vlamss
+
+write_moos pActuatorMap_HybridUUV 'ProcessConfig = pActuatorMap_HybridUUV
+{
+  AppTick = 4
+  CommsTick = 4
+  glide_mode_trim_tank_arrangement = fwd_aft
+  glide_mode_trim_tank_type = variable_weight
+  main_ballast_tank_type = variable_buoyancy
+}'
+start pActuatorMap_HybridUUV "$LAMSS_PACTUATORMAP_HYBRIDUUV" "$work/pActuatorMap_HybridUUV.moos" \
+    --alias=pActuatorMap_HybridUUV
+
 failed=1
 
 step "Every app connects"
 probe '?DB_CLIENTS~pLamssMissionManager' '?DB_CLIENTS~pTetraHoming' '?DB_CLIENTS~pGateway' \
-    '?DB_CLIENTS~uMVS_Bluefin' '?DB_CLIENTS~iBackSeatServer'
+    '?DB_CLIENTS~uMVS_Bluefin' '?DB_CLIENTS~iBackSeatServer' '?DB_CLIENTS~pFrontSeatData' \
+    '?DB_CLIENTS~pControlEngine_Vlamss' '?DB_CLIENTS~pActuatorMap_HybridUUV'
 
 step "pLamssMissionManager: LAMSS_DEPLOY for this vehicle starts DEPLOY"
 probe '?MISSION_STATE~ALLSTOP' '?HOMING_X'
@@ -184,6 +218,16 @@ printf '$%s*%s\r\n' "$rmb" "$(nmea_checksum "$rmb")" >&3
 wait "$probe_pid"
 expect_nmea 'BFACK,*,RMB,*,1,2,0,general ack'
 exec 3<&-
+
+step "pFrontSeatData: uMVS_Bluefin's FRONTSEAT_* become NAV_*, TRUE_* and an altitude"
+probe 'BATHY_Z#=-100' '?ACTUAL_ALTITUDE' '?TRUE_X' '?NAV_PITCH'
+
+step "pControlEngine_Vlamss: a depth error becomes a pitch demand, clipped to the mode's limit"
+probe 'DESIRED_DEPTH#=200' '?PID_DESIRED_PITCH~20' '?CONTROL_COMMAND~corrective_pitch'
+
+step "pActuatorMap_HybridUUV: CONTROL_COMMAND to actuators, GLIDER_MODE to VEHICLE_MODE"
+probe '?ACTUATOR_DATA~prop'
+probe GLIDER_MODE=active '?VEHICLE_MODE~gliding' '?ACTUATOR_DATA~fwd_trim_tank'
 
 failed=0
 echo

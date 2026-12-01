@@ -18,6 +18,9 @@ if(LAMSS_MOOSDB)
       LAMSS_PGATEWAY=$<TARGET_FILE:pGateway>
       LAMSS_UMVS_BLUEFIN=$<TARGET_FILE:uMVS_Bluefin>
       LAMSS_IBACKSEATSERVER=$<TARGET_FILE:iBackSeatServer>
+      LAMSS_PFRONTSEATDATA=$<TARGET_FILE:pFrontSeatData>
+      LAMSS_PCONTROLENGINE_VLAMSS=$<TARGET_FILE:pControlEngine_Vlamss>
+      LAMSS_PACTUATORMAP_HYBRIDUUV=$<TARGET_FILE:pActuatorMap_HybridUUV>
       ${CMAKE_CURRENT_SOURCE_DIR}/moos_smoke.sh)
   set_tests_properties(lamss_autonomy_moos_smoke PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
 endif()
