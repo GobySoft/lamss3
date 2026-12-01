@@ -27,7 +27,7 @@ def subcommands(help_text):
 
 
 def _help(lamss, path):
-    env = dict(os.environ, NO_COLOR="1")
+    env = {**os.environ, "NO_COLOR": "1"}
     result = subprocess.run([lamss, *path, "--help"], capture_output=True, text=True, env=env,
                             timeout=60)
     return (result.stdout or result.stderr).rstrip()

@@ -8,4 +8,4 @@ from missions.cruise.harbor import Harbor
 
 @variant("quick")
 class HarborQuick(Harbor):
-    params = dict(warp=5)
+    params = {"warp": 5}

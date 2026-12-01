@@ -34,7 +34,7 @@ from missions.platform.auv import Auv
 
 
 class Propellor(Auv):
-    params = dict(max_depth=100)
+    params = {"max_depth": 100}
     components = Auv.components + ["frontseat"]
     subsystems = Auv.subsystems + [Subsystem("frontseat_sim", ["interprocess"], mode="sim")]
 ```

@@ -2,15 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """pViewMessage: view objects between MOOS and the lamss.core view messages."""
 
-from lamss.mission import Component, MissionError, Process
+from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
 
 class ViewMessage(Component):
     requires = [Interprocess]
-    params = dict(generate_view_objects=True, destination=1)
-    processes = [Process("pViewMessage", "pViewMessage {{ files.moos }}")]
+    params = {"generate_view_objects": True, "destination": 1}
     plugs = ["pViewMessage.moos.j2"]
 
     def derived(self):

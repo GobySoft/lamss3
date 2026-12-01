@@ -8,6 +8,6 @@ from missions.component.moos import Moos
 
 class App(Component):
     requires = [Moos]
-    params = dict(rate=4, label="100% app")
+    params = {"rate": 4, "label": "100% app"}
     plugs = ["app.moos.j2", "app.bhv.j2"]
     processes = [Process("app", "sleep 302", autorestart=True)]

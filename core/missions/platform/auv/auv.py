@@ -9,5 +9,5 @@ from missions.component.view_message import ViewMessage
 
 
 class Auv(Platform):
-    params = dict(type="auv")
+    params = {"type": "auv"}
     components = [Interprocess, Health, Logging, ViewMessage]

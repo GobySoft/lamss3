@@ -1,12 +1,12 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from lamss.mission import Component, Process
+from lamss.mission import Component
 from lamss.mission.render import socket_path
 
 
 class Gobyd(Component):
-    processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2")]
+    plugs = ["gobyd.pb.cfg.j2"]
 
     def interprocess(self, paths):
         return {"platform": self.platform.name,

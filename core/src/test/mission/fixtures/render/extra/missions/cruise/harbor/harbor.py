@@ -6,4 +6,4 @@ from lamss.mission import Cruise
 
 class Harbor(Cruise):
     fleet = "duo"
-    params = dict(datum=dict(lat=42.358, lon=-71.087), port_base=24000)
+    params = {"datum": {"lat": 42.358, "lon": -71.087}, "port_base": 24000}
