@@ -181,6 +181,7 @@ write_moos uSimUnderseaVehicle_Vlamss 'ProcessConfig = uSimUnderseaVehicle_Vlams
   AppTick = 4
   CommsTick = 4
   is_cray = false
+  log_path = .
   log_name__time_sufix = false
   umvs_bluefin_legacy_output_prefix = HYBRID_
   HULLFORM_PROFILE: mass=8.65, buoyancy_kg=8.65, xg=0.046, xb=0.046, zb=-0.01, ixx=0.017, iyy=0.402, izz=0.402, length=0.912, diameter=0.124, cd=1.1, cd_res=0.008, cd_axial=0.02, profile = 0.456:0.0| 0.253:0.062| -0.253:0.062| -0.456:0.0
