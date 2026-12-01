@@ -8,7 +8,7 @@ if(NOT _in_tree)
   find_package(lamss_core REQUIRED)
   include(LamssToolbox)
 endif()
-lamss_toolbox(NAME hydroman REQUIRES core)
+lamss_toolbox(NAME hydroman REQUIRES core autonomy)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/LamssHydroMAN.cmake)
 

@@ -4,6 +4,9 @@
 #ifndef HydroMAN_LAMSS_HEADER
 #define HydroMAN_LAMSS_HEADER
 
+#include <map>
+#include <string>
+
 #include "MOOS/libMOOS/MOOSLib.h"
 #include "goby/moos/moos_geodesy.h"
 #include "goby/moos/moos_protobuf_helpers.h"
@@ -27,6 +30,9 @@ class HydroMAN_LAMSS : public CMOOSApp
     void handle_ifs_raw(const CMOOSMsg& msg);
     void handle_track_update(const CMOOSMsg& msg);
     void handle_utm_update();
+    void handle_glider_mode(bool gliding);
+    void handle_actuator_data(const CMOOSMsg& msg);
+    bool parse_actuators(const std::string& spec);
     template <typename Data> void write(const Data& data)
     {
         if (client_->connected())
@@ -48,6 +54,17 @@ class HydroMAN_LAMSS : public CMOOSApp
     double m_altitude{0};
     int utm_datum_update_cnt{0};
     int m_act_id_prop{21};
+
+    enum class ActuatorValue
+    {
+        RPM,
+        ANGLE,
+        MASS
+    };
+    // a hybrid UUV's actuators that HydroMAN models, by id
+    std::map<int, ActuatorValue> m_hybrid_actuators;
+    int m_prop_mode_id{1};
+    int m_glider_mode_id{2};
 };
 
 #endif
