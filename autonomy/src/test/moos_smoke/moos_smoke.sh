@@ -175,12 +175,39 @@ write_moos pActuatorMap_HybridUUV 'ProcessConfig = pActuatorMap_HybridUUV
 start pActuatorMap_HybridUUV "$LAMSS_PACTUATORMAP_HYBRIDUUV" "$work/pActuatorMap_HybridUUV.moos" \
     --alias=pActuatorMap_HybridUUV
 
+# a different output prefix, so that its vehicle and uMVS_Bluefin's do not share FRONTSEAT_*
+write_moos uSimUnderseaVehicle_Vlamss 'ProcessConfig = uSimUnderseaVehicle_Vlamss
+{
+  AppTick = 4
+  CommsTick = 4
+  is_cray = false
+  log_name__time_sufix = false
+  umvs_bluefin_legacy_output_prefix = HYBRID_
+  HULLFORM_PROFILE: mass=8.65, buoyancy_kg=8.65, xg=0.046, xb=0.046, zb=-0.01, ixx=0.017, iyy=0.402, izz=0.402, length=0.912, diameter=0.124, cd=1.1, cd_res=0.008, cd_axial=0.02, profile = 0.456:0.0| 0.253:0.062| -0.253:0.062| -0.456:0.0
+  ADD_ACTUATOR: name=prop, index=21, type=fixed_thruster, Xprop=3.9763
+  ADD_ACTUATOR: name=rudder_top, index=22, type=control_surface, orientation=0, xg=-0.42, xb=-0.42, zg=-0.0285, zb=-0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=rudder_btm, index=23, type=control_surface, orientation=0, xg=-0.42, xb=-0.42, zg=0.0285, zb=0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=elevator_port, index=24, type=control_surface, orientation=90, xg=-0.42, xb=-0.42, yg=-0.0285, yb=-0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=elevator_stbd, index=25, type=control_surface, orientation=90, xg=-0.42, xb=-0.42, yg=0.0285, yb=0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=fwd_trim_tank, index=28, type=buoyancy_engine, xg=0.4, xb=0.4, mass=1, buoyancy_kg=1
+  ADD_ACTUATOR: name=aft_trim_tank, index=29, type=buoyancy_engine, xg=-0.4, xb=-0.4, mass=1, buoyancy_kg=1
+}'
+start uSimUnderseaVehicle_Vlamss "$LAMSS_USIMUNDERSEAVEHICLE_VLAMSS" \
+    "$work/uSimUnderseaVehicle_Vlamss.moos" --alias=uSimUnderseaVehicle_Vlamss
+
+write_moos iLamssFrontSeat 'ProcessConfig = iLamssFrontSeat
+{
+  common { app_tick: 4 comm_tick: 10 log: false }
+}'
+start iLamssFrontSeat "$LAMSS_ILAMSSFRONTSEAT" "$work/iLamssFrontSeat.moos"
+
 failed=1
 
 step "Every app connects"
 probe '?DB_CLIENTS~pLamssMissionManager' '?DB_CLIENTS~pTetraHoming' '?DB_CLIENTS~pGateway' \
     '?DB_CLIENTS~uMVS_Bluefin' '?DB_CLIENTS~iBackSeatServer' '?DB_CLIENTS~pFrontSeatData' \
-    '?DB_CLIENTS~pControlEngine_Vlamss' '?DB_CLIENTS~pActuatorMap_HybridUUV'
+    '?DB_CLIENTS~pControlEngine_Vlamss' '?DB_CLIENTS~pActuatorMap_HybridUUV' \
+    '?DB_CLIENTS~uSimUnderseaVehicle_Vlamss' '?DB_CLIENTS~iLamssFrontSeat'
 
 step "pLamssMissionManager: LAMSS_DEPLOY for this vehicle starts DEPLOY"
 probe '?MISSION_STATE~ALLSTOP' '?HOMING_X'
@@ -222,12 +249,18 @@ exec 3<&-
 step "pFrontSeatData: uMVS_Bluefin's FRONTSEAT_* become NAV_*, TRUE_* and an altitude"
 probe 'BATHY_Z#=-100' '?ACTUAL_ALTITUDE' '?TRUE_X' '?NAV_PITCH'
 
+step "iLamssFrontSeat: FRONTSEAT_* to a NodeStatus named for the community, and Huxley NMEA"
+probe '?IFS_NODE_STATUS~name: "smoke"' '?IFS_DATA_IN~node_status' '?IFS_RAW_IN~BFNVG'
+
 step "pControlEngine_Vlamss: a depth error becomes a pitch demand, clipped to the mode's limit"
 probe 'DESIRED_DEPTH#=200' '?PID_DESIRED_PITCH~20' '?CONTROL_COMMAND~corrective_pitch'
 
 step "pActuatorMap_HybridUUV: CONTROL_COMMAND to actuators, GLIDER_MODE to VEHICLE_MODE"
 probe '?ACTUATOR_DATA~prop'
 probe GLIDER_MODE=active '?VEHICLE_MODE~gliding' '?ACTUATOR_DATA~fwd_trim_tank'
+
+step "uSimUnderseaVehicle_Vlamss: ACTUATOR_DATA moves the vehicle"
+probe '?HYBRID_DEPTH' '?HYBRID_LATITUDE' '?RAW_IMU_DATA~euler_angles' '?ACTUATOR_STATUS~actuator2'
 
 failed=0
 echo
