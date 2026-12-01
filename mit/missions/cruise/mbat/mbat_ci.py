@@ -7,7 +7,7 @@ from lamss.mission import variant
 from missions.cruise.mbat import Mbat
 
 
-@variant("smoke")
-class MbatSmoke(Mbat):
+@variant("ci")
+class MbatCi(Mbat):
     # on CI's four shared cores uSimPassiveSonar keeps up at warp 2 but not at 5
     params = {"warp": 2}

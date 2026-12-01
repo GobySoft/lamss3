@@ -26,12 +26,12 @@ lm m tail mbat -f                                 # follow the logs
 lm m stop mbat
 ```
 
-`lm m sim mbat smoke` runs the same cruise twice as fast.
+`lm m sim mbat ci` runs the same cruise twice as fast.
 
 ## Test
 
 ```sh
-lm m test mbat smoke                              # about 6 minutes
+lm m test mbat ci                                 # about 6 minutes
 ```
 
 | Check | Where |
@@ -45,13 +45,13 @@ lm m test mbat smoke                              # about 6 minutes
 | macrura reaches at least 3 consecutive waypoints of its loiter clockwise, at 15 ± 2 m throughout | `check_loiter_waypoints.py`, after the test |
 | generating the cruise twice gives byte-identical output | `test_mbat_generate.py` |
 
-ctest runs these as `lamss_mit_mission_mbat_smoke`, `lamss_mit_mission_mbat_smoke_bearing`, `lamss_mit_mission_mbat_smoke_waypoints` and `lamss_mit_mission_mbat_generate`; `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. Configuring with `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
+ctest runs these as `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing`, `lamss_mit_mission_mbat_ci_waypoints` and `lamss_mit_mission_mbat_generate`; `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. Configuring with `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
 
 ## What runs
 
 | Concept | Class | Notes |
 |---|---|---|
-| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variant [`smoke`](../../../missions/cruise/mbat/mbat_smoke.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`; a 12 s slot each for resolution and macrura), `target` (broadband 500–1500 Hz, 1.8 km north-east); `smoke` sets `warp` to 2 |
+| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variant [`ci`](../../../missions/cruise/mbat/mbat_ci.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`; a 12 s slot each for resolution and macrura), `target` (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py) | `resolution`, `macrura` (topside `resolution`) |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura.py) | a [`bluefin21`](../../../../autonomy/src/doc/missions/components.md) with `udp` acomms and the [passive sonar](../../../../sonar/src/doc/missions/components.md), modem 4 |
