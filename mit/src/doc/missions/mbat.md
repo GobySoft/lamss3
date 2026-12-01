@@ -101,7 +101,25 @@ The test ([`hycom.yml`](../../test/mission_mbat/hycom.yml)) dives macrura to 15 
 lm m test mbat bellhop --set warp=2   # the mbat test, about 7 minutes
 ```
 
-The same test as `mbat ci` passes with it, and the track's bearing is within 1° of the target's (`check_track_bearing.py`). ctest runs it as `lamss_mit_mission_mbat_bellhop` with the other mission tests (`-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`). The acoustic link between vehicle and topside is still Goby's UDP driver; modelling it with BELLHOP through netsim is to come.
+The same test as `mbat ci` passes with it, and the track's bearing is within 1° of the target's (`check_track_bearing.py`). ctest runs it as `lamss_mit_mission_mbat_bellhop` with the other mission tests (`-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`). The acoustic link between vehicle and topside is still Goby's UDP driver here; [`netsim`](#netsim) models it with BELLHOP.
+
+## Netsim
+
+*This section written by Claude*
+
+`lm m sim mbat netsim` sends the acomms through netsim's simulated acoustic network instead of straight from one `pAcommsHandler` to the other, as `netsim_udp` did in `missions-lamss`. Resolution gains a `net_sim` subsystem running netsim_udp, netsim_manager, netsim_goby_moos_gateway, uSimModemNetwork and iBellhop (the [`net_sim` and `bellhop` components](../../../../virtual_ocean/src/doc/missions/components.md#net_sim-and-acomms-netsim)), and both platforms' acomms are the `netsim` implementation: each `pAcommsHandler` sends to netsim_udp, which passes a packet on after the travel time of the strongest BELLHOP ray between the two modems, in Mass Bay's environment. Macrura's iNetSimManager reports its `NODE_REPORT` to netsim_manager; resolution holds station at the gateway buoy (0, -800, 5 m deep). It needs netsim-apps and `bellhop.exe`, as `bellhop` does.
+
+| Subsystem | Adds |
+|---|---|
+| `resolution/net_sim` (new, its own MOOSDB) | `net_sim`: netsim_manager, netsim_udp, netsim_goby_moos_gateway, uSimModemNetwork, uTimerScript (resolution's position); `bellhop`: iBellhop |
+| `resolution/main` | `acomms` is `netsim`, with `position` set |
+| `macrura/main` | `acomms` is `netsim`; iNetSimManager |
+
+```sh
+lm m test mbat netsim --test-file mit/src/test/mission_mbat/netsim.yml   # about 2 minutes
+```
+
+The test ([`netsim.yml`](../../test/mission_mbat/netsim.yml), ctest `lamss_mit_mission_mbat_netsim` with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`) checks that net_sim's Goby apps are healthy, that macrura's position reaches netsim_manager, that netsim answers netsim_udp's impulse requests, that macrura's status reaches resolution and that a deploy from resolution sends macrura to 25 m. Every packet succeeds once its impulse response has rays (`packet_success: ALL_PACKETS_SUCCEED`); `--set platform.resolution.subsystem.net_sim.component.net_sim.packet_success=RANGE_TABLE` with a `range_table` drops them by range instead. Each packet that arrives carries netsim_udp's travel time (`ranging_reply` in `ACOMMS_MODEM_RECEIVE`): 0.54–0.60 s in the test's runs, macrura being 800–900 m from resolution.
 
 ## HydroMAN
 
@@ -141,7 +159,7 @@ ctest registers them as `lamss_mit_mission_mbat_spermwhale_hydroman` and `_morph
 |---|---|---|
 | Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`auto_target`](../../../missions/cruise/mbat/mbat_auto_target.py), [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`, `lamss_simulate_target`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), no `target`; `auto_target` starts one at launch (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py), variant [`two_auv`](../../../missions/fleet/mit_bf21/mit_bf21_two_auv.py) | `resolution`, `macrura` (topside `resolution`); `two_auv` adds `unicorn` |
-| Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
+| Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py), variant [`netsim`](../../../missions/platform/topside/resolution/resolution_netsim.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1; `netsim` runs the [simulated acoustic network](#netsim) |
 | Platform | [`bluefin21`](../../../missions/platform/auv/propellor/bluefin21/bluefin21.py) | MIT's Bluefin 21: a [`propellor`](../../../../autonomy/src/doc/missions/components.md) with the Bluefin frontseat, `udp` acomms, `auv_behaviors` and the [passive sonar](../../../../sonar/src/doc/missions/components.md); in simulation, `frontseat_sim` and `sensor_sim` subsystems |
 | Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura.py), [`unicorn`](../../../missions/platform/auv/propellor/bluefin21/unicorn/unicorn.py) | `bluefin21`s, modems 4 and 3 |
 | Component | [`auv_behaviors`](#auv_behaviors) | the pHelmIvP behaviours of macrura and unicorn |

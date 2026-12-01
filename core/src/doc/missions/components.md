@@ -151,6 +151,7 @@ The `moosdb` port is allocated whether or not MOOS runs.
 | Implementation | Driver | Notes |
 |---|---|---|
 | [`udp`](../../../missions/component/acomms/udp/udp.py) | `DRIVER_UDP` | listens on the subsystem's `acomms` port and sends to every other platform's (`ip`, default `127.0.0.1`) |
+| [`netsim`](../../../../virtual_ocean/missions/component/acomms/netsim/netsim.py) (`virtual_ocean`) | `DRIVER_UDP` | sends through netsim's simulated acoustic network ([`net_sim`](../../../../virtual_ocean/src/doc/missions/components.md#net_sim-and-acomms-netsim)) |
 
 The `mit` toolbox provides `lamss_status`, `lamss_deploy` and `lamss_track` ([MBAT cruise](../../../../mit/src/doc/missions/mbat.md#acomms-messages)).
 

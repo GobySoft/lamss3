@@ -1,0 +1,12 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{#- the positions of modems that report none of their own, for uSimModemNetwork and iBellhop #}
+ProcessConfig = uTimerScript
+{
+  AppTick    = 2
+  CommsTick  = 2
+  reset_max  = nolimit
+  reset_time = all-posted
+{%- for modem in component.net_sim.modems | selectattr("position") %}
+  event = var=NODE_REPORT, val="NAME={{ modem.modem_id }},X={{ modem.position.x }},Y={{ modem.position.y }},DEPTH={{ modem.position.depth }},SPD=0,HDG=0,UTC_TIME=$(UTCTIME)", time=5
+{%- endfor %}
+}

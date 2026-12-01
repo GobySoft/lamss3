@@ -1,0 +1,16 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set ns = component.net_sim %}
+{% include "app.pb.cfg.j2" %}
+manager_tcp_port: {{ subsystem.ports.netsim_manager }}
+{%- for modem in ns.modems %}
+sim_env_pair { modem_tcp_port: {{ modem.modem_id }} endpoint_ip_address: {{ modem.ip | pb_string }} environment_id: {{ ns.environment_id }} }
+{%- endfor %}
+env_bounds {
+  environment_id: {{ ns.environment_id }}
+  lat_min: {{ ns.bounds.lat_min }}
+  lat_max: {{ ns.bounds.lat_max }}
+  lon_min: {{ ns.bounds.lon_min }}
+  lon_max: {{ ns.bounds.lon_max }}
+  depth_min: -10
+  depth_max: 11000
+}

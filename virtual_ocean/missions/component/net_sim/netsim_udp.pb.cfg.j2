@@ -1,0 +1,11 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set ns = component.net_sim %}
+{% include "app.pb.cfg.j2" %}
+udp { bind_port: {{ subsystem.ports.netsim_udp }} }
+{%- for modem in ns.modems %}
+modem { modem_tcp_port: {{ modem.modem_id }} modem_id: {{ modem.modem_id }} endpoint { addr: {{ modem.ip | pb_string }} port: {{ modem.port }} } }
+{%- endfor %}
+packet_success_method: {{ ns.packet_success }}
+{%- for row in ns.range_table %}
+range_to_packet_success { range: {{ row.range }} success_probability: {{ row.probability }} }
+{%- endfor %}

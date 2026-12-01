@@ -1,0 +1,11 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set netsim = component.acomms.netsim %}
+ProcessConfig = iNetSimManager
+{
+  common { verbosity: WARN }
+  netsim_manager_ip_addr: {{ netsim.ip | pb_string }}
+  netsim_manager_tcp_port: {{ netsim.manager_port }}
+  modem_tcp_port: {{ platform.modem_id }}
+  nav_source: NODE_REPORT
+  node_report_name: {{ platform.name | pb_string }}
+}
