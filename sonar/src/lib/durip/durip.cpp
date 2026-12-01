@@ -122,7 +122,7 @@ int DM7820DuripController::l1_buffer_offset_ = 0;
 int DM7820DuripController::interrupts_ = 0;
 boost::shared_ptr<DuripDriverConfig> cfg_;
 boost::shared_ptr<DuripDriverConfig> prior_cfg_;
-timeval DM7820DuripController::cfg_time_set_ = {0};
+timeval DM7820DuripController::cfg_time_set_ = {0, 0};
 bool DM7820DuripController::cfg_processed_ = false;
 bool DM7820DuripController::active_ = false;
 bool DM7820DuripController::l0_copy_ready_ = false;
@@ -574,7 +574,7 @@ void DM7820DuripController::write_file(const std::string& aco_file_name,
 {
     // for debugging
     std::string debug_file_name = aco_file_name + ".debug";
-    FILE* debug_file;
+    FILE* debug_file = nullptr;
 
     if (cfg_->write_debug_file())
         debug_file = fopen(debug_file_name.c_str(), "w");
@@ -588,8 +588,8 @@ void DM7820DuripController::write_file(const std::string& aco_file_name,
 
     // create an empty file of the write size
     int fd = open(aco_file_name.c_str(), O_CREAT | O_RDWR | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP);
-    lseek(fd, file_size - 1, SEEK_SET);
-    write(fd, "", 1);
+    if (fd < 0 || lseek(fd, file_size - 1, SEEK_SET) < 0 || write(fd, "", 1) != 1)
+        throw(std::runtime_error("Failed to create file: " + aco_file_name));
 
     void* mapped_file = mmap(0, file_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
 
