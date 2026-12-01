@@ -31,7 +31,6 @@ from .concept import Component, Platform, Process, Subsystem
 from .errors import MissionError
 from .resolve import Mission
 
-PACKAGE_TEMPLATES = Path(__file__).parent / "templates"
 # plugs of these kinds (file suffixes) are assembled into one file per subsystem; see assembled_files
 ASSEMBLED = ("moos", "bhv")
 # priority = PRIORITY_STEP * (component index + 1) + process index, so earlier components start first
@@ -210,8 +209,8 @@ class Renderer:
                 d = self.registry.directory_of(cls)
                 if d is not None:
                     dirs += [d] + self.same_directory_elsewhere(d)
-        dirs += [t.missions / "templates" for t in reversed(self.registry.toolboxes)]
-        dirs.append(PACKAGE_TEMPLATES)
+            # the built-in Component's directory: templates every component can include
+            dirs += [t.missions / "component" for t in reversed(self.registry.toolboxes)]
         unique: list[Path] = []
         for d in dirs:
             if d.is_dir() and d not in unique:
@@ -261,7 +260,6 @@ class Renderer:
             "build": str(lay.subsystem_build(platform.name, subsystem.name)),
             "run": str(lay.subsystem_run(platform.name, subsystem.name)),
             "log": str(lay.subsystem_log(platform.name, subsystem.name)),
-            "data": {t.name: str(t.missions / "data") for t in self.registry.toolboxes},
             "proto_libs": proto_libraries(lay.root, lay.prefix, self.toolbox_names),
         }
 

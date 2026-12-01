@@ -27,7 +27,7 @@ from .variant import is_variant, variant_name, variant_target
 
 PACKAGE = "missions"
 # directories of a missions/ tree that hold no classes (mission output lives beside the classes)
-RESERVED = {"templates", "data", "build", "log", "run", "test"}
+RESERVED = {"data", "build", "log", "run", "test"}
 
 
 @dataclass(frozen=True)
