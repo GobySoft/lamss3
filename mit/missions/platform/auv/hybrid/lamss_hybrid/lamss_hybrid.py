@@ -7,7 +7,7 @@ param holds its hull, actuators and control gains (files beside it)."""
 
 from pathlib import Path
 
-from lamss.mission import Subsystem
+from lamss.mission import Subsystem, optional
 
 from missions.component.acomms.udp import UdpAcomms
 from missions.component.auv_behaviors import AuvBehaviors
@@ -34,11 +34,11 @@ FRONTSEAT_SIM_LINK = MoosLink(
 SENSOR_SIM_LINK = MoosLink(
     inputs=["NAV_X", "NAV_Y", "NAV_Z", "NAV_DEPTH", "NAV_HEADING", "NAV_YAW", "NAV_SPEED", "NAV_PITCH",
             "NAV_ROLL", "NAV_LAT", "NAV_LONG", "LAT_ORIGIN", "LONG_ORIGIN", "VEHICLE_NAME",
-            "SONAR_CONTROL", "TGT_STATE_IN"],
+            "SONAR_CONTROL", "TGT_STATE_IN", "NODE_REPORT"],
     outputs=["SONAR_DIR", "SONAR_FILE_NUM", "SONAR_FILENAME"])
 FRONTSEAT_SIM = [Interprocess, Health, Logging, HybridFrontseatSim, GpsSim, FRONTSEAT_SIM_LINK]
-SENSOR_SIM = Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
-                       mode="sim")
+SENSOR_SIM = Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK,
+                                     optional("viewer")], mode="sim")
 
 
 def vehicle(directory: Path) -> dict:
