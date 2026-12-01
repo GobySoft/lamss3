@@ -34,7 +34,7 @@ PROGRAM BELLHOP
   LOGICAL, PARAMETER   :: ThreeD = .FALSE., Inline = .FALSE.
   INTEGER              :: jj
   CHARACTER ( LEN=2 )  :: AttenUnit
-  CHARACTER ( LEN=80 ) :: FileRoot
+  CHARACTER (LEN=1024) :: FileRoot
 
   ! get the file root for naming all input and output files
   ! should add some checks here ...

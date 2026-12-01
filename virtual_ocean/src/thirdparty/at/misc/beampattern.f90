@@ -15,7 +15,7 @@ CONTAINS
     IMPLICIT NONE
     INTEGER,            INTENT( IN ) :: PRTFile  ! Unit for print file
     INTEGER                          :: I, IAllocStat, IOStat
-    CHARACTER (LEN=80), INTENT( IN ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT( IN ) :: FileRoot
 
     IF ( SBPFlag == '*' ) THEN
        WRITE( PRTFile, * )

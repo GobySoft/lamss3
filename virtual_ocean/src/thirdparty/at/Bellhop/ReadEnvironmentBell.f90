@@ -21,7 +21,7 @@ CONTAINS
     INTEGER,            PARAMETER   :: ENVFile = 5
     REAL      (KIND=8), PARAMETER   :: c0 = 1500.0
     LOGICAL,            INTENT(IN ) :: ThreeD
-    CHARACTER (LEN=80), INTENT(IN ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT(IN ) :: FileRoot
     INTEGER            :: NPts, NMedia, iostat
     REAL               :: ZMin, ZMax
     REAL      (KIND=8) :: x( 2 ), c, cimag, gradc( 2 ), crr, crz, czz, rho, sigma, Depth
@@ -235,7 +235,7 @@ CONTAINS
     CHARACTER (LEN= 6), INTENT( OUT ) :: TopOpt
     CHARACTER (LEN= 1), INTENT( OUT ) :: BC                     ! Boundary condition type
     CHARACTER (LEN= 2), INTENT( OUT ) :: AttenUnit
-    CHARACTER (LEN=80), INTENT( IN  ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT( IN  ) :: FileRoot
     INTEGER            :: iostat
 
     TopOpt = '      '   ! initialize to blanks
@@ -561,7 +561,7 @@ CONTAINS
 
     INTEGER,   PARAMETER :: RAYFile = 21, ARRFile = 36
     LOGICAL,            INTENT( IN ) :: ThreeD
-    CHARACTER (LEN=80), INTENT( IN ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT( IN ) :: FileRoot
     REAL               :: atten
     CHARACTER (LEN=10) :: PlotType
 

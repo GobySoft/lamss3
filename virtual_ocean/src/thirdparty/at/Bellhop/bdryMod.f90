@@ -45,7 +45,7 @@ CONTAINS
     CHARACTER (LEN= 1), INTENT( IN ) :: TopATI
     REAL      (KIND=8), INTENT( IN ) :: DepthT
     REAL      (KIND=8), ALLOCATABLE  :: phi( : )
-    CHARACTER (LEN=80), INTENT( IN ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT( IN ) :: FileRoot
 
     SELECT CASE ( TopATI )
     CASE ( '~', '*' )
@@ -131,7 +131,7 @@ CONTAINS
     INTEGER,            INTENT( IN ) :: PRTFile
     CHARACTER (LEN= 1), INTENT( IN ) :: BotBTY
     REAL      (KIND=8), INTENT( IN ) :: DepthB
-    CHARACTER (LEN=80), INTENT( IN ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT( IN ) :: FileRoot
 
     SELECT CASE ( BotBTY )
     CASE ( '~', '*' )

@@ -26,7 +26,7 @@ CONTAINS
     IMPLICIT NONE
     INTEGER,            INTENT( IN ) :: PRTFile         ! unit number for print file
     CHARACTER (LEN=1 ), INTENT( IN ) :: BotRC, TopRC    ! flag set to 'F' if refl. coef. is to be read from a File
-    CHARACTER (LEN=80), INTENT( IN ) :: FileRoot
+    CHARACTER (LEN=1024), INTENT( IN ) :: FileRoot
     INTEGER            :: itheta, ik, IOStat, iAllocStat
     REAL  ( KIND = 8 ) :: Freq
     CHARACTER (LEN=80) :: Title2
