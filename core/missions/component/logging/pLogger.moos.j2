@@ -1,0 +1,12 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = pLogger
+{
+  AppTick   = 20
+  CommsTick = 20
+  File = {{ platform.name ~ "_" ~ subsystem.name }}
+  PATH = {{ paths.log }}
+  SyncLog = false
+  AsyncLog = true
+  FileTimeStamp = true
+  WildCardLogging = {{ component.logging.moos_wildcard | lower }}
+}
