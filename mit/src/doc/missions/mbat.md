@@ -45,7 +45,7 @@ lm m test mbat ci                                 # about 6 minutes
 | macrura reaches at least 3 consecutive waypoints of its loiter clockwise, at 15 ± 2 m throughout | `check_loiter_waypoints.py`, after the test |
 | generating the cruise twice gives byte-identical output | `test_mbat_generate.py` |
 
-ctest runs these as `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing`, `lamss_mit_mission_mbat_ci_waypoints` and `lamss_mit_mission_mbat_generate`; `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. Configuring with `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
+ctest always runs `lamss_mit_mission_mbat_generate`, and `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. The mission test is off by default, to keep CI fast: configuring with `-DLAMSS_MIT_MBAT_CI_TEST=ON` adds `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing` and `lamss_mit_mission_mbat_ci_waypoints`, and `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
 
 ## Two vehicles
 

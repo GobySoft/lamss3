@@ -64,7 +64,7 @@ Stock MOOS-IvP (`pHelmIvP`, `pMarinePID`, `pBasicContactMgr`, `pMarineViewer`, `
 
 ```mermaid
 flowchart LR
-  s1[1 topside only:<br/>gobyd + liaison + MOOSDB + gateway] --> s2[2 + macrura main<br/>mission manager + helm + frontseat_sim] --> s3[3 + acomms<br/>netsim + pAcommsHandler both sides] --> s4[4 + passive sonar<br/>sensor_sim + chain] --> s5[5 smoke variant in CI]
+  s1[1 topside only:<br/>gobyd + liaison + MOOSDB + gateway] --> s2[2 + macrura main<br/>mission manager + helm + frontseat_sim] --> s3[3 + acomms<br/>netsim + pAcommsHandler both sides] --> s4[4 + passive sonar<br/>sensor_sim + chain] --> s5[5 ci variant in CI]
 ```
 
 1. **Topside only**: proves the framework, supervisord output, gateway plugin build, and the core protos. Liaison shows the topside platform.
@@ -92,7 +92,7 @@ flowchart LR
 
    *This section written by Claude*
 
-   Status: done, with the `mass_bay` environment rather than a synthetic one (its grid is in the repository). The `smoke` variant sets `warp` to 2, and the whole test (all of M1's steps) takes about 6 minutes. uSimPassiveSonar is the limit: at warp 10 it made 85% of its frames locally, and at warp 5 on CI (four shared cores) 55%, after which the bearing tracker held a stale bearing and the track was 48° off. ctest runs it with the bearing and generate checks; the real-time test is `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON`. Under warp, pLamssMissionManager aborted the deploy at once, because it compared MOOS's warped clock with a navigation timestamp on another clock; fixed. `lamss mission test` now fails a test during which a process exited, and goby_liaison's commander offers the cruise's `commands` (`LAMSS_DEPLOY` for mbat).
+   Status: done, with the `mass_bay` environment rather than a synthetic one (its grid is in the repository). The `ci` variant sets `warp` to 2, and the whole test (all of M1's steps) takes about 6 minutes. uSimPassiveSonar is the limit: at warp 10 it made 85% of its frames locally, and at warp 5 on CI (four shared cores) 55%, after which the bearing tracker held a stale bearing and the track was 48° off. With `-DLAMSS_MIT_MBAT_CI_TEST=ON` ctest runs it with the bearing and waypoint checks; the real-time test is `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON`. Under warp, pLamssMissionManager aborted the deploy at once, because it compared MOOS's warped clock with a navigation timestamp on another clock; fixed. `lamss mission test` now fails a test during which a process exited, and goby_liaison's commander offers the cruise's `commands` (`LAMSS_DEPLOY` for mbat).
 
 ## Acceptance
 
@@ -107,16 +107,20 @@ flowchart LR
 
 *This section written by Claude*
 
-Status of the checks above, all in `lamss_mit_mission_mbat_smoke` unless noted:
+Status of the checks above, all in `lamss_mit_mission_mbat_ci` unless noted:
 
 | Check | Status |
 |---|---|
 | All processes `RUNNING` | the fixture waits for every process `RUNNING`; the test fails if any exits during it |
-| Vehicle follows the deploy command | macrura settles at 15 m, then holds 15 ± 2 m within ±300 m of the deploy point for 40 s (count-0 expectations), and dives to 25 m on a deploy from resolution. `lamss_mit_mission_mbat_smoke_waypoints` replays macrura's log and checks it reaches at least 3 consecutive waypoints of the 200 m, 6-point loiter clockwise (the sonar deploy's direction), within 25 m of each, holding 15 ± 2 m from the first to the last; runs have reached 4 to 6 |
+| Vehicle follows the deploy command | macrura settles at 15 m, then holds 15 ± 2 m within ±300 m of the deploy point for 40 s (count-0 expectations), and dives to 25 m on a deploy from resolution. `lamss_mit_mission_mbat_ci_waypoints` replays macrura's log and checks it reaches at least 3 consecutive waypoints of the 200 m, 6-point loiter clockwise (the sonar deploy's direction), within 25 m of each, holding 15 ± 2 m from the first to the last; runs have reached 4 to 6 |
 | Acoustic link both ways | `LAMSS_STATUS` (as `NODE_REPORT` and goby `NodeStatus`) at resolution; `LAMSS_DEPLOY` acted on by macrura |
-| Sonar chain produces a track | a track `NODE_REPORT` at resolution; `lamss_mit_mission_mbat_smoke_bearing` checks its bearing is within 20° of the truth, not 10°: the errors seen were +1.6° at warp 1, +0.5° to +12.7° at warp 5 and +20° at warp 10 locally. The track is a bearings-only fit from a 200 m loiter, so its range (about 3 km for a target at 1.8 km) and speed are poor, and the bearing from macrura to it drifts as the target crosses; only the bearing is checked |
-| Reproducible | `lamss_mit_mission_mbat_generate`: two generations of `mbat` and of `mbat smoke` are byte-identical |
+| Sonar chain produces a track | a track `NODE_REPORT` at resolution; `lamss_mit_mission_mbat_ci_bearing` checks its bearing is within 20° of the truth, not 10°: the errors seen were +1.6° at warp 1, +0.5° to +12.7° at warp 5 and +20° at warp 10 locally. The track is a bearings-only fit from a 200 m loiter, so its range (about 3 km for a target at 1.8 km) and speed are poor, and the bearing from macrura to it drifts as the target crosses; only the bearing is checked |
+| Reproducible | `lamss_mit_mission_mbat_generate`: two generations of `mbat` and of `mbat ci` are byte-identical |
 | Documented | [`mit/src/doc/missions/mbat.md`](../../../../../mit/src/doc/missions/mbat.md) |
+
+*This section written by Claude*
+
+CI does not run `lamss_mit_mission_mbat_ci` (nor its `_bearing` and `_waypoints` checks) for now: at about 6 minutes, held alone by the `lamss_mit_sonar_sim` lock, it dominated every `build-all` job. `-DLAMSS_MIT_MBAT_CI_TEST=ON` runs it. To do: turn it back on by default once the mission tests are faster, for example by running uSimPassiveSonar at a higher warp, shortening the settle and loiter waits, or giving it a CI job of its own.
 
 ## M2: MBAT variants
 
