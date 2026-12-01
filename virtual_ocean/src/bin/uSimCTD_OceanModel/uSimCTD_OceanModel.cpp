@@ -1,12 +1,6 @@
-// Adapted to GDEM database from uSimSoundVelocityMSEAS
-// Copyright 2015 Stephanie Petillo (stephanie@gobysoft.org)
-//                Toby Schneider (toby@gobysoft.org)
-//                GobySoft, LLC
-//                Massachusetts Institute of Technology
-//
-// Created: May 30, 2018
-// Copyright 2018 Henrik Schmidt,
-//                Massachusetts Institute of Technology
+// Copyright 2015-2026 GobySoft, LLC
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "uSimCTD_OceanModel.h"
 #include "goby/util/seawater.h"
@@ -136,9 +130,7 @@ void SimCTD_OceanModel::slow_loop(double curr_time)
 
     if (got_nav_)
     {
-        std::vector<double> dep, temp, sal;
-        dep.resize(1);
-        dep[0] = last_nav_.global_fix().depth();
+        std::vector<double> dep{last_nav_.global_fix().depth()}, temp, sal;
         double lat = last_nav_.global_fix().lat();
         double lon = last_nav_.global_fix().lon();
         if (cfg_.nc_file_type() == SimCTD_OceanModelConfig::GDEM)

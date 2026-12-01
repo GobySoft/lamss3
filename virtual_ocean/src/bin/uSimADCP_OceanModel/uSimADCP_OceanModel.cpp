@@ -1,12 +1,6 @@
-// Adapted to GDEM database from uSimSoundVelocityMSEAS
-// Copyright 2015 Stephanie Petillo (stephanie@gobysoft.org)
-//                Toby Schneider (toby@gobysoft.org)
-//                GobySoft, LLC
-//                Massachusetts Institute of Technology
-//
-// Created: May 30, 2018
-// Copyright 2018 Henrik Schmidt,
-//                Massachusetts Institute of Technology
+// Copyright 2015-2026 GobySoft, LLC
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "uSimADCP_OceanModel.h"
 #include "goby/util/sci.h"
@@ -104,7 +98,7 @@ void SimADCP_OceanModel::slow_loop(double curr_time)
     {
         std::vector<double> dep, u_vel, v_vel;
         dep.resize(cfg_.number_altitudes());
-        for (unsigned int i = 0; i < cfg_.number_altitudes(); i++)
+        for (int i = 0; i < cfg_.number_altitudes(); i++)
             dep[i] = last_nav_.global_fix().depth() -
                      (cfg_.minimum_altitude() + i * cfg_.altitude_increment());
         double lat = last_nav_.global_fix().lat();

@@ -1,8 +1,6 @@
-// Copyright 2015 Stephanie Petillo (stephanie@gobysoft.org) & Toby Schneider (toby@gobysoft.org)
-//                GobySoft, LLC
-//                Massachusetts Institute of Technology
-//
-// Created: January 2015
+// Copyright 2015-2026 GobySoft, LLC
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef uSimCTD_OceanModelHeader
 #define uSimCTD_OceanModelHeader
@@ -17,9 +15,12 @@
 //#include <octave/toplev.h>
 
 #include "goby/moos/moos_geodesy.h"
-#include "lamss/lib_henrik_util/CLamssNetcdf.h"
-#include "lamss/lib_henrik_util/CVectorUtils.h"
+#include "lamss/core/henrik_util/CVectorUtils.h"
+#include "lamss/virtual_ocean/henrik_util/CLamssNetcdf.h"
 #include "uSimCTD_OceanModel_config.pb.h"
+
+using lamss::virtual_ocean::LamssNetCdf;
+using lamss::virtual_ocean::SimCTD_OceanModelConfig;
 
 class SimCTD_OceanModel : public goby::moos::GobyMOOSApp
 {
@@ -42,6 +43,7 @@ class SimCTD_OceanModel : public goby::moos::GobyMOOSApp
     void handle_lat_origin(const CMOOSMsg& msg);
     void handle_lon_origin(const CMOOSMsg& msg);
 
+    SimCTD_OceanModelConfig& cfg_;
     bool got_nav_;
     goby::middleware::frontseat::protobuf::NodeStatus last_nav_;
 
@@ -52,8 +54,6 @@ class SimCTD_OceanModel : public goby::moos::GobyMOOSApp
 
     std::string filereader;
     std::string grabTime;
-
-    SimCTD_OceanModelConfig& cfg_;
     static SimCTD_OceanModel* inst_;
     double last_slow_loop_t_;
     double moosapp_start_time_;

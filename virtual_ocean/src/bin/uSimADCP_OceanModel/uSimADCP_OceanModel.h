@@ -1,8 +1,6 @@
-// Copyright 2015 Stephanie Petillo (stephanie@gobysoft.org) & Toby Schneider (toby@gobysoft.org)
-//                GobySoft, LLC
-//                Massachusetts Institute of Technology
-//
-// Created: January 2015
+// Copyright 2015-2026 GobySoft, LLC
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef uSimADCP_OceanModelHeader
 #define uSimADCP_OceanModelHeader
@@ -11,10 +9,15 @@
 #include "goby/moos/goby_moos_app.h"
 
 #include "goby/moos/moos_geodesy.h"
-#include "lamss/lib_henrik_util/CLamssNetcdf.h"
-#include "lamss/lib_henrik_util/CVectorUtils.h"
-#include "lamss/lib_lamss_protobuf/adcp_profile.pb.h"
+#include "lamss/core/henrik_util/CVectorUtils.h"
+#include "lamss/virtual_ocean/adcp_profile.pb.h"
+#include "lamss/virtual_ocean/henrik_util/CLamssNetcdf.h"
 #include "uSimADCP_OceanModel_config.pb.h"
+
+using lamss::virtual_ocean::ADCPProfile;
+using lamss::virtual_ocean::ADCPValues;
+using lamss::virtual_ocean::LamssNetCdf;
+using lamss::virtual_ocean::SimADCP_OceanModelConfig;
 
 class SimADCP_OceanModel : public goby::moos::GobyMOOSApp
 {
@@ -35,6 +38,7 @@ class SimADCP_OceanModel : public goby::moos::GobyMOOSApp
     void handle_lat_origin(const CMOOSMsg& msg);
     void handle_lon_origin(const CMOOSMsg& msg);
 
+    SimADCP_OceanModelConfig& cfg_;
     bool got_nav_;
     goby::middleware::frontseat::protobuf::NodeStatus last_nav_;
 
@@ -45,8 +49,6 @@ class SimADCP_OceanModel : public goby::moos::GobyMOOSApp
 
     std::string filereader;
     std::string grabTime;
-
-    SimADCP_OceanModelConfig& cfg_;
     static SimADCP_OceanModel* inst_;
     double last_slow_loop_t_;
     double moosapp_start_time_;

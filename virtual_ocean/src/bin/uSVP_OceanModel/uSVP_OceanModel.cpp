@@ -1,13 +1,6 @@
-// Adapted to to use CLamssCTDGDEM class from uSimSoundVelocityMSEAS
-// H. Schmidt, 2018.
-// Copyright 2015 Stephanie Petillo (stephanie@gobysoft.org)
-//                Toby Schneider (toby@gobysoft.org)
-//                GobySoft, LLC
-//                Massachusetts Institute of Technology
-//
-// Created: May 30, 2018
-// Copyright 2018 Henrik Schmidt,
-//                Massachusetts Institute of Technology
+// Copyright 2015-2026 GobySoft, LLC
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "uSVP_OceanModel.h"
 #include "goby/util/seawater.h"
@@ -42,11 +35,11 @@ void SVP_OceanModel::delete_instance() { delete inst_; }
 
 SVP_OceanModel::SVP_OceanModel(SVP_OceanModelConfig& cfg)
     : goby::moos::GobyMOOSApp(&cfg),
+      busy(false),
       got_svp_request_(false),
       unix_time_(0),
       got_bathy_response_(false),
       bathy_req_sent_(false),
-      busy(false),
       cfg_(cfg)
 {
     set_ignore_stale(false);
@@ -437,7 +430,7 @@ void SVP_OceanModel::build_publish_svp_response(const std::vector<double>& r_vec
     {
         int blen = range.size();
         fwrite(&blen, sizeof(int), 1, bathy_file);
-        for (int j = 0; j < range.size(); j++)
+        for (int j = 0; j < (int)range.size(); j++)
         {
             double r = range[j];
             double b = -bathy_vec_[j];
@@ -473,7 +466,7 @@ void SVP_OceanModel::build_position_vectors(double theta, int N_range_pts,
     int num_ranges = N_range_pts;
     double delta_range_ext = delta_range_ * 5;
     num_ranges = floor(1.2 * N_range_pts);
-    if (num_ranges >= bathy_vec_.size())
+    if (num_ranges >= (int)bathy_vec_.size())
         num_ranges = bathy_vec_.size() - 1;
 
     for (int i = 0; i <= num_ranges; i++)
@@ -534,7 +527,7 @@ void SVP_OceanModel::build_position_vectors(double theta, int N_range_pts,
             }
         }
 
-        for (int j = 0; j < dep.size(); j++)
+        for (int j = 0; j < (int)dep.size(); j++)
         { // loops over depth points
             r_vec.push_back(r);
             x_vec.push_back(x);
@@ -802,7 +795,7 @@ void SVP_OceanModel::extract_c_eof(const std::vector<double>& r_vec,
             glog.is(DEBUG2) && glog << "extracting internal wave"
                                     << " coefs: " << int_wave_eof_num_.size() << std::endl;
 
-            for (int k = 0; k < int_wave_eof_num_.size(); k++)
+            for (int k = 0; k < (int)int_wave_eof_num_.size(); k++)
             {
                 glog.is(DEBUG2) && glog << "num= " << int_wave_eof_num_[k];
 
@@ -930,7 +923,7 @@ void SVP_OceanModel::activate_internal_wave(
     int_wave_heading_ = eof_internal_wave.heading();
     int_wave_eof_num_.resize(eof_internal_wave.eof_wave_size());
     int_wave_eof_amp_fac_.resize(eof_internal_wave.eof_wave_size());
-    for (int i = 0; i < int_wave_eof_num_.size(); i++)
+    for (int i = 0; i < (int)int_wave_eof_num_.size(); i++)
     {
         int_wave_eof_num_[i] = eof_internal_wave.eof_wave(i).num();
         int_wave_eof_amp_fac_[i] = eof_internal_wave.eof_wave(i).factor();
@@ -944,7 +937,7 @@ void SVP_OceanModel::publish_eof_coefficients()
     std::vector<double> w = Lamss_SVP.current_eof_weights();
     netsim::SVP::protobuf::EOFCoefficients eof_coefs;
     netsim::SVP::protobuf::EOFCoefficients::EOFWeight* eof_weight = 0;
-    for (int i = 0; i < w.size(); i++)
+    for (int i = 0; i < (int)w.size(); i++)
     {
         eof_weight = eof_coefs.add_eof_weight();
         eof_weight->set_num(i + 1);

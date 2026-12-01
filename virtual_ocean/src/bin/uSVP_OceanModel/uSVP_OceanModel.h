@@ -1,8 +1,6 @@
-// Copyright 2015 Stephanie Petillo (stephanie@gobysoft.org) & Toby Schneider (toby@gobysoft.org)
-//                GobySoft, LLC
-//                Massachusetts Institute of Technology
-//
-// Created: January 2015
+// Copyright 2015-2026 GobySoft, LLC
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef pSVP_OceanModel20150102H
 #define pSVP_OceanModel20150102H
@@ -15,12 +13,16 @@
 //#include <octave/toplev.h>
 
 #include "goby/moos/moos_geodesy.h"
-#include "lamss/lib_henrik_util/CLamssNetcdf.h"
-#include "lamss/lib_henrik_util/CVectorUtils.h"
-#include "lamss/lib_lamss_protobuf/lamss_environment_update.pb.h"
+#include "lamss/core/environment_update.pb.h"
+#include "lamss/core/henrik_util/CVectorUtils.h"
+#include "lamss/virtual_ocean/henrik_util/CLamssNetcdf.h"
 #include "netsim/acousticstoolbox/environment.h"
 #include "netsim/acousticstoolbox/svp_request_response.pb.h"
 #include "uSVP_OceanModel_config.pb.h"
+
+using lamss::core::LAMSS_ENVIRONMENT_UPDATE;
+using lamss::virtual_ocean::LamssNetCdf;
+using lamss::virtual_ocean::SVP_OceanModelConfig;
 
 class SVP_OceanModel : public goby::moos::GobyMOOSApp
 {
@@ -83,7 +85,7 @@ class SVP_OceanModel : public goby::moos::GobyMOOSApp
     bool bathy_req_sent_;
 
     goby::moos::CMOOSGeodesy geodesy_;
-    CmyVectorUtils vecUtils;
+    lamss::core::CmyVectorUtils vecUtils;
     double time_yr_;
     double time_mo_;
     double time_day_;
