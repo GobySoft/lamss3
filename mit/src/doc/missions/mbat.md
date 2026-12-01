@@ -26,7 +26,7 @@ The ctest `lamss_mit_mission_mbat` runs the same test.
 | Subsystem | Processes besides gobyd, MOOSDB, the gateway, goby_coroner, goby_logger |
 |---|---|
 | `resolution_main` | pViewMessage; with `gui`, goby_liaison and pMarineViewer |
-| `macrura_main` | pViewMessage, pNodeReporter, pLamssMissionManager, pBasicContactMgr, pHelmIvP, iFrontSeat_bluefin |
+| `macrura_main` | pViewMessage, pNodeReporter, pLamssMissionManager, pBasicContactMgr, pHelmIvP, iFrontSeat_bluefin; with `gui`, goby_liaison |
 | `macrura_frontseat_sim` | uMVS_Bluefin, pMarinePID, iBackSeatServer, uSimGPS, iNoaaBathy |
 
 Thirty seconds after its first GPS fix, macrura's mission manager carries out the initial deploy: a loiter of radius 200 m around (0, 0) at 15 m depth and 1.8 m/s.
