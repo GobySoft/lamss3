@@ -1,0 +1,15 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = pHM_Manager
+{
+  AppTick   = 4
+  CommsTick = 4
+  max_drift = 15
+  ekf_reset_drift = {{ component.hydroman.ekf_reset_drift }}
+  ekf_reset_no_of_lbl_updates = 3
+  ekf_reset_stdev_scale_factor = 32
+  ekf_reset_no_of_lbl_stdevs = 1.5
+  trig_time_since_first_dvl_loss = 62
+  dvl_loss_republish_interval = 182
+  trig_max_esekf_bias = 0.5
+  dvl_inversion_check_vel = 0.2
+}
