@@ -28,12 +28,18 @@ FRONTSEAT_SIM_LINK = MoosLink(
             "GLIDER_MODE", "LAT_ORIGIN", "LONG_ORIGIN"],
     outputs=["FRONTSEAT_LATITUDE", "FRONTSEAT_LONGITUDE", "FRONTSEAT_DEPTH", "FRONTSEAT_YAW", "FRONTSEAT_PITCH",
              "FRONTSEAT_ROLL", "FRONTSEAT_SPEED", "FRONTSEAT_ALTITUDE", "FRONTSEAT_RPM",
-             "GPS_SIM_UPDATE_RECEIVED:FRONTSEAT_GPS_UPDATE_RECEIVED", "ACTUATOR_DATA"])
+             "GPS_SIM_UPDATE_RECEIVED:FRONTSEAT_GPS_UPDATE_RECEIVED", "ACTUATOR_DATA",
+             "HYDROMAN_SIM_DVL_U:FRONTSEAT_DVL_U", "HYDROMAN_SIM_DVL_V:FRONTSEAT_DVL_V",
+             "HYDROMAN_SIM_DVL_W:FRONTSEAT_DVL_W"])
 SENSOR_SIM_LINK = MoosLink(
     inputs=["NAV_X", "NAV_Y", "NAV_Z", "NAV_DEPTH", "NAV_HEADING", "NAV_YAW", "NAV_SPEED", "NAV_PITCH",
             "NAV_ROLL", "NAV_LAT", "NAV_LONG", "LAT_ORIGIN", "LONG_ORIGIN", "VEHICLE_NAME",
             "SONAR_CONTROL", "TGT_STATE_IN"],
     outputs=["SONAR_DIR", "SONAR_FILE_NUM", "SONAR_FILENAME"])
+FRONTSEAT_SIM = [Interprocess, Health, Logging, HybridFrontseatSim, GpsSim, FRONTSEAT_SIM_LINK]
+SENSOR_SIM = Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
+                       mode="sim")
+
 
 def vehicle(directory: Path) -> dict:
     return {key: (directory / f"{app}.txt").read_text()
@@ -44,8 +50,4 @@ def vehicle(directory: Path) -> dict:
 class LamssHybrid(Hybrid):
     params = {"hybrid": None}
     components = Hybrid.components + [HybridFrontseat, UdpAcomms, AuvBehaviors(glider=True), PassiveSonar]
-    subsystems = Hybrid.subsystems + [
-        Subsystem("frontseat_sim", [Interprocess, Health, Logging, HybridFrontseatSim, GpsSim, FRONTSEAT_SIM_LINK],
-                  mode="sim"),
-        Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
-                  mode="sim")]
+    subsystems = Hybrid.subsystems + [Subsystem("frontseat_sim", FRONTSEAT_SIM, mode="sim"), SENSOR_SIM]
