@@ -3,6 +3,8 @@
 
 #include <signal.h>
 
+#include <algorithm>
+
 #include <boost/bind/bind.hpp>
 
 #include "goby/moos/moos_protobuf_helpers.h"
@@ -82,8 +84,9 @@ void CiDurip::loop()
         sigemptyset(&empty_mask);
         pthread_sigmask(SIG_SETMASK, &empty_mask, 0);
 
-        struct sigaction action;
+        struct sigaction action = {};
         action.sa_handler = &sig_handler;
+        sigemptyset(&action.sa_mask);
 
         sigaction(SIGINT, &action, 0);
         sigaction(SIGTERM, &action, 0);
@@ -131,17 +134,15 @@ void CiDurip::new_nas(const NASSample& nas)
     pitch_fore_history_.push_back(calibrated_pitch_fore);
     pitch_aft_history_.push_back(calibrated_pitch_aft);
 
-    while (hdg_fore_history_.size() > cfg_.nas_averaging_window_length())
-        hdg_fore_history_.pop_front();
+    // an empty history has no median
+    const std::size_t window = std::max<std::size_t>(1, cfg_.nas_averaging_window_length());
+    while (hdg_fore_history_.size() > window) hdg_fore_history_.pop_front();
 
-    while (hdg_aft_history_.size() > cfg_.nas_averaging_window_length())
-        hdg_aft_history_.pop_front();
+    while (hdg_aft_history_.size() > window) hdg_aft_history_.pop_front();
 
-    while (pitch_fore_history_.size() > cfg_.nas_averaging_window_length())
-        pitch_fore_history_.pop_front();
+    while (pitch_fore_history_.size() > window) pitch_fore_history_.pop_front();
 
-    while (pitch_aft_history_.size() > cfg_.nas_averaging_window_length())
-        pitch_aft_history_.pop_front();
+    while (pitch_aft_history_.size() > window) pitch_aft_history_.pop_front();
 
     double avg_heading, avg_pitch, ael_x_offset, ael_y_offset;
     lamss::sonar::durip::compute_average_nas_values(
