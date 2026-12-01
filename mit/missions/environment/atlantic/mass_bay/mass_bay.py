@@ -7,5 +7,5 @@ from missions.environment.atlantic import Atlantic
 
 
 class MassBay(Atlantic):
-    params = dict(bathymetry=dict(kind="flat", depth=100.0),
-                  sound_speed=dict(surface=1480.0, gradient=0.001), currents=None, ice=None)
+    params = {"bathymetry": {"kind": "flat", "depth": 100.0},
+              "sound_speed": {"surface": 1480.0, "gradient": 0.001}, "currents": None, "ice": None}
