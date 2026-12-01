@@ -1,0 +1,18 @@
+// Copyright 2015-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+syntax = "proto2";
+
+package lamss.virtual_ocean;
+
+message ADCPValues
+{
+    required double depth = 1;
+    required double current_east = 2;
+    required double current_north = 3;
+}
+
+message ADCPProfile
+{
+    repeated ADCPValues sample = 1;
+}
