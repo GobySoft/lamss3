@@ -1,0 +1,46 @@
+//------------------------------------------------
+// pControlEngine config block
+
+ProcessConfig = pControlEngineV2
+{
+   AppTick   = 10
+   CommsTick = 10
+
+   imu_config_file= ../data/BBBlue_imu_orientation.txt
+
+   imu_positive_roll_to_stbd      = true
+   imu_positive_pitch_nose_up     = false
+   imu_positive_heading_clockwise = true
+
+   ADD_VEHICLE_PITCH_LIMIT: mode_id=0, value=20
+   ADD_ROLL_ACTUATOR_LIMIT: mode_id=0, value=10
+   ADD_HEADING_ACTUATOR_LIMIT: mode_id=0, value=20
+   ADD_PITCH_ACTUATOR_LIMIT: mode_id=0, value=20
+   ADD_SPEED_ACTUATOR_MAX: mode_id=0, value=100
+   ADD_SPEED_ACTUATOR_MIN: mode_id=0, value=0
+
+   ADD_ROLL_P_GAIN: mode_id=0, value=0
+   ADD_ROLL_I_GAIN: mode_id=0, value=0
+   ADD_ROLL_D_GAIN: mode_id=0, value=0
+   ADD_ROLL_MAX_INTEGRAL: mode_id=0, value=5
+
+   ADD_PITCH_P_GAIN: mode_id=0, value=0.5
+   ADD_PITCH_I_GAIN: mode_id=0, value=0
+   ADD_PITCH_D_GAIN: mode_id=0, value=0.3
+   ADD_PITCH_MAX_INTEGRAL: mode_id=0, value=5
+
+   ADD_DEPTH_P_GAIN: mode_id=0, value=30
+   ADD_DEPTH_I_GAIN: mode_id=0, value=0
+   ADD_DEPTH_D_GAIN: mode_id=0, value=6
+   ADD_DEPTH_MAX_INTEGRAL: mode_id=0, value=3
+
+   ADD_HEADING_P_GAIN: mode_id=0, value=0.6
+   ADD_HEADING_I_GAIN: mode_id=0, value=0
+   ADD_HEADING_D_GAIN: mode_id=0, value=2.4
+   ADD_HEADING_MAX_INTEGRAL: mode_id=0, value=100
+
+   ADD_SPEED_P_GAIN: mode_id=0, value=10
+   ADD_SPEED_I_GAIN: mode_id=0, value=0
+   ADD_SPEED_D_GAIN: mode_id=0, value=0
+   ADD_SPEED_MAX_INTEGRAL: mode_id=0, value=50
+}

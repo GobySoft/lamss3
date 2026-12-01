@@ -1,0 +1,448 @@
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+syntax = "proto2";
+
+package lamss.autonomy.hybrid_uuv;
+
+// ==============================================================================================
+// Frontseat related
+// ==============================================================================================
+
+message Frontseat
+{
+    required double time = 1;
+
+    // A-to-D data
+    optional ADCData adc_data = 2;
+
+    // Vehicle actuator data
+    optional ActuatorData actuator_data = 3;
+
+    // Euler angles
+    optional EulerAngles euler_angles = 4;
+
+    // Desired course
+    optional DesiredCourse desired_course = 6;
+
+    // Updating PID gains on the fly
+    optional UpdatePID update_pid = 8;
+
+    // Control corrective
+    optional ControlCommand control_cmd = 9;
+
+    // Vehicle mode
+    optional VehicleMode vehicle_mode = 10;
+}
+
+// A-to-D data
+message ADCData
+{
+    optional double depth = 1;
+    optional double motor_current = 2;
+    optional double batt_volt = 3;
+    optional double altitude = 4;
+}
+
+// Vehicle actuator data
+message ActuatorData
+{
+    optional double stbd_elevator_angle = 1;
+    optional double port_elevator_angle = 2;
+    optional double upper_rudder_angle = 3;
+    optional double lower_rudder_angle = 4;
+    optional double propeller_rpm = 5;
+
+    optional double stbd_elevator_state = 11;
+    optional double port_elevator_state = 12;
+    optional double upper_rudder_state = 13;
+    optional double lower_rudder_state = 14;
+    optional double thrust_percentage = 15;
+
+    optional bool dorsal_fins_deployed = 20;
+    optional double dorsal_fin_angle = 21;
+    optional double dorsal_fin_state = 22;
+
+    // Gliding vehicle related
+    optional double weight_pos_axial = 30;
+    optional double weight_pos_lateral = 31;
+    optional double fwd_trim_tank_wgt = 32;
+    optional double aft_trim_tank_wgt = 33;
+    optional double buoyancy_tank_wgt = 34;
+}
+
+// Euler angles
+message EulerAngles
+{
+    optional double roll = 1;
+    optional double pitch = 2;
+    optional double heading = 3;
+    optional double roll_rate = 10;
+    optional double pitch_rate = 11;
+    optional double heading_rate = 12;
+
+    optional double sense_time = 20;
+}
+
+// GPS Data
+message GPSData
+{
+    optional double lat = 1;
+    optional double lon = 2;
+    optional double fix = 3;
+    optional double sat = 4;
+    optional double hdop = 5;
+    optional double depth = 6;
+    optional double speed = 7;
+}
+
+// Desired Course
+message DesiredCourse
+{
+    optional double desired_heading = 1;
+    optional double desired_depth = 2;
+    optional double desired_speed = 3;
+
+    optional double desired_pitch = 4;
+    optional double desired_roll = 5;
+    // optional double desired_glide_angle = 6;
+    // optional double desired_buoyancy    = 7;
+    // optional bool   desired_buoyancy_override = 8;
+}
+
+// piUSBL Data
+message piUSBLData
+{
+    optional POS_3D source_pos = 1;
+    optional double source_range = 2;
+    optional double source_bearing = 3;
+    optional int32 valid_est_count = 4;
+    optional COV_XY covariance = 5;
+    optional POS_3D std_dev = 6;
+    optional bool source_lock = 7;
+    optional bool valid_range = 8;
+    optional bool valid_angle = 9;
+    optional double iterate_time = 10;
+}
+
+message POS_3D
+{
+    optional double x = 1;
+    optional double y = 2;
+    optional double z = 3;
+}
+
+message COV_XY
+{
+    optional double cov_11 = 1;
+    optional double cov_12 = 2;
+    optional double cov_21 = 3;
+    optional double cov_22 = 4;
+}
+
+// Update PID values in the control engine
+message UpdatePID
+{
+    required int32 mode_id = 22 [default = 0];
+    optional double roll_kp = 1;
+    optional double roll_ki = 2;
+    optional double roll_kd = 3;
+    optional double roll_ti = 4;
+
+    optional double heading_kp = 5;
+    optional double heading_ki = 6;
+    optional double heading_kd = 7;
+    optional double heading_ti = 8;
+
+    optional double depth_kp = 9;
+    optional double depth_ki = 10;
+    optional double depth_kd = 11;
+    optional double depth_ti = 12;
+
+    optional double pitch_kp = 14;
+    optional double pitch_ki = 15;
+    optional double pitch_kd = 16;
+    optional double pitch_ti = 17;
+
+    optional double speed_kp = 18;
+    optional double speed_ki = 19;
+    optional double speed_kd = 20;
+    optional double speed_ti = 21;
+}
+
+// Corrective commands from the control engine
+message ControlCommand
+{
+    required double corrective_roll = 1;
+    required double corrective_heading = 2;
+    required double corrective_pitch = 3;
+    optional double corrective_depth = 4;
+    optional double corrective_speed = 5;
+
+    optional DesiredCourse desired_course = 10;
+
+    optional int32 vehicle_mode_id = 11;
+}
+
+// Vehicle mode related
+message VehicleMode
+{
+    required int32 mode_id = 1;
+    optional string mode_name = 2;
+    optional bool use_pitch_commands = 3;
+}
+
+// ==============================================================================================
+// Simulator related
+// ==============================================================================================
+
+message Sim
+{
+    required double time = 1;
+    required int32 platform_id = 2;
+
+    // actuator data
+    optional ACTUATOR_DATA act_data = 5;
+
+    // sensor data
+    optional IMU imu_data = 10;
+    optional DEPTH depth_data = 11;
+    optional DVL dvl_data = 12;
+    optional ADCP adcp_data = 14;
+    optional GPS gps_data = 15;
+    optional CVL cvl_data = 16;
+
+    // Virtual Ocean specific messages
+    optional BathyResponse bathy_response = 20;
+    optional CurrentResponse current_response = 21;
+    optional GPS_GLOBAL_DRIFT gps_global_drift = 22;
+
+    // Platform ground truth
+    optional NODE_REPORT node_report = 30;
+
+    // Motion of the DVL reference plane
+    //  (e.g surface ice motion for ice-tracking DVL)
+    optional VEL_REF_PLANE vel_ref_plane = 40;
+}
+
+message IMU
+{
+    optional int32 sensor_id = 1;
+    required double roll = 2;
+    required double pitch = 3;
+    required double heading = 4;
+
+    optional double stdev_roll = 11;
+    optional double stdev_pitch = 12;
+    optional double stdev_heading = 14;
+
+    optional double sense_time = 20;
+}
+
+message DEPTH
+{
+    optional int32 sensor_id = 1;
+    required double depth = 2;
+    optional double stdev_depth = 3;
+
+    optional double sense_time = 20;
+}
+
+message DVL
+{
+    optional int32 sensor_id = 1;
+    required double xvel = 2;
+    required double yvel = 3;
+    required double zvel = 4;
+    required double altitude = 5;
+
+    optional double stdev_xvel = 11;
+    optional double stdev_yvel = 12;
+    optional double stdev_zvel = 14;
+
+    optional int32 vel_ref_plane_id = 15;
+
+    optional double sense_time = 20;
+}
+
+message CVL
+{
+    optional int32 sensor_id = 1;
+    required double xdot = 2;  // Horizontal velocity
+    required double ydot = 3;  // Horizontal velocity
+    required double altitude = 5;
+
+    optional double stdev_xdot = 11;
+    optional double stdev_ydot = 12;
+
+    optional int32 vel_ref_plane_id = 14;
+
+    optional double sense_time = 20;
+}
+
+message ADCP
+{
+    optional int32 sensor_id = 1;
+    repeated ADCP_BIN bin = 2;
+
+    optional double sense_time = 20;
+}
+message ADCP_BIN
+{
+    required int32 bin_id = 1;
+    required double xvel = 2;
+    required double yvel = 3;
+    required double zvel = 4;
+    optional double error_velocity = 5;
+}
+
+// GPS Data
+message GPS
+{
+    optional int32 sensor_id = 1;
+    required double lat = 2;
+    required double lon = 3;
+    required double fix = 4;
+    required double sat = 5;
+    required double hdop = 6;
+    required double heading = 7;
+    required double speed = 8;
+
+    optional double sense_time = 20;
+}
+
+message ACTUATOR_DATA
+{
+    repeated ACTUATOR actuator = 1;
+    repeated ACTUATOR2 actuator2 = 2;
+}
+message ACTUATOR
+{
+    optional double actuator_value = 1;
+    optional bool actuator_state = 2;
+}
+message ACTUATOR2
+{
+    optional string actuator_name = 1;
+    required int32 actuator_id = 2;
+
+    // Moving hull type (E.g. C-Ray fins)
+    optional double rpm = 5;
+    optional double rel_roll = 6;
+    optional double rel_pitch = 7;
+    optional double rel_heading = 8;
+    optional double xg = 9;
+    optional double yg = 10;
+    optional double zg = 11;
+    optional double rpm_rate = 12;
+    optional double rel_roll_rate = 14;
+    optional double rel_pitch_rate = 15;
+    optional double xg_rate = 16;
+    optional double yg_rate = 17;
+    optional double zg_rate = 18;
+    optional double mass = 19;
+    optional double mass_rate = 20;
+    optional double buoyancy = 21;
+    optional double buoyancy_rate = 22;
+
+    // Control surface type
+    optional double angle = 30;
+    optional bool is_deployed = 31;
+    optional double angle_rate = 32;
+}
+
+// Bathymetric info around the vehicle operational region
+message BathyResponse
+{
+    required int32 vehicle_id = 1;
+    required double ref_lat = 2;
+    required double ref_lon = 3;
+    required double ref_water_depth = 4;
+
+    // Bathy variation along x axis as a function Ax^2 + Bx + ref_water_depth
+    optional double A_xx = 5;
+    optional double B_x = 6;
+
+    // Bathy variation along y axis as a function Ay^2 + By + ref_water_depth
+    optional double A_yy = 8;
+    optional double B_y = 9;
+}
+
+// Ocean currents acting on the vehicle
+message CurrentResponse
+{
+    required double ref_lat = 2;
+    required double ref_lon = 3;
+    required double ref_current_xdot = 4;
+    required double ref_current_ydot = 5;
+
+    // Current variation along depth as a function:
+    //   xdot(d) = AX_dd*dep^2 + BX_d*dep + ref_current_xdot
+    optional double ax_dd = 6;
+    optional double bx_d = 7;
+
+    //   ydot(d) = AY_dd*dep^2 + BY_d*dep + ref_current_ydot
+    optional double ay_dd = 8;
+    optional double by_d = 9;
+}
+
+// Global drift of GPSs in the area
+message GPS_GLOBAL_DRIFT
+{
+    required double drift_x = 2 [default = 0.0];
+    required double drift_y = 3 [default = 0.0];
+}
+
+message NODE_REPORT
+{
+    required double lat = 1;
+    required double lon = 2;
+    required double speed = 3;
+    required double depth = 4;
+    required double heading = 5;
+    required double pitch = 6;
+    required double roll = 7;
+    optional double x = 8;
+    optional double y = 9;
+
+    optional double u = 10;
+    optional double v = 11;
+    optional double w = 12;
+    optional double p = 14;
+    optional double q = 15;
+    optional double r = 16;
+    optional double udot = 17;
+    optional double vdot = 18;
+    optional double wdot = 19;
+    optional double pdot = 20;
+    optional double qdot = 21;
+    optional double rdot = 22;
+}
+
+// Motion of the DVL reference plane
+//  (e.g surface ice motion for ice-tracking DVL)
+message VEL_REF_PLANE
+{
+    optional int32 vel_ref_plane_id = 1;
+    // optional string   vel_ref_plane_name  = 2;
+    // optional double   sense_time          = 3;
+
+    // Relative motion as speed and hdg values
+    optional double speed = 4;
+    optional double heading = 5;
+
+    // Relative motion as earth-fixed velocity values
+    optional double xdot = 6;
+    optional double ydot = 7;
+    optional double ddot = 8;
+
+    // optional VelRefPlaneEnum vel_ref_plane_type = 10;
+}
+
+enum VelRefPlaneEnum
+{
+    UNKNOWN = 0;
+    GROUND = 1;
+    WATER = 2;
+    ICE = 3;
+}

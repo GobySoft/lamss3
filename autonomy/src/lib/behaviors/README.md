@@ -12,6 +12,7 @@ The helm loads behaviors from every `libBHV_<name>.so` in a directory and passes
 | `BHV_ConstantAltitude` | `depth/ConstantAltitude` | depth |
 | `BHV_ConstantBuoyancy` | `depth/ConstantBuoyancy` | buoyancy |
 | `BHV_OptAcommsDepth` (only built with netsim) | `depth/OptAcommsDepth` | depth |
+| `BHV_GlideSlopeSpeed` | `glider/GlideSlopeSpeed` | glideslope, speed |
 | `BHV_RaceTrack` | `survey/RaceTrack` | course, speed |
 | `BHV_MaintainBearing` | `tracking/MaintainBearing` | course |
 | `BHV_WiggleTail` | `tracking/WiggleTail` | course |
@@ -26,6 +27,7 @@ ProcessConfig = pHelmIvP
 {
   ivp_behavior_dir = <prefix>/lib/lamss/ivp_behaviors
   domain = buoyancy:-10:10:21  // only for BHV_ConstantBuoyancy
+  domain = glideslope:-20:20:401  // only for BHV_GlideSlopeSpeed
   ...
 }
 ```

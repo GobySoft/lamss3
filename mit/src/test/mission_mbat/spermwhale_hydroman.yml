@@ -1,0 +1,39 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Run with `lamss mission test mbat spermwhale_hydroman --test-file mit/src/test/mission_mbat/spermwhale_hydroman.yml`
+# (needs the hydroman toolbox). As spermwhale.yml, but spermwhale's NAV_* come only from HydroMAN's
+# solution, so its dive and loiter show HydroMAN closing the loop for the XL hybrid.
+test:
+  name: mbat cruise with spermwhale navigating with HydroMAN
+  default_timeout: 10
+  require_app:
+    - { endpoint: resolution_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: spermwhale_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: spermwhale_nav, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: spermwhale_frontseat_sim, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+  run:
+    - name: spermwhale reports a position from HydroMAN
+      expect:
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', timeout: 60 }
+    - name: spermwhale dives to the 15 m deploy depth
+      expect:
+        - endpoint: spermwhale_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "spermwhale"'
+          condition: [{ field: depth, op: GT, value: 14 }]
+          timeout: 300
+    - name: spermwhale settles at the deploy depth
+      wait: 60
+    - name: spermwhale holds 15 m and its 200 m loiter around the deploy point
+      expect:
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', condition: [{ field: depth, op: LT, value: 12 }], count: 0, timeout: 40 }
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', condition: [{ field: depth, op: GT, value: 18 }], count: 0, timeout: 40 }
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', condition: [{ field: x, op: LT, value: -300 }], count: 0, timeout: 40 }
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', condition: [{ field: x, op: GT, value: 300 }], count: 0, timeout: 40 }
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', condition: [{ field: y, op: LT, value: -300 }], count: 0, timeout: 40 }
+        - { endpoint: spermwhale_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', condition: [{ field: y, op: GT, value: 300 }], count: 0, timeout: 40 }
+    - name: spermwhale's status reaches resolution over acomms
+      expect:
+        - { endpoint: resolution_main, group: '^lamss::moos::NODE_REPORT$', type: lamss.core.LegacyNodeReport, match: 'name: "spermwhale"', timeout: 60 }

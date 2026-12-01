@@ -9,6 +9,7 @@
 | Platform | Subclass of | Adds |
 |---|---|---|
 | [`propellor`](../../../missions/platform/auv/propellor/propellor.py) | `auv` | `mission_manager`, `ivp` |
+| [`hybrid`](../../../missions/platform/auv/hybrid/hybrid.py) | `auv` | `mission_manager`, `ivp` with a `glideslope` domain |
 
 The `mit` toolbox's [`bluefin21`](../../../../mit/src/doc/missions/mbat.md), and so macrura and unicorn, is a `propellor` with the `frontseat` and `frontseat_sim` components below.
 
@@ -35,6 +36,8 @@ flowchart LR
 | [`ivp`](#ivp) | `pBasicContactMgr`, `pHelmIvP` | reads the behaviour plugs of other components; requires `mission_manager` |
 | [`frontseat`](#frontseat) (Bluefin) | `iFrontSeat_bluefin` | Goby3's driver, from the `goby3-moos` package |
 | [`frontseat_sim`](#frontseat_sim) (Bluefin) | `uMVS_Bluefin`, `pMarinePID`, `iBackSeatServer` | simulation only; port `backseat` |
+| [`frontseat`](#frontseat-hybrid-uuv) (LAMSS hybrid) | `iLamssFrontSeat` | |
+| [`frontseat_sim`](#frontseat_sim-hybrid-uuv) (LAMSS hybrid) | `uSimUnderseaVehicle_Vlamss`, `pControlEngine_Vlamss`, `pActuatorMap_HybridUUV`, `pFrontSeatData`, `pEchoVar` | simulation only; the vehicle from the platform's `hybrid` param |
 
 ### mission_manager
 
@@ -67,6 +70,26 @@ flowchart LR
 - [uMVS_Bluefin](../apps/uMVS_Bluefin.md) simulates the vehicle dynamics, starting at `launch` (`x`, `y`, `depth`, `heading`).
 - `pMarinePID` is the vehicle's autopilot.
 - [iBackSeatServer](../apps/iBackSeatServer.md) serves the Huxley protocol on the subsystem's `backseat` port.
+
+### frontseat (hybrid UUV)
+
+*This section written by Claude*
+
+[`frontseat/lamss_frontseat/lamss_frontseat.py`](../../../missions/component/frontseat/lamss_frontseat/lamss_frontseat.py): [iLamssFrontSeat](../apps/iLamssFrontSeat.md) turns the `FRONTSEAT_*` state that reaches main (over pMOOSLink in simulation) into `IFS_DATA_IN`, named for the platform, from which pLamssMissionManager publishes `NAV_*` and `NAV_DATA`. Unlike `iFrontSeat_bluefin` it sends no commands: the helm's `DESIRED_*`, `GLIDER_MODE` and `DESIRED_BUOYANCY` go straight to the autopilot in `frontseat_sim`.
+
+### frontseat_sim (hybrid UUV)
+
+*This section written by Claude*
+
+[`frontseat_sim/hybrid_sim/hybrid_sim.py`](../../../missions/component/frontseat_sim/hybrid_sim/hybrid_sim.py): a hybrid UUV that drives with its propellers or glides on its buoyancy.
+- [pControlEngine_Vlamss](../apps/pControlEngine_Vlamss.md) turns `DESIRED_*` into a `CONTROL_COMMAND`, with per-mode PID gains.
+- [pActuatorMap_HybridUUV](../apps/pActuatorMap_HybridUUV.md) maps it onto the vehicle's actuators (`ACTUATOR_DATA`), in propelled or gliding mode by `GLIDER_MODE`.
+- [uSimUnderseaVehicle_Vlamss](../apps/uSimUnderseaVehicle_Vlamss.md) integrates the hull and actuators and publishes `FRONTSEAT_*`.
+- [pFrontSeatData](../apps/pFrontSeatData.md) and `pEchoVar` give the autopilot `NAV_*`; pFrontSeatData also simulates the DVL's range (`dvl_range`, 0.5–200 m).
+
+The vehicle is the platform's `hybrid` param: `sim`, `actuator_map` and `control`, each the body of that app's ProcessConfig. The `mit` toolbox's Spermwhale and Morpheus read theirs from files beside them.
+
+`ivp`'s `glideslope` param (`[min, max, points]`) adds the `glideslope` domain that BHV_GlideSlopeSpeed needs; the `hybrid` platform sets it to `[-20, 20, 401]`.
 
 ## Acomms messages
 

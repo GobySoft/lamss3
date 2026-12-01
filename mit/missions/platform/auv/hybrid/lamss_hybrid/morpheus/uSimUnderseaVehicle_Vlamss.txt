@@ -1,0 +1,13 @@
+  normal_thread_frequency            = 100
+  startup_thread_frequency           = 10000
+  water_density                      = 1000
+  HULLFORM_PROFILE: mass=8.65, buoyancy_kg=8.65, xg=0.046, yg=0.0, zg=0.0, xb=0.046, yb=0.0, zb=-0.01, ixx=0.017, iyy=0.402, izz=0.402, length=0.912, diameter=0.124, cd=1.1, cd_res=0.008, cd_axial=0.02, profile = 0.4560:0.0| 0.355:0.062| 0.253:0.062| 0.152:0.062| 0.051:0.062| -0.051:0.062| -0.152:0.062| -0.253:0.062| -0.355:0.037| -0.456:0.0
+  ADD_ACTUATOR: name=prop, index=1, type=fixed_thruster, Xprop=3.9763
+  ADD_ACTUATOR: name=rudder_top, index=2, type=control_surface, orientation=0, xg=-0.42, xb=-0.42, zg=-0.0285, zb=-0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=rudder_btm, index=3, type=control_surface, orientation=0, xg=-0.42, xb=-0.42, zg=0.0285, zb=0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=elevator_port, index=4, type=control_surface, orientation=90, xg=-0.42, xb=-0.42, yg=-0.0285, yb=-0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=elevator_stbd, index=5, type=control_surface, orientation=90, xg=-0.42, xb=-0.42, yg=0.0285, yb=0.0285, surface_area=0.000977, surface_ar=3, surface_deltae=0.9
+  ADD_ACTUATOR: name=fwd_trim_tank, index=6, type=buoyancy_engine, xg=0.4, xb=0.4, yg=0, yb=0, mass=1,buoyancy_kg=1
+  ADD_ACTUATOR: name=aft_trim_tank, index=7, type=buoyancy_engine, xg=-0.4, xb=-0.4, yg=0, yb=0, mass=1,buoyancy_kg=1
+  ADD_ACTUATOR: name=wing_port, index=15, type=control_surface, orientation=90, xg=0, xb=0, yg=-0, yb=-0, surface_area=0.1, surface_cl=4, cord_length=0.75
+  ADD_ACTUATOR: name=wing_stbd, index=16, type=control_surface, orientation=90, xg=0, xb=0, yg=0, yb=0, surface_area=0.1, surface_cl=4, cord_length=0.75
