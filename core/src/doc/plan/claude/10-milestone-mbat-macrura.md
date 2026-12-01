@@ -146,6 +146,7 @@ Status:
 | Variant | Status |
 |---|---|
 | `two_auv` | done. `unicorn` (modem 3) and `macrura` are both `mit_bluefin21` platforms, which hold the towed array, acomms and `sensor_sim` that the two share, as in the old `auv/macrura` and `auv/unicorn` configs. The fleet variant launches unicorn and its initial loiter 600 m east of macrura's; the cruise variant adds its 12 s slot. `lamss_mit_mission_mbat_two_auv` (real time, about 4 minutes) checks both vehicles dive and report to resolution, and that a deploy addressed to unicorn moves only unicorn. |
+| `runtime` | `iDurip` done: lib_durip and iDurip are in `sonar`, built only where RTD's DM7820 library is installed (`LAMSS_SONAR_DURIP`), with the compass averaging always built and unit-tested; the `run_only` `durip` component is in the mit Bluefin 21's `run_components`, so `lm m run` on macrura or unicorn starts iDurip and simulation does not. Not run against the array: CI and development machines have no DM7820. `hw_modem` serial ports and `iFrontSeat_bluefin` against the real vehicle remain. |
 
 ## M3: ICEX20
 
