@@ -75,13 +75,12 @@ class AsyncCommsWrapper : public MOOS::MOOSAsyncCommClient
     }
     bool SetOnConnectCallback(py::object func)
     {
-    BASE:
-        SetOnConnectCallBack(on_connect_delegate, this);
+        BASE::SetOnConnectCallBack(on_connect_delegate, this);
         on_connect_object_ = func;
         return true;
     }
 
-    bool Close(bool nice)
+    bool Close(bool /*nice*/)
     {
         bool bResult = false;
 
@@ -119,8 +118,7 @@ class AsyncCommsWrapper : public MOOS::MOOSAsyncCommClient
 
     bool SetOnMailCallback(py::object func)
     {
-    BASE:
-        SetOnMailCallBack(on_mail_delegate, this);
+        BASE::SetOnMailCallBack(on_mail_delegate, this);
         on_mail_object_ = func;
         return true;
     }
@@ -231,8 +229,6 @@ class AsyncCommsWrapper : public MOOS::MOOSAsyncCommClient
 PYBIND11_MODULE(pymoos, m)
 {
     m.doc() = "python wrapper for MOOS";
-
-    PyEval_InitThreads();
 
     /*********************************************************************
                      MOOSMsg e class

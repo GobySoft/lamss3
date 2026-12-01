@@ -1,9 +1,10 @@
-cmake_minimum_required(VERSION 2.8.12)
-project (python-moos)
+cmake_minimum_required(VERSION 3.15...4.2)
+project(python-moos CXX)
 
 find_package(MOOS 10 REQUIRED)
+set(PYBIND11_FINDPYTHON ON)
+find_package(pybind11 CONFIG REQUIRED)
 
-add_subdirectory(pybind11)
 pybind11_add_module(pymoos src/pyMOOS.cpp)
-include_directories(${MOOS_INCLUDE_DIRS})
+target_include_directories(pymoos PRIVATE ${MOOS_INCLUDE_DIRS})
 target_link_libraries(pymoos PRIVATE ${MOOS_LIBRARIES})

@@ -10,4 +10,6 @@ if(NOT _in_tree)
 endif()
 lamss_toolbox(NAME gui REQUIRES core)
 
+add_subdirectory(src/thirdparty)
+
 lamss_toolbox_export()
