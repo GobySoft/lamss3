@@ -38,7 +38,7 @@ CMOOSLogger gLogger;
 #ifdef _WIN32
 BOOL CatchMeBeforeDeath(DWORD fdwCtrlType)
 #else
-void CatchMeBeforeDeath(int sig)
+void CatchMeBeforeDeath(int)
 #endif
 {
     gLogger.ShutDown();
