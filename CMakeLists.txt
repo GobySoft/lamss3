@@ -7,15 +7,18 @@ project(lamss3 NONE)
 enable_testing()
 include(${CMAKE_SOURCE_DIR}/cmake/LamssToolbox.cmake)
 
-file(STRINGS "${CMAKE_SOURCE_DIR}/.lamss/toolboxes" LAMSS_TOOLBOXES REGEX "^[^#]")
+set(LAMSS_TOOLBOXES)
+if(EXISTS "${CMAKE_SOURCE_DIR}/.lamss/toolboxes")
+  file(STRINGS "${CMAKE_SOURCE_DIR}/.lamss/toolboxes" LAMSS_TOOLBOXES REGEX "^[^#]")
+  # re-run configure when the activation list changes
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/.lamss/toolboxes")
+endif()
 list(TRANSFORM LAMSS_TOOLBOXES STRIP)
 list(FILTER LAMSS_TOOLBOXES EXCLUDE REGEX "^$")
 list(PREPEND LAMSS_TOOLBOXES core)
 list(REMOVE_DUPLICATES LAMSS_TOOLBOXES)
 set_property(GLOBAL PROPERTY LAMSS_ACTIVE_TOOLBOXES ${LAMSS_TOOLBOXES})
-# re-run configure when the activation list changes
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-  "${CMAKE_SOURCE_DIR}/.lamss/toolboxes")
 
 foreach(tb IN LISTS LAMSS_TOOLBOXES)
   if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${tb}/CMakeLists.txt")
