@@ -14,9 +14,11 @@ class Mbat(Cruise):
     params = {"datum": {"lat": 42.40587, "lon": -70.5619},
               "op_box": [[-4000, -4000], [-4000, 4000], [4000, 4000], [4000, -4000]],
               "gateway_buoy": {"x": 0, "y": -800},
-              "target": {"x": 1500, "y": 1000, "depth": 5, "heading": 280, "speed": 2, "freq": 1000, "bandwidth": 1000,
-                         "spl": 140, "strength": 10},
+              # none at launch: send one (LAMSS_SIMULATE_TARGET), or use the auto_target variant
+              "target": None,
               # goby_liaison's commander queues these for pAcommsHandler through the gateway
-              "commands": [{"type": "lamss.autonomy.LAMSS_DEPLOY", "group": "lamss::goby::pAcommsHandler_multiplex"}],
-              "acomms": {"messages": ["lamss_status", "lamss_deploy", "lamss_track"],
+              "commands": [{"type": "lamss.autonomy.LAMSS_DEPLOY", "group": "lamss::goby::pAcommsHandler_multiplex"},
+                           {"type": "lamss.virtual_ocean.LAMSS_SIMULATE_TARGET",
+                            "group": "lamss::goby::pAcommsHandler_multiplex"}],
+              "acomms": {"messages": ["lamss_status", "lamss_deploy", "lamss_track", "lamss_simulate_target"],
                          "slots": [{"src": 1, "seconds": 12}, {"src": 4, "dest": 1, "rate": 1, "seconds": 12}]}}

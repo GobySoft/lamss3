@@ -1,0 +1,10 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = uSimUnderseaVehicle_Vlamss
+{
+  AppTick   = 4
+  CommsTick = 4
+  log_path  = {{ paths.log }}
+  log_name  = {{ platform.name }}_hydro_summary
+  log_name__time_sufix = false
+  umvs_bluefin_legacy_output_prefix = FRONTSEAT_
+{{ platform.hybrid.sim }}}

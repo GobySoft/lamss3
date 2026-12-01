@@ -23,7 +23,8 @@ launched_by: []
 ## Purpose
 
 iHydroMAN_LAMSS is the vehicle's side of HydroMAN 3 **[code]**. It runs on the vehicle's main
-subsystem, sends the Bluefin frontseat's attitude, depth, altitude, GPS, DVL and propeller RPM to
+subsystem, sends the frontseat's attitude, depth, altitude, GPS, DVL and propeller RPM (a Bluefin's,
+or a hybrid UUV's actuators and mode) to
 `iHydroMAN_Gateway` over TCP, and publishes HydroMAN's navigation solution as `HYDROMAN_NAV_DATA`
 **[code]**, which pLamssMissionManager turns into `NAV_*` when `navigating_with_hydroman` is set
 **[code]**.
@@ -46,6 +47,8 @@ script keeps "Meaning" and "Notes", and any cell the code does not determine (a 
 | `IFS_RAW_IN` | MOOS |  | `HydroMAN_LAMSS.cpp` | Raw Huxley sentences: `$BFNVG` sets whether GPS is locked (quality 1), `$BFDVL` is sent as DVL data **[code]** |  |
 | `HYDROMAN_ICEX_TRACK_UPDATE` | MOOS |  | `HydroMAN_LAMSS.cpp` | `lamss.hydroman.HydromanInternal` with a `track_update`: an external position fix (local x/y, standard deviations, correlation), sent as track data **[code]** |  |
 | `VEHICLE_NAME` | MOOS |  | `HydroMAN_LAMSS.cpp` | Name given to the solution and its node report **[code]** |  |
+| `GLIDER_MODE` | MOOS | string | `HydroMAN_LAMSS.cpp` | `ACTIVE` sends HydroMAN the gliding mode (`glider_mode_id`), anything else the propelled one **[code]** | registered only with `hybrid_actuators` **[code]** |
+| `ACTUATOR_DATA` | MOOS | `lamss.autonomy.hybrid_uuv.Sim` | `HydroMAN_LAMSS.cpp` | pActuatorMap_HybridUUV's actuator commands; those listed in `hybrid_actuators` are sent to HydroMAN with the value it reads **[code]** | registered only with `hybrid_actuators` **[code]** |
 <!-- END GENERATED subscribes -->
 
 ### Publishes
@@ -71,6 +74,9 @@ GetConfigurationParam / m_MissionReader calls. -->
 | Parameter | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `actuator_id_main_propeller` | int | 21 |  | Actuator id of the propeller in the vehicle's HydroMAN model **[code]** |
+| `hybrid_actuators` | `<id>:<rpm\|angle\|mass>[:<mode id>], ...` |  |  | A hybrid UUV's actuators in HydroMAN's model, which value of each to send, and the mode in which the model has it (all modes when omitted; HydroMAN reports an error for an actuator its model lacks in the current mode) **[code]** |
+| `propelled_mode_id` | int | 1 |  | Mode id of the propelled mode in the model **[code]** |
+| `glider_mode_id` | int | 2 |  | Mode id of the gliding mode in the model **[code]** |
 | `hydroman_gateway_port` | int |  | yes | `iHydroMAN_Gateway`'s `tcp_port` **[code]** |
 | `hydroman_gateway_ip` | IP address | 127.0.0.1 |  | `iHydroMAN_Gateway`'s address **[code]** |
 | `LatOrigin` |  |  |  | global (mission file) |
@@ -119,13 +125,14 @@ and ctest runs that as `lamss_mit_mission_mbat_hydroman` when the hydroman toolb
 - On start-up it waits for the gateway with no timeout, so it never starts if the gateway does not
   **[code]**.
 - The altitude it puts in the solution is the frontseat's latest, not HydroMAN's **[code]**.
-- Only the Bluefin main propeller is sent as an actuator; a hybrid glider's actuators and modes are
-  not ported **[code]**.
+- A hybrid UUV's mode is sent only when `GLIDER_MODE` changes while the gateway is connected, so
+  HydroMAN keeps its default mode until the helm first posts it **[code]**.
 
 ## History
 
 Ported from lamss-shared `src/moos/iHydroMAN_LAMSS` (history from 2022-03, Supun Randeni and
 Henrik Schmidt) **[code]**. In the port: HydroMAN 3 only (the HydroMAN 2 actuator message and the
 `is_hydroman3` switch are gone), Bluefin only (the hybrid glider's `GLIDER_MODE`, `ACTUATOR_DATA`
-and actuator ids are gone), the track update's covariance is computed without newmat, and the
+and actuator ids are gone, then restored as `hybrid_actuators` and the two mode ids for the
+`spermwhale_hydroman` and `morpheus_hydroman` variants), the track update's covariance is computed without newmat, and the
 track update proto is `lamss.hydroman.HydromanInternal` (was `lamss.hydroman.protobuf`) **[code]**.

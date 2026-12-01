@@ -16,4 +16,9 @@ BEHAVIORS = ("initialize", "modes", "surface", "deploy_return", "deploy_transit"
 
 class AuvBehaviors(Component):
     requires = [Ivp]
+    # `glider` adds BHV_GlideSlopeSpeed, which glides a hybrid UUV in a YOYO deploy; `glide` is
+    # from the MBAT cruise's YOYO deploy and the LAMSS hybrids' glide polars
+    params = {"glider": False,
+              "glide": {"min_depth": 2, "max_depth": 20, "min_altitude": 5, "slopes": [-11, -9.3, 13.5, 20],
+                        "speeds": [0.7, 0.6, 0.8, 0.9], "utilities": [95, 100, 100, 90]}}
     plugs = [f"bhv_{b}.bhv.j2" for b in BEHAVIORS]

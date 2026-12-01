@@ -1,0 +1,11 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set sim = component.frontseat_sim %}
+ProcessConfig = pFrontSeatData
+{
+  common { app_tick: 20 comm_tick: 20 }
+  min_utm_offset_meters: 3000
+  min_update_interval_seconds: 30
+  simulate_dvl_range: true
+  dvl_max_range: {{ sim.dvl_range.max }}
+  dvl_min_range: {{ sim.dvl_range.min }}
+}

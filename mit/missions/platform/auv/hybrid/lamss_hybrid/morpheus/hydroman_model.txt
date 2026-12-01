@@ -1,0 +1,89 @@
+// Morpheus's HydroMAN 3 hydrodynamic model (pHM_BasicModel), the micro hybrid's coefficients from
+// missions-lamss auv/hydroman_ext/hydroman_ext_plugs/pHM3_BasicModel.plug (d52b624), with the
+// mode and actuator ids expanded.
+
+// ===========================================================================================
+// COEFFICIENTS OF THE MICRO-HYBRID VEHICLE
+// ===========================================================================================
+
+// ============ GLIDING MODE ===================
+// -------------------------------- surge
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_p:            dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=surge, mode_id=2, value=0
+add_param_sinroll:      dof=surge, mode_id=2, value=0
+add_param_cosroll:      dof=surge, mode_id=2, value=0
+add_param_sinpitch:     dof=surge, mode_id=2, value=0
+add_param_cospitch:     dof=surge, mode_id=2, value=0
+add_param_sinheading:   dof=surge, mode_id=2, value=0
+add_param_cosheading:   dof=surge, mode_id=2, value=0
+add_param_hydrostatic:  dof=surge, mode_id=2, value=0
+
+// ============ PROPELLED MODE ===================
+// -------------------------------- suge
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_p:            dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=surge, mode_id=1, value=0
+add_param_sinroll:      dof=surge, mode_id=1, value=0
+add_param_cosroll:      dof=surge, mode_id=1, value=0
+add_param_sinpitch:     dof=surge, mode_id=1, value=0
+add_param_cospitch:     dof=surge, mode_id=1, value=0
+add_param_sinheading:   dof=surge, mode_id=1, value=0
+add_param_cosheading:   dof=surge, mode_id=1, value=0
+add_param_hydrostatic:  dof=surge, mode_id=1, value=0
+// -------------------------------- sway
+add_param_p:            dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=sway, mode_id=1, value=0
+add_param_sinroll:      dof=sway, mode_id=1, value=0
+add_param_cosroll:      dof=sway, mode_id=1, value=0
+add_param_sinpitch:     dof=sway, mode_id=1, value=0
+add_param_cospitch:     dof=sway, mode_id=1, value=0
+add_param_sinheading:   dof=sway, mode_id=1, value=0
+add_param_cosheading:   dof=sway, mode_id=1, value=0
+add_param_hydrostatic:  dof=sway, mode_id=1, value=0
+// -------------------------------- heave
+add_param_p:            dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=heave, mode_id=1, linear=0
+add_param_constant:     dof=heave, mode_id=1, value=0
+add_param_sinroll:      dof=heave, mode_id=1, value=0
+add_param_cosroll:      dof=heave, mode_id=1, value=0
+add_param_sinpitch:     dof=heave, mode_id=1, value=0
+add_param_cospitch:     dof=heave, mode_id=1, value=0
+add_param_sinheading:   dof=heave, mode_id=1, value=0
+add_param_cosheading:   dof=heave, mode_id=1, value=0
+add_param_hydrostatic:  dof=heave, mode_id=1, value=0

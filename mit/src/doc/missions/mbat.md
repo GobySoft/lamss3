@@ -2,7 +2,7 @@
 
 *This page written by Claude*
 
-`mbat` simulates the Massachusetts Bay AUV Testbed, centred on the dumping area east of Boston (datum 42.40587 N, 70.5619 W). The ship *Resolution* commands *Macrura*, a Bluefin 21 towing a passive array, over simulated acoustic communications. Macrura dives, loiters and tracks a simulated target. This is milestone M1 of the [plan](../../../../core/src/doc/plan/claude/10-milestone-mbat-macrura.md).
+`mbat` simulates the Massachusetts Bay AUV Testbed, centred on the dumping area east of Boston (datum 42.40587 N, 70.5619 W). The ship *Resolution* commands *Macrura*, a Bluefin 21 towing a passive array, over simulated acoustic communications. Macrura dives, loiters and tracks a simulated target, which resolution starts over acomms (`LAMSS_SIMULATE_TARGET`, from Liaison's commander or a test) or which `lm m sim mbat auto_target` runs from launch. This is milestone M1 of the [plan](../../../../core/src/doc/plan/claude/10-milestone-mbat-macrura.md).
 
 ## Run it
 
@@ -40,7 +40,8 @@ lm m test mbat ci                                 # about 6 minutes
 | macrura dives to 15 m, settles for 30 s, then holds 15 ± 2 m inside its loiter for 40 s | test steps 2–4 |
 | macrura's `LAMSS_STATUS` reaches resolution over acomms, as a `NODE_REPORT` and a goby `NodeStatus` | step 5 |
 | a `LAMSS_DEPLOY` from resolution sends macrura to 25 m | step 6 |
-| with the sonar on, macrura's track reaches resolution | step 7 |
+| a `LAMSS_SIMULATE_TARGET` from resolution starts the target in macrura's `sensor_sim` | step 7 |
+| with the sonar on, macrura's track reaches resolution | step 8 |
 | the track's bearing from macrura is within 20° of the true bearing to the target | `check_track_bearing.py`, after the test |
 | macrura reaches at least 3 consecutive waypoints of its loiter clockwise, at 15 ± 2 m throughout | `check_loiter_waypoints.py`, after the test |
 | generating the cruise twice gives byte-identical output | `test_mbat_generate.py` |
@@ -56,6 +57,26 @@ lm m test mbat two_auv --test-file mit/src/test/mission_mbat/two_auv.yml   # abo
 ```
 
 The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`, with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
+
+## Hybrid UUVs
+
+*This section written by Claude*
+
+`lm m sim mbat spermwhale` and `lm m sim mbat morpheus` put one of the LAMSS hybrid UUVs, which drive with their propellers or glide on their buoyancy, in Macrura's place and acomms slot:
+
+| Platform | Vehicle | Modem |
+|---|---|---|
+| [`spermwhale`](../../../missions/platform/auv/hybrid/lamss_hybrid/spermwhale/spermwhale.py) | XL hybrid: 24 m hull, twin thrusters, rudders, canards, wings, four trim tanks and a main ballast tank | 5 |
+| [`morpheus`](../../../missions/platform/auv/hybrid/lamss_hybrid/morpheus/morpheus.py) | micro hybrid: 0.9 m hull, a propeller, rudders, elevators, wings and fore and aft trim tanks | 6 |
+
+Both are [`lamss_hybrid`](../../../missions/platform/auv/hybrid/lamss_hybrid/lamss_hybrid.py)s: an autonomy [`hybrid`](../../../../autonomy/src/doc/missions/components.md#frontseat_sim-hybrid-uuv) with the same acomms, behaviours, towed array and `sensor_sim` as the Bluefin 21. In `frontseat_sim`, uSimUnderseaVehicle_Vlamss, pControlEngine_Vlamss and pActuatorMap_HybridUUV simulate the vehicle and its autopilot, configured from the files beside each platform (from missions-lamss's `*_XLHybrid` and `*_microHybrid` plugs). pMOOSLink carries its `FRONTSEAT_*` state to main, where iLamssFrontSeat hands it to pLamssMissionManager, and the helm's `DESIRED_*` back. MBAT deploys at a single depth, so both drive with their propellers; a `YOYO` deploy switches `auv_behaviors`' BHV_GlideSlopeSpeed on and the vehicle glides.
+
+```sh
+lm m test mbat spermwhale --test-file mit/src/test/mission_mbat/spermwhale.yml
+lm m test mbat morpheus --test-file mit/src/test/mission_mbat/morpheus.yml
+```
+
+Each test ([`spermwhale.yml`](../../test/mission_mbat/spermwhale.yml), [`morpheus.yml`](../../test/mission_mbat/morpheus.yml)) checks that the vehicle dives to 15 m, holds 15 ± 3 m inside its loiter for 40 s and that its status reaches resolution. Configuring with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` registers them with ctest as `lamss_mit_mission_mbat_spermwhale` and `lamss_mit_mission_mbat_morpheus`.
 
 ## Ocean model
 
@@ -100,11 +121,25 @@ lm m test mbat hydroman --test-file mit/src/test/mission_mbat/hydroman.yml   # a
 
 The test ([`hydroman.yml`](../../test/mission_mbat/hydroman.yml), ctest `lamss_mit_mission_mbat_hydroman` when `hydroman` is active) checks that the nav subsystem's Goby apps are healthy and that Macrura, with `NAV_*` from HydroMAN alone, reports, dives to 15 m and holds its loiter.
 
+### The hybrids with HydroMAN
+
+*This section written by Claude*
+
+`lm m sim mbat spermwhale_hydroman` and `lm m sim mbat morpheus_hydroman` combine the two: the hybrid navigates with HydroMAN 3 as Macrura does in `mbat hydroman` (needs the `hydroman` toolbox). Each vehicle's model ([`spermwhale`](../../../missions/platform/auv/hybrid/lamss_hybrid/spermwhale/hydroman_model.txt), [`morpheus`](../../../missions/platform/auv/hybrid/lamss_hybrid/morpheus/hydroman_model.txt)) is its coefficients from missions-lamss's `pHM3_BasicModel.plug`, keyed by mode (1 propelled, 2 gliding) and actuator id. iHydroMAN_LAMSS forwards the actuators that model uses from `ACTUATOR_DATA` (thruster or propeller rpm, fin and canard angles, trim tank masses) and switches HydroMAN's mode on `GLIDER_MODE`; uSimDVL gives it bottom track through iLamssFrontSeat's `$BFDVL`.
+
+```sh
+lm m test mbat spermwhale_hydroman --test-file mit/src/test/mission_mbat/spermwhale_hydroman.yml
+lm m test mbat morpheus_hydroman --test-file mit/src/test/mission_mbat/morpheus_hydroman.yml
+```
+
+ctest registers them as `lamss_mit_mission_mbat_spermwhale_hydroman` and `_morpheus_hydroman` when `hydroman` is active and `LAMSS_MIT_MBAT_MISSION_TESTS` is on.
+
+
 ## What runs
 
 | Concept | Class | Notes |
 |---|---|---|
-| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), `target` (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
+| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`auto_target`](../../../missions/cruise/mbat/mbat_auto_target.py), [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`, `lamss_simulate_target`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), no `target`; `auto_target` starts one at launch (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py), variant [`two_auv`](../../../missions/fleet/mit_bf21/mit_bf21_two_auv.py) | `resolution`, `macrura` (topside `resolution`); `two_auv` adds `unicorn` |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`bluefin21`](../../../missions/platform/auv/propellor/bluefin21/bluefin21.py) | MIT's Bluefin 21: a [`propellor`](../../../../autonomy/src/doc/missions/components.md) with the Bluefin frontseat, `udp` acomms, `auv_behaviors` and the [passive sonar](../../../../sonar/src/doc/missions/components.md); in simulation, `frontseat_sim` and `sensor_sim` subsystems |
@@ -135,5 +170,9 @@ MIT's messages for the [`acomms`](../../../../core/src/doc/missions/components.m
 - Parameters renamed in MOOS-IvP 24.8: `active_grade` is `pwt_grade`, `BHV_Trail`'s `max_range` is `pwt_outer_dist`, and `all_clear_distance` is gone.
 - `BHV_AvoidObstacle` is `component.ivp.avoid_obstacle`, `BHV_AvoidObstacleV24` with MOOS-IvP 24.8 or later (its `buffer_dist` is dropped).
 - `BHV_ZigZag` is `BHV_LamssZigZag`.
+
+*This paragraph written by Claude*
+
+`glider` (off; on for the hybrid UUVs) adds `glider_slope_speed_loiter` to `bhv_deploy_loiter`: BHV_GlideSlopeSpeed, active in a `YOYO` deploy loiter, which raises `GLIDER_MODE` and is set by `glide` (2–20 m, 5 m off the bottom, four slopes from −11° to 20°, updated by `GLIDER_TRANSIT_YOYO`). `bhv_initialize` then starts `GLIDER_MODE` at `INACTIVE`.
 
 `bhv_ops_safety` reads `cruise.op_box` (a list of `[x, y]` vertices) and `bhv_avoid_obstacles` reads `cruise.gateway_buoy` (`x`, `y`), so a cruise using `auv_behaviors` must set both.
