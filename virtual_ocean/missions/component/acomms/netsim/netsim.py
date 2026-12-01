@@ -34,7 +34,7 @@ class NetsimAcomms(Acomms):
         return [p for p in self.plugs if not self.stationary() or p != "iNetSimManager.moos.j2"]
 
     def derived(self):
-        super().derived()
+        out = super().derived()
         if self.mode != "sim":
             raise MissionError(f"{self.path}: netsim acomms exist only in simulation")
         net_sims = [c for p in self.platform.parent.resolved_platforms for s in p.resolved_subsystems
@@ -48,5 +48,5 @@ class NetsimAcomms(Acomms):
                                "position, or a fixed `position`")
         net_sim = net_sims[0]
         ports = net_sim.subsystem.allocated_ports
-        return {"netsim": {"ip": net_sim.params["ip"], "udp_port": ports["netsim_udp"],
-                           "manager_port": ports["netsim_manager"]}}
+        return {**out, "netsim": {"ip": net_sim.params["ip"], "udp_port": ports["netsim_udp"],
+                                  "manager_port": ports["netsim_manager"]}}
