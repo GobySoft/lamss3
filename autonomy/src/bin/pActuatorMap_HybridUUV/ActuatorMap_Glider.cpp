@@ -1,9 +1,5 @@
-/*****************************************************************/
-/*    NAME: Supun Randeni                                        */
-/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
-/*    FILE: ActuatorMap_Glider.cpp                               */
-/*    DATE: 2022-10-01                                           */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ActuatorMap_Glider.h"
 #include "ACTable.h"
@@ -38,7 +34,7 @@ bool ActuatorMap_Glider::OnNewMail(MOOSMSG_LIST& NewMail)
 
         if (key == "CONTROL_COMMAND")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_control_cmd())
             {
@@ -47,7 +43,7 @@ bool ActuatorMap_Glider::OnNewMail(MOOSMSG_LIST& NewMail)
         }
         else if (key == "CORRECTED_IMU_DATA")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_euler_angles())
             {
@@ -134,10 +130,10 @@ bool ActuatorMap_Glider::Iterate()
         map_to_buoyancy_control_actuators();
     }
 
-    lamss::hybrid_uuv::protobuf::Sim usimuv_act_;
+    lamss::autonomy::hybrid_uuv::Sim usimuv_act_;
     usimuv_act_.set_time(MOOSTime());
     usimuv_act_.set_platform_id(1);
-    lamss::hybrid_uuv::protobuf::ACTUATOR2* actuator_;
+    lamss::autonomy::hybrid_uuv::ACTUATOR2* actuator_;
 
     if (m_prop_mode_enable_diff_thrust || m_prop_mode_disable_diff_thrust_at_zero_des_spd)
     {
@@ -776,7 +772,7 @@ void ActuatorMap_Glider::registerVariables()
 //---------------------------------------------------------
 // Handle CONTROL_COMMAND data
 void ActuatorMap_Glider::handle_control_cmd(
-    double rcvd_time, const lamss::hybrid_uuv::protobuf::ControlCommand& cntl_cmd)
+    double, const lamss::autonomy::hybrid_uuv::ControlCommand& cntl_cmd)
 {
     if (cntl_cmd.has_corrective_roll())
     {
@@ -826,7 +822,7 @@ void ActuatorMap_Glider::handle_control_cmd(
 //---------------------------------------------------------
 // Handle CORRECTED_IMU_DATA data
 void ActuatorMap_Glider::handle_corrected_imu_data(
-    double rcvd_time, const lamss::hybrid_uuv::protobuf::EulerAngles& corr_imu_)
+    double, const lamss::autonomy::hybrid_uuv::EulerAngles& corr_imu_)
 {
     if (corr_imu_.has_roll())
     {
@@ -854,7 +850,7 @@ void ActuatorMap_Glider::handle_glider_mode(bool glider_mode_active)
         m_current_mode_id = m_glider_mode_id;
 
         // Publish VEHICLE_MODE for pControlEngine_Vlamss
-        lamss::hybrid_uuv::protobuf::Frontseat veh_mode_;
+        lamss::autonomy::hybrid_uuv::Frontseat veh_mode_;
         veh_mode_.set_time(MOOSTime());
         veh_mode_.mutable_vehicle_mode()->set_mode_id(m_glider_mode_id);
         veh_mode_.mutable_vehicle_mode()->set_mode_name("gliding");
@@ -868,7 +864,7 @@ void ActuatorMap_Glider::handle_glider_mode(bool glider_mode_active)
         m_current_mode_id = m_prop_mode_id;
 
         // Publish VEHICLE_MODE for pControlEngine_Vlamss
-        lamss::hybrid_uuv::protobuf::Frontseat veh_mode_;
+        lamss::autonomy::hybrid_uuv::Frontseat veh_mode_;
         veh_mode_.set_time(MOOSTime());
         veh_mode_.mutable_vehicle_mode()->set_mode_id(m_prop_mode_id);
         veh_mode_.mutable_vehicle_mode()->set_mode_name("propelled");
@@ -883,43 +879,43 @@ void ActuatorMap_Glider::handle_glider_mode(bool glider_mode_active)
 // Map and mix control commands to gliding mode actuators
 void ActuatorMap_Glider::map_to_gliding_actuators()
 {
-    // -------------------------------------------------------------
-    // Notes:
-    //                    |
-    //                    | Flow velocity (zdot)
-    //                    |
-    //                    V
-    //
-    //             /\
-  //              \ u (surge velocity in body fixed)
-    //               \
-  //               __
-    //               \ \         |
-    //                \ \        |
-    //                 \ \ alpha | ^
-    //    <--- L_earth  \ \      | | zdot
-    //                   \ \     | |
-    //                    \ \    |
-    //         pitch angle \_\   |
-    // ___________(theta)________|
-    //
-    //     <-- xdot
-    //
-    //     L_bodyFixed = Cl*0.5*rho*A* zdot^2
-    //     L_earth     = Cl*0.5*rho*A* zdot^2 * sin(theta)
-    //     zdot        = Fn(buoyancy)
-    //     xdot        = Fn(L_earth)
-    //     u           = hypot(zdot, xdot) = Fn(buoyancy, sin(theta))
-    // i.e. in order to gain speed (whetehr u or xdot), a pitch angle towards the
-    //      heavier and lighter direction is required.
-    //       i.e. +ve or -ve buoyancy should be proportional to the pitch
-    //            angle (a.k.a glide angle) command to maintain a smooth spd transition
-    //
-    // Actuators:
-    //    1. Buoyancy positive/negative
-    //    2. Battery Pack fwd/aft to pitch
-    //    3. Battery Pack roll to turn
-    // -------------------------------------------------------------
+    /* -------------------------------------------------------------
+       Notes:
+                          |
+                          | Flow velocity (zdot)
+                          |
+                          V
+
+                   /\
+                    \ u (surge velocity in body fixed)
+                     \
+                     __
+                     \ \         |
+                      \ \        |
+                       \ \ alpha | ^
+          <--- L_earth  \ \      | | zdot
+                         \ \     | |
+                          \ \    |
+               pitch angle \_\   |
+       ___________(theta)________|
+
+           <-- xdot
+
+           L_bodyFixed = Cl*0.5*rho*A* zdot^2
+           L_earth     = Cl*0.5*rho*A* zdot^2 * sin(theta)
+           zdot        = Fn(buoyancy)
+           xdot        = Fn(L_earth)
+           u           = hypot(zdot, xdot) = Fn(buoyancy, sin(theta))
+       i.e. in order to gain speed (whetehr u or xdot), a pitch angle towards the
+            heavier and lighter direction is required.
+             i.e. +ve or -ve buoyancy should be proportional to the pitch
+                  angle (a.k.a glide angle) command to maintain a smooth spd transition
+
+       Actuators:
+          1. Buoyancy positive/negative
+          2. Battery Pack fwd/aft to pitch
+          3. Battery Pack roll to turn
+       ------------------------------------------------------------- */
 
     // -------------------------------------------------------------
     // HEADING CORRECTIVE MIXING

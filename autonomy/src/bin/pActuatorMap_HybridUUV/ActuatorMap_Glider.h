@@ -1,17 +1,12 @@
-/*****************************************************************/
-/*    NAME: Supun Randeni                                        */
-/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
-/*    FILE: ActuatorMap_Glider.h                                 */
-/*    DATE: 2022-10-01                                           */
-/*                                                               */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef ActuatorMap_HybridUUV_HEADER
 #define ActuatorMap_HybridUUV_HEADER
 
 #include "MOOS/libMOOS/Thirdparty/AppCasting/AppCastingMOOSApp.h"
 #include "goby/moos/moos_protobuf_helpers.h"
-#include "lamss/lib_lamss_protobuf/hybrid_uuv_frontseat.pb.h"
+#include "lamss/autonomy/hybrid_uuv_frontseat.pb.h"
 
 class ActuatorMap_Glider : public AppCastingMOOSApp
 {
@@ -32,9 +27,9 @@ class ActuatorMap_Glider : public AppCastingMOOSApp
     void registerVariables();
 
     void handle_control_cmd(double rcvd_time,
-                            const lamss::hybrid_uuv::protobuf::ControlCommand& cmd_in_);
+                            const lamss::autonomy::hybrid_uuv::ControlCommand& cmd_in_);
     void handle_corrected_imu_data(double rcvd_time,
-                                   const lamss::hybrid_uuv::protobuf::EulerAngles& imu_);
+                                   const lamss::autonomy::hybrid_uuv::EulerAngles& imu_);
     void handle_glider_mode(bool glider_mode_active);
     void map_to_gliding_actuators();
     void map_to_propelled_actuators();

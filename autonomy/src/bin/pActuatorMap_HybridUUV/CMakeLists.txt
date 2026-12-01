@@ -1,22 +1,7 @@
-#--------------------------------------------------------
-# The CMakeLists.txt for:                       pActuatorMap_HybridUUV
-# Author(s):                              Supun Randeni
-#--------------------------------------------------------
+# Copyright 2022-2026 Massachusetts Institute of Technology
+# SPDX-License-Identifier: GPL-3.0-or-later
 
-SET(SRC
-  ActuatorMap_Glider.cpp
-  ActuatorMap_Glider_Info.cpp
-  main.cpp
-)
-
-ADD_EXECUTABLE(pActuatorMap_HybridUUV ${SRC})
-
-TARGET_LINK_LIBRARIES(pActuatorMap_HybridUUV
-  ${MOOS_LIBRARIES}
-  ${GOBY_LIBRARIES}
-  ${LAMSS_PROTOBUF_LIBRARY}
-   apputil
-   mbutil
-   m
-   pthread)
-
+lamss_find_ivp(apputil mbutil)
+lamss_add_app(pActuatorMap_HybridUUV MOOS
+  SOURCES ActuatorMap_Glider.cpp ActuatorMap_Glider_Info.cpp main.cpp
+  LINK_LIBRARIES lamss::autonomy_protobuf IvP::apputil IvP::mbutil)

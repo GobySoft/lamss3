@@ -1,17 +1,12 @@
-/*****************************************************************/
-/*    NAME: Supun Randeni                                        */
-/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
-/*    FILE: ControlEngine.h                                      */
-/*    DATE: 2022-01-18                                           */
-/*                                                               */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef ControlEngine_HEADER_Vlamss
 #define ControlEngine_HEADER_Vlamss
 
 #include "MOOS/libMOOS/Thirdparty/AppCasting/AppCastingMOOSApp.h"
 #include "goby/moos/moos_protobuf_helpers.h"
-#include "lamss/lib_lamss_protobuf/hybrid_uuv_frontseat.pb.h"
+#include "lamss/autonomy/hybrid_uuv_frontseat.pb.h"
 
 class ControlEngine : public AppCastingMOOSApp
 {
@@ -35,14 +30,14 @@ class ControlEngine : public AppCastingMOOSApp
     bool setConfig_add_mode_value_pair(std::string value_csv, std::string config_var);
     bool set_value_to_configvector(double value, int n, std::string config_var);
 
-    void handle_raw_imu(double rcvd_time, const lamss::hybrid_uuv::protobuf::EulerAngles& raw_imu);
-    void handle_raw_depth(double rcvd_time, const lamss::hybrid_uuv::protobuf::ADCData& raw_depth);
+    void handle_raw_imu(double rcvd_time, const lamss::autonomy::hybrid_uuv::EulerAngles& raw_imu);
+    void handle_raw_depth(double rcvd_time, const lamss::autonomy::hybrid_uuv::ADCData& raw_depth);
     void handle_desired_course(double rcvd_time,
-                               const lamss::hybrid_uuv::protobuf::DesiredCourse& course_);
+                               const lamss::autonomy::hybrid_uuv::DesiredCourse& course_);
     void handle_update_pid_gains(double rcvd_time,
-                                 const lamss::hybrid_uuv::protobuf::UpdatePID& upt_pid_);
+                                 const lamss::autonomy::hybrid_uuv::UpdatePID& upt_pid_);
     void handle_vehicle_mode(double rcvd_time,
-                             const lamss::hybrid_uuv::protobuf::VehicleMode& veh_mode_);
+                             const lamss::autonomy::hybrid_uuv::VehicleMode& veh_mode_);
     void write_imu_offset(double roll, double pitch, double hdg);
     void PIDControlLoop();
 

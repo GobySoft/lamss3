@@ -1,9 +1,5 @@
-/****************************************************************/
-/*   NAME: Supun Randeni                                             */
-/*   ORGN: MIT, Cambridge MA                                    */
-/*   FILE: ControlEngine_Info.cpp                               */
-/*   DATE: December 29th, 1963                                  */
-/****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ControlEngine_Info.h"
 #include "ColorParse.h"

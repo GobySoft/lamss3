@@ -1,10 +1,5 @@
-/*****************************************************************/
-/*    NAME: Supun Randeni                                        */
-/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
-/*    FILE: ControlEngine.cpp                                   */
-/*    DATE: 2022-01-18                                           */
-/*                                                               */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ControlEngine.h"
 #include "ACTable.h"
@@ -44,7 +39,7 @@ bool ControlEngine::OnNewMail(MOOSMSG_LIST& NewMail)
 
         if (key == "RAW_IMU_DATA")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_euler_angles())
             {
@@ -53,7 +48,7 @@ bool ControlEngine::OnNewMail(MOOSMSG_LIST& NewMail)
         }
         else if (key == "RAW_DEPTH_DATA")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_adc_data())
             {
@@ -66,7 +61,7 @@ bool ControlEngine::OnNewMail(MOOSMSG_LIST& NewMail)
         }
         else if (key == "DESIRED_COURSE")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_desired_course())
             {
@@ -75,7 +70,7 @@ bool ControlEngine::OnNewMail(MOOSMSG_LIST& NewMail)
         }
         else if (key == "UPDATE_PID_GAINS")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_update_pid())
             {
@@ -84,7 +79,7 @@ bool ControlEngine::OnNewMail(MOOSMSG_LIST& NewMail)
         }
         else if (key == "VEHICLE_MODE")
         {
-            lamss::hybrid_uuv::protobuf::Frontseat raw_msg_;
+            lamss::autonomy::hybrid_uuv::Frontseat raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
             if (raw_msg_.has_vehicle_mode())
             {
@@ -210,7 +205,7 @@ bool ControlEngine::Iterate()
     // Publish the control correctives.
     //  These will be consumed by an app that does vehicle-based actuator mapping
 
-    lamss::hybrid_uuv::protobuf::Frontseat control_cmd_;
+    lamss::autonomy::hybrid_uuv::Frontseat control_cmd_;
     control_cmd_.set_time(MOOSTime());
     control_cmd_.mutable_control_cmd()->set_corrective_roll(m_corrective_roll);
     control_cmd_.mutable_control_cmd()->set_corrective_heading(m_corrective_hdg);
@@ -399,7 +394,7 @@ bool ControlEngine::OnStartUp()
     }
 
     // Let's cout the configs
-    for (int n = 0; n < m_configs.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_configs.size()); n++)
     {
         MODE_SPECIFIC_COFIGS* config_ = &m_configs[n];
         std::cout << "-------- mode ID: " << config_->mode_id << " ------------- \n";
@@ -540,7 +535,7 @@ bool ControlEngine::setConfig_add_mode_value_pair(std::string value_csv, std::st
 
     // See if the mode_id already exists in m_configs vector
     bool mode_id_exists = false;
-    for (int n = 0; n < m_configs.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_configs.size()); n++)
     {
         MODE_SPECIFIC_COFIGS* config_ = &m_configs[n];
         if (config_->mode_id == id_)
@@ -636,7 +631,7 @@ bool ControlEngine::set_value_to_configvector(double value, int n, std::string c
 //---------------------------------------------------------
 // Handle IMU data
 void ControlEngine::handle_raw_imu(double rcvd_time,
-                                   const lamss::hybrid_uuv::protobuf::EulerAngles& raw_imu_)
+                                   const lamss::autonomy::hybrid_uuv::EulerAngles& raw_imu_)
 {
     m_pose_current.time = rcvd_time;
 
@@ -675,7 +670,7 @@ void ControlEngine::handle_raw_imu(double rcvd_time,
         m_pose_current.hdg = (corrected_heading);
 
         // Republish the corrected IMU measurements for the use of other apps
-        lamss::hybrid_uuv::protobuf::Frontseat corrected_imu_data_;
+        lamss::autonomy::hybrid_uuv::Frontseat corrected_imu_data_;
         corrected_imu_data_.set_time(m_pose_current.time);
         corrected_imu_data_.mutable_euler_angles()->set_sense_time(raw_imu_.sense_time());
         corrected_imu_data_.mutable_euler_angles()->set_roll(m_pose_current.roll);
@@ -694,8 +689,7 @@ void ControlEngine::handle_raw_imu(double rcvd_time,
 
 //---------------------------------------------------------
 // Handle DEPTH data
-void ControlEngine::handle_raw_depth(double rcvd_time,
-                                     const lamss::hybrid_uuv::protobuf::ADCData& raw_depth_)
+void ControlEngine::handle_raw_depth(double, const lamss::autonomy::hybrid_uuv::ADCData& raw_depth_)
 {
     if (!std::isnan(raw_depth_.depth()))
     {
@@ -705,8 +699,8 @@ void ControlEngine::handle_raw_depth(double rcvd_time,
 
 //---------------------------------------------------------
 // Handle desired course
-void ControlEngine::handle_desired_course(double rcvd_time,
-                                          const lamss::hybrid_uuv::protobuf::DesiredCourse& course_)
+void ControlEngine::handle_desired_course(double,
+                                          const lamss::autonomy::hybrid_uuv::DesiredCourse& course_)
 {
     if (course_.has_desired_depth())
     {
@@ -784,10 +778,10 @@ void ControlEngine::handle_desired_course(double rcvd_time,
 
 //---------------------------------------------------------
 // Handle PID gain updates
-void ControlEngine::handle_update_pid_gains(double rcvd_time,
-                                            const lamss::hybrid_uuv::protobuf::UpdatePID& pid_)
+void ControlEngine::handle_update_pid_gains(double,
+                                            const lamss::autonomy::hybrid_uuv::UpdatePID& pid_)
 {
-    for (int n = 0; n < m_configs.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_configs.size()); n++)
     {
         MODE_SPECIFIC_COFIGS* config_ = &m_configs[n];
         if (config_->mode_id == pid_.mode_id())
@@ -903,8 +897,8 @@ void ControlEngine::handle_update_pid_gains(double rcvd_time,
 
 //---------------------------------------------------------
 // Handle DEPTH data
-void ControlEngine::handle_vehicle_mode(double rcvd_time,
-                                        const lamss::hybrid_uuv::protobuf::VehicleMode& veh_mode_)
+void ControlEngine::handle_vehicle_mode(double,
+                                        const lamss::autonomy::hybrid_uuv::VehicleMode& veh_mode_)
 {
     if (m_vehicle_mode_id != veh_mode_.mode_id())
     {
@@ -933,7 +927,7 @@ void ControlEngine::PIDControlLoop()
 {
     // Copy the PID gain set for the current vehicle mode
     MODE_SPECIFIC_COFIGS current_config;
-    for (int n = 0; n < m_configs.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_configs.size()); n++)
     {
         MODE_SPECIFIC_COFIGS* config_ = &m_configs[n];
         if (config_->mode_id == m_vehicle_mode_id)
