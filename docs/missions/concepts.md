@@ -131,6 +131,10 @@ Every resolved concept knows the mode as `self.mode`, and the mission dictionary
 
 An environment exists only in simulation. Its `components` simulate it (ocean models, propagation, sensor simulators) and are added to every platform subsystem whose name is the environment's `subsystem` attribute (default `"sensor_sim"`). `MassBay` sets `components = [Bathymetry]` and `subsystem = "frontseat_sim"`, so Macrura's `frontseat_sim` gets `bathymetry` and Resolution, which has no such subsystem, gets nothing. Such classes are components, not environments; a toolbox may keep them under `environment/component/`.
 
+*This paragraph written by Claude*
+
+Simulators that belong on a vehicle's main subsystem, such as sensors sampling an ocean model at the vehicle's navigated position, go in `platform_components`, keyed by the platform's `type` parameter: `MassBayHycom` sets `platform_components = {"auv": [CtdOceanModel, AdcpOceanModel]}`, so every AUV's `main` gets a CTD and an ADCP and Resolution, a topside, gets none.
+
 ## The mission dictionary
 
 Each resolved concept turns into a plain dictionary (`to_dict()`): its `name`, its merged parameters, values from `derived()`, and its children. Templates see nothing else. `python3 -m lamss.mission show mbat` prints it:
