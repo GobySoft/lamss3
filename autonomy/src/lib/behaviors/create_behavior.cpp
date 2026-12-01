@@ -5,6 +5,7 @@
 #include "depth/ConstantBuoyancy/BHV_ConstantBuoyancy.h"
 #include "depth/MinAltitude/BHV_MinAltitude.h"
 #include "depth/SmartYoyo/BHV_SmartYoyo.h"
+#include "glider/GlideSlopeSpeed/BHV_GlideSlopeSpeed.h"
 #include "survey/RaceTrack/BHV_RaceTrack.h"
 #include "tracking/MaintainBearing/BHV_MaintainBearing.h"
 #include "tracking/WiggleTail/BHV_WiggleTail.h"
@@ -26,6 +27,8 @@ extern "C" IvPBehavior* createBehavior(std::string name, IvPDomain domain)
         return new BHV_MinAltitude(domain);
     if (name == "BHV_SmartYoyo")
         return new BHV_SmartYoyo(domain);
+    if (name == "BHV_GlideSlopeSpeed")
+        return new BHV_GlideSlopeSpeed(domain);
     if (name == "BHV_RaceTrack")
         return new BHV_RaceTrack(domain);
     if (name == "BHV_MaintainBearing")

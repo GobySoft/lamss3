@@ -1,0 +1,18 @@
+  normal_thread_frequency            = 100
+  startup_thread_frequency           = 10000
+  water_density                      = 1025
+  ground_restitution_coefficient     = 0.01
+  HULLFORM_PROFILE: mass=20000, buoyancy_kg=20000, xg=1.1530, yg=0.0, zg=0.0, xb=1.1530, yb=0.0, zb=-0.25, ixx=0.4261, iyy=10.0764, izz=10.0764, length=24, diameter=2.1082, cd=1.1, cd_res=0.008, cd_axial=0.02, profile = 12:0.0| 8.89:1.05| 6.34:1.05| 3.81:1.05| 1.27:1.05| -1.27:1.05| -3.81:1.05| -6.34:1.05| -8.89:0.92| -12:0.0
+  ADD_ACTUATOR: name=rudder_port, index=3, type=control_surface, orientation=0, xg=-10.43, xb=-10.43, yg=-3, yb=-3, zg=0, zb=0, surface_area=1.5, surface_ar=2, surface_deltae=0.9
+  ADD_ACTUATOR: name=rudder_stbd, index=2, type=control_surface, orientation=0, xg=-10.43, xb=-10.43, yg=3, yb=3, zg=0, zb=0, surface_area=0.6138, surface_ar=2, surface_deltae=0.9
+  ADD_ACTUATOR: name=canard_port, index=15, type=control_surface, orientation=90, xg=8.43, xb=8.43, yg=-5, yb=-5, surface_area=4, surface_ar=2, surface_deltae=0.9
+  ADD_ACTUATOR: name=canard_stbd, index=16, type=control_surface, orientation=90, xg=8.43, xb=8.43, yg=5, yb=5, surface_area=4, surface_ar=2, surface_deltae=0.9
+  ADD_ACTUATOR: name=fwdport_trim_tank, index=10, type=buoyancy_engine, xg=10, xb=10, yg=-2.8, yb=-2.8, mass=125,buoyancy_kg=125
+  ADD_ACTUATOR: name=fwdstbd_trim_tank, index=11, type=buoyancy_engine, xg=10, xb=10, yg=2.8, yb=2.8, mass=125,buoyancy_kg=125
+  ADD_ACTUATOR: name=aftport_trim_tank, index=12, type=buoyancy_engine, xg=-10, xb=-10, yg=-2.8, yb=-2.8, mass=125,buoyancy_kg=125
+  ADD_ACTUATOR: name=aftstbd_trim_tank, index=14, type=buoyancy_engine, xg=-10, xb=-10, yg=2.8, yb=2.8, mass=125,buoyancy_kg=125
+  ADD_ACTUATOR: name=main_ballast_tank, index=17, type=buoyancy_engine, xg=0, xb=0, yg=0, yb=0, mass=1000,buoyancy_kg=1000
+  ADD_ACTUATOR: name=wing_port, index=50, type=control_surface, orientation=90, xg=-4, xb=-4, yg=-5, yb=-5, surface_area=40, surface_cl=4, cord_length=0.75
+  ADD_ACTUATOR: name=wing_stbd, index=51, type=control_surface, orientation=90, xg=-4, xb=-4, yg=5, yb=5, surface_area=40, surface_cl=4, cord_length=0.75
+  ADD_ACTUATOR: name=port_thrust, index=8, type=fixed_thruster, Xprop=199.9323, xg=-9.43, xb=-9.43, yg=-5, yb=-5
+  ADD_ACTUATOR: name=stbd_thrust, index=9, type=fixed_thruster, Xprop=199.9323, xg=-9.43, xb=-9.43, yg=5, yb=5

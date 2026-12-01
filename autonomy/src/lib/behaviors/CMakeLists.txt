@@ -17,13 +17,16 @@ set(LAMSS_AUTONOMY_BEHAVIORS
   BHV_RaceTrack
   BHV_MaintainBearing
   BHV_WiggleTail
-  BHV_LamssZigZag)
+  BHV_LamssZigZag
+  BHV_GlideSlopeSpeed)
 set(_sources
   create_behavior.cpp
   depth/ConstantAltitude/BHV_ConstantAltitude.cpp
   depth/ConstantBuoyancy/BHV_ConstantBuoyancy.cpp
   depth/MinAltitude/BHV_MinAltitude.cpp
   depth/SmartYoyo/BHV_SmartYoyo.cpp
+  glider/GlideSlopeSpeed/AOF_GlideSlopeSpeed.cpp
+  glider/GlideSlopeSpeed/BHV_GlideSlopeSpeed.cpp
   survey/RaceTrack/BHV_RaceTrack.cpp
   tracking/MaintainBearing/BHV_MaintainBearing.cpp
   tracking/WiggleTail/AOF_WiggleTail.cpp

@@ -13,3 +13,6 @@ initialize   SURVEY_START  = 0.0
 initialize  IN_TRACK = TRUE
 initialize  IVP_MANUAL_OVERIDE = FALSE
 initialize  DEPLOY_DEPTH_ADAPT = FALSE
+{%- if component.auv_behaviors.glider %}
+initialize  GLIDER_MODE = INACTIVE
+{%- endif %}

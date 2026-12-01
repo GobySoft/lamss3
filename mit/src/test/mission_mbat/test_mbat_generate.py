@@ -15,8 +15,13 @@ ROOT = Path(__file__).resolve().parents[4]
 INSTANCE = "mbat_generate_check"
 
 
+<<<<<<< HEAD
 @pytest.mark.parametrize("variant", [[], ["ci"], ["two_auv"], ["displays"]],
                          ids=["mbat", "ci", "two_auv", "displays"])
+=======
+@pytest.mark.parametrize("variant", [[], ["ci"], ["two_auv"], ["spermwhale"], ["morpheus"]],
+                         ids=["mbat", "ci", "two_auv", "spermwhale", "morpheus"])
+>>>>>>> origin/main
 def test_generating_mbat_twice_is_byte_identical(monkeypatch, variant):
     if "displays" in variant and "gui" not in active_toolboxes(ROOT):
         pytest.skip("the displays variant needs the gui toolbox")

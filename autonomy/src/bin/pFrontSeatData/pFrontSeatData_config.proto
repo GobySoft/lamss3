@@ -1,0 +1,24 @@
+// Copyright 2023-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+
+package lamss.autonomy;
+
+message pFrontSeatDataConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [
+        (goby.field).description =
+            "Configuration common to all Goby MOOS applications"
+    ];  // see goby_moos_app.proto
+
+    optional double min_utm_offset_meters = 2 [default = 3000];
+    optional double min_update_interval_seconds = 3 [default = 30];
+
+    optional bool simulate_dvl_range = 4 [default = true];
+    optional double dvl_max_range = 5 [default = 420.0];
+    optional double dvl_min_range = 6 [default = 5.0];
+}

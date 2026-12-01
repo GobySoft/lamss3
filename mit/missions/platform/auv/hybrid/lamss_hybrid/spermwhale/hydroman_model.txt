@@ -1,0 +1,281 @@
+// Spermwhale's HydroMAN 3 hydrodynamic model (pHM_BasicModel), the XL hybrid's coefficients from
+// missions-lamss auv/hydroman_ext/hydroman_ext_plugs/pHM3_BasicModel.plug (d52b624), with the
+// mode and actuator ids expanded.
+
+// ===========================================================================================
+// COEFFICIENTS OF THE XL-HYBRID VEHICLE
+// ===========================================================================================
+
+// ============ GLIDING MODE ===================
+// -------------------------------- surge
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=2, linear=0, quadratic=0, cubic=0, quartic=0,abs_linear=0.00119870835778735
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=3, linear=0, quadratic=0, cubic=0, quartic=0,abs_linear=0.00125892127984193
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0,abs_linear_offset_value=-123,abs_linear_offset_param=0.00342139379538103
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear_offset_value=-123, abs_linear_offset_param=0.00375351653528033
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear_offset_value=-123, abs_linear_offset_param=0.00392542479534721
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear_offset_value=-123, abs_linear_offset_param=0.00446709648535475
+
+add_param_p:            dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=0.418843074482151
+add_param_r:            dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-0.00201523803435441
+add_param_pq:           dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=surge, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=surge, mode_id=2, value=0
+add_param_sinroll:      dof=surge, mode_id=2, value=-14.7684386629450
+add_param_cosroll:      dof=surge, mode_id=2, value=0
+add_param_sinpitch:     dof=surge, mode_id=2, value=0
+add_param_cospitch:     dof=surge, mode_id=2, value=0
+add_param_sinheading:   dof=surge, mode_id=2, value=0
+add_param_cosheading:   dof=surge, mode_id=2, value=0
+add_param_hydrostatic:  dof=surge, mode_id=2, value=0
+
+// matlab model for reference:
+// gliding_surge_model=[abs(temp_data_gliding.fs_ACTUATOR_DATA_angle_35) ... % upper rudder
+//  abs(temp_data_gliding.fs_ACTUATOR_DATA_angle_44) ... % lower rudder
+//  abs(-123+temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_71) ...   % fwd port trim t
+//  abs(-123+temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_82) ...   % fwd stbd trim t
+//  abs(-123+temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_93) ...   % aft port trim t
+//  abs(-123+temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_104) ...   % aft stbd trim t
+//  abs(temp_data_gliding.calc_PitchRate) ...
+//  abs(temp_data_gliding.calc_HeadingRate) ...
+//  sind(temp_data_gliding.fs_FRONTSEAT_ROLL*180/pi)];
+
+
+// -------------------------------- sway
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=2, linear=-0.000465647245840880, quadratic=0, cubic=0, quartic=0,abs_linear=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=3, linear=-0.000455290368733504, quadratic=0, cubic=0, quartic=0,abs_linear=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=10, linear=-0.0000811372291732505, quadratic=0, cubic=0, quartic=0,abs_linear=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=11, linear=-0.000275386303265345, quadratic=0, cubic=0, quartic=0,abs_linear=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=12, linear=0.000364336382418618, quadratic=0, cubic=0, quartic=0,abs_linear=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=14, linear=0.000148538557725401, quadratic=0, cubic=0, quartic=0,abs_linear=0
+add_param_p:            dof=sway, mode_id=2, linear=-0.0531788657216256, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=sway, mode_id=2, linear=-0.0109814099125024, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=sway, mode_id=2, linear=-0.00115886891700683, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=sway, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=sway, mode_id=2, value=0
+add_param_sinroll:      dof=sway, mode_id=2, value=0
+add_param_cosroll:      dof=sway, mode_id=2, value=0
+add_param_sinpitch:     dof=sway, mode_id=2, value=0.128649131260249
+add_param_cospitch:     dof=sway, mode_id=2, value=0
+add_param_sinheading:   dof=sway, mode_id=2, value=0 // currents
+add_param_cosheading:   dof=sway, mode_id=2, value=0 // currents
+add_param_hydrostatic:  dof=sway, mode_id=2, value=0
+
+// matlab model for reference:
+//  gliding_sway_model=[temp_data_gliding.fs_ACTUATOR_DATA_angle_35 ... % upper rudder
+//  temp_data_gliding.fs_ACTUATOR_DATA_angle_44 ... % lower rudder
+//  temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_71 ...   % fwd port trim t
+//  temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_82 ...   % fwd stbd trim t
+//  temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_93 ...   % aft port trim t
+//  temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_104 ...   % aft stbd trim t
+//  temp_data_gliding.calc_RollRate ...
+//  temp_data_gliding.calc_PitchRate ...
+//  temp_data_gliding.calc_HeadingRate ...
+//  sind(temp_data_gliding.fs_FRONTSEAT_PITCH*180/pi)];
+
+
+// -------------------------------- heave
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=2, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-0.000451310053373729
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=3, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-0.000451506622041359
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=10, linear=-0.000491217166911902, quadratic=0, cubic=0, quartic=0, abs_linear=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=11, linear=-0.000479232652857157, quadratic=0, cubic=0, quartic=0, abs_linear=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=12, linear=-0.000406347231034455, quadratic=0, cubic=0, quartic=0, abs_linear=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=14, linear=-0.000428206259842166, quadratic=0, cubic=0, quartic=0, abs_linear=0
+
+add_param_p:            dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=heave, mode_id=2, linear=-0.000947630736899268, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=heave, mode_id=2, linear=0.00165277905790302, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=heave, mode_id=2, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=heave, mode_id=2, linear=0.000612438072884966
+add_param_constant:     dof=heave, mode_id=2, value=0
+add_param_sinroll:      dof=heave, mode_id=2, value=0
+add_param_cosroll:      dof=heave, mode_id=2, value=0
+add_param_sinpitch:     dof=heave, mode_id=2, value=0
+add_param_cospitch:     dof=heave, mode_id=2, value=0.222067267890957
+add_param_sinheading:   dof=heave, mode_id=2, value=0
+add_param_cosheading:   dof=heave, mode_id=2, value=0
+add_param_hydrostatic:  dof=heave, mode_id=2, value=0
+
+// matlab model for reference:
+//  gliding_heave_model=[abs(temp_data_gliding.fs_ACTUATOR_DATA_angle_35) ... % upper rudder
+// abs(temp_data_gliding.fs_ACTUATOR_DATA_angle_44) ... % lower rudder
+// temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_71 ...   % fwd port trim t
+// temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_82 ...   % fwd stbd trim t
+// temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_93 ...   % aft port trim t
+// temp_data_gliding.fs_ACTUATOR_DATA_buoyancy_104 ...   % aft stbd trim t
+// temp_data_gliding.calc_PitchRate ...
+// temp_data_gliding.calc_HeadingRate ...
+// temp_data_gliding.calc_DepthRate ...
+// cosd(temp_data_gliding.fs_FRONTSEAT_PITCH*180/pi)];
+
+
+add_max_speed:          dof=surge, mode_id=2, value=3.5
+add_min_speed:          dof=surge, mode_id=2, value=0.0
+add_max_speed:          dof=sway,  mode_id=2, value=0.1
+add_min_speed:          dof=sway,  mode_id=2, value=-0.1
+add_max_speed:          dof=heave, mode_id=2, value=0.1
+add_min_speed:          dof=heave, mode_id=2, value=-0.1
+
+// ============ PROPELLED MODE ===================
+// -------------------------------- surge
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=2, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=1.35683243640194
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=3, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-1.37129945429450
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-4.62650798119107
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=4.64203073609536
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=0.0289009291228016
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-0.00629212987562682
+add_param_p:            dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=surge, mode_id=1, linear=0.0696579364567827, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=
+add_param_pq:           dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=surge, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=surge, mode_id=1, value=0
+add_param_sinroll:      dof=surge, mode_id=1, value=-6.04962132041142
+add_param_cosroll:      dof=surge, mode_id=1, value=0
+add_param_sinpitch:     dof=surge, mode_id=1, value=-1.25454239867144
+add_param_cospitch:     dof=surge, mode_id=1, value=0
+add_param_sinheading:   dof=surge, mode_id=1, value=0
+add_param_cosheading:   dof=surge, mode_id=1, value=0
+add_param_hydrostatic:  dof=surge, mode_id=1, value=0
+
+// matlab model for reference:
+//  propelled_surge_model=[abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_35) ... % upper rudder
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_44) ... % lower rudder
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_53) ...   % port canard
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_62) ...   % stbd canard
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_rpm_17) ...   % port thrust
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_rpm_26) ...   % stbd thrust
+//  temp_data_propelled.calc_PitchRate ...
+//  sind(temp_data_propelled.fs_FRONTSEAT_PITCH*180/pi) ...
+//  sind(temp_data_propelled.fs_FRONTSEAT_ROLL*180/pi)];
+
+
+// -------------------------------- sway
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=2, linear=0.192835455101877, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=3, linear=-0.195418110618899, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-0.218637999198261
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=0.219698379076785
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=8, linear=-0.0000324160595212659, quadratic=0, cubic=0, quartic=0, abs_linear=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=9, linear=0.00000280933507079765, quadratic=0, cubic=0, quartic=0, abs_linear=0
+add_param_p:            dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=sway, mode_id=1, linear=0.00131521171914990, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=sway, mode_id=1, linear=-0.000596629971354296, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=sway, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_constant:     dof=sway, mode_id=1, value=0
+add_param_sinroll:      dof=sway, mode_id=1, value=0
+add_param_cosroll:      dof=sway, mode_id=1, value=0
+add_param_sinpitch:     dof=sway, mode_id=1, value=0
+add_param_cospitch:     dof=sway, mode_id=1, value=0
+add_param_sinheading:   dof=sway, mode_id=1, value=0
+add_param_cosheading:   dof=sway, mode_id=1, value=0
+add_param_hydrostatic:  dof=sway, mode_id=1, value=0
+
+// matlab model for reference:
+//  propelled_sway_model=[temp_data_propelled.fs_ACTUATOR_DATA_angle_35 ... % upper rudder
+//  temp_data_propelled.fs_ACTUATOR_DATA_angle_44 ... % lower rudder
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_53) ...   % port canard
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_62) ...   % stbd canard
+//  (temp_data_propelled.fs_ACTUATOR_DATA_rpm_17) ...   % port thrust
+//  (temp_data_propelled.fs_ACTUATOR_DATA_rpm_26) ...   % stbd thrust
+//  temp_data_propelled.calc_PitchRate ...
+//  temp_data_propelled.calc_HeadingRate];
+
+// -------------------------------- heave
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=2, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=0.0123062269989152
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=3, linear=0, quadratic=0, cubic=0, quartic=0, abs_linear=-0.0135784413358167
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=15, linear=-0.324501712948986, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=16, linear=0.324114995001937, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=8, linear=0.0000781745870653706, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=9, linear=-0.000547289204783151, quadratic=0, cubic=0, quartic=0
+add_param_p:            dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_q:            dof=heave, mode_id=1, linear=-0.0147352483399783, quadratic=0, cubic=0, quartic=0
+add_param_r:            dof=heave, mode_id=1, linear=0.000408813185603163, quadratic=0, cubic=0, quartic=0
+add_param_pq:           dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pr:           dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qr:           dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_pdot:         dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_qdot:         dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_rdot:         dof=heave, mode_id=1, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_ddot:         dof=heave, mode_id=1, linear=0.0156610375644979
+add_param_constant:     dof=heave, mode_id=1, value=0
+add_param_sinroll:      dof=heave, mode_id=1, value=0
+add_param_cosroll:      dof=heave, mode_id=1, value=0
+add_param_sinpitch:     dof=heave, mode_id=1, value=0
+add_param_cospitch:     dof=heave, mode_id=1, value=-0.00745147247099101
+add_param_sinheading:   dof=heave, mode_id=1, value=0
+add_param_cosheading:   dof=heave, mode_id=1, value=0
+add_param_hydrostatic:  dof=heave, mode_id=1, value=0
+
+// matlab model for reference:
+//  propelled_heave_model=[abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_35) ... % upper rudder
+//  abs(temp_data_propelled.fs_ACTUATOR_DATA_angle_44) ... % lower rudder
+//  (temp_data_propelled.fs_ACTUATOR_DATA_angle_53) ...   % port canard
+//  (temp_data_propelled.fs_ACTUATOR_DATA_angle_62) ...   % stbd canard
+//  (temp_data_propelled.fs_ACTUATOR_DATA_rpm_17) ...   % port thrust
+//  (temp_data_propelled.fs_ACTUATOR_DATA_rpm_26) ...   % stbd thrust
+//  temp_data_propelled.calc_PitchRate ...
+//  temp_data_propelled.calc_HeadingRate ...
+//  temp_data_propelled.calc_DepthRate ...
+//  cosd(temp_data_propelled.fs_FRONTSEAT_PITCH*180/pi)];
+
+
+add_max_speed:          dof=surge, mode_id=1, value=3.5
+add_min_speed:          dof=surge, mode_id=1, value=0.0
+add_max_speed:          dof=sway,  mode_id=1, value=0.1
+add_min_speed:          dof=sway,  mode_id=1, value=-0.1
+add_max_speed:          dof=heave, mode_id=1, value=0.1
+add_min_speed:          dof=heave, mode_id=1, value=-0.1
+
+// pHM_BasicModel evaluates every actuator it has seen in every mode, so each mode lists the
+// other mode's actuators with zero coefficients
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0
