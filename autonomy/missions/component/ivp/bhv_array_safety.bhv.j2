@@ -1,0 +1,26 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_MemoryTurnLimit
+{
+  name = turn_limit
+  pwt = 600
+  memory_time = 30
+  turn_range  = 45
+  condition = (MODE == MISSION)
+}
+ Behavior = BHV_PeriodicSurface
+{
+  name            = surface_for_gps
+  pwt = 500
+  period          = 1800
+  speed_to_surface = 1.5
+  zero_speed_depth = 1
+  pending_status_var = PENDING_SURFACE
+  ascent_grade  = fullspeed
+  max_time_at_surface = 30
+  mark_variable   = GPS_UPDATE_RECEIVED
+  updates         = GPS_CONFIGURATION
+  condition       = MISSION_STATE != PROSECUTE
+  condition       = (DEPLOY_MISSION != RACETRACK) or (((DEPLOY_MISSION = RACETRACK) and (IN_TRACK = FALSE)) or (ALREADY_STARTED = true))
+  activeflag = ALREADY_STARTED = true
+  inactiveflag = ALREADY_STARTED = false
+}

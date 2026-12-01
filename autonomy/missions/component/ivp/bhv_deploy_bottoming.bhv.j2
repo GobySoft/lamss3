@@ -1,0 +1,36 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_ConstantBuoyancy
+{
+  name      = bottoming_buoyancy
+  buoyancy = -5.0
+  duration  = no-time-limit
+  condition = (MODE == BOTTOMING) or (MODE == TOUCHDOWN)
+}
+Behavior = BHV_ConstantAltitude
+{
+  name      = bottoming_depth
+  altitude  = 0.5
+  duration  = no-time-limit
+  condition = (MODE == BOTTOMING) or (MODE == TOUCHDOWN)
+}
+Behavior = BHV_ConstantSpeed
+{
+  name      = bottoming_speed
+  speed = 0
+  duration  = no-time-limit
+  condition = (MODE == BOTTOMING) or (MODE == TOUCHDOWN)
+}
+Behavior = BHV_ConstantHeading
+{
+  name      = bottoming_heading
+  updates   = TOUCHDOWN_HEADING
+  duration  = no-time-limit
+  condition = (MODE == BOTTOMING) or (MODE == TOUCHDOWN)
+}
+Behavior = BHV_ConstantBuoyancy
+{
+  name      = liftoff_buoyancy
+  buoyancy = 5.0
+  duration  = no-time-limit
+  condition = (MODE == LIFTOFF)
+}

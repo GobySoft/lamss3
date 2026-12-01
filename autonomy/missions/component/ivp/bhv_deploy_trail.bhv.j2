@@ -1,0 +1,36 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set topside = component.mission_manager.topside %}
+Behavior = BHV_Trail
+{
+  name = trail_collaborator
+  contact =          {{ topside | upper }}
+  trail_range =      300
+  trail_angle =      315
+  trail_angle_type = absolute
+  radius = 10
+  nm_radius = 50
+  pwt_outer_dist = 2000
+  extrapolate = true
+  decay = 60,120
+  updates   =      TRAIL_CONFIG
+  condition =      (MODE == TRAIL)
+  runflag   =      TRAILING = TRUE
+  idleflag   =     TRAILING = FALSE
+  activeflag =     ACTIVE_TRAIL = TRUE
+  inactiveflag =   ACTIVE_TRAIL = FALSE
+}
+Behavior = BHV_Loiter
+{
+  name      = trail_idle_loiter
+  pwt       =        100
+  speed     =        1.6
+  radius    =        50.0
+  nm_radius =       100.0
+  updates   =        SENSOR_DEPLOY
+  center_activate =  true
+  duration  =        no-time-limit
+  clockwise =        false
+  acquire_dist =     40
+  condition = (MODE == TRAIL)
+  condition = (ACTIVE_TRAIL = FALSE)
+}

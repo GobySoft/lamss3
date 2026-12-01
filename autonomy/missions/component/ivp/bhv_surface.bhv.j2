@@ -1,0 +1,21 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_GoToDepth
+{
+  name          = surface_depth
+  pwt           = 100
+   depth = 0.5
+  arrival_delta = 1
+  perpetual 	= true
+  condition = (MODE == SURFACING)
+  endflag       = MISSION_STATE = ALLSTOP
+  endflag       = GOTO_SURFACE = FALSE
+  endflag       = SONAR_CONTROL = OFF
+}
+Behavior = BHV_ConstantSpeed
+{
+  name          = surface_speed
+  pwt           = 100
+   speed        = 1.0
+  duration	= no-time-limit
+  condition     = (MODE == SURFACING)
+}

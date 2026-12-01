@@ -1,0 +1,13 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_MaintainHeading
+{
+  name       = maintain_heading
+  pwt        = 400
+  condition  = (DEPLOY_MISSION = RACETRACK) and (PERIODIC_ASCEND = true)
+  nostarve   = PERIODIC_ASCEND, 30
+  duration   = 600
+         heading = on_active
+       peakwidth = 20
+       basewidth = 160
+     summitdelta = 95
+}
