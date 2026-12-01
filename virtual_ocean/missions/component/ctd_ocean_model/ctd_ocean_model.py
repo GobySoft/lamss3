@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """uSimCTD_OceanModel: the vehicle's CTD (CTD_TEMPERATURE, CTD_SALINITY, CTD_SOUND_VELOCITY) from
 the environment's `ocean_model` (`kind`, `ts_file` in the lamss-virtual-ocean bucket) at the
-vehicle's position. It reads NAV_DATA, so it belongs on the platform's main subsystem."""
+vehicle's position. It reads NAV_DATA, so an environment places it on the platform's main subsystem
+(`platform_components`)."""
 
 from lamss.mission import Component
 
