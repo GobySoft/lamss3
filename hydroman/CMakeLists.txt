@@ -8,8 +8,7 @@ if(NOT _in_tree)
   find_package(lamss_core REQUIRED)
   include(LamssToolbox)
 endif()
-# mit: the hydroman variant extends its mbat cruise and Bluefin 21 platforms
-lamss_toolbox(NAME hydroman REQUIRES core autonomy virtual_ocean sonar mit)
+lamss_toolbox(NAME hydroman REQUIRES core)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/LamssHydroMAN.cmake)
 
