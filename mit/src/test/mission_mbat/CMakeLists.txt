@@ -11,7 +11,7 @@ lamss_add_pytest(lamss_mit_mission_mbat_generate ${CMAKE_CURRENT_SOURCE_DIR}/tes
 lamss_add_pytest(lamss_mit_mission_mbat_check_loiter_waypoints
   ${CMAKE_CURRENT_SOURCE_DIR}/test_check_loiter_waypoints.py)
 
-option(LAMSS_MIT_MBAT_CI_TEST "Run the mbat mission test at warp 2 (about 6 minutes)" OFF)
+option(LAMSS_MIT_MBAT_MISSION_TESTS "Run the mbat mission tests: ci at warp 2 (about 6 minutes) and two_auv (about 4)" OFF)
 option(LAMSS_MIT_MBAT_REALTIME_TEST "Also run the mbat mission test at warp 1 (about 10 minutes)" OFF)
 
 find_program(LAMSS_SUPERVISORD supervisord)
@@ -20,7 +20,7 @@ find_program(LAMSS_MOOSDB MOOSDB)
 find_program(LAMSS_GOBY_LOG_TOOL goby_log_tool)
 if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   set(_test ${PROJECT_SOURCE_DIR}/missions/cruise/mbat/test/mbat.yml)
-  if(LAMSS_MIT_MBAT_CI_TEST)
+  if(LAMSS_MIT_MBAT_MISSION_TESTS)
     lamss_add_mission_test(NAME lamss_mit_mission_mbat_ci CRUISE mbat VARIANT ci TIMEOUT 900 TEST ${_test})
     if(LAMSS_GOBY_LOG_TOOL)
       find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -37,12 +37,12 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
       set_tests_properties(lamss_mit_mission_mbat_ci_bearing lamss_mit_mission_mbat_ci_waypoints
         PROPERTIES FIXTURES_REQUIRED mbat_ci_logs)
     endif()
-    set_tests_properties(lamss_mit_mission_mbat_ci PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_two_auv CRUISE mbat VARIANT two_auv TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/two_auv.yml)
+    # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
+    set_tests_properties(lamss_mit_mission_mbat_ci lamss_mit_mission_mbat_two_auv
+      PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
-  lamss_add_mission_test(NAME lamss_mit_mission_mbat_two_auv CRUISE mbat VARIANT two_auv TIMEOUT 900
-    TEST ${CMAKE_CURRENT_SOURCE_DIR}/two_auv.yml)
-  # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
-  set_tests_properties(lamss_mit_mission_mbat_two_auv PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   if(LAMSS_MIT_MBAT_REALTIME_TEST)
     lamss_add_mission_test(NAME lamss_mit_mission_mbat CRUISE mbat TIMEOUT 1200 TEST ${_test})
     set_tests_properties(lamss_mit_mission_mbat PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)

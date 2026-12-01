@@ -92,7 +92,7 @@ flowchart LR
 
    *This section written by Claude*
 
-   Status: done, with the `mass_bay` environment rather than a synthetic one (its grid is in the repository). The `ci` variant sets `warp` to 2, and the whole test (all of M1's steps) takes about 6 minutes. uSimPassiveSonar is the limit: at warp 10 it made 85% of its frames locally, and at warp 5 on CI (four shared cores) 55%, after which the bearing tracker held a stale bearing and the track was 48° off. With `-DLAMSS_MIT_MBAT_CI_TEST=ON` ctest runs it with the bearing and waypoint checks; the real-time test is `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON`. Under warp, pLamssMissionManager aborted the deploy at once, because it compared MOOS's warped clock with a navigation timestamp on another clock; fixed. `lamss mission test` now fails a test during which a process exited, and goby_liaison's commander offers the cruise's `commands` (`LAMSS_DEPLOY` for mbat).
+   Status: done, with the `mass_bay` environment rather than a synthetic one (its grid is in the repository). The `ci` variant sets `warp` to 2, and the whole test (all of M1's steps) takes about 6 minutes. uSimPassiveSonar is the limit: at warp 10 it made 85% of its frames locally, and at warp 5 on CI (four shared cores) 55%, after which the bearing tracker held a stale bearing and the track was 48° off. With `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` ctest runs it with the bearing and waypoint checks; the real-time test is `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON`. Under warp, pLamssMissionManager aborted the deploy at once, because it compared MOOS's warped clock with a navigation timestamp on another clock; fixed. `lamss mission test` now fails a test during which a process exited, and goby_liaison's commander offers the cruise's `commands` (`LAMSS_DEPLOY` for mbat).
 
 ## Acceptance
 
@@ -120,7 +120,7 @@ Status of the checks above, all in `lamss_mit_mission_mbat_ci` unless noted:
 
 *This section written by Claude*
 
-CI does not run `lamss_mit_mission_mbat_ci` (nor its `_bearing` and `_waypoints` checks) for now: at about 6 minutes, held alone by the `lamss_mit_sonar_sim` lock, it dominated every `build-all` job. `-DLAMSS_MIT_MBAT_CI_TEST=ON` runs it. To do: turn it back on by default once the mission tests are faster, for example by running uSimPassiveSonar at a higher warp, shortening the settle and loiter waits, or giving it a CI job of its own.
+CI does not run the mbat mission tests for now: `lamss_mit_mission_mbat_ci` (with its `_bearing` and `_waypoints` checks, about 6 minutes) and `lamss_mit_mission_mbat_two_auv` (about 4), each held alone by the `lamss_mit_sonar_sim` lock, dominated every `build-all` job. `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` runs them. To do: turn them back on by default once the mission tests are faster, for example by running uSimPassiveSonar at a higher warp, shortening the settle and loiter waits, or giving them a CI job of their own.
 
 ## M2: MBAT variants
 
