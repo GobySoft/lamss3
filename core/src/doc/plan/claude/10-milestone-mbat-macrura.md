@@ -82,7 +82,7 @@ flowchart LR
 
    *This section written by Claude*
 
-   Status: done over UDP rather than netsim. `core`'s `acomms` component runs `pAcommsHandler` with `DRIVER_UDP` and the cruise's MAC slots and messages (`lamss_status` from `core`, `lamss_deploy` from `autonomy`, ported from `missions-lamss`), and replaces `pInitializer` with Goby initializers. The test checks macrura's status reaches resolution (and its Liaison map) and that a `LAMSS_DEPLOY` from resolution sends macrura to 25 m. A netsim implementation of `acomms` is left for M2; `pViewMessage` drawing the op box is not checked yet.
+   Status: done over UDP rather than netsim. `core`'s `acomms` component runs `pAcommsHandler` with `DRIVER_UDP` and the cruise's MAC slots and messages (`lamss_status` from `core`, `lamss_deploy` from `autonomy`, ported from `missions-lamss`), and replaces `pInitializer` with Goby initializers. The test checks macrura's status reaches resolution (and its Liaison map) and that a `LAMSS_DEPLOY` from resolution sends macrura to 25 m. The netsim implementation of `acomms` is M2's `netsim` variant; `pViewMessage` drawing the op box is not checked yet.
 4. **Passive sonar**: `uSimTargets` + `uSimPassiveSonar` produce BTR, the chain produces a track, `pLamssTrackManager` publishes a contact report to topside.
 
    *This section written by Claude*
@@ -137,7 +137,7 @@ M2 is done when `irminger` is also expressed as a cruise reusing the same platfo
 
 *This section written by Claude*
 
-Order of the remaining M2 work (2026-12-01): `hybrid` then `hybrid_hydroman`; environment data fetching from the bucket, then `hycom`; `displays`; `irminger` (perhaps on the global HYCOM files); `runtime` and `bellhop`'s acoustic link through netsim.
+Order of the remaining M2 work (2026-12-01): `hybrid` then `hybrid_hydroman`; environment data fetching from the bucket, then `hycom`; `displays`; `irminger` (perhaps on the global HYCOM files); `runtime`.
 
 *This section written by Claude*
 
@@ -146,7 +146,8 @@ Status:
 | Variant | Status |
 |---|---|
 | `two_auv` | done. `unicorn` (modem 3) and `macrura` are both `mit_bluefin21` platforms, which hold the towed array, acomms and `sensor_sim` that the two share, as in the old `auv/macrura` and `auv/unicorn` configs. The fleet variant launches unicorn and its initial loiter 600 m east of macrura's; the cruise variant adds its 12 s slot. `lamss_mit_mission_mbat_two_auv` (real time, about 4 minutes) checks both vehicles dive and report to resolution, and that a deploy addressed to unicorn moves only unicorn. |
-| `bellhop` | done for the sonar: iBellhop in Macrura's `sensor_sim` with `passive_sonar_sim.bellhop` on, its environment from the cruise's; `bellhop.exe` and `toasc.exe` built from the Acoustics Toolbox's BELLHOP sources, carried in `virtual_ocean/src/thirdparty/at` (two fixes: 1024-character file roots, and `ReduceStep2D`'s step `INTENT(INOUT)`, without which gfortran 13 builds a BELLHOP whose rays never advance). The mbat test passes with it (track bearing within 1°). Not yet: the acoustic link through netsim (`topside/net_sim`), which needs netsim's network simulation in mbat first. |
+| `bellhop` | done for the sonar: iBellhop in Macrura's `sensor_sim` with `passive_sonar_sim.bellhop` on, its environment from the cruise's; `bellhop.exe` and `toasc.exe` built from the Acoustics Toolbox's BELLHOP sources, carried in `virtual_ocean/src/thirdparty/at` (two fixes: 1024-character file roots, and `ReduceStep2D`'s step `INTENT(INOUT)`, without which gfortran 13 builds a BELLHOP whose rays never advance). The mbat test passes with it (track bearing within 1°). The acoustic link through netsim is the `netsim` variant. |
+| `netsim` | done: the acoustic link through netsim, a variant of its own so that `udp` acomms stay the default. Resolution gains a `net_sim` subsystem (netsim_manager, netsim_udp, netsim_goby_moos_gateway, uSimModemNetwork and iBellhop, from the old `topside/net_sim`), and both platforms' acomms are `virtual_ocean`'s `netsim` implementation: `pAcommsHandler`'s UDP driver sends to netsim_udp on an allocated port, and macrura's iNetSimManager reports its `NODE_REPORT` to netsim_manager; resolution holds station at the gateway buoy. netsim_udp delivers each packet after the travel time of the strongest BELLHOP ray (0.54–0.60 s from about 800 m). `lamss_mit_mission_mbat_netsim` (real time, about 2 minutes) checks macrura's status reaches resolution and a deploy reaches macrura through it. Not ported: the 25 kHz listen modem (`netsim_udp_25kHz`), the ICEX modems and range tables, the `gps_out` serial ports and the `modem_performance` (MPP) options. |
 | `hydroman` | done (needs the `hydroman` toolbox). Macrura gains a `nav` subsystem running HydroMAN 3, `iHydroMAN_LAMSS` on main and `uSimDVL` in `frontseat_sim`; iFrontSeat stops publishing `NAV_*` and the mission manager publishes HydroMAN's solution. `lamss_mit_mission_mbat_hydroman` (registered only when `hydroman` is active, about 2 minutes) checks that Macrura, navigating on HydroMAN alone, dives to 15 m and holds its loiter. Built at HydroMAN `ad303df` (2025-07-14). |
 
 ## M3: ICEX20
