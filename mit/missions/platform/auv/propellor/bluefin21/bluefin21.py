@@ -4,7 +4,7 @@
 simulation frontseat_sim stands in for the vehicle, and sensor_sim simulates the array and the
 targets it hears, linked to main by pMOOSLink. At run time iDurip records the array."""
 
-from lamss.mission import Subsystem
+from lamss.mission import Subsystem, optional
 
 from missions.component.acomms.udp import UdpAcomms
 from missions.component.auv_behaviors import AuvBehaviors
@@ -24,11 +24,12 @@ from missions.platform.auv.propellor import Propellor
 SENSOR_SIM_LINK = MoosLink(
     inputs=["NAV_X", "NAV_Y", "NAV_Z", "NAV_DEPTH", "NAV_HEADING", "NAV_YAW", "NAV_SPEED", "NAV_PITCH",
             "NAV_ROLL", "NAV_LAT", "NAV_LONG", "LAT_ORIGIN", "LONG_ORIGIN", "VEHICLE_NAME",
-            "SONAR_CONTROL", "TGT_STATE_IN"],
+            "SONAR_CONTROL", "TGT_STATE_IN", "NODE_REPORT"],
     outputs=["SONAR_DIR", "SONAR_FILE_NUM", "SONAR_FILENAME"])
 
 FRONTSEAT_SIM = [Interprocess, Health, Logging, BluefinFrontseatSim, GpsSim]
-SENSOR_SIM_COMPONENTS = [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK]
+SENSOR_SIM_COMPONENTS = [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK,
+                         optional("viewer")]
 SENSOR_SIM = Subsystem("sensor_sim", SENSOR_SIM_COMPONENTS, mode="sim")
 
 

@@ -18,6 +18,8 @@ lm m sim mbat                                     # prints the supervisord and g
 
 Open goby_liaison, which runs on resolution, and select the Map tab. About 30 s after start, macrura dives to 15 m and loiters 200 m around the deploy point (0, 0). Its position on the map is updated each time a status arrives over acomms, every 24 s. With `gui` active and a display, pMarineViewer also shows resolution's MOOS view.
 
+macrura's `sensor_sim` has a goby_liaison too, the third `map:` address: it shows the simulated targets (`tgt_<n>_sim`) where they really are, beside macrura, as the old configuration's sensor_sim pMarineViewer did.
+
 To turn macrura's sonar on, send a deploy command from goby_liaison's Commander: `lamss.autonomy.LAMSS_DEPLOY` with `_rcv_id: 4`, `Sonar_Control: SONAR_CONTROL_ON`, `Sonar_Process: SONAR_PROCESS_ON`, and the loiter values above. Within a few minutes the track `macrura_track_0` appears on the map, north-east of macrura.
 
 ```sh
@@ -184,7 +186,7 @@ ctest registers them as `lamss_mit_mission_mbat_spermwhale_hydroman` and `_morph
 | `resolution_main` | pViewMessage, pAcommsHandler; with `gui`, goby_liaison and pMarineViewer |
 | `macrura_main` (and `unicorn_main`) | pViewMessage, pNodeReporter, pLamssMissionManager, pBasicContactMgr, pHelmIvP, iFrontSeat_bluefin, pAcommsHandler, pLamssAEL, pLamssCBF, pLamssBearingTracker, pGeoTracker, pLamssTrackManager; with `gui`, goby_liaison |
 | `macrura_frontseat_sim` (and `unicorn_…`) | uMVS_Bluefin, pMarinePID, iBackSeatServer, pEchoVar, uSimGPS, iNoaaBathy |
-| `macrura_sensor_sim` (and `unicorn_…`) | uSimTargets, uSimTowedArray, uSimNoiseCovariance, uSimPassiveSonar, sonar_data_cleaner, pMOOSLink |
+| `macrura_sensor_sim` (and `unicorn_…`) | uSimTargets, uSimTowedArray, uSimNoiseCovariance, uSimPassiveSonar, sonar_data_cleaner, pMOOSLink; with `gui`, goby_liaison |
 
 ## Acomms messages
 

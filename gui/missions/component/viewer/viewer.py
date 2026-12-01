@@ -1,7 +1,8 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
 """goby_liaison and, while the MOOS apps run on a topside, pMarineViewer when it is installed and
-there is a display to show it on (or `marine_viewer: true`)."""
+there is a display to show it on (or `marine_viewer: true`). Liaison's Commander offers the cruise's
+commands only in a subsystem with acomms."""
 
 import os
 import shutil
@@ -29,6 +30,10 @@ class Viewer(Component):
             topside = self.platform.params.get("type") == "topside"
             return topside and moos and bool(display) and shutil.which("pMarineViewer") is not None
         return setting and moos
+
+    def derived(self):
+        # the Commander's messages go out through the subsystem's acomms
+        return {"commander": any(c.name == "acomms" for c in self.subsystem.components)}
 
     def links(self):
         host = self.params["http_address"]
