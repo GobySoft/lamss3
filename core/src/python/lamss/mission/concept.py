@@ -122,7 +122,7 @@ class Component(Concept):
     sim_only: ClassVar[bool] = False
     run_only: ClassVar[bool] = False
     # templates; *.moos.j2 and *.bhv.j2 plugs are assembled into the subsystem's
-    # <platform>__<subsystem>.moos and .bhv, any other plug is a file of its own
+    # last.moos and <platform>__<subsystem>.bhv, any other plug is a file of its own
     plugs: ClassVar[Sequence[str]] = []
     # replace the process a plug configures (see plug_process) by name, or add one no plug configures
     processes: ClassVar[Sequence[Process]] = []

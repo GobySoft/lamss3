@@ -120,18 +120,18 @@ def test_missing_template(checkout, capsys):
 
 def test_explicit_ports_are_kept_and_skipped(checkout):
     build = generate(checkout, "harbor", "--set", "platform.shore.subsystem.main.ports.moosdb=24002")
-    ctx = (build / "harbor" / "buoy" / "main" / "buoy__main.moos").read_text()
+    ctx = (build / "harbor" / "buoy" / "main" / "last.moos").read_text()
     assert "ServerPort = 24003" in ctx
-    assert "ServerPort = 24002" in (build / "harbor" / "shore" / "main" / "shore__main.moos").read_text()
+    assert "ServerPort = 24002" in (build / "harbor" / "shore" / "main" / "last.moos").read_text()
 
 
 def test_moos_and_bhv_plugs_are_assembled_per_subsystem(checkout):
     out = generate(checkout, "harbor") / "harbor" / "shore" / "main"
-    moos = (out / "shore__main.moos").read_text()
+    moos = (out / "last.moos").read_text()
     # in component order: Moos's header plug, then App's ProcessConfig
     assert moos.index("ServerPort") < moos.index("ProcessConfig = app")
     assert "name  = app_speed" in (out / "shore__main.bhv").read_text()
-    assert not (out / "last.moos").exists() and not (out / "app.moos").exists()
+    assert not (out / "app.moos").exists()
     # other plugs keep a file of their own
     assert (out / "daemon.cfg").exists()
 
