@@ -385,6 +385,16 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _pycache_in_build() -> None:
+    """Compile the missions trees' modules into build/pycache, not beside them, unless
+    PYTHONPYCACHEPREFIX already chose a place."""
+    if sys.pycache_prefix is None:
+        try:
+            sys.pycache_prefix = str(workspace.find_root() / "build" / "pycache")
+        except MissionError:
+            pass
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = parser()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -398,6 +408,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not getattr(args, "func", None):
         p.print_help()
         return 0
+    _pycache_in_build()
     try:
         return args.func(args)
     except MissionError as e:

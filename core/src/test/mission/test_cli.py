@@ -62,3 +62,12 @@ def test_explain_patterns_and_all(tmp_path, monkeypatch, capsys):
     assert any(l.startswith("platform.glider = Glider ") and "listed Pair.platforms" in l for l in lines)
     status, _, err = run(tmp_path, monkeypatch, capsys, "show", "trial", "--explain", "nope.*")
     assert status == 1 and "no key matches" in err
+
+
+def test_missions_compile_into_build(tmp_path, monkeypatch, capsys):
+    write_tree(tmp_path, BASIC)
+    monkeypatch.setattr("sys.pycache_prefix", None)
+    monkeypatch.setattr("sys.dont_write_bytecode", False)
+    assert run(tmp_path, monkeypatch, capsys, "list")[0] == 0
+    assert not list(tmp_path.rglob("__pycache__"))
+    assert list((tmp_path / "build" / "pycache").rglob("glider*.pyc"))

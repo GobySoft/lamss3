@@ -118,7 +118,8 @@ ToolboxList::ToolboxList(const std::string& text) : lines_(split_lines(text)) {}
 ToolboxList ToolboxList::read(const fs::path& file)
 {
     if (!fs::exists(file))
-        return ToolboxList();
+        return ToolboxList("# Active toolboxes, one per line. core is always active.\n"
+                           "# Managed by `lamss toolbox`; hand-editable. Not tracked by git.\n");
     return ToolboxList(read_file(file));
 }
 

@@ -15,6 +15,7 @@ lm b --configure               # force a reconfigure
 
 - **Reconfiguring** happens by itself when `.lamss/toolboxes` is newer than `build/CMakeCache.txt`, so activating a toolbox is enough.
 - **Install prefix:** `build/usr` mirrors `/usr`. The shell environment from [`lamss env`](env.md) puts its `bin`, `lib` and Python directories on the search paths.
+- **Python bytecode** of the lamss Python package and the missions trees goes to `build/pycache` (`PYTHONPYCACHEPREFIX`, set by `lamss mission` and `lamss docs`), not into `__pycache__` directories beside the sources, so `lamss clean` removes it too.
 - **Parallelism:** `-j N` sets the build jobs; the default is the number of processors. On machines with less than about 2 GB of memory per processor, lower it (GobySoft/lamss3#33).
 - **Output** is CMake's and Ninja's, streamed as it comes; the exit status is CMake's.
 
