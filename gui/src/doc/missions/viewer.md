@@ -16,15 +16,17 @@ lm m sim example
 | `http_address` | `localhost` | address goby_liaison serves on; `0.0.0.0` for other computers |
 | `marine_viewer` | `auto` | run `pMarineViewer`: `auto`, `true` or `false` |
 | `map_zoom` | 12 | initial zoom of goby_liaison's Map tab, centred on the cruise datum |
+| `map_show_age`, `map_show_depth` | `true` | start the Map tab with its Show age and Show depth boxes ticked |
 
 | Process | Command | Configuration |
 |---|---|---|
 | `goby_liaison` | `goby_liaison goby_liaison.pb.cfg` | [`goby_liaison.pb.cfg.j2`](../../../missions/component/viewer/goby_liaison.pb.cfg.j2) |
 | `pMarineViewer` | `pMarineViewer last.moos` | [`pMarineViewer.moos.j2`](../../../missions/component/viewer/pMarineViewer.moos.j2), a plug of the subsystem's MOOS file |
 
-- It requires the [`interprocess`](../../../../core/src/doc/missions/components.md#interprocess) component and needs a port, `liaison`, [allocated](../../../../docs/missions/templates.md#ports) from the `http` port range (50000 by default, away from MOOS's 9000s); `lm m show <cruise>` prints it as the subsystem's `ports.liaison`, and goby_liaison serves on `http://<http_address>:<port>/`.
+- It requires the [`interprocess`](../../../../core/src/doc/missions/components.md#interprocess) component and needs a port, `liaison`, [allocated](../../../../docs/missions/templates.md#ports) from the `http` port range (50000 by default, away from MOOS's 9000s); `lm m show <cruise>` prints it as the subsystem's `ports.liaison`, and goby_liaison serves on `http://<http_address>:<port>/`. `lm m sim` and `lm m run` print the Map tab's address, `http://<http_address>:<port>/map`, for each subsystem with a viewer (`localhost` when `http_address` is `0.0.0.0`).
 - goby_liaison answers health requests, so the [`health`](../../../../core/src/doc/missions/components.md#health) component expects it. Its access log and its commander database are in the subsystem's run directory.
-- `pMarineViewer` runs only with `interprocess.moos` on. With `auto` it also needs a display (`DISPLAY` or `WAYLAND_DISPLAY`) and `pMarineViewer` on `PATH` when the mission is **generated**; `true` runs it regardless. Since this depends on the shell that generates, set `marine_viewer` explicitly where the output must not vary:
+- In simulation every `auv` carries a viewer too ([platforms](../../../../core/src/doc/missions/platforms.md)), so each vehicle has its own goby_liaison.
+- `pMarineViewer` runs only with `interprocess.moos` on. With `auto` it runs only on a topside, so that a mission opens one window, and it also needs a display (`DISPLAY` or `WAYLAND_DISPLAY`) and `pMarineViewer` on `PATH` when the mission is **generated**; `true` runs it regardless. Since this depends on the shell that generates, set `marine_viewer` explicitly where the output must not vary:
 
   ```sh
   lm m sim example --set platform.topside.subsystem.main.component.viewer.marine_viewer=false

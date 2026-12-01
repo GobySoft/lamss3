@@ -186,14 +186,24 @@ def launch(args: argparse.Namespace, mission: Mission, layout: render.Layout) ->
     conf = layout.supervisord_conf(mission.mode)
     if args.foreground:
         print(f"  web:     {style.command(url)}", flush=True)
+        print_links(selected)
         return supervisor.run_foreground(layout, conf, args.wait)
     programs = supervisor.start(layout, conf, args.wait)
     print(style.good(f"{layout.instance}: {len(programs)} processes RUNNING"))
     print(f"  web:     {style.command(url)}")
+    print_links(selected)
     print(f"  logs:    {(layout.run / 'log').resolve()}")
     print(f"  status:  {style.command(f'lamss mission status {layout.instance}')}")
     print(f"  stop:    {style.command(f'lamss mission stop {layout.instance}')}")
     return 0
+
+
+def print_links(selected: Sequence[render.Selected]) -> None:
+    for sel in selected:
+        for component in sel.subsystem.components:
+            where = style.note(f"{sel.platform.name}/{sel.subsystem.name}")
+            for label, url in component.links().items():
+                print(f"  {label + ':':<8} {style.command(url)}  {where}", flush=True)
 
 
 def cmd_sim(args: argparse.Namespace) -> int:

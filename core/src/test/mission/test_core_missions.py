@@ -105,3 +105,25 @@ def test_every_value_of_the_example_explains():
         assert [k for k, e in explained.items() if e.location is None] == ["mode", "variant"]
         assert explained["platform.topside.subsystem.main.ports.moosdb"].source == "cruise.port_base"
         assert explained["platform.topside.subsystem.main.component.interprocess.community"].kind == "derived"
+
+
+def test_viewer_links_to_the_map_with_age_and_depth_on(tmp_path):
+    mission = resolve(registry("gui"), "example")
+    topside = next(s for s in mission.platform("topside").resolved_subsystems if s.name == "main")
+    viewer = next(c for c in topside.components if c.name == "viewer")
+    port = topside.allocated_ports["liaison"]
+    assert viewer.links() == {"map": f"http://localhost:{port}/map"}
+    out = write(mission, tmp_path)
+    liaison = out[Path("topside/main/goby_liaison.pb.cfg")]
+    assert "show_age: true" in liaison and "show_depth: true" in liaison
+
+
+def test_marine_viewer_auto_is_for_topsides_only(monkeypatch):
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/" + name)
+    mission = resolve(registry("gui"), "example")
+    viewer = next(c for s in mission.platform("topside").resolved_subsystems for c in s.components
+                  if c.name == "viewer")
+    assert viewer.marine_viewer()
+    viewer.platform.params["type"] = "auv"
+    assert not viewer.marine_viewer()

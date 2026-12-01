@@ -121,7 +121,7 @@ example (/home/me/lamss3/core/missions/run/example) http://127.0.0.1:51000/:
 $ lm m tail -f goby_coroner
 ```
 
-The web page shows the same and can stop and restart single processes. Every process's output is in the logs directory, under `topside/main/`, and `goby_logger`'s log of the Goby messages beside it.
+The web page shows the same and can stop and restart single processes. With `gui` active, `lm m sim` also prints the address of each goby_liaison's Map tab (`map:     http://localhost:50000/map  topside/main`). Every process's output is in the logs directory, under `topside/main/`, and `goby_logger`'s log of the Goby messages beside it.
 
 ## 4. Test
 
