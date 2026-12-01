@@ -58,9 +58,6 @@ paths:
   build: @ROOT@/extra/missions/build/harbor/buoy/main
   run: @ROOT@/extra/missions/run/harbor/buoy/main
   log: @ROOT@/extra/missions/run/harbor/log/buoy/main
-  data:
-    core: @ROOT@/core/missions/data
-    extra: @ROOT@/extra/missions/data
   proto_libs: []
 files:
   moos: last.moos

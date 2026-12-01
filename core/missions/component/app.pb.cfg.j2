@@ -8,7 +8,4 @@ app {
   simulation { time { use_sim_time: true warp_factor: {{ cruise.warp }} } }
 {%- endif %}
 }
-interprocess {
-  platform: {{ platform.name | pb_string }}
-  socket_name: {{ paths.run | socket_path("gobyd") | pb_string }}
-}
+{% include "interprocess/interprocess.pb.cfg.j2" -%}

@@ -47,7 +47,7 @@ The first match wins, in this order:
 
 1. the cruise class's directory, then those of its base classes: cruise-specific overrides (`cruise/harbor/daemon.cfg.j2` replaces every subsystem's `daemon.cfg`);
 2. the component class's directory, then those of its base classes, each followed by the directory at the same path in the other active toolboxes (last toolbox first): templates that belong to one component, which another toolbox can add to (`mit/missions/component/acomms/messages/` holds MIT's acomms messages);
-3. each active toolbox's `missions/templates/`, the last toolbox in `.lamss/toolboxes` first and `core` last: templates shared by several components.
+3. each active toolbox's `missions/component/`, the directory of the built-in `Component`, the last toolbox in `.lamss/toolboxes` first and `core` last: templates every component can include, such as core's `app.pb.cfg.j2`. A template there may include one beside a component by its path, as `app.pb.cfg.j2` includes `interprocess/interprocess.pb.cfg.j2`.
 
 A template may `{% include %}` or `{% extends %}` any template on the same path.
 
@@ -67,7 +67,7 @@ Templates for a subsystem see:
 | `subsystem` | this subsystem: `name`, `host`, `ports` and its `component`s |
 | `component` | this subsystem's components by name, each with its parameters |
 | `platforms` | every *other* platform, by name, for peer and modem tables |
-| `paths` | `root` (the checkout), `prefix` (the install prefix), `build`, `run` and `log` (this subsystem's directories), `data` (each toolbox's `missions/data`, by name) and `proto_libs` (the installed `liblamss_<toolbox>_protobuf.so` files) |
+| `paths` | `root` (the checkout), `prefix` (the install prefix), `build`, `run` and `log` (this subsystem's directories) and `proto_libs` (the installed `liblamss_<toolbox>_protobuf.so` files) |
 | `files` | the names of this subsystem's assembled files: `moos` (`last.moos`) and `bhv` |
 
 The renderer writes the context to `context.yaml` in the subsystem's directory before rendering anything, so you can see exactly what the templates saw. An abbreviated `shore/main/context.yaml`:
@@ -96,7 +96,6 @@ paths:
   build: /home/me/lamss3/extra/missions/build/harbor/shore/main
   run: /home/me/lamss3/extra/missions/run/harbor/shore/main
   log: /home/me/lamss3/extra/missions/run/harbor/log/shore/main
-  data: {core: /home/me/lamss3/core/missions/data, extra: /home/me/lamss3/extra/missions/data}
   proto_libs: []
 platforms:
   buoy: {name: buoy, type: buoy, modem_id: 2, subsystem: ...}
@@ -119,7 +118,7 @@ lamss mission: error: daemon.cfg.j2:9 for platform.shore.subsystem.main.componen
 | `utm` | `{zone, hemisphere, easting, northing}` (WGS84, metres) of a `{lat, lon}` dictionary | `{{ (cruise.datum \| utm).zone }}` → `19` |
 | `socket_path(name)` | `<directory>/<name>`, or a short path under `$TMPDIR/lamss-<uid>/` when that is too long for a unix socket | `{{ paths.run \| socket_path("gobyd") \| pb_string }}` |
 
-The fixture's shared template, [`fixtures/render/core/missions/templates/daemon.cfg.j2`](../../core/src/test/mission/fixtures/render/core/missions/templates/daemon.cfg.j2):
+The fixture's `Daemon` template, [`fixtures/render/core/missions/component/daemon/daemon.cfg.j2`](../../core/src/test/mission/fixtures/render/core/missions/component/daemon/daemon.cfg.j2):
 
 ```jinja
 platform: {{ platform.name | pb_string }}

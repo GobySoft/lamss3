@@ -42,7 +42,7 @@ mit/missions/
 An excerpt of the core, autonomy and mit trees. The mit classes, those of the [MBAT](../../mit/src/doc/missions/mbat.md) cruise, are loaded once the mit toolbox is active: `lamss toolbox activate mit`, which also activates the toolboxes it requires (autonomy, virtual_ocean and sonar).
 
 - The top-level directories are the concept kinds: `cruise/`, `fleet/`, `platform/`, `subsystem/`, `component/` and `environment/`. Their base classes are built into `lamss.mission`, so no toolbox defines `cruise/cruise.py`.
-- `templates/`, `data/`, `build/`, `log/`, `run/` and `test/` are reserved at any depth and hold no classes. Directories starting with `.` or `_` are skipped, as are `.py` files starting with `_`.
+- `data/`, `build/`, `log/`, `run/` and `test/` are reserved at any depth and hold no classes; a class keeps its data files in a `data/` beside it (`environment/atlantic/mass_bay/data/`). Templates live beside the class that uses them, or in `component/` itself for those every component may include ([Templates](templates.md#where-templates-are-found)). Directories starting with `.` or `_` are skipped, as are `.py` files starting with `_`.
 - Any other top-level directory is an error.
 - Under `environment/`, a `component/` subtree holds components that simulate the environment (`environment/component/ocean_model/...`); its classes are components.
 
