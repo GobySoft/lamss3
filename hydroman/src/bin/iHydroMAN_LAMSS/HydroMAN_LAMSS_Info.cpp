@@ -1,9 +1,5 @@
-/****************************************************************/
-/*   NAME: Supun Randeni                                             */
-/*   ORGN: MIT Cambridge MA                                     */
-/*   FILE: HydroMAN_LAMSS_Info.cpp                               */
-/*   DATE: Dec 29th 1963                                        */
-/****************************************************************/
+// Copyright 2021-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "HydroMAN_LAMSS_Info.h"
 #include "ColorParse.h"
@@ -20,11 +16,11 @@ void showSynopsis()
 {
     blk("SYNOPSIS:                                                       ");
     blk("------------------------------------                            ");
-    blk("  The iHydroMAN_LAMSS application is used for               ");
-    blk("                                                                ");
-    blk("                                                                ");
-    blk("                                                                ");
-    blk("                                                                ");
+    blk("  The iHydroMAN_LAMSS application connects the vehicle's MOOS   ");
+    blk("  community to HydroMAN 3 through iHydroMAN_Gateway (TCP). It   ");
+    blk("  sends the Bluefin frontseat's attitude, depth, altitude, GPS, ");
+    blk("  DVL and propeller RPM, and track updates, and publishes       ");
+    blk("  HydroMAN's navigation solution as HYDROMAN_NAV_DATA.          ");
 }
 
 //----------------------------------------------------------------
@@ -74,6 +70,9 @@ void showExampleConfigAndExit()
     blk("  AppTick   = 4                                                 ");
     blk("  CommsTick = 4                                                 ");
     blk("                                                                ");
+    blk("  hydroman_gateway_port = 9608   // iHydroMAN_Gateway tcp_port  ");
+    blk("  hydroman_gateway_ip = 127.0.0.1                               ");
+    blk("  actuator_id_main_propeller = 21                               ");
     blk("}                                                               ");
     blk("                                                                ");
     exit(0);
@@ -93,12 +92,17 @@ void showInterfaceAndExit()
     blk("                                                                ");
     blk("SUBSCRIPTIONS:                                                  ");
     blk("------------------------------------                            ");
-    blk("  NODE_MESSAGE = src_node=alpha,dest_node=bravo,var_name=FOO,   ");
-    blk("                 string_val=BAR                                 ");
+    blk("  IFS_DATA_IN, IFS_RAW_IN       Bluefin frontseat data          ");
+    blk("  HYDROMAN_ICEX_TRACK_UPDATE    lamss.hydroman.HydromanInternal ");
+    blk("  VEHICLE_NAME, LAT_ORIGIN, LONG_ORIGIN                         ");
     blk("                                                                ");
     blk("PUBLICATIONS:                                                   ");
     blk("------------------------------------                            ");
-    blk("  Publications are determined by the node message content.      ");
+    blk("  HYDROMAN_NAV_DATA             goby frontseat NodeStatus       ");
+    blk("  NODE_REPORT_LOCAL             <name>_HM and vehicle_gt        ");
+    blk("  HYDROMAN_IFS_X, HYDROMAN_IFS_Y  frontseat position            ");
+    blk("  I_HYDROMAN_RAW_IN             each message from HydroMAN      ");
+    blk("  any variable HydroMAN asks for with moos_publish              ");
     blk("                                                                ");
     exit(0);
 }

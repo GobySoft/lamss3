@@ -6,7 +6,7 @@ ProcessConfig = iHydroMAN_LAMSS
    AppTick   = 4
    CommsTick = 4
 
-   hydroman_gateway_port = 1101
+   hydroman_gateway_port = 9608
    hydroman_gateway_ip = 127.0.0.1
+   actuator_id_main_propeller = 21
 }
-

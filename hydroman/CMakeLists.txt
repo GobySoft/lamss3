@@ -12,4 +12,7 @@ lamss_toolbox(NAME hydroman REQUIRES core)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/LamssHydroMAN.cmake)
 
+add_subdirectory(src/lib/protobuf)
+add_subdirectory(src/bin/iHydroMAN_LAMSS)
+
 lamss_toolbox_export()
