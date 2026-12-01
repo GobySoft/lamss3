@@ -45,7 +45,7 @@ lm m test mbat ci                                 # about 6 minutes
 | macrura reaches at least 3 consecutive waypoints of its loiter clockwise, at 15 ± 2 m throughout | `check_loiter_waypoints.py`, after the test |
 | generating the cruise twice gives byte-identical output | `test_mbat_generate.py` |
 
-ctest runs these as `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing`, `lamss_mit_mission_mbat_ci_waypoints` and `lamss_mit_mission_mbat_generate`; `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. Configuring with `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
+ctest always runs `lamss_mit_mission_mbat_generate`, and `lamss_mit_mission_mbat_check_loiter_waypoints` tests the waypoint check itself. The mission tests are off by default, to keep CI fast: configuring with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` adds `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bearing`, `lamss_mit_mission_mbat_ci_waypoints` and `lamss_mit_mission_mbat_two_auv` (below), and `-DLAMSS_MIT_MBAT_REALTIME_TEST=ON` adds `lamss_mit_mission_mbat`, the same test in real time (about 10 minutes).
 
 ## Two vehicles
 
@@ -55,7 +55,7 @@ ctest runs these as `lamss_mit_mission_mbat_ci`, `lamss_mit_mission_mbat_ci_bear
 lm m test mbat two_auv --test-file mit/src/test/mission_mbat/two_auv.yml   # about 4 minutes
 ```
 
-The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
+The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`, with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
 
 ## Bellhop
 
