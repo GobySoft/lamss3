@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+  <!-- Basic Page Needs
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <meta charset="UTF-8">
+
+  <title>LAMSS Display Center</title>
+  <meta name="description" content="LAMSS Display Center for Autonomous Underwater Vehicle Operations." />
+  <meta name="keywords" content="AUV, LAMSS, MIT, Autonomous Vehicles">
+  <meta name="author" content="Oscar Viquez">
+
+  <!-- Mobile Specific Metas
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge;" />
+
+  <!-- FONT
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <link href="https://fonts.googleapis.com/css?family=Nunito+Sans:200,300,400,600,700" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:400,700" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.2.0/css/all.css" integrity="sha384-hWVjflwFxL6sNzntih27bfxkr27PmbbK/iSvJ+a4+0owXq79v+lsFkW54bOGbiDQ" crossorigin="anonymous">
+
+  <!-- CSS
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <!-- <link href="https://unpkg.com/cirrus-ui" type="text/css" rel="stylesheet" /> -->
+  <link href="css/cirrus.min.css" type="text/css" rel="stylesheet" />
+  <link href="css/custom.css" type="text/css" rel="stylesheet" />
+
+  <!-- Favicon
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <link rel="icon" type="image/png" href="images/favicon.png">
+
+  <!-- Scripts
+  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <!-- <script src="https://code.jquery.com/jquery-2.2.4.min.js" integrity="sha256-BbhdlvQf/xTY9gja0Dq3HiwQF8LaCRTXxZKRutelT44=" crossorigin="anonymous"></script> -->
+  <!-- <script src="https://kit.fontawesome.com/REDACTED.js" crossorigin="anonymous"></script> -->
+  <!-- <script src="scripts/fontawesome.js"></script>       -->
+  <script src="scripts/jquery-2.2.4.min.js"></script>
+
+</head>
+
+
+<!-- Body
+–––––––––––––––––––––––––––––––––––––––––––––––––– -->
+<body onload="startTime()">
+
+  <div id="container">
+
+    <div class="header header-fixed unselectable header-animated">
+      <div class="header-brand">
+        <div class="nav-item no-hover">
+          <h6 class="title">LAMSS DC</h6>
+        </div>
+
+        <div class="nav-item text-center">
+          <a href="https://github.com/GobySoft/lamss3">
+            <span class="icon">
+              <i class="fab fa-wrapper fa-github" aria-hidden="true"></i>
+            </span>
+          </a>
+        </div>
+
+        <div class="nav-item no-hover">
+          <div class="section" id="clock"></div>
+        </div>
+        <div class="nav-item no-hover">
+          <div class="animated loading loading-left u-text-center uppercase faded" id="loader1">Connecting</div>
+        </div>
+
+        <div class="nav-item nav-btn" id="header-btn">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+
+      <div class="header-nav" id="header-menu">
+
+        <!-- <div class="nav-left"> -->
+        <!-- </div> -->
+
+        <!-- <div class="nav-center"> -->
+        <!-- </div> -->
+
+        <div class="nav-right">
+          <!-- <div class="nav-item text-center"><a href="#top" id="btn-home">     Home         </a></div> -->
+          <div class="nav-item text-center"><a href="./geov" target="_blank"> geov         </a></div>
+          <div class="nav-item text-center"><a id="btn-goby">                 Goby Liaison </a></div>
+
+          <div class="nav-item has-sub toggle-hover" id="dropdown">
+            <a class="nav-dropdown-link">Menu</a>
+            <ul class="dropdown-menu dropdown-animated" role="menu" id="navbar">
+              <li role="menu-item"><a href="#top"><span id="btn-home">   Home    </span></a></li>
+              <li role="menu-item"><a href="#top"><span id="btn-top">    Topside </span></a></li>
+              <li role="menu-item"><a href="#top"><span id="btn-auv">    AUV     </span></a></li>
+              <li role="menu-item"><a href="#top"><span id="btn-mdls">   Models  </span></a></li>
+              <li role="menu-item"><a href="./legacy"><span>             Legacy  </span></a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="top"><!-- Position placeholder --></div>
+
+
+    <!-- HERO / COVER -->
+    <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+    <section class="section" id="panel-home">
+      <div id="splash-img" class="hero fullscreen hero-img parallax-img">
+        <div id="splash-body" class="hero-body">
+          <div class="content u-text-center">
+            <!-- <h6 class="uppercase white sub-title faded">Massachusetts Institute of Technology</h6> -->
+            <!-- <h6 class="uppercase white title">Laboratory for Autonomous Marine Sensing Systems</h6> -->
+            <space></space>
+            <h1 class="uppercase white title">LAMSS Display Center</h1>
+            <h3 class="uppercase white sub-title faded">for Autonomous Operations</h3>
+
+            <div class="row" id="loader2">
+            <div class="col-6 offset-center" style="background-color: #FFF5; border-radius: 10px;">
+              <!-- <div class="card"> -->
+                <div class="animated loading loading-left u-text-center">
+                  <h3 class="uppercase white sub-title faded">Connecting</h3>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <!-- <div id="fade" class="faded"></div> -->
+      </div>
+    </section>
+
+
+    <!-- SNACK-BAR -->
+    <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+    <div class="row" id="snackbar">
+      <div class="col-10 offset-center">
+        <div class="toast toast--info">
+          <p>Info</p>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- TOPSIDE -->
+    <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+    <section class="section padtop plot_panel" id="panel-topside">
+      <div class="content">
+
+        <div class="row level">
+
+          <div class="col-3 level-item">
+            <h6>Topside</h6>
+          </div>
+
+          <div class="col">
+            <div class="tab-container tabs-fill">
+              <ul id="nav-top">
+                <li id="btn-top-tloss"><a> TLoss   </a></li>
+                <li id="btn-top-btr">  <a> BTR     </a></li>
+                <li id="btn-top-trkr"> <a> Tracker </a></li>
+                <li id="btn-top-eeof"> <a> EEOF    </a></li>
+                <li id="btn-top-ire">  <a> IRE     </a></li>
+                <!-- <li id="btn-top-tda">  <a> TDA     </a></li> -->
+              </ul>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- <div class="divider"></div> -->
+
+
+
+        <!-- TLoss -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-top-tloss"> -->
+        <div class="plot_panel" id="panel-top-tloss">
+
+
+          <div class="row level">
+
+            <div class="col level-item">
+              <p>This panel captures the various figures produced by the <code style="white-space: nowrap;">tloss-display</code> utility.</p>
+
+              <!-- TLoss Controls -->
+              <div class="row form-group ignore-screen level">
+
+                <div style="flex:auto;">
+
+                  <div class="row ignore-screen level">
+                    <div style="display:inline-block; padding-right:.2em;">
+                      <p>Source:</p>
+                    </div>
+                    <div class="ignore-screen level-item input-control" style="flex:auto;">
+                      <select class="select" placeholder="Choose one" id="tloss-select-1">
+                        <option>topside</option>
+                        <option selected="selected">macrura</option>
+                        <option>mantaray</option>
+                        <option>seasnake</option>
+                        <option>h1</option>
+                        <option>h2</option>
+                        <option>h3</option>
+                        <option>h4</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="flex:auto;">
+                  <div class="row ignore-screen level">
+                    <div style="display:inline-block; padding-right:.2em;">
+                      <p>Target:</p>
+                    </div>
+                    <div class="ignore-screen level-item input-control" style="flex:auto;">
+                      <select class="select" placeholder="Choose one" id="tloss-select-2">
+                        <option>topside</option>
+                        <option>macrura</option>
+                        <option>mantaray</option>
+                        <option>seasnake</option>
+                        <option>h1</option>
+                        <option>h2</option>
+                        <option>h3</option>
+                        <option>h4</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: inline-block;">
+                <!-- <div> -->
+                  <button class="form-group-btn btn-info" id="tloss-send">Send</button>
+                </div>
+                <div style="display: inline-block; padding-left: 1em;">
+                <!-- <div> -->
+                  <button class="form-group-btn btn-info" id="btnSave" style="font-weight: bold;">Save</button>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- <div class="col"> -->
+              <!-- <div class="tab-container tabs-fill"> -->
+                <!-- <ul id="nav-top-tloss"> -->
+                  <!-- <li id="btn-top-tloss1"><a>OP to AUV</a></li> -->
+                  <!-- <li id="btn-top-tloss2"><a>SSP</a></li> -->
+                  <!-- <li id="btn-top-tloss3"><a>AUV to OP</a></li> -->
+                <!-- </ul> -->
+              <!-- </div> -->
+            <!-- </div> -->
+
+          </div>
+
+          <div class="plot_panel" id="tloss1">
+            <h6>TLoss 1 :   Topside at range = 0</h6>
+            <div class="row">
+              <div id="plot_tloss1"></div>
+            </div>
+          </div>
+
+          <!-- <div class="plot_panel" id="tloss2"> -->
+            <!-- <h6>TLoss 2 :   Sound Speed Profile</h6> -->
+            <!-- <div class="row"> -->
+              <!-- <div id="plot_tloss2"></div> -->
+            <!-- </div> -->
+          <!-- </div> -->
+
+          <!-- <div class="plot_panel" id="tloss3"> -->
+            <!-- <h6>TLoss 3 :   Vehicle at range = 0 </h6> -->
+            <!-- <div class="row"> -->
+              <!-- <div id="plot_tloss3"></div> -->
+            <!-- </div> -->
+          <!-- </div> -->
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- BTR -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-btr"> -->
+        <div class="plot_panel" id="panel-top-btr">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">btr_plot_topside</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="btr1">
+            <h6>BTR 1 :   Bearing Time Record</h6>
+            <div class="row">
+              <div id="plot_btr1">
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- Tracker -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-top-trkr">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">icex_tracker</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="trkr1">
+            <h6>ICEX Tracker :   Trilateration</h6>
+            <div id="plot_trkr1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- EEOF (TOP) -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-top-eeof">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">EEOF</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="top-eeof1">
+            <h6>EEOF :   Environmental Empirical Orthogonal Functions</h6>
+            <div id="plot_top_eeof1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- IRE -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-top-ire">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">IRE</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="top-ire1">
+            <h6>IRE :   Impulse Response Estimate</h6>
+            <div id="plot_top_ire1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- IRE (AUV) -->
+
+
+        <!-- TDA -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <!-- <div class="plot_panel" id="panel-top-tda"> -->
+
+          <!-- <div class="row level"> -->
+            <!-- <div class="col level-item"> -->
+              <!-- <p>This panel contains information relevant to the "Tactical Decision Aid" (TDA) framework. This includes the Utility function produced by <code style="white-space: nowrap;">pDepthAdapt</code>, and the EOF weight recommendations posted by <code>[the CTD data processing program]</code>.</p> -->
+            <!-- </div> -->
+          <!-- </div> -->
+
+          <!-- <div class="plot_panel" id="tda1"> -->
+            <!-- <h6>TDA :   Tactical Decision Aid</h6> -->
+            <!-- <div id="plot_tda1"></div> -->
+          <!-- </div> -->
+
+        <!-- </div> -->
+        <!-- </section> -->
+
+      </div>
+    </section>
+
+
+    <!-- AUV -->
+    <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+    <section class="section padtop plot_panel" id="panel-auv">
+      <div class="content">
+
+        <div class="row level">
+
+          <div class="col-3 level-item">
+            <h6>AUV</h6>
+          </div>
+
+          <div class="col">
+            <div class="tab-container tabs-fill">
+              <ul id="nav-auv">
+                <li id="btn-auv-uvis"><a> uVis </a></li>
+                <li id="btn-auv-eeof"><a> EEOF </a></li>
+                <li id="btn-auv-ire"> <a> IRE  </a></li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- <div class="divider"></div> -->
+
+
+        <!-- uVis -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-auv-uvis">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">small-uVis</code> utility.</p>
+            </div>
+
+          </div>
+
+          <div class="plot_panel" id="uvis1">
+            <!-- <h6>uVis :   tracker for vehicle's Sensor Simulator community </h6> -->
+            <div id="plot_uvis1"></div>
+            <div id="plot_uvis2"></div>
+            <div id="plot_uvis3"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- EEOF (AUV) -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-auv-eeof">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">EEOF</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="auv-eeof1">
+            <h6>EEOF :   Environmental Empirical Orthogonal Functions</h6>
+            <div id="plot_auv_eeof1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- IRE (AUV) -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-auv-ire">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">IRE</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="auv-ire1">
+            <h6>IRE :   Impulse Response Estimate</h6>
+            <div id="plot_auv_ire1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+      </div>
+    </section>
+
+
+    <!-- MODELS -->
+    <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+    <section class="section padtop plot_panel" id="panel-models">
+      <div class="content">
+
+        <div class="row level">
+
+          <div class="col-3 level-item">
+            <h6>Models</h6>
+          </div>
+
+          <div class="col">
+            <div class="tab-container tabs-fill">
+              <ul id="nav-mdls">
+                <li id="btn-mdls-tda"><a> TDA        </a></li>
+                <li id="btn-mdls-env"><a> Env. Adapt </a></li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- <div class="divider"></div> -->
+
+
+        <!-- TDA -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-mdls-tda">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel contains information relevant to the "Tactical Decision Aid" (TDA) framework. This includes the Utility function produced by <code style="white-space: nowrap;">pDepthAdapt</code>, and the EOF weight recommendations posted by <code>[the CTD data processing program]</code>.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="mdls-tda1">
+            <h6>TDA :   Tactical Decision Aid</h6>
+            <div id="plot_mdls_tda1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+        <!-- Env Adapt -->
+
+        <!-- <section class="section padtop plot_panel" id="panel-trkr"> -->
+        <div class="plot_panel" id="panel-mdls-env">
+
+          <div class="row level">
+            <div class="col level-item">
+              <p>This panel captures the figures produced by the <code style="white-space: nowrap;">Environmental Adaptation</code> utility.</p>
+            </div>
+          </div>
+
+          <div class="plot_panel" id="mdls-env1">
+            <h6>Env. Adapt :   Model Aided ML for Enviromental Adaptation</h6>
+            <div id="plot_mdls_env1"></div>
+          </div>
+
+        </div>
+        <!-- </section> -->
+
+
+      </div>
+    </section>
+
+
+  <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  </div> <!-- END : Main body container -->
+
+  <!-- DEBUG Message block -->
+  <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <section style="padding-bottom: 0;">
+    <div class="container">
+      <div id="debug-in"></div>
+      <div id="myplot"></div>
+    </div>
+  </section>
+
+
+  <!-- Footer -->
+
+  <footer class="footer" style="margin: 0;">
+    <!-- <h5 class="uppercase">LAMSS Display Center</h5> -->
+    <!-- <space></space> -->
+
+    <div class="content">
+      <div class="divider"></div>
+      <p class="uppercase"><!-- <i class="far fa-copyright"></i> -->&copy; 2020 Laboratory for Autonomous Marine Sensing Systems <br/> Massachusetts Institute of Technology</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <!-- –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <script src="scripts/clock.js"></script>
+  <script src="scripts/nav.js"></script>
+  <script src="scripts/server-sent.js"></script>
+
+  <script src="scripts/bokeh/bokeh.js"></script>
+  <script src="scripts/bokeh/bokeh-widgets.js"></script>
+  <script src="scripts/bokeh/bokeh-tables.js"></script>
+  <script src="scripts/bokeh/bokeh-api.js"></script>
+
+  <script src="scripts/bokeh/palettes.js"></script>
+
+  <script type="text/javascript" src="scripts/load-plots.js"></script>
+
+  <script src="scripts/html2canvas.js"></script>
+  <script src="scripts/filesaver.js"></script>
+
+  <script>
+    function save_tloss () {
+      html2canvas(document.querySelector("#plot_tloss1").parentElement).then(canvas => {
+        canvas.toBlob(function(blob) {
+          saveAs(blob, "tloss_plot_"+Date.now().toString()+".png");
+          });
+      });
+    };
+
+    $(function() {
+      $("#btnSave").click(function() {
+        save_tloss();
+        });
+    });
+  </script>
+
+</body>
+</html>
