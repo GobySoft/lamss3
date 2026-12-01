@@ -7,5 +7,5 @@ from missions.component.acomms import Acomms
 
 
 class UdpAcomms(Acomms):
-    params = dict(ip="127.0.0.1")
+    params = {"ip": "127.0.0.1"}
     ports = ["acomms"]

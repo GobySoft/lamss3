@@ -48,7 +48,7 @@ from missions.component.health import Health
 
 
 class Glider(Auv):
-    params = dict(max_depth=200, speed=0.3)
+    params = {"max_depth": 200, "speed": 0.3}
     components = Auv.components + [Health]
 ```
 

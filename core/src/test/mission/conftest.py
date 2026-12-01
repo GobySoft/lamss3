@@ -15,28 +15,28 @@ HEADER = "from lamss.mission import *\n"
 BASIC = {
     "core/missions/component/interprocess/interprocess.py": """
         class Interprocess(Component):
-            params = dict(socket="gobyd", moos=dict(enabled=False, port=9000))
-            processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2")]
+            params = {"socket": "gobyd", "moos": {"enabled": False, "port": 9000}}
+            plugs = ["gobyd.pb.cfg.j2"]
         """,
     "core/missions/component/logging/logging.py": """
         from missions.component.interprocess import Interprocess
         class Logging(Component):
             requires = [Interprocess]
-            params = dict(level="INFO", dir="log")
+            params = {"level": "INFO", "dir": "log"}
         """,
     "core/missions/component/health/health.py": """
         class Health(Component):
             requires = ["interprocess"]
-            params = dict(interval=1)
+            params = {"interval": 1}
         """,
     "core/missions/component/acomms/acomms.py": """
         class Acomms(Component):
-            params = dict(driver="none")
+            params = {"driver": "none"}
         """,
     "core/missions/component/acomms/udp/udp.py": """
         from missions.component.acomms import Acomms
         class Udp(Acomms):
-            params = dict(driver="udp", port=11000)
+            params = {"driver": "udp", "port": 11000}
         """,
     "core/missions/component/sim_only_thing/sim_only_thing.py": """
         class SimOnlyThing(Component):
@@ -46,33 +46,33 @@ BASIC = {
         from missions.component.interprocess import Interprocess
         from missions.component.logging import Logging
         class Auv(Platform):
-            params = dict(type="auv", max_depth=100, speed=1.5)
+            params = {"type": "auv", "max_depth": 100, "speed": 1.5}
             components = [Interprocess, Logging]
         """,
     "core/missions/platform/topside/topside.py": """
         from missions.component.interprocess import Interprocess
         from missions.component.logging import Logging
         class Topside(Platform):
-            params = dict(type="topside")
+            params = {"type": "topside"}
             components = [Interprocess, Logging(level="WARN"), optional("viewer")]
         """,
     "core/missions/environment/flat/flat.py": """
         class Flat(Environment):
-            params = dict(depth=50)
+            params = {"depth": 50}
         """,
     "extra/missions/platform/auv/glider/glider.py": """
         from missions.platform.auv import Auv
         from missions.component.health import Health
         from missions.component.sim_only_thing import SimOnlyThing
         class Glider(Auv):
-            params = dict(max_depth=200, speed=0.3)
+            params = {"max_depth": 200, "speed": 0.3}
             components = Auv.components + [Health, SimOnlyThing]
         """,
     "extra/missions/platform/auv/glider/glider_deep.py": """
         from missions.platform.auv.glider import Glider
         @variant("deep")
         class GliderDeep(Glider):
-            params = dict(max_depth=1000)
+            params = {"max_depth": 1000}
         """,
     "extra/missions/platform/auv/glider/glider_quiet.py": """
         from missions.platform.auv.glider import Glider
@@ -107,14 +107,14 @@ BASIC = {
         class Trial(Cruise):
             fleet = "pair"
             environment = "flat"
-            params = dict(datum=dict(lat=42.5, lon=-70.5))
+            params = {"datum": {"lat": 42.5, "lon": -70.5}}
             overrides = {"platform.glider.speed": 0.5}
         """,
     "extra/missions/cruise/trial/trial_fast.py": """
         from missions.cruise.trial import Trial
         @variant("fast")
         class TrialFast(Trial):
-            params = dict(warp=10)
+            params = {"warp": 10}
             overrides = {"platform.glider.speed": 2.0}
         """,
 }
