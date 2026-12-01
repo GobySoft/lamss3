@@ -8,5 +8,5 @@ from missions.component.logging import Logging
 
 
 class Mooring(Platform):
-    params = dict(type="mooring")
+    params = {"type": "mooring"}
     components = [Interprocess, Health, Logging]

@@ -9,5 +9,5 @@ from missions.component.moos import Moos
 
 
 class Station(Platform):
-    params = dict(type="station")
+    params = {"type": "station"}
     components = [Daemon, Moos, App]

@@ -12,7 +12,7 @@ from missions.platform.auv.glider import Glider
 
 @variant("deep")
 class GliderDeep(Glider):
-    params = dict(max_depth=1000)
+    params = {"max_depth": 1000}
 ```
 
 ```sh
@@ -111,7 +111,7 @@ They work the same way. The fixture cruise has one:
 # extra/missions/cruise/trial/trial_fast.py
 @variant("fast")
 class TrialFast(Trial):
-    params = dict(warp=10)
+    params = {"warp": 10}
     overrides = {"platform.glider.speed": 2.0}
 ```
 

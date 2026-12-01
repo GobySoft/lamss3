@@ -6,15 +6,16 @@ display to show it on (or `marine_viewer: true`)."""
 import os
 import shutil
 
-from lamss.mission import Component, MissionError, Process
+from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
 
 class Viewer(Component):
     requires = [Interprocess]
-    params = dict(http_address="localhost", marine_viewer="auto", map_zoom=12)
+    params = {"http_address": "localhost", "marine_viewer": "auto", "map_zoom": 12}
     ports = {"liaison": "http"}
+    plugs = ["goby_liaison.pb.cfg.j2", "pMarineViewer.moos.j2"]
 
     def marine_viewer(self):
         setting = self.params["marine_viewer"]
@@ -26,11 +27,5 @@ class Viewer(Component):
             return moos and bool(display) and shutil.which("pMarineViewer") is not None
         return setting and moos
 
-    def active_processes(self):
-        processes = [Process("goby_liaison", "goby_liaison liaison.pb.cfg", "liaison.pb.cfg.j2", health=True)]
-        if self.marine_viewer():
-            processes.append(Process("pMarineViewer", "pMarineViewer {{ files.moos }}"))
-        return processes
-
     def active_plugs(self):
-        return ["pMarineViewer.moos.j2"] if self.marine_viewer() else []
+        return self.plugs if self.marine_viewer() else ["goby_liaison.pb.cfg.j2"]
