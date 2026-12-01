@@ -14,6 +14,17 @@ pb_commander_config {
   }
 {%- endfor %}
   sqlite3_database: {{ (paths.run ~ "/liaison_commander.db") | pb_string }}
+  # pAcommsHandler's acks and expiries of queued messages, as the gateway republishes them
+  notify_subscribe {
+    type_regex: ".*"
+    group_regex: "^lamss::moos::ACOMMS_ACK_ORIGINAL$"
+    background_color { r: 100 g: 200 b: 100 }
+  }
+  notify_subscribe {
+    type_regex: ".*"
+    group_regex: "^lamss::moos::ACOMMS_EXPIRE$"
+    background_color { r: 200 g: 100 b: 100 }
+  }
 }
 pb_map_config {
   initial_lat: {{ cruise.datum.lat }}
