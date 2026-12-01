@@ -98,6 +98,10 @@ lamss mission test pair --test-file other.yml               # just this one
 lamss mission test pair -- -o JSON --output_file report.json
 ```
 
+*This section written by Claude*
+
+Before each file runs, the command prints the mission's `web:` page and each component's links (Liaison's `map:`, for example), so you can watch the mission while the test runs. The mission instance is `<cruise>[_<variant>]_test`, so `lamss mission status pair_test` works meanwhile. With a `goby` that has [GobySoft/goby3#494](https://github.com/GobySoft/goby3/pull/494), the report is printed step by step as the test runs when the output is a terminal; `-- --progress false` gives the whole report at the end.
+
 ## Endpoints from components
 
 A component that runs a subsystem's `gobyd` says how to reach it by overriding `test_endpoint(paths)`, returning `goby test` endpoint settings without the name. `paths` is the context's `paths`, as for `environment(paths)` ([Templates](templates.md#environment-variables)):

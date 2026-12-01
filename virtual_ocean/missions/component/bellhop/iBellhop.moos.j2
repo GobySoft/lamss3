@@ -1,0 +1,44 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set bh = component.bellhop %}
+{%- set depth = environment.bathymetry.depth %}
+{%- set ssp = environment.sound_speed %}
+ProcessConfig = iBellhop
+{
+  common { verbosity: WARN }
+  moos_var_request: "BELLHOP_REQUEST"
+  moos_var_response: "BELLHOP_RESPONSE"
+  output_env_dir: {{ paths.run | pb_string }}
+  extrapolate_nav: true
+  initial_env {
+    title: {{ (cruise.name ~ " " ~ environment.name) | pb_string }}
+    freq: {{ bh.frequency }}
+    output { type: ARRIVAL_TIMES }
+    surface { medium { type: VACUUM } }
+    water_column {
+      interpolation_type: CUBIC_SPLINE
+      use_attenuation: true
+{%- for i in range(bh.profile_samples) %}
+{%- set z = depth * i / (bh.profile_samples - 1) %}
+      sample { depth: {{ z }} cp: {{ ssp.surface + ssp.gradient * z }} }
+{%- endfor %}
+    }
+    bottom {
+      medium {
+        type: HALF_SPACE
+        attenuation { units: DB_PER_WAVELENGTH value: {{ bh.bottom.attenuation_db_per_wavelength }} }
+        cp: {{ bh.bottom.sound_speed }}
+        cs: {{ bh.bottom.shear_speed }}
+        density: {{ bh.bottom.density }}
+        depth: {{ depth }}
+      }
+    }
+    sources { number_in_depth: 1 first { depth: 5 } }
+    receivers {
+      number_in_range: 100
+      number_in_depth: 11
+      first { depth: 0 range: 0 }
+      last { depth: {{ depth }} range: 2000 }
+    }
+    beams { approximation_type: GAUSSIAN theta_min: -60 theta_max: 60 number: 1000 }
+  }
+}

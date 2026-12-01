@@ -18,7 +18,7 @@ Every Ubuntu LTS is supported until its end of life. CMake range `3.22...4.2` is
 flowchart LR
   apt[Ubuntu archive<br/>boost, protobuf, gsl, netcdf, hdf5, armadillo, fltk, pcap, python3-*] --> lamss3
   goby[packages.gobysoft.org<br/>goby3, dccl4, netsim, acousticstoolbox, moos10, moos-ivp] --> lamss3
-  src[Source builds<br/>IvPico, HydroMAN 3 submodule, DM7820 kernel module] --> lamss3
+  src[Source builds<br/>IvPico, HydroMAN 3 (fetched by its toolbox), DM7820 kernel module] --> lamss3
 ```
 
 The old `DEPENDENCIES` Makefile pulled MOOS and MOOS-IvP from `ppa:tes/lamss-moos10` and `packages.gobysoft.org`. netsim 1.3.0's CI confirms that `libnetsim-dev`/`netsim-apps` and their Goby3/DCCL dependencies are built for noble. netsim also `find_package(MOOS 10)`s, so `libmoos10-dev` for noble exists on the same repository. `libmoos-ivp-dev`/`moos-ivp-apps` for noble exist on the same repository.
@@ -33,7 +33,7 @@ Format defined in [03](03-lamss-tool.md#lamss-dependencies-listinstall--lm-dep).
 |---|---|---|
 | core | `build-essential cmake ninja-build git libgoby3-dev libgoby3-moos-dev goby3-apps goby3-moos libdccl5-dev dccl5-compiler libprotobuf-dev protobuf-compiler libboost-all-dev libmoos10-dev moosdb10 moos10-essential libmoos-ivp-dev moos-ivp-apps nlohmann-json3-dev libnetcdf-dev libnetcdf-c++4-dev libgsl-dev python3-jinja2 python3-yaml supervisor` | — |
 | autonomy | `libnetsim-dev` | — |
-| hydroman | `libpcap-dev` + whatever `upstream/` needs (copied into this file when the wrapper is written) | HydroMAN 3 submodule |
+| hydroman | the Boost libraries and `libb64-dev` HydroMAN's own build needs | HydroMAN 3, fetched when built |
 | sonar | `libgsl-dev libhdf5-dev libhidapi-dev libusb-1.0-0-dev libnetsim-dev` | DM7820 DKMS |
 | virtual_ocean | `libnetsim-dev netsim-apps acousticstoolbox libnetcdf-dev python3-netcdf4` | — |
 | gui | `goby3-gui libgoby3-gui-dev moos-ivp-gui python3-websockets` (`libgoby3-gui-dev` pulls in `libwt4-dev`; `moos-ivp-gui` pulls in FLTK and OpenGL) | Bokeh: not packaged by Ubuntu (jammy, noble), so pinned in the `--python-venv` venv |

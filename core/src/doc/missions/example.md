@@ -27,6 +27,7 @@ In simulation the topside's `main` subsystem runs six processes (seven with `gui
 | `goby_moos_gateway` | 12 | `interprocess` |
 | `goby_coroner` | 20 | `health` |
 | `goby_logger` | 30 | `logging` |
+| `pLogger` | 31 | `logging`, with MOOS |
 | `pViewMessage` | 40 | `view_message` |
 | `goby_liaison` | 50 | `viewer`, with `gui` |
 

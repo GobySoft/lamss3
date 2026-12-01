@@ -4,6 +4,7 @@
 without the viewer, and the MOOS half of the interprocess component can be turned off."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -31,7 +32,7 @@ def write(mission, tmp_path):
 def test_example_without_gui():
     m = resolve(registry(), "example")
     assert processes(m) == ["gobyd", "MOOSDB", "goby_moos_gateway", "goby_coroner", "goby_logger",
-                            "pViewMessage"]
+                            "pLogger", "pViewMessage"]
     assert any("'viewer' left out" in n for n in m.notes)
     health = m.to_dict()["platform"]["topside"]["subsystem"]["main"]["component"]["health"]
     assert health["expected"] == ["gobyd", "goby_moos_gateway", "goby_coroner", "goby_logger"]
@@ -82,6 +83,20 @@ def test_moos_off_allocates_no_moosdb_port():
     assert interprocess.active_ports() == ["moosdb"]
     interprocess.params = {"moos": False, "verbosity": "WARN"}
     assert interprocess.active_ports() == []
+
+
+def test_plogger_runs_only_with_moos():
+    registry()
+    from missions.component.interprocess import Interprocess
+    from missions.component.logging import Logging
+
+    interprocess = Interprocess()
+    logging = Logging()
+    logging.subsystem = SimpleNamespace(components=[interprocess, logging])
+    interprocess.params = {"moos": True, "verbosity": "WARN"}
+    assert logging.active_plugs() == ["goby_logger.pb.cfg.j2", "pLogger.moos.j2"]
+    interprocess.params = {"moos": False, "verbosity": "WARN"}
+    assert logging.active_plugs() == ["goby_logger.pb.cfg.j2"]
 
 
 def test_moos_off_runs_only_gobyd():

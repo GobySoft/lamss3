@@ -177,6 +177,7 @@ def run(mission: Mission, layout: render.Layout, selection: Sequence[render.Sele
     wrappers = write(mission, layout, selection, files, sim_args, wait)
     values = defines(mission, layout, selection)
     libs = render.proto_libraries(layout.root, layout.prefix, [t.name for t in mission.registry.toolboxes])
+    web = supervisor.http_url_of(mission.to_dict()["cruise"])
     worst = 0
     for wrapper, original in zip(wrappers, files):
         command = [goby, "test", "run", str(wrapper)]
@@ -189,6 +190,9 @@ def run(mission: Mission, layout: render.Layout, selection: Sequence[render.Sele
         command += list(goby_args)
         print("lamss mission test: " + style.heading(str(original), sys.stderr), file=sys.stderr,
               flush=True)
+        # goby test runs the mission in the background, so its own output never reaches here
+        print(f"  web:     {style.command(web)}", flush=True)
+        render.print_links(selection)
         try:
             status = subprocess.call(command)
         except FileNotFoundError:
