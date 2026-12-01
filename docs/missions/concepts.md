@@ -108,7 +108,7 @@ Every resolved concept knows the mode as `self.mode`, and the mission dictionary
 | `requires` | components (classes or names) that must be in the same subsystem; a missing one is an error |
 | `sim_only`, `run_only` | exist only in that mode |
 | `processes` | `Process` entries that replace the processes the plugs configure, by name, or add others |
-| `plugs` | configuration templates: `.moos` and `.bhv` plugs are assembled into the subsystem's `<platform>__<subsystem>.moos` and `.bhv`, others are files of their own ([Templates](templates.md#plugs)) |
+| `plugs` | configuration templates: `.moos` and `.bhv` plugs are assembled into the subsystem's `last.moos` and `<platform>__<subsystem>.bhv`, others are files of their own ([Templates](templates.md#plugs)) |
 | `ports` | names of the TCP/UDP ports it needs ([Templates](templates.md#ports)) |
 
 `active_plugs()` returns `plugs`; override it when the plugs, and so the processes they configure, depend on the parameters or the mode. `active_processes()` returns the processes ([Templates](templates.md#what-a-component-renders)). `environment()` returns variables for the subsystem's processes ([Templates](templates.md#environment-variables)). Inside methods, `self.params` holds the merged parameters, `self.subsystem` and `self.platform` the resolved owners.

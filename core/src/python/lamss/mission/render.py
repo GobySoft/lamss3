@@ -432,7 +432,7 @@ def _template_location(error: jinja2.TemplateError, name: str) -> tuple[str, Opt
 
 def assembled_files(platform: str, subsystem: str) -> dict[str, str]:
     """The files that every plug of a kind in ASSEMBLED goes into, by kind."""
-    return {kind: f"{platform}__{subsystem}.{kind}" for kind in ASSEMBLED}
+    return {"moos": "last.moos", "bhv": f"{platform}__{subsystem}.bhv"}
 
 
 def _assemble(parts: Sequence[str]) -> str:
