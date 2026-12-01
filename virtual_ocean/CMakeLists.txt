@@ -28,10 +28,10 @@ if(TARGET Boost::serialization)
   find_package(NETSIM CONFIG QUIET)
 endif()
 if(NETSIM_FOUND)
-  message(STATUS "virtual_ocean: netsim found: building uSimModemNetwork, iNetSimManager, "
+  message(STATUS "virtual_ocean: netsim found: building uSimModemNetwork, iNetSimManager, the ocean-model simulators, "
     "uSimPassiveSonar's Bellhop requests and iNoaaBathy's BATHY_REQUEST")
 else()
-  message(STATUS "virtual_ocean: netsim not found: not building uSimModemNetwork, iNetSimManager, "
+  message(STATUS "virtual_ocean: netsim not found: not building uSimModemNetwork, iNetSimManager, the ocean-model simulators, "
     "uSimPassiveSonar's Bellhop requests or iNoaaBathy's BATHY_REQUEST")
 endif()
 
@@ -50,6 +50,9 @@ add_subdirectory(src/bin/uSimTowedArray)
 if(NETSIM_FOUND)
   add_subdirectory(src/bin/iNetSimManager)
   add_subdirectory(src/bin/uSimModemNetwork)
+  add_subdirectory(src/bin/uSVP_OceanModel)
+  add_subdirectory(src/bin/uSimADCP_OceanModel)
+  add_subdirectory(src/bin/uSimCTD_OceanModel)
 endif()
 # iBellhop (netsim-apps) runs BELLHOP for uSimPassiveSonar's ray acoustics
 include(CheckLanguage)

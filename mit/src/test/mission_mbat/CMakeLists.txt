@@ -49,6 +49,16 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
         TEST ${CMAKE_CURRENT_SOURCE_DIR}/${_hybrid}.yml)
       set_tests_properties(lamss_mit_mission_mbat_${_hybrid} PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
     endforeach()
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    # fetches its two HYCOM files (2.8 MB) from the lamss-virtual-ocean bucket on first run
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_hycom CRUISE mbat VARIANT hycom TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/hycom.yml)
+    set_tests_properties(lamss_mit_mission_mbat_hycom PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim
+      FIXTURES_SETUP mbat_hycom_logs)
+    add_test(NAME lamss_mit_mission_mbat_hycom_values
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_ocean_model.py
+        ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_hycom)
+    set_tests_properties(lamss_mit_mission_mbat_hycom_values PROPERTIES FIXTURES_REQUIRED mbat_hycom_logs)
   endif()
   # the mbat test with BELLHOP ray acoustics; needs iBellhop (netsim-apps) and bellhop.exe (Fortran)
   find_program(LAMSS_IBELLHOP iBellhop)
