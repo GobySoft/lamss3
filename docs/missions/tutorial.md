@@ -21,8 +21,8 @@ The cruise is three small classes:
 ```python
 # core/missions/cruise/example/example.py
 class Example(Cruise):
-    fleet = "example_fleet"
-    environment = "synthetic"
+    fleet = ExampleFleet
+    environment = Synthetic
     params = {"datum": {"lat": 42.358, "lon": -71.087}}
 
 # core/missions/fleet/example_fleet/example_fleet.py

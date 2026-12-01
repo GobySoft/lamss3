@@ -4,10 +4,13 @@
 
 from lamss.mission import Cruise
 
+from missions.environment.atlantic.mass_bay import MassBay
+from missions.fleet.mit_bf21 import MitBf21
+
 
 class Mbat(Cruise):
-    fleet = "mit_bf21"
-    environment = "mass_bay"
+    fleet = MitBf21
+    environment = MassBay
     params = {"datum": {"lat": 42.40587, "lon": -70.5619},
               "op_box": [[-4000, -4000], [-4000, 4000], [4000, 4000], [4000, -4000]],
               "gateway_buoy": {"x": 0, "y": -800}}
