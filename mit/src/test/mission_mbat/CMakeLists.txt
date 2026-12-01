@@ -40,6 +40,12 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
   set_tests_properties(lamss_mit_mission_mbat_ci lamss_mit_mission_mbat_two_auv
     PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+  get_property(_active GLOBAL PROPERTY LAMSS_ACTIVE_TOOLBOXES)
+  if("hydroman" IN_LIST _active)
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_hydroman CRUISE mbat VARIANT hydroman TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/hydroman.yml)
+    set_tests_properties(lamss_mit_mission_mbat_hydroman PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+  endif()
   if(LAMSS_MIT_MBAT_REALTIME_TEST)
     lamss_add_mission_test(NAME lamss_mit_mission_mbat CRUISE mbat TIMEOUT 1200 TEST ${_test})
     set_tests_properties(lamss_mit_mission_mbat PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
