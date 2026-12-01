@@ -59,3 +59,27 @@ def render(root, toolbox, documented):
             lines.append(f"- {label}: " + ", ".join(f"`{p}`" for p in packages or []))
         lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def toolbox_graph(root, toolboxes):
+    """A Mermaid flowchart with an arrow from each toolbox to each toolbox it requires, from the
+    lamss_toolbox() calls, leaving out a requirement that another one already implies."""
+    requires = {tb: [r for r in toolbox_requires(root, tb) if r in toolboxes] for tb in toolboxes}
+
+    def reachable(start):
+        seen, todo = set(), [start]
+        while todo:
+            for r in requires.get(todo.pop(), []):
+                if r not in seen:
+                    seen.add(r)
+                    todo.append(r)
+        return seen
+
+    lines = ["```mermaid", "flowchart RL"]
+    for tb in toolboxes:
+        direct = [r for r in requires[tb]
+                  if not any(r in reachable(other) for other in requires[tb] if other != r)]
+        lines += [f"  {tb} --> {r}" for r in direct]
+        if not requires[tb] and not any(tb in rs for rs in requires.values()):
+            lines.append(f"  {tb}")
+    return "\n".join(lines + ["```"])

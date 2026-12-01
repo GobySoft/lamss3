@@ -20,6 +20,7 @@ int run_docs(const Args& args)
     const auto python = (repo.root() / "core" / "src" / "python").string();
     const char* current = std::getenv("PYTHONPATH");
     setenv("PYTHONPATH", (current && *current ? python + ":" + current : python).c_str(), 1);
+    setenv("PYTHONPYCACHEPREFIX", (repo.build_dir() / "pycache").c_str(), 0);
 
     Argv command{"python3", "-m", "lamss.docs"};
     for (const auto& arg : args.values("args")) command.push_back(arg);
