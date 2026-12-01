@@ -64,7 +64,7 @@ test:
 lamss mission test [options] cruise [variant] [-- goby test run options]
 ```
 
-1. Resolves the mission in `sim` mode and, unless they are given with `--set`, picks `port_base` and each port range the mission uses (`port_ranges.supervisor`, and `port_ranges.http` when a component draws from it) with as many consecutive free ports as each needs, between 20000 and 50000, so a test never meets another mission on the same machine.
+1. Resolves the mission in `sim` mode and, unless they are given with `--set`, picks `port_base` and each port range the mission uses (`port_ranges.supervisor`, and `port_ranges.http` when a component draws from it) with as many consecutive free ports as each needs, between 20000 and 32767, so a test never meets another mission on the same machine nor a port that a lingering client connection holds (Linux gives those out from 32768).
 2. Generates it as instance `<cruise>[_<variant>]_test` (or `--instance`), refusing if that instance is running.
 3. Writes `build/<instance>/test/mission.yml`, with the endpoints and one fixture that runs the generated mission in the foreground and is ready once every process is `RUNNING`:
 
