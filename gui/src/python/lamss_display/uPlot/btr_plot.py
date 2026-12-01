@@ -6,11 +6,11 @@ import time
 import logging
 logger = logging.getLogger(__name__)
 
-from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
-import lib_pybellhop as pbel
+from ..lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
+from .. import lib_pybellhop as pbel
 
-from lib_pylamss.uPlot import uPlot
-from lib_pylamss.Ansi import Ansi as ansi
+from ..lib_pylamss.uPlot import uPlot
+from ..lib_pylamss.Ansi import Ansi as ansi
 
 tooltips = {"line": [("noise", "@x{0.00} dB"),
                      ("bearing", "@y{0.00} deg")],
@@ -260,7 +260,7 @@ class BTRPlot(uPlot):
     Package BTR data for client-side rendering with BokehJS.
     '''
 
-    if (not type(self.abhm)==None and len(self.btr_data['frame'])>0):
+    if (self.abhm is not None and len(self.btr_data['frame'])>0):
 
       # Define dictionary to match BokehJS data sources
       plot_data = {}
@@ -317,6 +317,9 @@ class BTRPlot(uPlot):
       # Finally, clear flag indicating new BTR data
       self.got_btr = False
 
+    else:
+      return None
+
     logger.info(ansi.b_green+'Plot data updated!'+ansi.reset)
 
     return {'target_id':self.cfg['target_id'],'type':'plot_data','data':plot_data,'opts':plot_opts}
@@ -334,13 +337,13 @@ class BTRPlot(uPlot):
     from bokeh.models import LinearColorMapper, ColorBar, Label, DatetimeTickFormatter, Div
 
 
-    if (not type(self.abhm)==None and len(self.btr_data['frame'])>0):
+    if (self.abhm is not None and len(self.btr_data['frame'])>0):
 
       # logger.info('Making plots')
 
       # Generate placeholder plots:
-      p_net   = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['line'])
-      p_btr   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width',tooltips=tooltips['btr'])
+      p_net   = figure(width=150, height=350, sizing_mode='fixed',tooltips=tooltips['line'])
+      p_btr   = figure(width=750, height=350, sizing_mode='stretch_width',tooltips=tooltips['btr'])
 
 
       # Match Trend/Last and waterfall angles
@@ -399,9 +402,9 @@ class BTRPlot(uPlot):
       # If contact reports received, add to plot
       if len(self.brg_data['frame'])>0:
         if self.bstat==1:
-          p_btr.circle(x='frame',y='vals',source=self.brg_data,color='white')
+          p_btr.scatter(x='frame',y='vals',source=self.brg_data,color='white')
         elif self.bstat==2:
-          p_btr.circle(x='frame',y='vals',source=self.brg_data,color='red')
+          p_btr.scatter(x='frame',y='vals',source=self.brg_data,color='red')
 
       # Add annotations
       p_btr.title.text = 'Beam Power [dB]'
@@ -462,7 +465,6 @@ if __name__=='__main__':
 
   import time
   import sys
-  import websockets
   import asyncio
 
   # Logger should be configured by 'primary' program
@@ -488,7 +490,5 @@ if __name__=='__main__':
 
   logger = logging.getLogger(stub.name)
 
-  asyncio.get_event_loop().run_until_complete(asyncio.gather(
-    stub.websocket_client(),stub.iterate_looper()))
-  asyncio.get_event_loop().run_forever()
+  asyncio.run(stub.run())
 

@@ -4,18 +4,23 @@
 import time
 import argparse
 import json
-import subprocess
 import logging
+import os
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 # networking/asio related imports
 import asyncio
-import websockets
 import pymoos
+from websockets.asyncio.server import serve
+from websockets.exceptions import ConnectionClosed
 
 # lamss python utils
 # from uPlot.uPlotManager import uPlotManager
-from lib_pylamss.Ansi import Ansi as ansi
-from lib_pylamss import moos_config
+from ..lib_pylamss.Ansi import Ansi as ansi
+from ..lib_pylamss import moos_config
 
 
 # ==================================================
@@ -32,8 +37,8 @@ for mod in ['asyncio','asyncio.coroutines','websockets.server','websockets.proto
   logging.getLogger(mod).setLevel(logging.ERROR)
 
 # lib_pybellhop has a custom handler to print 'plain'; set custom handler's level with .handlers[0]
-# logging.getLogger('lib_pybellhop.read_env').handlers[0].setLevel(logging.ERROR)
-logging.getLogger('lib_pybellhop.read_env').setLevel(logging.ERROR)
+# logging.getLogger('lamss_display.lib_pybellhop.read_env').handlers[0].setLevel(logging.ERROR)
+logging.getLogger('lamss_display.lib_pybellhop.read_env').setLevel(logging.ERROR)
 
 if __name__=="__main__":
   logger = logging.getLogger('lamssDC_server')
@@ -55,8 +60,13 @@ ap.add_argument('moos_name', metavar='name', type=str, nargs='?',
 
 
 ap.add_argument("-a", "--address", required=False,dest='ip',
-  help="ipv4 address(es) of the lamssDC host computer",
+  help="address(es) to serve on (default: the address parameter, else localhost)",
   nargs='+',default=[])
+
+ap.add_argument("--ws-port", type=int, help="websocket port (default: ws_port, else 50002)")
+ap.add_argument("--http-port", type=int,
+  help="port serving the page (default: http_port; none: the page is not served)")
+ap.add_argument("--web-root", help="directory of the page (default: web_root, else the installed one)")
 
 # ap.add_argument("-r", "--replay", required=False,
 #   help="enable replay mode", action='store_true')
@@ -69,49 +79,14 @@ ap.add_argument("-d", "--dry-run", required=False,
   help="dry-run for argument testing", action='store_true')
 
 
-args = vars(ap.parse_args())
+if __name__=='__main__':
+  args = vars(ap.parse_args())
 
-print(args)
-
-
-# # ============ GET COMPUTER'S IP ============
-
-my_ip = args['ip']
-
-if len(my_ip) == 0:
-  # no manual input given,
-  # read IPv4 from system configuration
-
-  sysname = subprocess.check_output(['uname','-s']).decode('utf-8')[:-1]
-
-  if sysname=='Linux':
-    my_ip = subprocess.check_output("ip a".split()).decode('utf-8').split('\n')
-    my_ip = [x.split()[1] for x in my_ip if 'inet' in x and not 'inet6' in x]
-    my_ip = [x.split('/')[0] for x in my_ip]
-
-  elif sysname=='Darwin':
-    my_ip = subprocess.check_output("ifconfig".split()).decode('utf-8').split('\n')
-    my_ip = [x.split()[1] for x in my_ip if 'inet' in x and not 'inet6' in x]
-
-  else:
-    print('System name '+ansi.b_yellow+'%s'+ansi.reset+' note recognized!'%(sysname))
-    print('Quitting')
-    exit(1)
-
-if not any([x in my_ip for x in ['localhost','127.0.0.1']]):
-  my_ip.append('localhost')
-
-
-# # ============ PROCESS OTHER ARGUMENTS ============
-
-# is_replay = args['replay']
-
-if args['dry_run']:
-  print('launched using --dry-run')
-  for key in args:
-    print("   %-10s : %s" %(key, args[key]))
-  exit()
-
+  if args['dry_run']:
+    print('launched using --dry-run')
+    for key in args:
+      print("   %-10s : %s" %(key, args[key]))
+    exit()
 
 
 # ====================================================
@@ -146,6 +121,7 @@ class lamssDC_server:
     self.cfg = {'config':args[0],
                }
     self.read_config()
+    self.read_args(kwargs)
 
     self.web_clients = set()
     self.uplot_clients = {}
@@ -170,6 +146,14 @@ class lamssDC_server:
     moos_config.read_config(self,self.cfg['config'],self.name)
   def log_config(self):
     moos_config.log_config(self)
+
+  def read_args(self, args):
+    addresses = args.get('ip') or str(self.cfg.get('address', 'localhost')).split(',')
+    self.addresses = [x.strip() for x in addresses if x.strip()]
+    self.ws_port = args.get('ws_port') or int(self.cfg.get('ws_port', 50002))
+    self.http_port = args.get('http_port') or self.cfg.get('http_port')
+    self.web_root = Path(args.get('web_root') or self.cfg.get('web_root') or default_web_root())
+    self.liaison_port = self.cfg.get('liaison_port')
 
 
   # =================================================
@@ -221,14 +205,14 @@ class lamssDC_server:
 
   # =================================================
   async def notify_uplot(self,msg):
-    if self.web_clients:  # asyncio.wait doesn't accept an empty list
+    if self.web_clients:
       # logger.info('Calling notify uPlots')
       message = json.dumps(msg)
 
       if 'type' in msg and msg['type']=='plot_data':
-        await asyncio.wait([user.send('plot_data: '+message) for user in self.web_clients])
-      elif 'type' in msg and msg['type']=='bokeh':
-        await asyncio.wait([user.send('bokeh: '+message) for user in self.web_clients])
+        await send_all(self.web_clients, 'plot_data: '+message)
+      else:
+        await send_all(self.web_clients, 'bokeh: '+message)
 
 
   # =================================================
@@ -242,9 +226,9 @@ class lamssDC_server:
   # =================================================
   async def web_handler(self,websocket,data):
 
-    if self.uplot_clients:  # asyncio.wait doesn't accept an empty list
+    if self.uplot_clients:
       message = json.dumps(data)
-      await asyncio.wait([user.send(message) for user in self.uplot_clients])
+      await send_all(self.uplot_clients, message)
 
 
   # =================================================
@@ -259,7 +243,7 @@ class lamssDC_server:
 
 
   # =================================================
-  async def ws_server(self,websocket, path):
+  async def ws_server(self,websocket):
     logger.info('calling ws_server for ' + str(websocket.remote_address))
     # register(websocket) sends user_event() to websocket
     handler = await self.register(websocket)
@@ -290,13 +274,92 @@ class lamssDC_server:
         # else:
         #     logging.error("unsupported event: {}", data)
 
-    except asyncio.exceptions.IncompleteReadError:
-      logger.warning('Connection Failure : asyncio.exceptions.IncompleteReadError')
-    except websockets.exceptions.ConnectionClosedError:
-      logger.warning('Connection Failure : websockets.exceptions.ConnectionClosedError')
+    except ConnectionClosed:
+      logger.warning('Connection Failure : websockets.exceptions.ConnectionClosed')
 
     finally:
       await self.unregister(websocket)
+
+
+  # =================================================
+  def config_js(self):
+    platforms = [x.strip() for x in str(self.cfg.get('platforms', '')).split(',') if x.strip()]
+    config = {'ws_port': self.ws_port, 'liaison_port': self.liaison_port, 'platforms': platforms}
+    return 'var lamssDC_config = %s;\n' % json.dumps(config)
+
+  def start_http(self):
+    if not self.http_port:
+      return []
+    bokehjs = bokehjs_dir()
+    handler = partial(PageHandler, self, bokehjs, directory=str(self.web_root))
+    servers = [ThreadingHTTPServer((address, int(self.http_port)), handler)
+               for address in self.addresses]
+    for server in servers:
+      threading.Thread(target=server.serve_forever, daemon=True).start()
+    logger.info('Serving %s on port %s, BokehJS from %s' % (self.web_root, self.http_port, bokehjs))
+    return servers
+
+  async def serve(self):
+    self.start_http()
+    async with serve(self.ws_server, self.addresses, self.ws_port) as server:
+      await server.serve_forever()
+
+
+# =================================================
+async def send_all(clients, message):
+  await asyncio.gather(*[client.send(message) for client in list(clients)],
+                       return_exceptions=True)
+
+
+def default_web_root():
+  prefix = Path(__file__).resolve().parents[5]
+  installed = prefix / 'share' / 'lamss' / 'display_center'
+  source = Path(__file__).resolve().parents[3] / 'web' / 'display_center'
+  return installed if installed.is_dir() else source
+
+
+def bokehjs_dir():
+  from bokeh.util.paths import bokehjs_path
+  return Path(bokehjs_path()) / 'js'
+
+
+class PageHandler(SimpleHTTPRequestHandler):
+  '''
+  Serves the page, config.js (the websocket port) and the
+  BokehJS that matches the installed Bokeh under bokeh/
+  '''
+
+  def __init__(self, ldc, bokehjs, *args, **kwargs):
+    self.ldc = ldc
+    self.bokehjs = bokehjs
+    super().__init__(*args, **kwargs)
+
+  def do_GET(self):
+    path = self.path.split('?')[0]
+    if path == '/config.js':
+      body = self.ldc.config_js().encode()
+      self.send_response(200)
+      self.send_header('Content-Type', 'text/javascript')
+      self.send_header('Content-Length', str(len(body)))
+      self.send_header('Cache-Control', 'no-store')
+      self.end_headers()
+      self.wfile.write(body)
+    elif path.startswith('/bokeh/'):
+      name = os.path.basename(path)
+      if not name.endswith('.js') or not (self.bokehjs / name).is_file():
+        self.send_error(404)
+        return
+      body = (self.bokehjs / name).read_bytes()
+      self.send_response(200)
+      self.send_header('Content-Type', 'text/javascript')
+      self.send_header('Content-Length', str(len(body)))
+      self.end_headers()
+      self.wfile.write(body)
+    else:
+      super().do_GET()
+
+  def log_message(self, format, *args):
+    logger.debug('http: ' + format % args)
 
 
   # # =================================================
@@ -330,11 +393,8 @@ class lamssDC_server:
 
 if __name__=='__main__':
 
-  ldc = lamssDC_server(args['moos_config'],args['moos_name'])
+  ldc = lamssDC_server(args['moos_config'],args['moos_name'],**args)
 
-  logger.info("Binding to "+str(my_ip))
+  logger.info("Binding to "+str(ldc.addresses))
 
-  start_server = websockets.serve(ldc.ws_server, my_ip, 50002)
-  asyncio.get_event_loop().run_until_complete(start_server)
-
-  asyncio.get_event_loop().run_forever()
+  asyncio.run(ldc.serve())

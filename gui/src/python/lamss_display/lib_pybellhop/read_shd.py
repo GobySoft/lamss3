@@ -272,15 +272,15 @@ def read_shd_bin( *args ):
       # Each record holds data from one source depth/receiver depth pair
 
       if PlotType=='rectilin  ':
-        pressure = np.zeros(( Ntheta, Nsz, Nrz, Nrr ),dtype=np.complex)
+        pressure = np.zeros(( Ntheta, Nsz, Nrz, Nrr ),dtype=complex)
         Nrcvrs_per_range = Nrz
 
       elif PlotType=='irregular ':
-        pressure = np.zeros(( Ntheta, Nsz,   1, Nrr ),dtype=np.complex)
+        pressure = np.zeros(( Ntheta, Nsz,   1, Nrr ),dtype=complex)
         Nrcvrs_per_range = 1
 
       else:
-        pressure = np.zeros(( Ntheta, Nsz, Nrz, Nrr ),dtype=np.complex)
+        pressure = np.zeros(( Ntheta, Nsz, Nrz, Nrr ),dtype=complex)
         Nrcvrs_per_range = Nrz
 
       # ================================================================

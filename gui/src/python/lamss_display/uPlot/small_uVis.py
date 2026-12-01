@@ -9,11 +9,11 @@ import time
 import logging
 logger = logging.getLogger(__name__)
 
-from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
-import lib_pybellhop as pbel
+from ..lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
+from .. import lib_pybellhop as pbel
 
-from lib_pylamss.uPlot import uPlot
-from lib_pylamss.Ansi import Ansi as ansi
+from ..lib_pylamss.uPlot import uPlot
+from ..lib_pylamss.Ansi import Ansi as ansi
 
 tooltips = {"xy": [("name", "$name"),
                    ("x", "@x{0.00 }km"),
@@ -336,11 +336,11 @@ class SmalluVis(uPlot):
     # logger.info('Making plots')
 
     # Generate placeholder plots:
-    p_nav_y  = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['yz'])
-    p_nav    = figure(plot_width=350, plot_height=350, match_aspect=True, sizing_mode='stretch_width',tooltips=tooltips['xy'])
-    p_nav_sm = figure(plot_width=150, plot_height=150, match_aspect=True, sizing_mode='fixed',tooltips=tooltips['xy'])
-    p_nav_x  = figure(plot_width=350, plot_height=150, sizing_mode='stretch_width',tooltips=tooltips['xz'])
-    p_ctd    = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['ssp'])
+    p_nav_y  = figure(width=150, height=350, sizing_mode='fixed',tooltips=tooltips['yz'])
+    p_nav    = figure(width=350, height=350, match_aspect=True, sizing_mode='stretch_width',tooltips=tooltips['xy'])
+    p_nav_sm = figure(width=150, height=150, match_aspect=True, sizing_mode='fixed',tooltips=tooltips['xy'])
+    p_nav_x  = figure(width=350, height=150, sizing_mode='stretch_width',tooltips=tooltips['xz'])
+    p_ctd    = figure(width=150, height=350, sizing_mode='fixed',tooltips=tooltips['ssp'])
 
     p_nav_sm.border_fill_color = 'lightskyblue'
     p_nav_sm.border_fill_alpha = 0.2
@@ -390,8 +390,8 @@ class SmalluVis(uPlot):
 
     # Add BUOY, if data is available
     if all(x in self.cfg.keys() for x in ['buoy_x','buoy_y']):
-      p_render.append(p_nav.circle([self.cfg['buoy_x']/1000],[self.cfg['buoy_y']/1000],color='red',size=8,name='buoy'))
-      p_nav_sm.circle([self.cfg['buoy_x']/1000],[self.cfg['buoy_y']/1000],color='red',size=8,name='buoy')
+      p_render.append(p_nav.scatter([self.cfg['buoy_x']/1000],[self.cfg['buoy_y']/1000],color='red',size=8,name='buoy'))
+      p_nav_sm.scatter([self.cfg['buoy_x']/1000],[self.cfg['buoy_y']/1000],color='red',size=8,name='buoy')
 
 
     # Add AUV nav history
@@ -407,10 +407,10 @@ class SmalluVis(uPlot):
 
 
     # Add AUV nav latest
-    p_nav.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
-    p_nav_sm.circle([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
-    p_nav_x.circle([node_hist['x'][-1]],[node_hist['depth'][-1]],color='mediumorchid',size=4,name='vehicle')
-    p_nav_y.circle([node_hist['depth'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav.scatter([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav_sm.scatter([node_hist['x'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav_x.scatter([node_hist['x'][-1]],[node_hist['depth'][-1]],color='mediumorchid',size=4,name='vehicle')
+    p_nav_y.scatter([node_hist['depth'][-1]],[node_hist['y'][-1]],color='mediumorchid',size=4,name='vehicle')
 
 
     # Add ARRAY, if data is available
@@ -441,7 +441,7 @@ class SmalluVis(uPlot):
 
     # Add CTD : Sound Speed plot complement
     if len(self.sound_speed['c'])>0:
-      p_ctd.circle(x='c',y='depth',source=self.sound_speed)
+      p_ctd.scatter(x='c',y='depth',source=self.sound_speed)
 
 
     pp = gridplot([[None,dd],[p_nav_y,p_nav],[p_nav_sm,p_nav_x]],toolbar_location='right',sizing_mode='scale_width')
@@ -501,7 +501,6 @@ if __name__=='__main__':
 
   import time
   import sys
-  import websockets
   import asyncio
 
   # Logger should be configured by 'primary' program
@@ -527,7 +526,5 @@ if __name__=='__main__':
 
   logger = logging.getLogger(stub.name)
 
-  asyncio.get_event_loop().run_until_complete(asyncio.gather(
-    stub.websocket_client(),stub.iterate_looper()))
-  asyncio.get_event_loop().run_forever()
+  asyncio.run(stub.run())
 

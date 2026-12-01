@@ -6,6 +6,6 @@ Python utility library for Bellhop
 > current version provides read_arrivals_asc() only
 '''
 
-from lib_pybellhop.read_arrivals import *
-from lib_pybellhop.read_shd import *
-from lib_pybellhop.read_env import *
+from .read_arrivals import *
+from .read_shd import *
+from .read_env import *

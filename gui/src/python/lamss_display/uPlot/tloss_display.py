@@ -9,11 +9,11 @@ import time
 import logging
 logger = logging.getLogger(__name__)
 
-from lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
-import lib_pybellhop as pbel
+from ..lib_pylamss.nav_log_tools import read_node_report_to_dict, read_lamssPB_to_dict
+from .. import lib_pybellhop as pbel
 
-from lib_pylamss.uPlot import uPlot
-from lib_pylamss.Ansi import Ansi as ansi
+from ..lib_pylamss.uPlot import uPlot
+from ..lib_pylamss.Ansi import Ansi as ansi
 
 tooltips = {"TL"  : [("range", "$x{0.00 }km"),
                      ("depth", "$y{0.00 a}m"),
@@ -30,17 +30,9 @@ class TLossDisplay(uPlot):
   # ==================================================
   def __init__(self,*args,**kwargs):
 
-    # 0) Collect LAMSS_HOME from env for default directory
-    LAMSS_HOME = os.getenv('LAMSS_HOME')
-    if LAMSS_HOME==None:
-      LAMSS_HOME = os.path.expanduser('~')
-
-    self.LAMSS_HOME = LAMSS_HOME
-
-
     ## 1) Define custom defaults for uPlot's attributes
     self.name = 'tloss_display'
-    self.cfg = {'directory' : self.LAMSS_HOME+'/missions-lamss/.tmp',
+    self.cfg = {'directory' : '.',
                 'vehicle1'  : 'unknown',
                 'vehicle2'  : 'unknown',
 
@@ -317,7 +309,7 @@ class TLossDisplay(uPlot):
                              'names':[self.cfg['vehicle1'],self.cfg['vehicle2']]}
 
     if len(self.node_history['r'])>1:
-      # shd.circle(x='r',y='depth',source=self.node_history,color='red')
+      # shd.scatter(x='r',y='depth',source=self.node_history,color='red')
       plot_data['veh2_hist'] = {'r':self.node_history['r'],'depth':self.node_history['depth']}
 
     if not type(dep_mask)==None:
@@ -374,8 +366,8 @@ class TLossDisplay(uPlot):
     self.ssp = ssp
 
     # Generate placeholder plots:
-    p_ssp = figure(plot_width=150, plot_height=350, sizing_mode='fixed',tooltips=tooltips['ssp'])
-    shd   = figure(plot_width=750, plot_height=350, sizing_mode='stretch_width',tooltips=tooltips['TL'])
+    p_ssp = figure(width=150, height=350, sizing_mode='fixed',tooltips=tooltips['ssp'])
+    shd   = figure(width=750, height=350, sizing_mode='stretch_width',tooltips=tooltips['TL'])
 
     # Plot SSP:
     p_ssp.xaxis.axis_label = 'Sound Speed [m/s]     ' # trailing white space needed to avoid text cropping in gridplot
@@ -385,7 +377,7 @@ class TLossDisplay(uPlot):
     p_ssp.y_range.flipped = True
 
     p_ssp.line(  ssp['c'], ssp['z'])
-    p_ssp.circle(ssp['c'], ssp['z'])
+    p_ssp.scatter(ssp['c'], ssp['z'])
 
     # Match SSP and SHD depths
     shd.y_range = p_ssp.y_range
@@ -468,22 +460,22 @@ class TLossDisplay(uPlot):
 
 
       logger.info('Adding NODE 1 (%s) at r=%f, depth=%f' % (veh1['name'],0,veh1['depth']))
-      shd.circle([0], [veh1['depth']],color='red',size=8)
+      shd.scatter([0], [veh1['depth']],color='red',size=8)
       shd.add_layout(Label(x=0, y=veh1['depth'], text=self.cfg['vehicle1'],text_color='red'))
 
     # if not self.node_reports[1]=={}:
       # veh2['r'] = (veh2['x']**2+veh2['y']**2)**(1/2)/1000
 
       logger.info('Adding NODE 2 (%s) at r=%f, depth=%f' % (veh2['name'],rr,veh2['depth']))
-      # shd.circle(x='x',y='y',source=veh2)
-      shd.circle([rr], [veh2['depth']],color='red',size=8)
+      # shd.scatter(x='x',y='y',source=veh2)
+      shd.scatter([rr], [veh2['depth']],color='red',size=8)
       shd.add_layout(Label(x=rr, y=veh2['depth'], text=self.cfg['vehicle2'],text_color='red'))
 
     if len(self.node_history['r'])>1:
-      shd.circle(x='r',y='depth',source=self.node_history,color='red')
+      shd.scatter(x='r',y='depth',source=self.node_history,color='red')
 
     if not type(dep_mask)==None:
-	    rr = p_ssp.circle(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
+	    rr = p_ssp.scatter(ssp['c'][dep_mask], ssp['z'][dep_mask],size=0)
 	    p_ssp.x_range.renderers = [rr]
 	    p_ssp.y_range.renderers = [rr]
 
@@ -606,7 +598,6 @@ if __name__=='__main__':
 
   import time
   import sys
-  import websockets
   import asyncio
 
   # Logger should be configured by 'primary' program
@@ -620,7 +611,7 @@ if __name__=='__main__':
   for mod in ['asyncio','asyncio.coroutines','websockets.client','websockets.protocol']:
     logging.getLogger(mod).setLevel(logging.ERROR)
 	
-  logging.getLogger('lib_pybellhop.read_env').setLevel(logging.ERROR)
+  logging.getLogger('lamss_display.lib_pybellhop.read_env').setLevel(logging.ERROR)
 
   kwargs = {}
 
@@ -634,7 +625,5 @@ if __name__=='__main__':
 
   logger = logging.getLogger(stub.name)
 
-  asyncio.get_event_loop().run_until_complete(asyncio.gather(
-    stub.websocket_client(),stub.iterate_looper()))
-  asyncio.get_event_loop().run_forever()
+  asyncio.run(stub.run())
 

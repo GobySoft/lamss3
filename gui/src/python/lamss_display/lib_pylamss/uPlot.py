@@ -7,16 +7,18 @@ import json
 import time
 import logging
 
-from lib_pylamss import moos_config
+from . import moos_config
 
 import asyncio
-import websockets
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
+from websockets.protocol import State
 
 # from bokeh.plotting import figure
 # from bokeh.embed import file_html
 
 ## Local imports
-from lib_pylamss.Ansi import Ansi as ansi
+from .Ansi import Ansi as ansi
 
 logger = logging.getLogger(__name__)
 
@@ -88,8 +90,8 @@ class uPlot:
       self.vars_to_reg = []
 
     if not hasattr(self,'plot_defaults'):
-      self.plot_defaults = {'plot_width' : 900,
-                            'plot_height': 150,
+      self.plot_defaults = {'width' : 900,
+                            'height': 150,
                             'tools'      : 'pan,box_zoom,ywheel_zoom,save,reset'}
 
     if not hasattr(self, 'save_flag'):
@@ -292,9 +294,13 @@ class uPlot:
   # ==================================================
   # Async handlers for standalone runs
   async def websocket_client(self):
+    # MOOS config drops everything after '//', so the URL comes in two parts
+    url = 'ws://%s:%s' % (self.cfg.get('display_center_host', 'localhost'),
+                          self.cfg.get('display_center_port', 50002))
     while True:
+      ws = None
       try:
-        ws = await websockets.connect('ws://localhost:50002')
+        ws = await connect(url)
         self.websockets.add(ws)
         await ws.send('uplot_client')
         await ws.send(self.community)
@@ -305,18 +311,13 @@ class uPlot:
           await asyncio.sleep(1)
 
       except OSError:
-        logger.warning('Connection Failure : OSError (Could not connect to websocket server)')
-      except ConnectionResetError:
-        logger.warning('Connection Failure : ConnectionResetError (Connection Reset by Peer)')
-      except asyncio.exceptions.IncompleteReadError:
-        logger.warning('Connection Failure : asyncio.exceptions.IncompleteReadError')
-      except websockets.exceptions.ConnectionClosedError:
-        logger.warning('Connection Failure : websockets.exceptions.ConnectionClosedError')
+        logger.warning('Connection Failure : OSError (Could not connect to websocket server %s)' % url)
+      except ConnectionClosed:
+        logger.warning('Connection Failure : websockets.exceptions.ConnectionClosed')
 
       finally:
         logger.info('Connection closed')
-        if len(self.websockets)>0:
-          self.websockets.remove(ws)
+        self.websockets.discard(ws)
 
       await asyncio.sleep(1)
   # ==================================================
@@ -333,18 +334,24 @@ class uPlot:
           msgs.extend([json.dumps(it) for it in msg])
         elif type(msg)==dict:
           msgs.append(json.dumps(msg))
-      except:
-        logger.error( ansi.b_red + 'An ERROR occured while iterating ' + self.name + ansi.reset )
+      except Exception:
+        logger.exception( ansi.b_red + 'An ERROR occured while iterating ' + self.name + ansi.reset )
 
-      for ws in self.websockets:
-        if ws.open and not ws.closed:
-          for msg in msgs:
-            logger.info('sending msg : '+msg[:30]+'...')
-            await ws.send(msg)
-            self.do_save_check(msg)
+      for ws in list(self.websockets):
+        if ws.state is State.OPEN:
+          try:
+            for msg in msgs:
+              logger.info('sending msg : '+msg[:30]+'...')
+              await ws.send(msg)
+              self.do_save_check(msg)
+          except ConnectionClosed:
+            logger.warning('Connection closed while sending')
         else:
           # logger.info(ws.open,ws.closed)
           logger.info('No valid connection; not sending data')
       # await asyncio.sleep(1.0/self.cfg['apptick'])
       await asyncio.sleep(2.0)
       # time.sleep(1.0/stub.cfg['apptick'])
+  # ==================================================
+  async def run(self):
+    await asyncio.gather(self.websocket_client(), self.iterate_looper())
