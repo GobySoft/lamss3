@@ -142,6 +142,7 @@ Status:
 | Variant | Status |
 |---|---|
 | `two_auv` | done. `unicorn` (modem 3) and `macrura` are both `mit_bluefin21` platforms, which hold the towed array, acomms and `sensor_sim` that the two share, as in the old `auv/macrura` and `auv/unicorn` configs. The fleet variant launches unicorn and its initial loiter 600 m east of macrura's; the cruise variant adds its 12 s slot. `lamss_mit_mission_mbat_two_auv` (real time, about 4 minutes) checks both vehicles dive and report to resolution, and that a deploy addressed to unicorn moves only unicorn. |
+| `hybrid` | done as two variants, `spermwhale` (the XL hybrid, modem 5) and `morpheus` (the micro hybrid, modem 6), each replacing macrura and its acomms slot. Ported: `hybrid_uuv_frontseat.proto`, supun_util, BHV_GlideSlopeSpeed, pControlEngine_Vlamss, pActuatorMap_HybridUUV, uSimUnderseaVehicle_Vlamss, pFrontSeatData, iLamssFrontSeat. autonomy's `hybrid` platform and `lamss_frontseat`/`hybrid_sim` components; mit's `lamss_hybrid` with each vehicle's hull, actuator map and gains from the old XLHybrid/microHybrid plugs. Both drive with their propellers on MBAT's single-depth deploy; gliding (BHV_GlideSlopeSpeed on a `YOYO` deploy) is configured but not yet tested. `lamss_mit_mission_mbat_spermwhale` and `_morpheus` (off in CI) pass: the dive to 15 m takes 78 s and 64 s, then each holds 15 ± 3 m inside its loiter. |
 
 ## M3: ICEX20
 
