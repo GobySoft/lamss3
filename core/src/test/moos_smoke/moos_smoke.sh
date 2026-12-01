@@ -25,7 +25,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-base=$((20000 + ($$ % 4000) * 10))
+# below Linux's ephemeral range (32768+), where a lingering client connection can hold a port
+base=$((20000 + ($$ % 1200) * 10))
 db_port=$base
 remote_db_port=$((base + 1))
 line_port=$((base + 2))
