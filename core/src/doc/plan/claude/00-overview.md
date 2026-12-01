@@ -108,6 +108,7 @@ Exit criterion (**M1**): `lm m sim mbat` launches a Macrura + topside simulation
 ### Phase 4: middleware shift
 
 - Apps already on `GobyMOOSApp` are rewritten to native Goby3 applications.
+- The LAMSS Display Center and its plot servers move from pymoos to Goby3 groups (ported unconverted in M2).
 - Remaining `CMOOSApp` apps are either rebuilt on the CMOOSApp shim or retired ([05](05-middleware-moos-to-goby3.md)).
 - pHelmIvP replaced by IvPico's Goby app.
 - `goby_moos_gateway` and MOOSDB removed from the launch set (**M4**).
@@ -188,4 +189,4 @@ gantt
 | Dead code gets ported "just in case" | The "nothing without a consumer" rule; the attic submodule is cheap |
 | Mission framework becomes a second gpp | Framework scope is fixed to the five concepts; templates stay dumb (no logic beyond loops and conditionals) |
 | IvPico not ready when Phase 4 arrives | pHelmIvP under `goby_moos_gateway` is a supported fallback indefinitely |
-| Proprietary/third-party code (HydroMAN, MSEAS, Bluefin SDK) blocks open-sourcing | Inventory flags each; HydroMAN is reachable only through its submodule, the rest go to `icex`/`mit` submodules or `attic`, never `core` |
+| Proprietary/third-party code (HydroMAN, MSEAS, Bluefin SDK) blocks open-sourcing | Inventory flags each; HydroMAN is reachable only through its toolbox, which fetches it when built, the rest go to `icex`/`mit` submodules or `attic`, never `core` |
