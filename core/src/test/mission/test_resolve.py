@@ -115,6 +115,29 @@ def test_run_mode_drops_sim_only_and_environment(tree):
     assert "sim_only_thing" not in [c.name for c in m.platform("glider").resolved_subsystems[0].components]
 
 
+def test_environment_platform_components_join_main_of_that_platform_type(tree):
+    registry = tree({"core/missions/environment/flat/flat.py": """
+        from missions.component.sim_only_thing import SimOnlyThing
+        class Flat(Environment):
+            params = {"depth": 50}
+            platform_components = {"auv": [SimOnlyThing]}
+        """, "extra/missions/platform/auv/glider/glider.py": """
+        from missions.platform.auv import Auv
+        from missions.component.health import Health
+        class Glider(Auv):
+            params = {"max_depth": 200}
+            components = Auv.components + [Health]
+        """})
+    m = resolve(registry, "trial")
+    glider = [c.name for c in m.platform("glider").resolved_subsystems[0].components]
+    topside = [c.name for c in m.platform("topside").resolved_subsystems[0].components]
+    assert "sim_only_thing" in glider and "sim_only_thing" not in topside
+    _, layers = m.explain("platform.glider.subsystem.main.component.sim_only_thing")
+    assert any(e.source == "Flat.platform_components" for e in layers)
+    m = resolve(registry, "trial", mode="run")
+    assert "sim_only_thing" not in [c.name for c in m.platform("glider").resolved_subsystems[0].components]
+
+
 def test_optional_component_is_left_out_with_a_note(tree):
     m = resolve(tree(), "trial")
     assert any("optional component 'viewer' left out" in n for n in m.notes)
