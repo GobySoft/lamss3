@@ -9,4 +9,4 @@ from missions.environment.atlantic.irminger_sea import IrmingerSea
 
 @variant("box1")
 class IrmingerSeaBox1(IrmingerSea):
-    params = {"bathymetry": {"data": "atlantic/irminger/etopo1/etopo1_bedrock_box1.nc"}}
+    params = {"bathymetry": {"data": "atlantic/irminger/etopo1/etopo1_bedrock_box1.nc", "depth": 2992.0}}

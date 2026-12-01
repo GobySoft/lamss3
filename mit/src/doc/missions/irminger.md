@@ -16,11 +16,17 @@ lm m test irminger                # about 6 minutes
 | Cruise | [`irminger`](../../../missions/cruise/irminger/irminger.py), variant [`box1`](../../../missions/cruise/irminger/irminger_box1.py) | datum 45° N, 35° W (NRL's box 3); `box1` moves it to 60° N, 38° W. `op_box` ±100 km, `gateway_buoy` at (−200, −200), the `mbat` acomms messages and slots |
 | Fleet | [`mit_irminger`](../../../missions/fleet/mit_irminger/mit_irminger.py) | `pelagia`, `macrura` (topside `pelagia`) |
 | Platform | [`pelagia`](../../../missions/platform/topside/pelagia/pelagia.py) | a topside with `udp` acomms, modem 1 |
-| Environment | [`irminger_sea`](../../../missions/environment/atlantic/irminger_sea/irminger_sea.py), variant [`box1`](../../../missions/environment/atlantic/irminger_sea/irminger_sea_box1.py) | ETOPO1 bathymetry for the box from the `lamss-virtual-ocean` bucket (`atlantic/irminger/etopo1/etopo1_bedrock_box3.nc`, or `_box1.nc`), fetched on first use; 2785 m of water for the acoustics; 1480 m/s at the surface, rising 0.016 /s with depth |
+| Environment | [`irminger_sea`](../../../missions/environment/atlantic/irminger_sea/irminger_sea.py), variant [`box1`](../../../missions/environment/atlantic/irminger_sea/irminger_sea_box1.py) | ETOPO1 bathymetry for the box from the `lamss-virtual-ocean` bucket (`atlantic/irminger/etopo1/etopo1_bedrock_box3.nc`, or `_box1.nc`), fetched on first use; the grid's depth at the datum for the acoustics (4239 m in box 3, 2992 m in box 1; the old configs used 2785 m for both); 1480 m/s at the surface, rising 0.016 /s with depth |
 
 The environment is named `irminger_sea` because concept names are shared across kinds, and the cruise is `irminger`.
 
 The bucket also holds the old cruise's EOF sound speed sets (`atlantic/irminger/eeof/`: box 1 from R/V Pelagia's July 2015 transect, box 3, the AR7E overflow cases and the September 2007 HYCOM benchmarks). Nothing uses them yet: they are inputs for uSVP_OceanModel's `EEOF` mode and the Display Center's `eeof_plot`, neither of which is configured for this cruise.
+
+## HydroMAN
+
+*This section written by Claude*
+
+`lm m sim irminger hydroman` navigates Macrura with HydroMAN 3, as [`mbat hydroman`](mbat.md#hydroman) does: the same `macrura` half, and [`mit_irminger_hydroman`](../../../missions/fleet/mit_irminger/mit_irminger_hydroman.py) as the fleet's half, with the overrides they share in `macrura_hydroman.py`. It needs the `hydroman` toolbox. Variants defined only for `mbat`'s ships, `displays` and `netsim`, are refused for `irminger` until Pelagia has its half.
 
 ## Test
 
