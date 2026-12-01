@@ -40,7 +40,7 @@ and limits are kept per vehicle mode (propelled and gliding) **[code]**.
 | `CORRECT_IMU_OFFSET_ROLL` | MOOS | any | `ControlEngine.cpp` | take the current corrected roll as the roll offset **[code]** | writes `imu_config_file` **[code]** |
 | `CORRECT_IMU_OFFSET_PITCH` | MOOS | any | `ControlEngine.cpp` | same for pitch **[code]** | as above |
 | `CORRECT_IMU_OFFSET_HEADING` | MOOS | any | `ControlEngine.cpp` | same for heading **[code]** | as above |
-| `RAW_DEPTH_DATA` | MOOS | string: `lamss.autonomy.hybrid_uuv.Frontseat` (goby `serialize_for_moos`) | `ControlEngine.cpp` | depth in `adc_data.depth` (m) **[code]** | posted by uSimUnderseaVehicle_Vlamss **[code]** |
+| `RAW_DEPTH_DATA` | MOOS | string: `lamss.autonomy.hybrid_uuv.Frontseat` (goby `serialize_for_moos`) | `ControlEngine.cpp` | depth in `adc_data.depth` (m) **[code]** | nothing posts it; uSimUnderseaVehicle_Vlamss posts `VECTORS_DEPTH_DATA` instead, and `NAV_DEPTH` also sets the depth **[code]** |
 | `DESIRED_COURSE` | MOOS | string: `lamss.autonomy.hybrid_uuv.Frontseat` (goby `serialize_for_moos`) | `ControlEngine.cpp` | desired heading, depth, speed, and pitch/roll in `desired_course` **[code]** | pitch only while pitch commands are in use, roll never (see open questions) **[code]**; no publisher in lamss or lamss-shared **[code]** |
 | `UPDATE_PID_GAINS` | MOOS | string: `lamss.autonomy.hybrid_uuv.Frontseat` (goby `serialize_for_moos`) | `ControlEngine.cpp` | new gains for one mode in `update_pid` (`*_ti` sets the integral limit) **[code]** | applies only to a mode already configured **[code]** |
 | `NAV_SPEED` | MOOS | double | `ControlEngine.cpp` | current speed, m/s, for the speed loop **[code]** |  |
