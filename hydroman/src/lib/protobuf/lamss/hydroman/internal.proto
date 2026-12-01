@@ -31,13 +31,12 @@ message HydromanInternal
 
     // Hydroman log health message
     optional HMLogHealth hmlog_health = 7;
-
 }
 
 // ICEX camp drift message
 message CampDrift
 {
-    option (dccl.msg).unit_system = "si"; 
+    option (dccl.msg).unit_system = "si";
     optional double speed_x = 1 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double speed_y = 2 [(dccl.field).units.base_dimensions = "LT^-1"];
 }
@@ -45,19 +44,21 @@ message CampDrift
 // ICEX vehicle track update message
 message TrackUpdate
 {
-    option (dccl.msg).unit_system = "si"; 
+    option (dccl.msg).unit_system = "si";
     optional double time = 1 [(dccl.field).units.base_dimensions = "T"];
     optional double vehicle_x = 2 [(dccl.field).units.base_dimensions = "L"];
     optional double vehicle_y = 3 [(dccl.field).units.base_dimensions = "L"];
-    optional double vehicle_x_stdev = 4 [(dccl.field).units.base_dimensions = "L"];
-    optional double vehicle_y_stdev = 5 [(dccl.field).units.base_dimensions = "L"];
+    optional double vehicle_x_stdev = 4
+        [(dccl.field).units.base_dimensions = "L"];
+    optional double vehicle_y_stdev = 5
+        [(dccl.field).units.base_dimensions = "L"];
     optional double vehicle_corr_xy = 6;
 }
 
 // Model calibration function message
 message CalibrationFunc
 {
-    option (dccl.msg).unit_system = "si"; 
+    option (dccl.msg).unit_system = "si";
     optional double vel_x = 1 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double vel_y = 2 [(dccl.field).units.base_dimensions = "LT^-1"];
 }
@@ -65,16 +66,19 @@ message CalibrationFunc
 // Position velocity message
 message VelPos
 {
-    option (dccl.msg).unit_system = "si"; 
+    option (dccl.msg).unit_system = "si";
     optional double xdot = 1 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ydot = 2 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double zdot = 3 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double x = 4 [(dccl.field).units.base_dimensions = "L"];
     optional double y = 5 [(dccl.field).units.base_dimensions = "L"];
     optional double z = 6 [(dccl.field).units.base_dimensions = "L"];
-    optional double xdot_stdev = 7 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double ydot_stdev = 8 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double zdot_stdev = 9 [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double xdot_stdev = 7
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double ydot_stdev = 8
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double zdot_stdev = 9
+        [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double x_stdev = 10 [(dccl.field).units.base_dimensions = "L"];
     optional double y_stdev = 11 [(dccl.field).units.base_dimensions = "L"];
     optional double z_stdev = 12 [(dccl.field).units.base_dimensions = "L"];
@@ -85,23 +89,30 @@ message VelPos
 // INS and Model bias estimates
 message INS_Model_Bias
 {
-    option (dccl.msg).unit_system = "si"; 
-    optional double ins_bias_xdot = 1 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double ins_bias_ydot = 2 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double model_bias_xdot = 3 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double model_bias_ydot = 4 [(dccl.field).units.base_dimensions = "LT^-1"];
+    option (dccl.msg).unit_system = "si";
+    optional double ins_bias_xdot = 1
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double ins_bias_ydot = 2
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double model_bias_xdot = 3
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double model_bias_ydot = 4
+        [(dccl.field).units.base_dimensions = "LT^-1"];
 }
 
 // Hydroman log DVL
 message HMLogDVL
 {
-    option (dccl.msg).unit_system = "si"; 
+    option (dccl.msg).unit_system = "si";
     optional double raw_xvel = 1 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double raw_yvel = 2 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double raw_zvel = 3 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double converted_u = 4 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double converted_v = 5 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double converted_w = 6 [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double converted_u = 4
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double converted_v = 5
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double converted_w = 6
+        [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ice_xdot = 7 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ice_ydot = 8 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ice_u = 9 [(dccl.field).units.base_dimensions = "LT^-1"];
@@ -110,20 +121,22 @@ message HMLogDVL
     optional double final_u = 12 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double final_v = 13 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double final_w = 14 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double final_xdot = 15 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double final_ydot = 16 [(dccl.field).units.base_dimensions = "LT^-1"];
-    optional double final_ddot = 17 [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double final_xdot = 15
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double final_ydot = 16
+        [(dccl.field).units.base_dimensions = "LT^-1"];
+    optional double final_ddot = 17
+        [(dccl.field).units.base_dimensions = "LT^-1"];
 }
 
 // Hydroman log health message
 message HMLogHealth
 {
-    option (dccl.msg).unit_system = "si"; 
+    option (dccl.msg).unit_system = "si";
     optional double dvl_u = 1 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double dvl_v = 2 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double dvl_w = 3 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ins_u = 4 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ins_v = 5 [(dccl.field).units.base_dimensions = "LT^-1"];
     optional double ins_w = 6 [(dccl.field).units.base_dimensions = "LT^-1"];
-
 }
