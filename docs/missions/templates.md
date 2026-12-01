@@ -24,7 +24,7 @@ class Moos(Component):
 
 For each component of a subsystem, in order, the renderer renders each of its active plugs (`active_plugs()`, by default `plugs`). What happens to the result depends on its type, the template's name without `.j2`:
 
-- a `.moos` plug is appended to the subsystem's MOOS file, `<platform>__<subsystem>.moos`, and a `.bhv` plug to its behaviour file, `<platform>__<subsystem>.bhv` (see [Plugs](#plugs));
+- a `.moos` plug is appended to the subsystem's MOOS file, `last.moos`, and a `.bhv` plug to its behaviour file, `<platform>__<subsystem>.bhv` (see [Plugs](#plugs));
 - any other plug, Goby configurations (`.pb.cfg`) included, is a file of its own (`daemon.cfg.j2` → `daemon.cfg`).
 
 Two plugs writing the same file in one subsystem is an error, as is a plug named `context.yaml`, `env.sh`, `supervisord.conf` or an assembled file.
@@ -68,7 +68,7 @@ Templates for a subsystem see:
 | `component` | this subsystem's components by name, each with its parameters |
 | `platforms` | every *other* platform, by name, for peer and modem tables |
 | `paths` | `root` (the checkout), `prefix` (the install prefix), `build`, `run` and `log` (this subsystem's directories), `data` (each toolbox's `missions/data`, by name) and `proto_libs` (the installed `liblamss_<toolbox>_protobuf.so` files) |
-| `files` | the names of this subsystem's assembled files: `moos` (`<platform>__<subsystem>.moos`) and `bhv` |
+| `files` | the names of this subsystem's assembled files: `moos` (`last.moos`) and `bhv` |
 
 The renderer writes the context to `context.yaml` in the subsystem's directory before rendering anything, so you can see exactly what the templates saw. An abbreviated `shore/main/context.yaml`:
 
@@ -144,7 +144,7 @@ peer { name: "buoy" modem_id: 2 }
 
 ## Plugs
 
-A MOOS community's configuration is one file with a `ProcessConfig` block per app, and pHelmIvP's behaviour file holds one block per behaviour. As in the old `missions-lamss` `*.plug` files, each component contributes its blocks as plugs, and the renderer assembles them, in component order, into `<platform>__<subsystem>.moos` and `<platform>__<subsystem>.bhv`:
+A MOOS community's configuration is one file with a `ProcessConfig` block per app, and pHelmIvP's behaviour file holds one block per behaviour. As in the old `missions-lamss` `*.plug` files, each component contributes its blocks as plugs, and the renderer assembles them, in component order, into `last.moos` and `<platform>__<subsystem>.bhv`:
 
 ```python
 class App(Component):
@@ -154,7 +154,7 @@ class App(Component):
     processes = [Process("app", "sleep 302", autorestart=True)]
 ```
 
-Here `shore__main.moos` holds `moosdb.moos.j2` (the community's `ServerHost`, `ServerPort` and origin, from `Moos`, listed first) followed by `app.moos.j2`, and `shore__main.bhv` holds `app.bhv.j2`. A subsystem without plugs of a type has no such file. A process that is given rather than inferred names the files through the context, e.g. `Process("pHelmIvP", "pHelmIvP {{ files.moos }}")`.
+Here `last.moos` holds `moosdb.moos.j2` (the community's `ServerHost`, `ServerPort` and origin, from `Moos`, listed first) followed by `app.moos.j2`, and `shore__main.bhv` holds `app.bhv.j2`. A subsystem without plugs of a type has no such file. A process that is given rather than inferred names the files through the context, e.g. `Process("pHelmIvP", "pHelmIvP {{ files.moos }}")`.
 
 ## Ports
 
