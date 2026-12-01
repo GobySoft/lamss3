@@ -1,39 +1,14 @@
-/************************************************************/
-/*    NAME: 	Supun Randeni
-/*	  E-MAIL:	supun@mit.edu                                           
-/*    ORGN: 	MIT                                             
-/*    FILE: 	coordinate_transformation.h                                          
-/*    DATE: 	2021-05-21                                                
-/************************************************************/
-
-/********** SAMPLE CODE *************************************
-  double m_reset_xdot;
-  double m_reset_ydot;
-  double m_reset_ddot;
-  double u;
-  double v;
-  double w;
-
-  hydroman::util::Body2NED(m_reset_xdot, m_reset_ydot, m_reset_ddot,
-                    2, 1, 1,
-                    2, 2, 30);
-
-  std::cout << "xdot: " << m_reset_xdot << "ydot: " << m_reset_ydot << "ddot: " << m_reset_ddot << " \n";
-
-  hydroman::util::NED2Body(u, v, w,
-                    m_reset_xdot, m_reset_ydot, m_reset_ddot,
-                    2, 2, 30);
-
-  std::cout << "U: " << u << "V: " << v << "W: " << w << " \n";
-/********** SAMPLE CODE END************************************
-*/
+// Copyright 2021-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef COORDINATE_TRANSFORMATION_LAMSS_H
 #define COORDINATE_TRANSFORMATION_LAMSS_H
 
+#include <cmath>
+
 namespace lamss
 {
-namespace util
+namespace core
 {
 
 inline void Body2NED(double& ned_xdot, double& ned_ydot, double& ned_ddot, double body_u,
@@ -81,7 +56,7 @@ inline void NED2Body(double& body_u, double& body_v, double& body_w, double ned_
         ned_ddot * cos(roll * M_PI / 180) * cos(pitch * M_PI / 180);
 }
 
-} // namespace util
+} // namespace core
 } // namespace lamss
 
 #endif

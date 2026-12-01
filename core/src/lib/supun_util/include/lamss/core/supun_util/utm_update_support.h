@@ -1,27 +1,5 @@
-/************************************************************/
-/*    NAME: 	Supun Randeni
-/*	  E-MAIL:	supun@mit.edu                                           
-/*    ORGN: 	MIT                                             
-/*    FILE: 	utm_update_support.h                                          
-/*    DATE: 	2021-09-14                                                
-/************************************************************/
-
-// HydroMAN_MOOSGeodesy library needs to be linked by the app
-// that utilizes these functions
-
-/********** SAMPLE CODE *************************************
-
-double new_x; double new_y;
-
-hydroman::util::UpdateUTMDatum(new_x, new_y, m_modelaid_x, m_modelaid_y,
-    m_lat_origin, m_lon_origin, lat_origin_new, lon_origin_new);
-
-m_modelaid_x = new_x; 
-m_modelaid_y = new_y;
-
-
-/********** SAMPLE CODE END************************************
-*/
+// Copyright 2021-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef UTM_UPDATE_SUPPORT_LAMSS_H
 #define UTM_UPDATE_SUPPORT_LAMSS_H
@@ -30,7 +8,7 @@ m_modelaid_y = new_y;
 
 namespace lamss
 {
-namespace util
+namespace core
 {
 
 inline void UpdateUTMDatum(double& new_x, double& new_y, double old_x, double old_y,
@@ -74,7 +52,7 @@ inline void UpdateUTMDatum(double& new_x, double& new_y, double old_x, double ol
     }
 }
 
-} // namespace util
+} // namespace core
 } // namespace lamss
 
 #endif
