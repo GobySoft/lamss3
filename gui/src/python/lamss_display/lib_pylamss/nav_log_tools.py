@@ -196,7 +196,7 @@ def read_node_report_to_dict(line,is_log=True):
     for it in node_report:
         kv_pair = it.lower().split('=')
         try:
-            node_rep_dict[kv_pair[0]] = eval(kv_pair[1])
+            node_rep_dict[kv_pair[0]] = eval(kv_pair[1], {'nan': float('nan'), 'inf': float('inf')})
         except:
             node_rep_dict[kv_pair[0]] = kv_pair[1]
 
@@ -220,6 +220,11 @@ def read_node_report_to_dict(line,is_log=True):
                'spd'      : 'speed'
                }
                #'depth'    : 'z',
+
+    # MOOS-IvP's pNodeReporter posts DEP and TIME
+    for alias, key in (('dep', 'depth'), ('time', 'utc_time')):
+        if alias in node_rep_dict and key not in node_rep_dict:
+            node_rep_dict[key] = node_rep_dict[alias]
 
     # >> Check for potentially missing/unknown records:
     node_rep_unk = {}

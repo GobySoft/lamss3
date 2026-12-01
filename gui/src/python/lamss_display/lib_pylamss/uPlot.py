@@ -204,7 +204,11 @@ class uPlot:
       # if not msg.name() in ['MOOS_TIME','NODE_REPORT','SVP_RESPONSE']:
       #   logger.info('Got '+ansi.b_yellow+msg.name()+ansi.reset)
 
-      self.handle_mail(msg)
+      # an exception escaping this pymoos callback aborts the process
+      try:
+        self.handle_mail(msg)
+      except Exception:
+        logger.exception('Could not handle %s' % msg.name())
     # logger.debug('Done with on_new_mail')
     return True
 

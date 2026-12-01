@@ -202,6 +202,7 @@ class TLossDisplay(uPlot):
         s = read_node_report_to_dict(msg.string(),is_log=False)
       except:
         logger.error('Failed to process NODE_REPORT')
+        return
 
       # Node report reader pads with zeros; check that not all values are zero:
       # if all([len(s[key])==1 for key in ['x','y','lat','lon','depth']]):
