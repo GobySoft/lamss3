@@ -7,3 +7,5 @@ apt:
     - libnetsim-dev
     - libb64-dev  # netsim's tcp_session.h includes it
     - libboost-serialization-dev  # netsim's CMake package needs it, and libnetsim-dev does not depend on it
+    - netsim-apps  # iBellhop, for uSimPassiveSonar's ray acoustics
+    - gfortran  # bellhop.exe and toasc.exe, which iBellhop runs

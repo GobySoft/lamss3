@@ -27,8 +27,8 @@ SENSOR_SIM_LINK = MoosLink(
     outputs=["SONAR_DIR", "SONAR_FILE_NUM", "SONAR_FILENAME"])
 
 FRONTSEAT_SIM = [Interprocess, Health, Logging, BluefinFrontseatSim, GpsSim]
-SENSOR_SIM = Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
-                       mode="sim")
+SENSOR_SIM_COMPONENTS = [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK]
+SENSOR_SIM = Subsystem("sensor_sim", SENSOR_SIM_COMPONENTS, mode="sim")
 
 
 class Bluefin21(Propellor):

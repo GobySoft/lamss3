@@ -109,7 +109,7 @@ flowchart LR
 
   Fetching is not built yet, and comes before `hycom`: an environment names its files by bucket path, and `lm m generate` downloads each once into a cache outside the source tree (the global files are 2.4 GB), then gives templates the local path.
 - `uSimCTD_OceanModel`, `uSimADCP_OceanModel` and `uSVP_OceanModel` are ported as three apps, as they are, sharing `CLamssNetcdf` (`lamss_virtual_ocean_henrik_util`); they are not merged (decided 2026-12-01).
-- Bellhop runs come from netsim: its `acousticstoolbox` library (`environment.proto`, `svp_request_response.proto`, `iBellhop_messages.proto`) and the `iBellhop` app ship in `libnetsim-dev`/`netsim-apps`, and `netsim_core`/`netsim_manager`/`netsim_udp` provide the modem network. `thirdparty/at` is not carried.
+- Bellhop runs come from netsim: its `acousticstoolbox` library (`environment.proto`, `svp_request_response.proto`, `iBellhop_messages.proto`) and the `iBellhop` app ship in `libnetsim-dev`/`netsim-apps`, and `netsim_core`/`netsim_manager`/`netsim_udp` provide the modem network. Only BELLHOP (2D) and `toasc` are carried from `thirdparty/at`, as `virtual_ocean/src/thirdparty/at`, because nothing packages `bellhop.exe` (decided 2026-12-01; the rest of the toolbox is not carried).
 - lamss3's `lib_netsim_processor` is the *processor plugin* netsim needs to simulate propagation (netsim's own docs point at the old `github.mit.edu/lamss` repos for it). Once it lives in `virtual_ocean`, ask GobySoft to update netsim's documentation to point at lamss3.
 - netsim links `libgoby_moos` and MOOS 10 for its `netsim_goby_moos_gateway` plugin, so removing MOOS from lamss3 (M4) does not by itself remove MOOS from a netsim host; that is a netsim decision.
 
