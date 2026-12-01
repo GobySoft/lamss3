@@ -18,7 +18,7 @@ Later layers override earlier ones; within one kind, later layers override earli
 | Kind | Comes from |
 |---|---|
 | `default` | `params` of a component, subsystem or environment class and its bases |
-| `platform` | `params` of a platform class and its bases; specs in a platform's lists, such as `MitBluefin21`'s `MoosLink(inputs=[...], outputs=[...])` |
+| `platform` | `params` of a platform class and its bases; specs in a platform's lists, such as `Macrura`'s `MoosLink(inputs=[...], outputs=[...])` |
 | `fleet` | `params` of the fleet class; specs in its `platforms` (`Macrura(topside="resolution")`); its `overrides` |
 | `cruise` | `params` of the cruise class; specs in its `fleet` and `environment`; its `overrides` |
 | `variant` | anything a [variant](variants.md) class sets (`params`, `overrides`, specs), wherever the class sits |

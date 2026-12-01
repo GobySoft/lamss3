@@ -29,15 +29,16 @@ autonomy/missions/
 
 mit/missions/
 ├── platform/auv/propellor/bluefin21/     (Bluefin21 comes from autonomy)
-│   └── mit_bluefin21/mit_bluefin21.py    class MitBluefin21(Bluefin21)
-│       ├── macrura/macrura.py            class Macrura(MitBluefin21)
-│       └── unicorn/unicorn.py            class Unicorn(MitBluefin21)
+│   ├── macrura/macrura.py                class Macrura(Bluefin21)
+│   └── unicorn/unicorn.py                class Unicorn(Macrura)
 ├── fleet/mit_bf21/mit_bf21.py            class MitBf21(Fleet)
 │   └── mit_bf21_two_auv.py               @variant("two_auv") class MitBf21TwoAuv(MitBf21)
 └── cruise/mbat/mbat.py                   class Mbat(Cruise)
     ├── mbat_ci.py                        @variant("ci") class MbatCi(Mbat)
     └── mbat_two_auv.py                   @variant("two_auv") class MbatTwoAuv(Mbat)
 ```
+
+A class in a subdirectory subclasses the class of the directory above, directly or not: `Unicorn` is a `Macrura` with its own modem, and so a `Bluefin21`.
 
 An excerpt of the core, autonomy and mit trees. The mit classes, those of the [MBAT](../../mit/src/doc/missions/mbat.md) cruise, are loaded once the mit toolbox is active: `lamss toolbox activate mit`, which also activates the toolboxes it requires (autonomy, virtual_ocean and sonar).
 
@@ -51,14 +52,15 @@ An excerpt of the core, autonomy and mit trees. The mit classes, those of the [M
 The trees of all active toolboxes are importable together as one Python package, `missions`, whatever toolbox a file is in:
 
 ```python
-# mit/missions/platform/auv/propellor/bluefin21/mit_bluefin21/mit_bluefin21.py
+# mit/missions/platform/auv/propellor/bluefin21/macrura/macrura.py
 from missions.component.acomms.udp import UdpAcomms              # core/missions/component/acomms/udp/udp.py
 from missions.component.sonar.passive import PassiveSonar        # sonar/missions/component/sonar/passive/passive.py
 from missions.platform.auv.propellor.bluefin21 import Bluefin21  # autonomy/missions/platform/auv/propellor/bluefin21/bluefin21.py
 ...
 
 
-class MitBluefin21(Bluefin21):
+class Macrura(Bluefin21):
+    params = {"modem_id": 4}
     components = Bluefin21.components + [UdpAcomms, AuvBehaviors, PassiveSonar]
     ...
 ```
@@ -69,7 +71,7 @@ Import the classes a concept uses: `fleet = MitBf21`, `requires = [Interprocess]
 
 ## Toolboxes extend each other's trees
 
-A toolbox adds to another's tree by placing a directory at the same path. Above, `autonomy` has `platform/auv/propellor/` beneath `core`'s `platform/auv/`, without an `auv.py` of its own, and `mit` has `mit_bluefin21/` beneath autonomy's `platform/auv/propellor/bluefin21/`. The active toolboxes are `core` and those listed in `.lamss/toolboxes` (see [`lamss toolbox`](../tool/toolbox.md)); a toolbox without a `missions/` directory contributes nothing.
+A toolbox adds to another's tree by placing a directory at the same path. Above, `autonomy` has `platform/auv/propellor/` beneath `core`'s `platform/auv/`, without an `auv.py` of its own, and `mit` has `macrura/` and `unicorn/` beneath autonomy's `platform/auv/propellor/bluefin21/`. The active toolboxes are `core` and those listed in `.lamss/toolboxes` (see [`lamss toolbox`](../tool/toolbox.md)); a toolbox without a `missions/` directory contributes nothing.
 
 ```mermaid
 flowchart LR
@@ -81,20 +83,18 @@ flowchart LR
     ab[platform/auv/propellor/bluefin21/bluefin21.py]
   end
   subgraph mit [mit/missions]
-    mb[platform/auv/propellor/bluefin21/mit_bluefin21/mit_bluefin21.py]
-    mm[.../mit_bluefin21/macrura/macrura.py]
+    mm[platform/auv/propellor/bluefin21/macrura/macrura.py]
   end
   ca --> m1[missions.platform.auv]
   ap --> m2[missions.platform.auv.propellor]
   ab --> m3[missions.platform.auv.propellor.bluefin21]
-  mb --> m4[missions.platform.auv.propellor.bluefin21.mit_bluefin21]
-  mm --> m5[missions.platform.auv.propellor.bluefin21.mit_bluefin21.macrura]
-  m1 & m2 & m3 & m4 & m5 --> reg[registry:<br/>platform/auv = auv<br/>platform/auv/propellor = propellor<br/>...<br/>platform/auv/propellor/bluefin21/mit_bluefin21/macrura = macrura]
+  mm --> m4[missions.platform.auv.propellor.bluefin21.macrura]
+  m1 & m2 & m3 & m4 --> reg[registry:<br/>platform/auv = auv<br/>platform/auv/propellor = propellor<br/>...<br/>platform/auv/propellor/bluefin21/macrura = macrura]
 ```
 
 ## Lookup by path and by name
 
-Each class is registered by its path (`platform/auv/propellor/bluefin21/mit_bluefin21/macrura`) and by its short name, the last part of the path (`macrura`). Anywhere a concept can be named, a string with a `/` is a path, otherwise a short name (or a top-level path such as `platform`, the built-in base).
+Each class is registered by its path (`platform/auv/propellor/bluefin21/macrura`) and by its short name, the last part of the path (`macrura`). Anywhere a concept can be named, a string with a `/` is a path, otherwise a short name (or a top-level path such as `platform`, the built-in base).
 
 `python3 -m lamss.mission list` shows the cruises of the active toolboxes, here with mit active:
 

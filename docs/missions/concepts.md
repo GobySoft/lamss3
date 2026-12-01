@@ -45,8 +45,9 @@ class Propellor(Auv):                                    # autonomy
     components = Auv.components + [MissionManager, Ivp]
 
 
-class Macrura(MitBluefin21):                             # mit; MitBluefin21 is a Bluefin21, a Propellor
+class Macrura(Bluefin21):                                # mit; Bluefin21 (autonomy) is a Propellor
     params = {"modem_id": 4}
+    components = Bluefin21.components + [UdpAcomms, AuvBehaviors, PassiveSonar]
 ```
 
 **Inheritance** builds the taxonomy: `Propellor` is an `Auv` and inherits its parameters and components. `params` merge along the class hierarchy, so `Macrura` has `type: auv`, `topside: null` and `modem_id: 4`. Lists such as `components` do not merge: a subclass that sets one replaces it, so it extends the parent's list explicitly.
@@ -81,7 +82,7 @@ Every resolved concept has a `name`, the key it appears under in the mission dic
 - **component**: the directory directly beneath `component/`, so every implementation of `component/acomms/` (`acomms/udp`, `acomms/micromodem`, ...) is named `acomms`, and `BluefinFrontseat` in `component/frontseat/bluefin/` is named `frontseat`. A platform therefore has at most one of each.
 - **subsystem**: the name given to `Subsystem("main", ...)`.
 
-Two platforms of one class need names: `platforms = [MitBluefin21("macrura", modem_id=4), MitBluefin21("unicorn", modem_id=3)]`. mit gives each of its vehicles a class instead, `Macrura` and `Unicorn`.
+Two platforms of one class need names: `platforms = [Macrura("m1", modem_id=4), Macrura("m2", modem_id=5)]`. mit gives each of its vehicles a class instead, `Macrura` and `Unicorn` (a `Macrura` with modem 3).
 
 ## Platforms and subsystems
 

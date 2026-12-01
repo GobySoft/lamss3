@@ -1,7 +1,7 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""MIT's Bluefin 21s, which tow the DURIP array and talk to the topside over acomms. In simulation
-their sensor_sim subsystem simulates the array and the targets it hears, linked to main by
+"""Macrura, an MIT Bluefin 21, which tows the DURIP array and talks to the topside over acomms. In
+simulation its sensor_sim subsystem simulates the array and the targets it hears, linked to main by
 pMOOSLink."""
 
 from lamss.mission import Subsystem
@@ -24,7 +24,8 @@ SENSOR_SIM_LINK = MoosLink(
     outputs=["SONAR_DIR", "SONAR_FILE_NUM", "SONAR_FILENAME"])
 
 
-class MitBluefin21(Bluefin21):
+class Macrura(Bluefin21):
+    params = {"modem_id": 4}
     components = Bluefin21.components + [UdpAcomms, AuvBehaviors, PassiveSonar]
     subsystems = Bluefin21.subsystems + [
         Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],

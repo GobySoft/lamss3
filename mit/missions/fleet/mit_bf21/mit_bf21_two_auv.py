@@ -5,7 +5,7 @@
 from lamss.mission import variant
 
 from missions.fleet.mit_bf21 import MitBf21
-from missions.platform.auv.propellor.bluefin21.mit_bluefin21.unicorn import Unicorn
+from missions.platform.auv.propellor.bluefin21.unicorn import Unicorn
 
 
 @variant("two_auv")
