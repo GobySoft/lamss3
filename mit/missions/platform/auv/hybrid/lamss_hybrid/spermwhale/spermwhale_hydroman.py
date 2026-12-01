@@ -18,3 +18,4 @@ ACTUATORS = "8:rpm:1, 9:rpm:1, 15:angle:1, 16:angle:1, 2:angle, 3:angle, 10:mass
 class SpermwhaleHydroMAN(Spermwhale):
     components = Spermwhale.components + lamss_hybrid_hydroman.COMPONENTS
     subsystems = lamss_hybrid_hydroman.SUBSYSTEMS
+    overrides = lamss_hybrid_hydroman.overrides(MODEL, ACTUATORS)

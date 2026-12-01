@@ -4,14 +4,9 @@
 
 from lamss.mission import variant
 
-from missions.fleet.mit_bf21 import MitBf21
-from missions.platform.auv.hybrid.lamss_hybrid.lamss_hybrid_hydroman import overrides
-from missions.platform.auv.hybrid.lamss_hybrid.spermwhale import Spermwhale
-from missions.platform.auv.hybrid.lamss_hybrid.spermwhale.spermwhale_hydroman import ACTUATORS, MODEL
-from missions.platform.topside.mit_topside.resolution import Resolution
+from missions.fleet.mit_bf21.mit_bf21_spermwhale import MitBf21Spermwhale
 
 
 @variant("spermwhale_hydroman")
-class MitBf21SpermwhaleHydroMAN(MitBf21):
-    platforms = [Resolution, Spermwhale(topside="resolution")]
-    overrides = overrides("spermwhale", MODEL, ACTUATORS)
+class MitBf21SpermwhaleHydroMAN(MitBf21Spermwhale):
+    pass

@@ -4,10 +4,9 @@
 
 from lamss.mission import variant
 
-from missions.cruise.mbat import Mbat
 from missions.cruise.mbat.mbat_morpheus import MbatMorpheus
 
 
 @variant("morpheus_hydroman")
-class MbatMorpheusHydroMAN(Mbat):
-    overrides = MbatMorpheus.overrides
+class MbatMorpheusHydroMAN(MbatMorpheus):
+    pass

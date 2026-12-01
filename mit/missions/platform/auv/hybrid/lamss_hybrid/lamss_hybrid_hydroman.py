@@ -18,8 +18,8 @@ SUBSYSTEMS = Hybrid.subsystems + [
     Subsystem("nav", [Interprocess, Health, Logging, "hydroman"])]
 
 
-def overrides(platform: str, model: str, actuators: str) -> dict:
-    """A fleet's overrides that hand the platform's navigation to HydroMAN."""
-    return {f"platform.{platform}.subsystem.main.component.mission_manager.navigating_with_hydroman": True,
-            f"platform.{platform}.subsystem.main.component.hydroman_client.hybrid_actuators": actuators,
-            f"platform.{platform}.subsystem.nav.component.hydroman.model": model}
+def overrides(model: str, actuators: str) -> dict:
+    """A hybrid's overrides that hand its navigation to HydroMAN."""
+    return {"subsystem.main.component.mission_manager.navigating_with_hydroman": True,
+            "subsystem.main.component.hydroman_client.hybrid_actuators": actuators,
+            "subsystem.nav.component.hydroman.model": model}
