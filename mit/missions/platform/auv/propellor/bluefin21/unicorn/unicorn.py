@@ -1,9 +1,9 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Unicorn, Macrura's sister vehicle: the same setup with its own modem."""
+"""Unicorn, an MIT Bluefin 21."""
 
-from missions.platform.auv.propellor.bluefin21.macrura import Macrura
+from missions.platform.auv.propellor.bluefin21 import Bluefin21
 
 
-class Unicorn(Macrura):
+class Unicorn(Bluefin21):
     params = {"modem_id": 3}

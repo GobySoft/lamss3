@@ -9,9 +9,8 @@
 | Platform | Subclass of | Adds |
 |---|---|---|
 | [`propellor`](../../../missions/platform/auv/propellor/propellor.py) | `auv` | `mission_manager`, `ivp` |
-| [`bluefin21`](../../../missions/platform/auv/propellor/bluefin21/bluefin21.py) | `propellor` | `frontseat` (Bluefin) on `main`; in simulation a `frontseat_sim` subsystem with `interprocess`, `health`, `logging`, `frontseat_sim` (Bluefin) and `optional("gps_sim")` |
 
-The `mit` toolbox's [`macrura`](../../../../mit/src/doc/missions/mbat.md) is a `bluefin21`.
+The `mit` toolbox's [`bluefin21`](../../../../mit/src/doc/missions/mbat.md), and so macrura and unicorn, is a `propellor` with the `frontseat` and `frontseat_sim` components below.
 
 ```mermaid
 flowchart LR
