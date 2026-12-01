@@ -29,6 +29,8 @@ int run_mission(const Args& args)
     prepend_env("PATH", (prefix / "bin").string());
     prepend_env("LD_LIBRARY_PATH", (prefix / "lib").string());
     prepend_env("PYTHONPATH", (prefix / "lib" / "python3" / "dist-packages").string());
+    // keeps the missions trees free of __pycache__ directories
+    setenv("PYTHONPYCACHEPREFIX", (repo.build_dir() / "pycache").c_str(), 0);
 
     Argv command{"python3", "-m", "lamss.mission"};
     for (const auto& arg : args.values("args")) command.push_back(arg);
