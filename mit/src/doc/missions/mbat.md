@@ -10,7 +10,7 @@
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py) | `resolution`, `macrura` (topside `resolution`) |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura.py) | a [`bluefin21`](../../../../autonomy/src/doc/missions/components.md) with `udp` acomms and the [passive sonar](../../../../sonar/src/doc/missions/components.md), modem 4 |
-| Environment | [`mass_bay`](../../../missions/environment/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/mass_bay/data/README.md)), 1480 m/s at the surface |
+| Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/atlantic/mass_bay/data/README.md)), 1480 m/s at the surface |
 
 ```sh
 lamss toolbox activate mit gui   # gui is optional: it adds goby_liaison and pMarineViewer
