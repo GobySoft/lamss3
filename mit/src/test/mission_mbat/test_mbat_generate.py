@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[4]
 INSTANCE = "mbat_generate_check"
 
 
-@pytest.mark.parametrize("variant", [[], ["ci"], ["two_auv"]], ids=["mbat", "ci", "two_auv"])
+@pytest.mark.parametrize("variant", [[], ["ci"], ["two_auv"], ["spermwhale"], ["morpheus"]],
+                         ids=["mbat", "ci", "two_auv", "spermwhale", "morpheus"])
 def test_generating_mbat_twice_is_byte_identical(monkeypatch, variant):
     monkeypatch.setenv("LAMSS_ROOT", str(ROOT))
     build = ROOT / "mit" / "missions" / "build" / INSTANCE

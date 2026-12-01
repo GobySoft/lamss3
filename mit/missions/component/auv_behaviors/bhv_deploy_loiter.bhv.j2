@@ -12,3 +12,24 @@ Behavior = BHV_Loiter
   post_mapping = LOITER_INDEX
   condition = MODE == LOITER
 }
+{%- set glider = component.auv_behaviors.glide %}
+{%- if component.auv_behaviors.glider %}
+
+Behavior = BHV_GlideSlopeSpeed
+{
+  name         = glider_slope_speed_loiter
+  updates      = GLIDER_TRANSIT_YOYO
+  min_depth    = {{ glider.min_depth }}
+  max_depth    = {{ glider.max_depth }}
+  min_altitude = {{ glider.min_altitude }}
+  glideslopes  = {{ glider.slopes | join(", ") }}
+  glidespeeds  = {{ glider.speeds | join(", ") }}
+  utilities    = {{ glider.utilities | join(", ") }}
+  sigma_slope  = 0.2
+  sigma_speed  = 0.1
+  duration     = no-time-limit
+  condition    = (MODE == LOITER) and (DEPTH_MODE = YOYO)
+  activeflag   = GLIDER_MODE = ACTIVE
+  inactiveflag = GLIDER_MODE = INACTIVE
+}
+{%- endif %}

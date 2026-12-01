@@ -1,0 +1,10 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{#- NAV_X and NAV_Y come from pFrontSeatData, which follows its dynamic UTM origin #}
+ProcessConfig = pEchoVar
+{
+  AppTick   = 5
+  CommsTick = 5
+{%- for v in ["YAW", "SPEED", "PITCH", "HEADING", "DEPTH", "Z"] %}
+  ECHO = FRONTSEAT_{{ v }} -> NAV_{{ v }}
+{%- endfor %}
+}
