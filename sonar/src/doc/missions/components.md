@@ -24,4 +24,4 @@ The chain runs while `SONAR_CONTROL` and `SONAR_PROCESS` are `ON`, which a `LAMS
 
 While towing, the vehicle may not turn faster than the array allows: `passive` adds the [`bhv_array_safety`](../../../missions/component/sonar/passive/bhv_array_safety.bhv.j2) behaviour (`BHV_MemoryTurnLimit`, 45° in 30 s) to the subsystem's behaviour file as a `.bhv` [plug](../../../../docs/missions/templates.md#plugs).
 
-[`templates/acomms/lamss_track.pb.cfg.j2`](../../../missions/templates/acomms/lamss_track.pb.cfg.j2) adds `lamss_track` to the messages a cruise can name in `acomms.messages`. Where it is received it posts `LAMSS_TRACK_IN` and `NODE_REPORT`s of the vehicle and of the track (`<vehicle>_track_<n>`, type `track`), so the topside's goby_liaison map shows the track. The vehicle's own `pLamssTrackManager` posts the track as `priority_trk`.
+The `mit` toolbox's [`lamss_track`](../../../../mit/src/doc/missions/mbat.md#acomms-messages) acomms message carries `TRACK_REPORT` to the topside.

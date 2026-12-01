@@ -131,7 +131,7 @@ The `moosdb` port is allocated whether or not MOOS runs.
 
 | Cruise parameter | Meaning |
 |---|---|
-| `acomms.messages` | names of message templates `acomms/<name>.pb.cfg.j2`, found in any active toolbox's `missions/templates/`. Each defines the macros `translator()` (its `translator_entry`) and `queue()` (its `message_entry`), and sees the platform, so a topside and a vehicle can queue a message differently |
+| `acomms.messages` | names of message templates `messages/<name>.pb.cfg.j2`, found beside the `acomms` component in any active toolbox (`missions/component/acomms/messages/`). Each defines the macros `translator()` (its `translator_entry`) and `queue()` (its `message_entry`), and sees the platform, so a topside and a vehicle can queue a message differently |
 | `acomms.slots` | the `MAC_FIXED_DECENTRALIZED` cycle: a list of `src`, `dest` (default -1), `rate` (default 0) and `seconds` |
 
 - The platform's `modem_id` is required.
@@ -143,7 +143,7 @@ The `moosdb` port is allocated whether or not MOOS runs.
 |---|---|---|
 | [`udp`](../../../missions/component/acomms/udp/udp.py) | `DRIVER_UDP` | listens on the subsystem's `acomms` port and sends to every other platform's (`ip`, default `127.0.0.1`) |
 
-`core` provides the `lamss_status` message ([`templates/acomms/lamss_status.pb.cfg.j2`](../../../missions/templates/acomms/lamss_status.pb.cfg.j2)): the `missions-lamss` `LAMSS_STATUS` entry, sent every 5 s on demand. Where it is received it posts `LAMSS_STATUS_IN`, `NODE_REPORT`, `<NAME>_NAV_*` and the rest the old topside read. The publishes of the thermocline fields that `lamss.core.LAMSS_STATUS` no longer has are dropped.
+The `mit` toolbox provides `lamss_status`, `lamss_deploy` and `lamss_track` ([MBAT cruise](../../../../mit/src/doc/missions/mbat.md#acomms-messages)).
 
 ## moos_link
 

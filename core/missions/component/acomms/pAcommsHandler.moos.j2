@@ -15,7 +15,7 @@ ProcessConfig = pAcommsHandler
   load_shared_library: {{ lib | pb_string }}
 {%- endfor %}
 {% for name in messages %}
-{%- import "acomms/" ~ name ~ ".pb.cfg.j2" as message with context %}
+{%- import "messages/" ~ name ~ ".pb.cfg.j2" as message with context %}
 {{ message.translator() }}
 {%- endfor %}
   queue_cfg {
@@ -24,7 +24,7 @@ ProcessConfig = pAcommsHandler
       role { type: DESTINATION_ID field: "dest" }
     }
 {%- for name in messages %}
-{%- import "acomms/" ~ name ~ ".pb.cfg.j2" as message with context %}
+{%- import "messages/" ~ name ~ ".pb.cfg.j2" as message with context %}
 {{ message.queue() }}
 {%- endfor %}
   }

@@ -6,6 +6,7 @@ simulates the array and the targets it hears, linked to main by pMOOSLink."""
 from lamss.mission import Subsystem
 
 from missions.component.acomms.udp import UdpAcomms
+from missions.component.auv_behaviors import AuvBehaviors
 from missions.component.health import Health
 from missions.component.interprocess import Interprocess
 from missions.component.logging import Logging
@@ -24,7 +25,7 @@ SENSOR_SIM_LINK = MoosLink(
 
 class Macrura(Bluefin21):
     params = {"modem_id": 4}
-    components = Bluefin21.components + [UdpAcomms, PassiveSonar]
+    components = Bluefin21.components + [UdpAcomms, AuvBehaviors, PassiveSonar]
     subsystems = Bluefin21.subsystems + [
         Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
                   mode="sim")]
