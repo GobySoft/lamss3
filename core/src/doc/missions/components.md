@@ -131,7 +131,7 @@ The `moosdb` port is allocated whether or not MOOS runs.
 
 *This section written by Claude*
 
-[`acomms.py`](../../../missions/component/acomms/acomms.py): `pAcommsHandler`, configured from the cruise so that every platform agrees on the message set and the MAC. It runs from its own `acomms.moos`, rendered by [`acomms.moos.j2`](../../../missions/component/acomms/acomms.moos.j2).
+[`acomms.py`](../../../missions/component/acomms/acomms.py): `pAcommsHandler`, configured from the cruise so that every platform agrees on the message set and the MAC. Its configuration is the [`pAcommsHandler.moos.j2`](../../../missions/component/acomms/pAcommsHandler.moos.j2) plug in the subsystem's MOOS file.
 
 | Cruise parameter | Meaning |
 |---|---|
