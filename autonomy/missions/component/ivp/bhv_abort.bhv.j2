@@ -1,0 +1,19 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_ConstantHeading
+{
+  name      = abort_heading
+  updates   = ABORT_HEADING
+  duration  = no-time-limit
+  duration_reset = MISSION_STATE = ABORT
+  perpetual = true
+  condition = (MODE == ABORT)
+  endflag   = GOTO_SURFACE = TRUE
+  endflag   = SONAR_MODE = OFF
+}
+Behavior = BHV_ConstantSpeed
+{
+  name      = abort_speed
+  updates   = ABORT_SPEED
+  duration  = no-time-limit
+  condition = (MODE == ABORT)
+}

@@ -1,0 +1,5 @@
+Behavior = BHV_ConstantSpeed
+{
+  name  = app_speed
+  speed = 4
+}

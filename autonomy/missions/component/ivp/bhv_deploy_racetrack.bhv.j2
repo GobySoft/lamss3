@@ -1,0 +1,60 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_RaceTrack
+{
+  name      = deploy_racetrack
+  track_length = 400
+  track_width  = 200
+  distance_tolerance  = 10
+  approach_angle = 60
+  heading        = 270
+  speed          = 1.6
+  peak_width     = 30
+  summit_delta   = 50
+  points = 500.0, 200.0
+  clockwise = true
+  updates = SENSOR_RACETRACK
+  duration  = no-time-limit
+  condition = (MODE == RACETRACK)
+  idleflag = IN_TRACK = TRUE
+  inactiveflag = IN_TRACK = TRUE
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = rtrk_depth_out
+  depth = 15
+  duration  = no-time-limit
+  updates = SENSOR_DEPTH_DEPLOY
+  condition = ((MODE == RACETRACK) and (DEPTH_MODE = DUAL))
+  condition = (RACETRACK_LEG >= 0)
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = rtrk_depth_in
+  depth = 45
+  duration  = no-time-limit
+  updates = SENSOR_DEPTH_ALTERNATE
+  condition = (MODE == RACETRACK) and (DEPTH_MODE = DUAL)
+  condition = (RACETRACK_LEG < 0)
+}
+Behavior = BHV_SmartYoyo
+{
+  name      = rtrk_yoyo
+  updates = SMART_YOYO
+  min_depth =       2
+  max_depth =       20
+  min_altitude =    5
+  period =          300
+  period_segments = 50
+  depth_function = sinusoidal
+  duration  = no-time-limit
+  condition = (MODE == RACETRACK) and (DEPTH_MODE = YOYO)
+  condition = (ON_TRACKLINE = TRUE)
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = yoyo_approach_depth
+  updates   = SENSOR_DEPTH_DEPLOY
+  duration  = no-time-limit
+  condition = (MODE == RACETRACK) and (DEPTH_MODE = YOYO)
+  condition = (ON_TRACKLINE = FALSE)
+}

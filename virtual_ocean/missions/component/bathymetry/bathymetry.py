@@ -12,5 +12,5 @@ class Bathymetry(Component):
     requires = [Interprocess]
     sim_only = True
     params = dict(publish_interval=5)
-    processes = [Process("iNoaaBathy", "iNoaaBathy last.moos")]
-    fragments = {"last.moos": ["iNoaaBathy.moos.j2"]}
+    processes = [Process("iNoaaBathy", "iNoaaBathy {{ files.moos }}")]
+    plugs = ["iNoaaBathy.moos.j2"]

@@ -62,6 +62,9 @@ paths:
     core: @ROOT@/core/missions/data
     extra: @ROOT@/extra/missions/data
   proto_libs: []
+files:
+  moos: buoy__main.moos
+  bhv: buoy__main.bhv
 platforms:
   shore:
     name: shore

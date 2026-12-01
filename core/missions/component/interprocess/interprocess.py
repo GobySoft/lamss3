@@ -1,8 +1,8 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
 """One gobyd per subsystem and, until the MOOS apps are rewritten, a MOOSDB bridged to it by
-lamss_goby_moos_gateway with the lamss plugin. MOOS app components render their ProcessConfig
-into last.moos through `fragments`."""
+lamss_goby_moos_gateway with the lamss plugin. MOOS app components add their ProcessConfig to the
+subsystem's MOOS file as `.moos.j2` plugs."""
 
 from pathlib import Path
 
@@ -21,14 +21,14 @@ class Interprocess(Component):
         processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2", health=True)]
         if self.params["moos"]:
             processes += [
-                Process("MOOSDB", "MOOSDB last.moos"),
+                Process("MOOSDB", "MOOSDB {{ files.moos }}"),
                 Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
                         "goby_moos_gateway.pb.cfg.j2", health=True),
             ]
         return processes
 
-    def active_templates(self):
-        return ["last.moos.j2"] if self.params["moos"] else []
+    def active_plugs(self):
+        return ["community.moos.j2"] if self.params["moos"] else []
 
     def derived(self):
         if self.params["verbosity"] not in ("QUIET", "WARN", "VERBOSE", "DEBUG1", "DEBUG2", "DEBUG3"):

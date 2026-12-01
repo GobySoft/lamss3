@@ -12,9 +12,8 @@ from missions.component.frontseat_sim import FrontseatSim
 class BluefinFrontseatSim(FrontseatSim):
     params = dict(launch=dict(x=0, y=0, depth=0, heading=15))
     ports = ["backseat"]
-    processes = [Process("uMVS_Bluefin", "uMVS_Bluefin last.moos"),
-                 Process("pMarinePID", "pMarinePID last.moos"),
-                 Process("iBackSeatServer", "iBackSeatServer last.moos"),
-                 Process("pEchoVar", "pEchoVar last.moos")]
-    fragments = {"last.moos": ["uMVS_Bluefin.moos.j2", "pMarinePID.moos.j2", "iBackSeatServer.moos.j2",
-                               "pEchoVar.moos.j2"]}
+    processes = [Process("uMVS_Bluefin", "uMVS_Bluefin {{ files.moos }}"),
+                 Process("pMarinePID", "pMarinePID {{ files.moos }}"),
+                 Process("iBackSeatServer", "iBackSeatServer {{ files.moos }}"),
+                 Process("pEchoVar", "pEchoVar {{ files.moos }}")]
+    plugs = ["uMVS_Bluefin.moos.j2", "pMarinePID.moos.j2", "iBackSeatServer.moos.j2", "pEchoVar.moos.j2"]

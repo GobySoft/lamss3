@@ -12,8 +12,8 @@ from missions.component.interprocess import Interprocess
 class MoosLink(Component):
     requires = [Interprocess]
     params = dict(remote="main", inputs=[], outputs=[])
-    processes = [Process("pMOOSLink", "pMOOSLink last.moos")]
-    fragments = {"last.moos": ["pMOOSLink.moos.j2"]}
+    processes = [Process("pMOOSLink", "pMOOSLink {{ files.moos }}")]
+    plugs = ["pMOOSLink.moos.j2"]
 
     def derived(self):
         remote = next((s for s in self.platform.resolved_subsystems if s.name == self.params["remote"]), None)

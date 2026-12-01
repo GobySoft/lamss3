@@ -11,5 +11,5 @@ class GpsSim(Component):
     requires = [Interprocess]
     sim_only = True
     params = dict(max_depth=5, interval=2, min_time=15)
-    processes = [Process("uSimGPS", "uSimGPS last.moos")]
-    fragments = {"last.moos": ["uSimGPS.moos.j2"]}
+    processes = [Process("uSimGPS", "uSimGPS {{ files.moos }}")]
+    plugs = ["uSimGPS.moos.j2"]

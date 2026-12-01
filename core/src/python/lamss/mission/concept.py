@@ -106,10 +106,9 @@ class Component(Concept):
     sim_only: ClassVar[bool] = False
     run_only: ClassVar[bool] = False
     processes: ClassVar[Sequence[Process]] = []
-    templates: ClassVar[Sequence[str]] = []
-    # templates rendered into a file another component owns, e.g. {"last.moos": ["pApp.moos.j2"]};
-    # the owner's template sees them as fragments["last.moos"]
-    fragments: ClassVar[dict[str, Sequence[str]]] = {}
+    # templates; *.moos.j2 and *.bhv.j2 plugs are assembled into the subsystem's
+    # <platform>__<subsystem>.moos and .bhv, any other plug is a file of its own
+    plugs: ClassVar[Sequence[str]] = []
     # TCP/UDP ports this component needs, allocated per subsystem unless the subsystem's `ports`
     # parameter sets them: a list of names (from cruise.port_base) or {name: range} to draw from
     # cruise.port_ranges[range], e.g. {"liaison": "http"} keeps web pages away from MOOS's 9000s
@@ -133,11 +132,9 @@ class Component(Concept):
         """The processes to launch; override to make them depend on the parameters or mode."""
         return list(self.processes)
 
-    def active_templates(self) -> list[str]:
-        return list(self.templates)
-
-    def active_fragments(self) -> dict[str, list[str]]:
-        return {target: list(names) for target, names in self.fragments.items()}
+    def active_plugs(self) -> list[str]:
+        """`plugs`; override to make them depend on the parameters or mode."""
+        return list(self.plugs)
 
     @property
     def platform(self) -> "Platform":

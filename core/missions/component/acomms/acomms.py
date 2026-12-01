@@ -10,8 +10,8 @@ from missions.component.interprocess import Interprocess
 
 class Acomms(Component):
     requires = [Interprocess]
-    processes = [Process("pAcommsHandler", "pAcommsHandler acomms.moos", "acomms.moos.j2")]
-    templates = ["modemidlookup.txt.j2"]
+    processes = [Process("pAcommsHandler", "pAcommsHandler {{ files.moos }}")]
+    plugs = ["pAcommsHandler.moos.j2", "modemidlookup.txt.j2"]
 
     def derived(self):
         if self.platform.params.get("modem_id") is None:

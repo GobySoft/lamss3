@@ -29,8 +29,8 @@ class Viewer(Component):
     def active_processes(self):
         processes = [Process("goby_liaison", "goby_liaison liaison.pb.cfg", "liaison.pb.cfg.j2", health=True)]
         if self.marine_viewer():
-            processes.append(Process("pMarineViewer", "pMarineViewer last.moos"))
+            processes.append(Process("pMarineViewer", "pMarineViewer {{ files.moos }}"))
         return processes
 
-    def active_fragments(self):
-        return {"last.moos": ["pMarineViewer.moos.j2"]} if self.marine_viewer() else {}
+    def active_plugs(self):
+        return ["pMarineViewer.moos.j2"] if self.marine_viewer() else []

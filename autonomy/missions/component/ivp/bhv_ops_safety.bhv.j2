@@ -1,0 +1,10 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_OpRegion
+{
+  polygon      = label,SafeOpBox: {{ cruise.op_box | map('join', ',') | join(':') }}
+  name         = bhv_op_region
+  max_depth    = 100
+  max_time     = 0
+  trigger_entry_time = 1.0
+  trigger_exit_time  = 1.0
+}
