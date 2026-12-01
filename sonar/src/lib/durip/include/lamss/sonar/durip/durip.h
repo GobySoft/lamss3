@@ -1,8 +1,8 @@
 // Copyright 2011-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef DM7820DuripController20110927H
-#define DM7820DuripController20110927H
+#ifndef LAMSS_SONAR_DURIP_DURIP_H
+#define LAMSS_SONAR_DURIP_DURIP_H
 
 #include <sys/time.h>
 
@@ -21,7 +21,14 @@ extern "C"
 #include "dm7820_library.h"
 }
 
-#include "durip_config.pb.h"
+#include "lamss/sonar/durip.pb.h"
+
+namespace lamss
+{
+namespace sonar
+{
+namespace durip
+{
 
 struct L1Buffer
 {
@@ -116,5 +123,9 @@ class DM7820DuripController
 };
 
 bool operator>(timeval a, timeval b);
+
+} // namespace durip
+} // namespace sonar
+} // namespace lamss
 
 #endif

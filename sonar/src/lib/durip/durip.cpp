@@ -14,13 +14,19 @@
 #include <sstream>
 #include <stdexcept>
 
-#include <boost/bind.hpp>
 #include <boost/date_time.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/format.hpp>
 #include <boost/thread.hpp>
 
-#include "durip.h"
+#include "lamss/sonar/durip/durip.h"
+
+namespace lamss
+{
+namespace sonar
+{
+namespace durip
+{
 
 // sample frequency of the array (Hz)
 static const int ADC_SAMPLING_FREQ = 12000;
@@ -809,3 +815,7 @@ bool operator>(timeval a, timeval b)
 {
     return (a.tv_sec > b.tv_sec || (a.tv_sec == b.tv_sec && a.tv_usec > b.tv_usec));
 }
+
+} // namespace durip
+} // namespace sonar
+} // namespace lamss

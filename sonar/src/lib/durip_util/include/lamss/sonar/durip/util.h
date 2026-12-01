@@ -1,22 +1,21 @@
 // Copyright 2011-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef DuripUtil20111211H
-#define DuripUtil20111211H
+#ifndef LAMSS_SONAR_DURIP_UTIL_H
+#define LAMSS_SONAR_DURIP_UTIL_H
 
 #include <algorithm>
 #include <cmath>
 #include <deque>
-/* #include <iostream> */
 
 namespace lamss
+{
+namespace sonar
 {
 namespace durip
 {
 
-#ifndef PI
-const double PI = 3.14159;
-#endif
+inline constexpr double pi = 3.14159265358979323846;
 
 // takes median of container
 template <typename T, class Container> T median(Container c)
@@ -57,8 +56,8 @@ template <typename T, class Container> T median_angle(Container c)
         // sign to bring *current* closer to *first*
         int sign = (first > current) ? 1 : -1;
 
-        if (std::abs(current - first) > PI)
-            current += sign * 2 * PI;
+        if (std::abs(current - first) > pi)
+            current += sign * 2 * pi;
     }
 
     return median<T>(c);
@@ -67,16 +66,16 @@ template <typename T, class Container> T median_angle(Container c)
 // wraps to [0, 2pi)
 template <typename T> T wrap_angle_0_2pi(T angle)
 {
-    while (angle < 0) angle += 2 * PI;
-    while (angle >= 2 * PI) angle -= 2 * PI;
+    while (angle < 0) angle += 2 * pi;
+    while (angle >= 2 * pi) angle -= 2 * pi;
     return angle;
 }
 
 // wraps to [-pi, pi)
 template <typename T> T wrap_angle_npi_pi(T angle)
 {
-    while (angle < -PI) angle += 2 * PI;
-    while (angle >= PI) angle -= 2 * PI;
+    while (angle < -pi) angle += 2 * pi;
+    while (angle >= pi) angle -= 2 * pi;
     return angle;
 }
 
@@ -89,41 +88,10 @@ void compute_average_nas_values(const std::deque<double>& hdg_fore_history,
                                 const std::deque<double>& pitch_aft_history,
                                 const double& inline_array_offset, const double& vehicle_heading,
                                 double* avg_heading, double* avg_pitch, double* x_offset,
-                                double* y_offset)
-{
-    double median_hdg_fore = median_angle<double>(hdg_fore_history);
-    double median_hdg_aft = median_angle<double>(hdg_aft_history);
-    double median_pitch_fore = median_angle<double>(pitch_fore_history);
-    double median_pitch_aft = median_angle<double>(pitch_aft_history);
-
-    /* std::cout << "median_hdg_fore: " << median_hdg_fore*180/PI << std::endl; */
-    /* std::cout << "median_hdg_aft: " << median_hdg_aft*180/PI << std::endl; */
-
-    int sign = (median_hdg_fore > median_hdg_aft) ? 1 : -1;
-    if (std::abs(median_hdg_fore - median_hdg_aft) > PI)
-        median_hdg_aft += sign * 2 * PI;
-
-    *avg_heading = (median_hdg_aft + median_hdg_fore) / 2;
-
-    sign = (median_pitch_fore > median_pitch_aft) ? 1 : -1;
-    if (std::abs(median_pitch_fore - median_pitch_aft) > PI)
-        median_pitch_aft += sign * 2 * PI;
-    *avg_pitch = (median_pitch_aft + median_pitch_fore) / 2;
-
-    double avg_sin_angle =
-        (std::sin(PI / 2 - *avg_heading) + std::sin(PI / 2 - vehicle_heading)) / 2;
-    double avg_cos_angle =
-        (std::cos(PI / 2 - *avg_heading) + std::sin(PI / 2 - vehicle_heading)) / 2;
-    double offset_angle = std::atan2(avg_sin_angle, avg_cos_angle);
-
-    /* std::cout << "offset_angle: " << offset_angle*180/PI << std::endl; */
-
-    *x_offset = inline_array_offset * std::cos(offset_angle);
-    *y_offset = inline_array_offset * std::sin(offset_angle);
-}
+                                double* y_offset);
 
 } // namespace durip
-
+} // namespace sonar
 } // namespace lamss
 
 #endif

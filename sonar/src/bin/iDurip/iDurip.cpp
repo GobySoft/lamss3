@@ -1,24 +1,30 @@
 // Copyright 2011-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <numeric>
 #include <signal.h>
 
-#include "lamss-internal/lib_durip/durip.h"
-#include "lamss-internal/lib_durip/util.h"
+#include <boost/bind/bind.hpp>
+
+#include "goby/moos/moos_protobuf_helpers.h"
+#include "lamss/sonar/durip/durip.h"
+#include "lamss/sonar/durip/util.h"
 
 #include "iDurip.h"
 
 using goby::glog;
+using lamss::sonar::ArrayNavigation;
+using lamss::sonar::iDuripConfig;
+using lamss::sonar::NASSample;
+using lamss::sonar::durip::DM7820DuripController;
+using lamss::sonar::durip::pi;
 
 boost::shared_ptr<iDuripConfig> pcfg;
 CiDurip* CiDurip::inst_ = 0;
 
-//static const double PI = 3.14159;
-static const double RAD2DEG = 180 / PI;
-static const double DEG2RAD = PI / 180;
+static const double RAD2DEG = 180 / pi;
+static const double DEG2RAD = pi / 180;
 
-void sig_handler(int signo)
+void sig_handler(int)
 {
     std::cout << "Caught signal, exiting!" << std::endl;
     DM7820DuripController::stop();
@@ -103,7 +109,7 @@ void CiDurip::new_frame(unsigned frame_number, const std::string& aco_file_name)
     publish(cfg_.aco_file_name_moos_var(), aco_file_name);
 }
 
-void CiDurip::new_nas(const NASSample nas)
+void CiDurip::new_nas(const NASSample& nas)
 {
     glog << "Got new NAS sample: " << nas.DebugString() << std::endl;
 
@@ -138,18 +144,18 @@ void CiDurip::new_nas(const NASSample nas)
         pitch_aft_history_.pop_front();
 
     double avg_heading, avg_pitch, ael_x_offset, ael_y_offset;
-    lamss::durip::compute_average_nas_values(
+    lamss::sonar::durip::compute_average_nas_values(
         hdg_fore_history_, hdg_aft_history_, pitch_fore_history_, pitch_aft_history_,
         cfg_.inline_array_offset(), dynamic_vars()["NAV_HEADING"].GetDouble() * DEG2RAD,
         &avg_heading, &avg_pitch, &ael_x_offset, &ael_y_offset);
 
     if (cfg_.has_heading_moos_var())
-        publish(cfg_.heading_moos_var(), lamss::durip::wrap_angle_0_2pi(avg_heading) *
+        publish(cfg_.heading_moos_var(), lamss::sonar::durip::wrap_angle_0_2pi(avg_heading) *
                                              RAD2DEG); // publish as degrees [0, 360)
 
     if (cfg_.has_pitch_moos_var())
         publish(cfg_.pitch_moos_var(),
-                lamss::durip::wrap_angle_npi_pi(avg_pitch)); // publish as radians [-pi, pi)
+                lamss::sonar::durip::wrap_angle_npi_pi(avg_pitch)); // publish as radians [-pi, pi)
 
     std::string out;
     serialize_for_moos(&out, nas);
@@ -175,8 +181,8 @@ void CiDurip::new_nas(const NASSample nas)
     ael_nav.set_ael_x(ael_x);
     ael_nav.set_ael_y(ael_y);
     ael_nav.set_ael_z(ael_z);
-    ael_nav.set_ael_heading(lamss::durip::wrap_angle_0_2pi(avg_heading) * RAD2DEG);
-    ael_nav.set_ael_pitch(lamss::durip::wrap_angle_npi_pi(avg_pitch));
+    ael_nav.set_ael_heading(lamss::sonar::durip::wrap_angle_0_2pi(avg_heading) * RAD2DEG);
+    ael_nav.set_ael_pitch(lamss::sonar::durip::wrap_angle_npi_pi(avg_pitch));
     ael_nav.set_ael_roll(0.0);
 
     std::string array_nav;
