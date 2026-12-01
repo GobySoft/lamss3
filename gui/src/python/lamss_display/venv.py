@@ -10,6 +10,13 @@ from pathlib import Path
 
 REQUIREMENTS = Path(__file__).with_name("requirements.txt")
 STAMP = "lamss-display-requirements.txt"
+CONSTRAINTS = "lamss-display-constraints.txt"
+# changing this remakes every existing environment
+STAMP_VERSION = "# numpy pinned to the system's\n"
+
+
+def stamp_text():
+    return REQUIREMENTS.read_text() + STAMP_VERSION
 
 
 def location():
@@ -27,26 +34,31 @@ def problem(venv):
     if not (venv / "bin" / "python3").exists():
         return f"{venv} does not exist"
     stamp = venv / STAMP
-    if not stamp.is_file() or stamp.read_text() != REQUIREMENTS.read_text():
+    if not stamp.is_file() or stamp.read_text() != stamp_text():
         return f"{venv} is incomplete or was made for other requirements than {REQUIREMENTS}"
     return None
 
 
 def create(venv):
     python = venv / "bin" / "python3"
-    if not python.exists():
-        print(f"Creating {venv}", file=sys.stderr)
-        # numpy, scipy and yaml from apt, so only Bokeh and websockets are downloaded
-        if subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", str(venv)]).returncode:
-            raise SystemExit("lamss_display_venv: cannot create a virtual environment (apt install python3-venv)")
+    print(f"Creating {venv}", file=sys.stderr)
+    # numpy, scipy and yaml from apt, so only Bokeh and websockets are downloaded
+    if subprocess.run([sys.executable, "-m", "venv", "--clear", "--system-site-packages", str(venv)]).returncode:
+        raise SystemExit("lamss_display_venv: cannot create a virtual environment (apt install python3-venv)")
+    # left free, pip upgrades numpy past the one apt's scipy was built against
+    numpy = subprocess.run([str(python), "-c", "import numpy; print(numpy.__version__)"],
+                           capture_output=True, text=True)
+    constraints = venv / CONSTRAINTS
+    constraints.write_text(f"numpy=={numpy.stdout.strip()}\n" if numpy.returncode == 0 else "")
     print(f"Installing {REQUIREMENTS} into {venv}", file=sys.stderr)
-    if subprocess.run([str(python), "-m", "pip", "install", "--quiet", "-r", str(REQUIREMENTS)]).returncode:
+    if subprocess.run([str(python), "-m", "pip", "install", "--quiet", "-r", str(REQUIREMENTS),
+                       "-c", str(constraints)]).returncode:
         raise SystemExit("lamss_display_venv: pip install failed (it needs network access to PyPI)")
-    check = subprocess.run([str(python), "-c", "import numpy, scipy, yaml, bokeh, websockets"])
+    check = subprocess.run([str(python), "-c", "import numpy, scipy.interpolate, yaml, bokeh, websockets"])
     if check.returncode:
         raise SystemExit("lamss_display_venv: the environment lacks a package; "
                          "apt install python3-numpy python3-scipy python3-yaml")
-    (venv / STAMP).write_text(REQUIREMENTS.read_text())
+    (venv / STAMP).write_text(stamp_text())
 
 
 def main(argv=None):
