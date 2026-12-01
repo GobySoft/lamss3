@@ -1,0 +1,20 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = pHM_SensorFusion
+{
+  AppTick   = 4
+  CommsTick = 4
+  ekf_process_noise = 0.4
+  fusing_ins_velocity = 0
+  ESekf_dvl_bias_process_noise = 0.1
+  ESekf_ins_bias_process_noise = 0.1
+  calibrated_model_stdev = 0.4
+  dvl_stdev = 0.4
+  ins_vel_stdev = 0.4
+  depth_sensor_stdev = 0.1
+  lbl_outlier_rejection_scale = 1.0
+  initializing_depth = -1
+  enable_dvl_bias_estmation = 0
+  ekf_auto_reset_period = 1800
+  ice_drift_vel_stdev = {{ 0.1 if component.hydroman.ice_tracking else 0 }}
+  log_path = {{ paths.log }}
+}
