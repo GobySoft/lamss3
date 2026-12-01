@@ -186,10 +186,12 @@ def launch(args: argparse.Namespace, mission: Mission, layout: render.Layout) ->
     conf = layout.supervisord_conf(mission.mode)
     if args.foreground:
         print(f"  web:     {style.command(url)}", flush=True)
+        render.print_links(selected)
         return supervisor.run_foreground(layout, conf, args.wait)
     programs = supervisor.start(layout, conf, args.wait)
     print(style.good(f"{layout.instance}: {len(programs)} processes RUNNING"))
     print(f"  web:     {style.command(url)}")
+    render.print_links(selected)
     print(f"  logs:    {(layout.run / 'log').resolve()}")
     print(f"  status:  {style.command(f'lamss mission status {layout.instance}')}")
     print(f"  stop:    {style.command(f'lamss mission stop {layout.instance}')}")
@@ -385,6 +387,16 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _pycache_in_build() -> None:
+    """Compile the missions trees' modules into build/pycache, not beside them, unless
+    PYTHONPYCACHEPREFIX already chose a place."""
+    if sys.pycache_prefix is None:
+        try:
+            sys.pycache_prefix = str(workspace.find_root() / "build" / "pycache")
+        except MissionError:
+            pass
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = parser()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -398,6 +410,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not getattr(args, "func", None):
         p.print_help()
         return 0
+    _pycache_in_build()
     try:
         return args.func(args)
     except MissionError as e:

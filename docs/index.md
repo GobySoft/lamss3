@@ -4,17 +4,9 @@
 
 lamss3 is version 3 of the MIT Laboratory for Autonomous Marine Sensing Systems (LAMSS) software: the applications, IvP behaviors, simulators and mission configuration that run LAMSS autonomous underwater vehicles, moorings and topside stations. It brings the code of the old `lamss`, `lamss-shared`, `lamss-internal` and `missions-lamss` repositories into one open-source project built on [Goby3](https://goby.software) and [MOOS-IvP](https://oceanai.mit.edu/moos-ivp).
 
-```mermaid
-flowchart LR
-  core --> autonomy
-  core --> virtual_ocean
-  core --> gui
-  autonomy --> sonar
-  core --> sonar
-  core --> mit
-```
+<!-- lamss: toolbox graph -->
 
-The code is split into **toolboxes**, each built and activated separately. Arrows point from a toolbox to those that require it:
+The code is split into **toolboxes**, each built and activated separately. Arrows point from a toolbox to the toolboxes it requires, as its `lamss_toolbox(... REQUIRES ...)` call in `CMakeLists.txt` declares them (a requirement another one implies is not drawn):
 
 | Toolbox | Holds |
 |---|---|

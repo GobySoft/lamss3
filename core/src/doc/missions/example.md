@@ -27,6 +27,7 @@ In simulation the topside's `main` subsystem runs six processes (seven with `gui
 | `goby_moos_gateway` | 12 | `interprocess` |
 | `goby_coroner` | 20 | `health` |
 | `goby_logger` | 30 | `logging` |
+| `pLogger` | 31 | `logging`, with MOOS |
 | `pViewMessage` | 40 | `view_message` |
 | `goby_liaison` | 50 | `viewer`, with `gui` |
 
@@ -72,4 +73,4 @@ It runs in three places:
 
   then fails if any mission process is left running, and prints the processes' logs when a step fails.
 
-The engine's tests of the real trees are in [`core/src/test/mission/test_core_missions.py`](../../test/mission/test_core_missions.py): `example` with and without `gui`, its rendered files, that turning MOOS off is refused while `view_message` is listed, and that `warp` reaches the Goby apps and `last.moos`.
+The engine's tests of the real trees are in [`core/src/test/mission/test_core_missions.py`](../../test/mission/test_core_missions.py): `example` with and without `gui`, its rendered files, that turning MOOS off is refused while `view_message` is listed, and that `warp` reaches the Goby apps and the MOOS file.

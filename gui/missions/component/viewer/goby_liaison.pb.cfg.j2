@@ -1,0 +1,25 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{% include "app.pb.cfg.j2" %}
+http_address: {{ component.viewer.http_address | pb_string }}
+http_port: {{ subsystem.ports.liaison }}
+additional_wt_http_params: {{ ("--accesslog=" ~ paths.run ~ "/liaison_access.log") | pb_string }}
+{%- for lib in paths.proto_libs %}
+load_shared_library: {{ lib | pb_string }}
+{%- endfor %}
+pb_commander_config {
+{%- for command in cruise.get("commands", []) %}
+  load_protobuf {
+    name: {{ command.type | pb_string }}
+    publish_to { group: {{ command.group | pb_string }} layer: LAYER_INTERPROCESS }
+  }
+{%- endfor %}
+  sqlite3_database: {{ (paths.run ~ "/liaison_commander.db") | pb_string }}
+}
+pb_map_config {
+  initial_lat: {{ cruise.datum.lat }}
+  initial_lon: {{ cruise.datum.lon }}
+  initial_zoom: {{ component.viewer.map_zoom }}
+  show_age: {{ component.viewer.map_show_age | lower }}
+  show_depth: {{ component.viewer.map_show_depth | lower }}
+  source { kind: NODE_STATUS }
+}

@@ -90,7 +90,7 @@ def test_generate_explain(checkout, capsys):
 
 
 def test_undefined_template_variable_is_an_error(checkout, capsys):
-    template = checkout / "core" / "missions" / "templates" / "daemon.cfg.j2"
+    template = checkout / "core" / "missions" / "component" / "daemon" / "daemon.cfg.j2"
     lines = template.read_text().count("\n") + 1
     template.write_text(template.read_text() + "{{ component.daemon.missing }}\n")
     assert main(["generate", "harbor"]) == 1
@@ -113,7 +113,7 @@ def test_cruise_directory_templates_override(checkout):
 
 
 def test_missing_template(checkout, capsys):
-    (checkout / "core" / "missions" / "templates" / "daemon.cfg.j2").unlink()
+    (checkout / "core" / "missions" / "component" / "daemon" / "daemon.cfg.j2").unlink()
     assert main(["generate", "harbor"]) == 1
     assert "template daemon.cfg.j2 not found" in capsys.readouterr().err
 
@@ -123,6 +123,30 @@ def test_explicit_ports_are_kept_and_skipped(checkout):
     ctx = (build / "harbor" / "buoy" / "main" / "last.moos").read_text()
     assert "ServerPort = 24003" in ctx
     assert "ServerPort = 24002" in (build / "harbor" / "shore" / "main" / "last.moos").read_text()
+
+
+def test_moos_and_bhv_plugs_are_assembled_per_subsystem(checkout):
+    out = generate(checkout, "harbor") / "harbor" / "shore" / "main"
+    moos = (out / "last.moos").read_text()
+    # in component order: Moos's header plug, then App's ProcessConfig
+    assert moos.index("ServerPort") < moos.index("ProcessConfig = app")
+    assert "name  = app_speed" in (out / "shore__main.bhv").read_text()
+    assert not (out / "app.moos").exists()
+    # other plugs keep a file of their own
+    assert (out / "daemon.cfg").exists()
+
+
+def test_a_plug_may_not_overwrite_an_assembled_file(checkout, capsys):
+    app = checkout / "core" / "missions" / "component" / "app"
+    (app / "shore__main.moos.txt.j2").write_text("x\n")
+    (app / "app.py").write_text((app / "app.py").read_text().replace(
+        '"app.bhv.j2"]', '"app.bhv.j2", "shore__main.moos.txt.j2"]'))
+    assert main(["generate", "harbor"]) == 0
+    (app / "app.py").write_text((app / "app.py").read_text().replace(
+        '"shore__main.moos.txt.j2"', '"env.sh.j2"'))
+    (app / "env.sh.j2").write_text("x\n")
+    assert main(["generate", "harbor"]) == 1
+    assert "would overwrite env.sh" in capsys.readouterr().err
 
 
 def test_filters():
@@ -145,3 +169,14 @@ def test_long_socket_paths_fall_back(tmp_path):
     assert len(str(path)) <= render.MAX_SOCKET_PATH
     assert path == render.socket_path(long_dir, "supervisor.sock")
     assert render.socket_path(tmp_path, "s.sock") == tmp_path / "s.sock"
+
+
+def test_a_toolbox_adds_templates_to_another_toolboxs_component(checkout):
+    app = checkout / "core" / "missions" / "component" / "app"
+    (app / "app.py").write_text((app / "app.py").read_text().replace(
+        '"app.bhv.j2"]', '"app.bhv.j2", "note.txt.j2"]'))
+    extra = checkout / "extra" / "missions" / "component" / "app"
+    extra.mkdir(parents=True)
+    (extra / "note.txt.j2").write_text("from extra\n")
+    build = generate(checkout, "harbor")
+    assert (build / "harbor" / "shore" / "main" / "note.txt").read_text() == "from extra\n"

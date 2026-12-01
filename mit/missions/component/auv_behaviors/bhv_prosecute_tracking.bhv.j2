@@ -1,0 +1,83 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set topside = component.mission_manager.topside %}
+Behavior = BHV_LamssZigZag
+{
+  name      = tma_zigzag
+  speed     = 1.6
+  updates   = BROADSIDE_HEADING
+  period    = 600
+  amplitude = 100
+  heading   = 135
+  zigzag_function = linear
+  duration  = no-time-limit
+  condition = (MODE == TMA)
+}
+Behavior = BHV_Loiter
+{
+  name      = tracking_hex
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  updates   = SENSOR_DEPLOY
+  duration  = no-time-limit
+  clockwise = false
+  acquire_dist = 40
+  condition = (MODE == SPIRAL_TRACKING)
+}
+ Behavior = BHV_RubberBand
+{
+         name      = track_rubberband
+         updates   = DEPLOY_STATION
+         priority  = 100
+         duration  = no-time-limit
+         condition = (MODE == ADAPTIVE)
+         inner_radius = 1500
+         outer_radius = 5000
+         outer_speed  = 1.6
+         stiffness = 1.0
+}
+Behavior = BHV_ConstantSpeed
+{
+  name      = track_speed
+  speed     = 2.5
+  duration  = no-time-limit
+  condition = (MODE == ADAPTIVE)
+  condition = ACTIVE_TRACK_TRAIL != TRUE
+}
+Behavior = BHV_MaintainBearing
+{
+  name = track_array_angle
+  pwt  = 100
+  width = 60
+  heading_variable = AEL_HEADING
+  bearing_variable = BEARING_STAT
+  desired_angle = 45
+  bearing_mode  = dual
+  alternate_interval = 450
+  bearing_rate_threshold = 3.0
+  updates       = ARRAY_TRACK_ANGLE
+  condition = (MODE == ADAPTIVE)
+  condition = ACTIVE_TRACK_TRAIL != TRUE
+  activeflag =     TRACKING_BEARING_ADAPT = TRUE
+  inactiveflag =   TRACKING_BEARING_ADAPT = FALSE
+}
+Behavior = BHV_Trail
+{
+  name = track_trail
+  contact =          {{ topside | upper }}
+  trail_range =      300
+  trail_angle =      315
+  trail_angle_type = absolute
+  radius = 5
+  nm_radius = 20
+  pwt_outer_dist = 200
+  extrapolate = true
+  decay = 60,120
+  updates   =      TRACK_TRAIL_CONFIG
+  condition =      (MODE == ADAPTIVE)
+  condition =      TRACKING_LOCK = TRUE
+  runflag   =      TRACK_TRAIL = TRUE
+  idleflag   =     TRACK_TRAIL = FALSE
+  activeflag =     ACTIVE_TRACK_TRAIL = TRUE
+  inactiveflag =   ACTIVE_TRACK_TRAIL = FALSE
+}

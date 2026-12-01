@@ -67,7 +67,7 @@ def test_failing_process_is_reported(checkout, capsys):
 
 
 def test_foreground_until_interrupted(checkout):
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
     process = subprocess.Popen([sys.executable, "-m", "lamss.mission", "sim", "harbor", "--foreground"],
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
                                start_new_session=True)
@@ -81,6 +81,40 @@ def test_foreground_until_interrupted(checkout):
     os.killpg(process.pid, signal.SIGINT)
     assert process.wait(timeout=30) == 0
     assert pids(checkout) == []
+
+
+def test_foreground_failure_is_the_last_line(checkout):
+    """A test fixture shows only the end of the mission's output, so in the foreground the error
+    naming the failed process must come after supervisord's shutdown lines."""
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+    result = subprocess.run([sys.executable, "-m", "lamss.mission", "sim", "harbor", "--foreground", "--wait", "20",
+                             "--set", "platform.shore.subsystem.main.component.daemon.seconds=x"],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=60)
+    assert result.returncode == 1
+    last = result.stdout.strip().splitlines()[-1]
+    assert "not running" in last and "shore_main:daemon" in last, last
+    assert pids(checkout) == []
+
+
+def test_process_exits_are_found_after_the_mission_stops(checkout):
+    """`lamss mission test` fails a test during which a process ended on its own: supervisord
+    restarts it, so only its log shows the crash. A clean run has no such lines."""
+    from lamss.mission.render import Layout
+
+    def layout():
+        return Layout(root=checkout, prefix=checkout, missions=checkout / "extra" / "missions",
+                      instance="harbor")
+
+    assert main(["sim", "harbor", "--wait", "20"]) == 0
+    assert main(["stop", "harbor"]) == 0
+    assert supervisor.unexpected_exits(layout()) == []
+
+    assert main(["sim", "harbor", "--set", "platform.shore.subsystem.main.component.daemon.seconds=2",
+                 "--wait", "20"]) == 0
+    time.sleep(4)
+    assert main(["stop", "harbor"]) == 0
+    exits = supervisor.unexpected_exits(layout())
+    assert exits and all("daemon" in line for line in exits), exits
 
 
 def test_web_page_has_the_same_address_every_launch(tmp_path):

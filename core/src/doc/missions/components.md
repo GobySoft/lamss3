@@ -2,28 +2,31 @@
 
 *This page written by Claude*
 
-`core` provides the components every platform needs: interprocess communication, logging and health monitoring, plus `view_message` for the MOOS apps. They live in [`core/missions/component/`](../../../missions/component), with the shared templates in [`core/missions/templates/`](../../../missions/templates). See [Concepts](../../../../docs/missions/concepts.md) and [Templates](../../../../docs/missions/templates.md) for how components work in general.
+`core` provides the components every platform needs: interprocess communication, logging and health monitoring, plus `view_message` for the MOOS apps. They live in [`core/missions/component/`](../../../missions/component), each with its templates beside it. See [Concepts](../../../../docs/missions/concepts.md) and [Templates](../../../../docs/missions/templates.md) for how components work in general.
 
 | Component | Processes | Requires | Port |
 |---|---|---|---|
 | [`interprocess`](#interprocess) | `gobyd`; with `moos`: `MOOSDB`, `goby_moos_gateway` | | `moosdb` |
 | [`health`](#health) | `goby_coroner` | `interprocess` | |
-| [`logging`](#logging) | `goby_logger` | `interprocess` | |
+| [`logging`](#logging) | `goby_logger`; with `moos`: `pLogger` | `interprocess` | |
 | [`view_message`](#view_message) | `pViewMessage` | `interprocess` with `moos` | |
+| [`node_report`](#node_report) | `pNodeReporter` | `interprocess` with `moos` | |
+| [`acomms`](#acomms) (`udp`) | `pAcommsHandler` | `interprocess` with `moos` | `acomms` |
+| [`moos_link`](#moos_link) | `pMOOSLink` | `interprocess` with `moos` | |
 
 ## interprocess
 
-[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components put their `ProcessConfig` blocks into this component's `last.moos` as [fragments](../../../../docs/missions/templates.md#fragments).
+[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components add their `ProcessConfig` blocks to the subsystem's MOOS file, `last.moos`, as [plugs](../../../../docs/missions/templates.md#plugs); this component's `MOOSDB.moos.j2` plug gives the file its header.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `moos` | `true` | run `MOOSDB` and the gateway and render `last.moos`; `false` leaves only `gobyd` |
+| `moos` | `true` | run `MOOSDB` and the gateway and add the MOOS file's header; `false` leaves only `gobyd` |
 | `verbosity` | `WARN` | terminal verbosity of the Goby apps: `QUIET`, `WARN`, `VERBOSE`, `DEBUG1`, `DEBUG2` or `DEBUG3` |
 
 | Process | Command | Configuration |
 |---|---|---|
 | `gobyd` | `gobyd gobyd.pb.cfg` | `gobyd.pb.cfg.j2` |
-| `MOOSDB` | `MOOSDB last.moos` | `last.moos.j2` (MOOS only) |
+| `MOOSDB` | `MOOSDB last.moos` | `MOOSDB.moos.j2` (MOOS only) |
 | `goby_moos_gateway` | `lamss_goby_moos_gateway goby_moos_gateway.pb.cfg` | `goby_moos_gateway.pb.cfg.j2` (MOOS only) |
 
 - **Community and platform:** the MOOS community is the platform's name on its main subsystem and `<platform>_<subsystem>` on the others (`community` in the context). The Goby platform is the platform's name.
@@ -43,22 +46,23 @@
 | `request_interval` | `5` | seconds between health requests |
 | `response_timeout` | `3` | seconds an app has to answer |
 
-The coroner expects (`expected_name`) every process of the subsystem created with `Process(..., health=True)`, and adds any other app that answers. The list is `component.health.expected` in the context; for the `example` topside it is `gobyd`, `goby_moos_gateway`, `goby_coroner` and `goby_logger`. A component whose process answers Goby health requests should set `health=True` on it.
+The coroner expects (`expected_name`) every process of the subsystem with `health` set, which a Goby app's `.pb.cfg.j2` plug [sets](../../../../docs/missions/templates.md#what-a-component-renders), and adds any other app that answers. The list is `component.health.expected` in the context; for the `example` topside it is `gobyd`, `goby_moos_gateway`, `goby_coroner` and `goby_logger`. A component that gives a process of its own sets `health=True` on it if it answers Goby health requests.
 
 ## logging
 
-[`logging.py`](../../../missions/component/logging/logging.py): `goby_logger`, writing the subsystem's interprocess messages to its log directory (`paths.log`, inside the launch's [log directory](../../../../docs/missions/output.md#logs)).
+[`logging.py`](../../../missions/component/logging/logging.py): `goby_logger`, writing the subsystem's interprocess messages to its log directory (`paths.log`, inside the launch's [log directory](../../../../docs/missions/output.md#logs)), and, while the subsystem runs a MOOSDB (`interprocess.moos`), `pLogger` writing its MOOS variables there as an alog (`<platform>_<subsystem>_<time>/`).
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `group_regex` | `.*` | groups to log |
 | `type_regex` | `.*` | types to log |
+| `moos_wildcard` | `true` | pLogger logs every MOOS variable (`WildCardLogging`) |
 
 It loads every installed `liblamss_<toolbox>_protobuf.so`, so lamss messages are logged with their types.
 
 ## view_message
 
-[`view_message.py`](../../../missions/component/view_message/view_message.py): [`pViewMessage`](../apps/pViewMessage.md), a MOOS app, configured by a `pViewMessage.moos.j2` fragment in `last.moos`.
+[`view_message.py`](../../../missions/component/view_message/view_message.py): [`pViewMessage`](../apps/pViewMessage.md), a MOOS app, configured by a `pViewMessage.moos.j2` plug in the subsystem's MOOS file.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -69,7 +73,7 @@ It requires `interprocess` with `moos: true`; otherwise resolving the mission fa
 
 ## Shared templates
 
-The Goby apps' configurations all start with [`app.pb.cfg.j2`](../../../missions/templates/app.pb.cfg.j2):
+The Goby apps' configurations all start with [`app.pb.cfg.j2`](../../../missions/component/app.pb.cfg.j2), in `core/missions/component/` so that every component's templates find it, which includes `interprocess`'s [`interprocess.pb.cfg.j2`](../../../missions/component/interprocess/interprocess.pb.cfg.j2):
 
 ```jinja
 app {
@@ -78,46 +82,86 @@ app {
   simulation { time { use_sim_time: true warp_factor: {{ cruise.warp }} } }
 {%- endif %}
 }
+{% include "interprocess/interprocess.pb.cfg.j2" -%}
+```
+
+```jinja
 interprocess {
   platform: {{ platform.name | pb_string }}
   socket_name: {{ paths.run | socket_path("gobyd") | pb_string }}
 }
 ```
 
-so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `last.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
+so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `MOOSDB.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
+
+Each template is beside the component in the last column; `app.pb.cfg.j2` is in `component/` itself.
 
 | Template | Renders | For |
 |---|---|---|
-| `app.pb.cfg.j2` | the `app` and `interprocess` blocks | included by the others |
+| `app.pb.cfg.j2` | the `app` block, then `interprocess.pb.cfg.j2` | included by the others |
+| `interprocess/interprocess.pb.cfg.j2` | the `interprocess` block | `app.pb.cfg.j2` |
 | `gobyd.pb.cfg.j2` | `gobyd.pb.cfg` | `interprocess` |
 | `goby_moos_gateway.pb.cfg.j2` | `goby_moos_gateway.pb.cfg`: the MOOSDB port, the lamss plugin's libraries | `interprocess` |
-| `last.moos.j2` | `last.moos`, with the fragments | `interprocess` |
+| `MOOSDB.moos.j2` | the MOOS file's header: `ServerPort`, `Community`, `MOOSTimeWarp`, origin | `interprocess` |
 | `goby_coroner.pb.cfg.j2` | `goby_coroner.pb.cfg` | `health` |
 | `goby_logger.pb.cfg.j2` | `goby_logger.pb.cfg` | `logging` |
-| `pViewMessage.moos.j2` | a `last.moos` fragment | `view_message` |
+| `pLogger.moos.j2` | pLogger's `ProcessConfig` in the MOOS file | `logging`, with MOOS |
+| `pViewMessage.moos.j2` | pViewMessage's `ProcessConfig` in the MOOS file | `view_message` |
 
 ## Choosing files and processes from parameters
 
-`interprocess` runs `MOOSDB` and the gateway, and renders `last.moos`, only when `moos` is true. A component does this by overriding, besides `active_processes()`:
-
-- `active_templates()`: the templates to render (default: `templates`);
-- `active_fragments()`: the fragments to contribute (default: `fragments`).
+`interprocess` runs `MOOSDB` and the gateway, and adds the MOOS file's header, only when `moos` is true. The plugs name the processes ([Templates](../../../../docs/missions/templates.md#what-a-component-renders)), so a component does this by overriding `active_plugs()` (default: `plugs`); the gateway's process is given because its command is lamss's wrapper.
 
 ```python
 class Interprocess(Component):
-    params = dict(moos=True, verbosity="WARN")
+    params = {"moos": True, "verbosity": "WARN"}
     ports = ["moosdb"]
+    plugs = ["gobyd.pb.cfg.j2", "MOOSDB.moos.j2", "goby_moos_gateway.pb.cfg.j2"]
+    processes = [Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
+                         health=True)]
 
-    def active_processes(self):
-        processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2", health=True)]
-        if self.params["moos"]:
-            processes += [Process("MOOSDB", "MOOSDB last.moos"),
-                          Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
-                                  "goby_moos_gateway.pb.cfg.j2", health=True)]
-        return processes
-
-    def active_templates(self):
-        return ["last.moos.j2"] if self.params["moos"] else []
+    def active_plugs(self):
+        return self.plugs if self.params["moos"] else ["gobyd.pb.cfg.j2"]
 ```
 
 The `moosdb` port is allocated whether or not MOOS runs.
+
+## node_report
+
+*This section written by Claude*
+
+[`node_report.py`](../../../missions/component/node_report/node_report.py): MOOS-IvP's `pNodeReporter`, which posts the platform's `NODE_REPORT` (named after the MOOS community) from its `NAV_*` variables. pMarineViewer draws it, and the gateway plugin publishes it to Goby as `lamss.core.LegacyNodeReport` on `lamss::moos::NODE_REPORT`. `platform_type` is the platform's `type`. It is a stand-in until the `lamss_node_report` Goby app of [plan 09](../plan/claude/09-toolboxes.md) exists.
+
+## acomms
+
+*This section written by Claude*
+
+[`acomms.py`](../../../missions/component/acomms/acomms.py): `pAcommsHandler`, configured from the cruise so that every platform agrees on the message set and the MAC. Its configuration is the [`pAcommsHandler.moos.j2`](../../../missions/component/acomms/pAcommsHandler.moos.j2) plug in the subsystem's MOOS file.
+
+| Cruise parameter | Meaning |
+|---|---|
+| `acomms.messages` | names of message templates `messages/<name>.pb.cfg.j2`, found beside the `acomms` component in any active toolbox (`missions/component/acomms/messages/`). Each defines the macros `translator()` (its `translator_entry`) and `queue()` (its `message_entry`), and sees the platform, so a topside and a vehicle can queue a message differently |
+| `acomms.slots` | the `MAC_FIXED_DECENTRALIZED` cycle: a list of `src`, `dest` (default -1), `rate` (default 0) and `seconds` |
+
+- The platform's `modem_id` is required.
+- `modemidlookup.txt` maps every platform's `modem_id` to its name and type, for the translator's `name2modem_id` and `modem_id2name`.
+- `pAcommsHandler` sets `VEHICLE_NAME` and `VEHICLE_TYPE`, which `pInitializer` used to set.
+- `LIAISON_COMMANDER_OUT` is its multiplex variable. A protobuf message published on the gateway plugin's `lamss::goby::pAcommsHandler_multiplex` group is therefore queued for sending, as goby_liaison's commander does.
+
+| Implementation | Driver | Notes |
+|---|---|---|
+| [`udp`](../../../missions/component/acomms/udp/udp.py) | `DRIVER_UDP` | listens on the subsystem's `acomms` port and sends to every other platform's (`ip`, default `127.0.0.1`) |
+
+The `mit` toolbox provides `lamss_status`, `lamss_deploy` and `lamss_track` ([MBAT cruise](../../../../mit/src/doc/missions/mbat.md#acomms-messages)).
+
+## moos_link
+
+*This section written by Claude*
+
+[`moos_link.py`](../../../missions/component/moos_link/moos_link.py): [pMOOSLink](../apps/pMOOSLink.md) copies MOOS variables between this subsystem's MOOSDB and the one of another subsystem of the same platform (`remote`, default `main`). It is a stand-in until those subsystems share a Goby interprocess bus.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `remote` | `main` | the other subsystem |
+| `inputs` | `[]` | variables pulled from the remote (`in =`) |
+| `outputs` | `[]` | variables pushed to the remote (`out =`); `LOCAL:REMOTE` renames |

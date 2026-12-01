@@ -1,0 +1,40 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_ConstantSpeed
+{
+  name      = search_speed
+  speed     = 1.6
+  duration  = no-time-limit
+  priority  = 150
+  condition = (MODE == SEARCHING)
+}
+  Behavior = BHV_Attractor
+{
+         name      = search_attract
+         updates   = MY_TARGET
+         priority  = 100
+         duration  = no-time-limit
+         condition = (MODE == SEARCHING)
+         condition = PROSECUTE_MISSION != POLYGON
+         condition = (IN_RANGE = FALSE)
+         contact = TARGET_CUE
+         dist_priority_interval = 1000,3000
+         strength = 1.0
+         decay = 600,1200
+         patience = 0
+         giveup_range = 5000
+         activeflag =     ACTIVE_ATTRACT = TRUE
+         inactiveflag =   ACTIVE_ATTRACT = FALSE
+}
+Behavior = BHV_Loiter
+{
+  name      = search_loiter
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  updates   = SENSOR_DEPLOY
+  duration  = no-time-limit
+  clockwise = false
+  acquire_dist = 40
+  condition = (MODE == SEARCHING)
+  condition = (PROSECUTE_MISSION != POLYGON) and (ACTIVE_ATTRACT = FALSE)
+}

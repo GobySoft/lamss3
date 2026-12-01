@@ -28,7 +28,8 @@ from .params import flatten
 from .resolve import Mission, component_ports
 
 TEST_SUFFIXES = (".yml", ".yaml", ".json", ".pb.cfg")
-PORT_RANGE = (20000, 50000)
+# below Linux's ephemeral range (32768+), where a lingering client connection can hold a port
+PORT_RANGE = (20000, 32768)
 READY = "all [0-9]+ processes RUNNING"
 
 
@@ -176,6 +177,7 @@ def run(mission: Mission, layout: render.Layout, selection: Sequence[render.Sele
     wrappers = write(mission, layout, selection, files, sim_args, wait)
     values = defines(mission, layout, selection)
     libs = render.proto_libraries(layout.root, layout.prefix, [t.name for t in mission.registry.toolboxes])
+    web = supervisor.http_url_of(mission.to_dict()["cruise"])
     worst = 0
     for wrapper, original in zip(wrappers, files):
         command = [goby, "test", "run", str(wrapper)]
@@ -188,11 +190,19 @@ def run(mission: Mission, layout: render.Layout, selection: Sequence[render.Sele
         command += list(goby_args)
         print("lamss mission test: " + style.heading(str(original), sys.stderr), file=sys.stderr,
               flush=True)
+        # goby test runs the mission in the background, so its own output never reaches here
+        print(f"  web:     {style.command(web)}", flush=True)
+        render.print_links(selection)
         try:
             status = subprocess.call(command)
         except FileNotFoundError:
             raise MissionError(f"cannot run {goby}; is goby3-apps installed?") from None
         finally:
             supervisor.stop(layout)
+        exits = supervisor.unexpected_exits(layout)
+        if exits:
+            style.print_error("lamss mission test", MissionError(
+                f"{len(exits)} process exit(s) during the test:\n  " + "\n  ".join(exits[:20])))
+            status = status or 1
         worst = max(worst, status)
     return worst

@@ -13,7 +13,7 @@ The survey in [01](01-source-inventory.md) found three populations of applicatio
 | **A** GobyMOOSApp | `goby::moos::GobyMOOSApp` (from Goby3's `libgoby_moos`) | ~33 in lamss-shared, more in lamss | pLamssMissionManager, pLamssCBF, uSimPassiveSonar, uSimModemNetwork, uSVP_OceanModel |
 | **B** plain MOOS | `CMOOSApp` / `AppCastingMOOSApp` | ~30 in lamss-shared, most of lamss | pTetraHoming, iHydroMAN_LAMSS, SRToolbox, uSimActiveSonar, uSimTowedArray; HydroMAN 3 itself (foreign repo) |
 | **C** native Goby3 | `goby::zeromq::MultiThreadApplication` | 3 (icex_*), all currently disabled in the build | lamss_icex_tracker |
-| — | MOOS-IvP itself | pHelmIvP, pMarineViewer, uXMS, pLogger, MOOSDB, pShare, uFld* | |
+| — | MOOS and MOOS-IvP themselves | pHelmIvP, pMarineViewer, uXMS, MOOSDB, uFld* (packaged); pLogger and pShare (essential MOOS, not packaged: pLogger is carried in `core/src/thirdparty/pLogger`) | |
 
 `lamss-shared` already configures with `find_package(GOBY 3 ... moos)`, so Goby3 compatibility of the MOOS layer is established; the remaining Goby2 users (`pCommsStateTracker`, `arithmetic_tool`) are disabled and go to `attic`.
 

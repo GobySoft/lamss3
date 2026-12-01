@@ -50,7 +50,7 @@ Not found by the extractor:
 | `ACOMMS_ACK_ORIGINAL`, `ACOMMS_EXPIRE`, `ACOMMS_MAC_SLOT_START` | MOOS | string: Goby MOOS protobuf encoding (type name and message) | `add_trigger` | pAcommsHandler events **[guess]** | republished on the matching Goby group; unparseable strings are logged and dropped **[code]** |
 | `HYDROMAN_HEALTH_IN` | MOOS | string: Goby MOOS protobuf encoding | `add_trigger` | HydroMAN health **[guess]** | → `hydroman_health` **[code]** |
 | `LAMSS_STATUS_IN` | MOOS | string: Goby MOOS protobuf encoding | `add_trigger` | vehicle status received **[guess]** | → `lamss_status_in` **[code]** |
-| `NODE_REPORT` | MOOS | string: `NAME=…,TYPE=…,UTC_TIME=…,X=…,Y=…,…` | `add_trigger` | node report **[code]** | parsed by a `MOOSTranslator` entry, keys matched to `LegacyNodeReport` fields **[code]** |
+| `NODE_REPORT` | MOOS | string: `NAME=…,TYPE=…,UTC_TIME=…,X=…,Y=…,…` | `add_trigger` | node report **[code]** | parsed by a `MOOSTranslator` entry, keys matched to `LegacyNodeReport` fields **[code]**; pNodeReporter's `DEP` is read as `depth` **[code]** |
 
 ### Publishes
 
@@ -63,6 +63,7 @@ Not found by the extractor:
 | `lamss::core::groups::hydroman_health` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `HYDROMAN_HEALTH_IN` **[code]** | group `lamss::groups::hydroman_health` (not `lamss::moos::`) **[code]**; type from the MOOS string |
 | `lamss::core::groups::lamss_status_in` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `LAMSS_STATUS_IN` **[code]** | group `lamss::moos::LAMSS_STATUS_IN`; a `lamss.core.LAMSS_STATUS` received over acomms **[guess]** |
 | `lamss::core::groups::node_report` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `NODE_REPORT`, as `lamss.core.LegacyNodeReport` **[code]** | group `lamss::moos::NODE_REPORT`; `time` and `utc_time` are copied to each other when only one is set **[code]**; checked by `lamss_core_moos_smoke` **[test]** |
+| `goby::middleware::frontseat::groups::node_status` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `NODE_REPORT` when its `LAT` and `LON` are finite numbers, as `goby.middleware.frontseat.protobuf.NodeStatus` **[code]** | for Goby clients of positions such as goby_liaison's map **[code]**; `TYPE` maps to `VehicleType` when it names one **[code]** |
 <!-- END GENERATED publishes -->
 
 Not found by the extractor (all posted with `moos().comms()`):
@@ -90,7 +91,8 @@ The extractor does not read the plugin's configuration, which is an extension of
 | Parameter | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `multiplex_moos_var` | string | `LIAISON_COMMANDER_OUT` | no | MOOS variable for messages from `pAcommsHandler_multiplex` **[code]** |
-| `load_shared_library` | repeated string | | no | protobuf libraries to load, so that MOOS strings naming their types can be parsed **[code]**; a library that fails to load stops the gateway **[code]** |
+
+Field 2 (`load_shared_library`) is reserved. The protobuf libraries whose types MOOS strings may name go in the gateway's `app { load_shared_library }`, which goby loads before any translator thread starts; loading them from a translator thread crashed the gateway about one start in ten, as it raced the other threads' descriptor lookups **[test]**.
 
 The gateway's own settings (`interprocess`, `moos { server port }`) apply as usual **[code]**.
 
@@ -104,8 +106,7 @@ moos { server: "localhost" port: 9000 }
 
 ### Files, devices and external programs
 
-- Shared libraries named in `load_shared_library`, loaded with `dlopen` through DCCL's
-  `DynamicProtobufManager` **[code]**.
+- Protobuf libraries named in `app { load_shared_library }`, loaded by goby **[code]**.
 - The plugin is found through `GOBY_MOOS_GATEWAY_PLUGINS`, which `lamss_goby_moos_gateway` sets to this
   plugin and `goby_coroner_moos_gateway_plugin` **[code]**.
 
@@ -137,7 +138,7 @@ flowchart LR
   nav status, node report, and view geometry **[code]**.
 - MOOS strings for the acomms, status and health variables are parsed with
   `dynamic_parse_for_moos`, so the protobuf type comes from the string, not from the code **[code]**.
-  The type must be linked in or loaded with `load_shared_library` **[guess]**.
+  The type must be linked in or loaded with `app { load_shared_library }` **[guess]**.
 - `NODE_REPORT` goes both ways: posts from MOOS are published on `node_report`, and messages on
   `node_report_out` are posted to MOOS `NODE_REPORT` **[code]**. Using two groups keeps a Goby
   publisher from receiving its own report back **[guess]**.

@@ -1,0 +1,28 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_Waypoint
+{
+  name      = zigzag_survey
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  updates   = ZIGZAG_STATUS
+  perpetual = true
+  duration  = no-time-limit
+  wpt_index_var = SURVEY_WPT_INDEX
+  condition = (MODE == ZIGZAG)
+  endflag   = SURVEY_COMPLETED = TRUE
+}
+Behavior = BHV_Waypoint
+{
+  name      = lawnmower_survey
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+    lead      = 10.0
+  updates   = SURVEY_CONFIG
+  perpetual = true
+  duration  = no-time-limit
+  wpt_index_var = SURVEY_WPT_INDEX
+  condition = (MODE == LAWNMOWER)
+  endflag   = SURVEY_COMPLETED = TRUE
+}

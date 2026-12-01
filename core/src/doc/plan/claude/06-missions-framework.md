@@ -10,7 +10,7 @@ Detail for the "Missions" section of the [core plan](../core.md). The framework 
 |---|---|---|
 | `classes/*.class` single-inheritance chain (`node` → `auv` → `bluefin-auv`) | Platform taxonomy | Python class inheritance under `platform/` |
 | Mix-in classes (`acomms.class`, `passive-sonar-processing.class`, `virtual-ocean.class`) | Optional capability bundles | `Component` classes, composed into platforms |
-| `*.plug` (one `ProcessConfig` block or behavior group) | Per-app config fragment | One Jinja2 template per app, owned by the component that launches it |
+| `*.plug` (one `ProcessConfig` block or behavior group) | Per-app config fragment | One Jinja2 plug per app or behaviour group, owned by the component that launches it; `.moos` and `.bhv` plugs are assembled into `<platform>__<subsystem>.moos` and `.bhv` |
 | `all.def` → `auv.def` → `cruise.def` → `global.def` → `array.def` macro layering, last `#define` wins | Parameter overrides | Attribute dictionaries merged along the MRO plus explicit cruise/fleet/variant overrides, **first definition closest to the leaf wins** (the opposite of gpp, which silently let `auv.def` override `all.def`) |
 | 143 `-D` flags in `flags.txt` | Feature switches | Variants (`lm m sim mbat hydroman`), options (`--set warp=10`), or removed (xterm/screen/popups) |
 | `#ifdef simulation` / `#ifdef runtime` | Two instantiations of the same concept | `mode` in the render context plus `sim_components` / `run_components` on platforms |
@@ -60,11 +60,10 @@ classDiagram
   class Component {
     +requires: list~type~
     +processes: list~Process~
-    +templates: list
-    +fragments: dict
+    +plugs: list
     +ports: list or dict
     +active_processes() list
-    +active_templates() list
+    +active_plugs() list
     +active_ports() list or dict
   }
   class Process {
@@ -98,7 +97,7 @@ classDiagram
 - **Fleet**: the platforms that take part, with per-cruise platform parameters (which vehicle is modem 4, what loiter depth). A fleet class is reusable across cruises (`mit_bf21` = resolution + macrura + unicorn).
 - **Platform**: `auv` → `propellor` → `bluefin21` → `macrura`. Has a modem ID, a default component list, and one or more subsystems. The subsystem split differs between sim and runtime: in sim, `frontseat_sim` and `sensor_sim` exist; at runtime, `main` and optionally `nav` (external HydroMAN computer) and `secondary_payload`.
 - **Component**: anything that contributes processes, config templates or parameters: `ivp` (helm + behaviors), `acomms/micromodem`, `mission_manager`, `frontseat/bluefin`, `hydroman/external`, `sonar/passive_chain`, `virtual_ocean/netcdf_ocean`, `logging`, `health`. Components declare `requires` so composition errors are caught at generate time, and they can be `sim_only` or `run_only`. A platform can list a component as `optional` (the topside's `viewer`): when its toolbox is not active (`gui` for the viewer) it is left out with a note instead of failing, so vehicles and CI run without display packages.
-- **Environment**: bathymetry, sound speed, currents, ice, with a time window; only instantiated for simulation. The environment owns the virtual-ocean components that simulate it (ocean models, propagation, modem network, sonar/noise/target simulators), which run in the platforms' `sensor_sim` subsystems (and the topside's). Concrete environments (`global/atlantic/mass_bay`, `global/arctic/beaufort`, `global/atlantic/irminger`) are mission content and live in `mit`; `core` and `virtual_ocean` hold only the base classes.
+- **Environment**: bathymetry, sound speed, currents, ice, with a time window; only instantiated for simulation. The environment owns the virtual-ocean components that simulate it (ocean models, propagation, modem network, sonar/noise/target simulators), which run in the platforms' `sensor_sim` subsystems (and the topside's). Concrete environments, nested from global to local (`atlantic/mass_bay`, `atlantic/irminger`, `arctic/beaufort`, beneath the global `Environment` base class), are mission content and live in `mit`; `core` and `virtual_ocean` hold only the base classes.
 
 Each concept resolves to a plain `dict` (its `params` merged along the MRO, plus children's dicts) and that dict is the only thing templates see.
 
@@ -159,7 +158,7 @@ mit/missions/
 ├── platform/auv/propellor/bluefin21/{macrura,unicorn}/...
 ├── platform/topside/resolution/...
 ├── platform/mooring/hydrohole/...
-├── environment/global/atlantic/{mass_bay,irminger}/..., arctic/beaufort/...
+├── environment/{atlantic/{mass_bay,irminger},arctic/beaufort}/...   # global -> local; environment/ itself is the global level
 └── templates/                            # cruise-specific overrides only
 ```
 
@@ -280,8 +279,8 @@ The 143 `flags.txt` entries map to:
 │   │   ├── gobyd.pb.cfg
 │   │   ├── goby_logger.pb.cfg
 │   │   ├── pLamssMissionManager.pb.cfg
-│   │   ├── last.moos                 # transition only: MOOSDB + MOOS apps + gateway
-│   │   ├── current.bhv
+│   │   ├── macrura__main.moos        # transition only: the .moos plugs of MOOSDB, the MOOS apps, the gateway
+│   │   ├── macrura__main.bhv         # the .bhv plugs
 │   │   └── env.sh                    # PATH, LD_LIBRARY_PATH, LAMSS_* for the processes
 │   └── sim/supervisord.conf          # [include] of every selected subsystem conf, one supervisord
 ├── log/<UTC timestamp>/<platform>/<subsystem>/   # supervisord stdout/stderr, goby_logger .goby, glog
@@ -290,7 +289,7 @@ The 143 `flags.txt` entries map to:
 
 The `missions/build`, `log` and `run` directories live in the toolbox that owns the cruise (`mit/missions/...`), matching the core plan's layout; `lm m` prints the paths it used.
 
-As built, the directories are keyed by instance (`<cruise>[_<variant>]`, or `--instance`) rather than by cruise, so a variant or a test can run beside the plain cruise: `build/<instance>/` also holds `mission.yaml` (the whole mission dict) and `<mode>/supervisord.conf` (`sim/` or `run/`); logs go to `log/<instance>/<UTC time>/` and `run/<instance>/log` links to the current one, so generated files name only the stable link and generating twice gives identical bytes. Templates are found in the cruise's directory (cruise-specific overrides), then the component class's directories along its MRO, then every active toolbox's `missions/templates/` (later toolboxes first). A component can render fragments into a file another component owns (`fragments = {"last.moos": ["pApp.moos.j2"]}`; the owner's template loops over `fragments["last.moos"]`), name the ports it needs (`ports = ["moosdb"]`, allocated per subsystem from `cruise.port_base`, or `ports = {"liaison": "http"}` from `cruise.port_ranges.http`, unless the subsystem's `ports` parameter sets them; supervisord's web page takes the first port of `port_ranges.supervisor`) and add variables to its processes' environment (`environment()`). A unix socket path too long for `sun_path` moves to `$TMPDIR/lamss-<uid>/<hash>_<name>` (for example `<hash>_supervisor.sock`).
+As built, the directories are keyed by instance (`<cruise>[_<variant>]`, or `--instance`) rather than by cruise, so a variant or a test can run beside the plain cruise: `build/<instance>/` also holds `mission.yaml` (the whole mission dict) and `<mode>/supervisord.conf` (`sim/` or `run/`); logs go to `log/<instance>/<UTC time>/` and `run/<instance>/log` links to the current one, so generated files name only the stable link and generating twice gives identical bytes. Templates are found in the cruise's directory (cruise-specific overrides), then the component class's directories along its MRO, then every active toolbox's `missions/templates/` (later toolboxes first). A component lists its templates as `plugs`: `.moos` and `.bhv` plugs are assembled, in component order, into the subsystem's `<platform>__<subsystem>.moos` and `.bhv`, and any other plug (Goby `.pb.cfg` included) is a file of its own; a component can also name the ports it needs (`ports = ["moosdb"]`, allocated per subsystem from `cruise.port_base`, or `ports = {"liaison": "http"}` from `cruise.port_ranges.http`, unless the subsystem's `ports` parameter sets them; supervisord's web page takes the first port of `port_ranges.supervisor`) and add variables to its processes' environment (`environment()`). A unix socket path too long for `sun_path` moves to `$TMPDIR/lamss-<uid>/<hash>_<name>` (for example `<hash>_supervisor.sock`).
 
 ### supervisord
 
@@ -311,7 +310,7 @@ environment=LAMSS_PLATFORM="macrura",LAMSS_WARP="1",...
 
 [program:macrura_main_pLamssMissionManager]
 process_name=pLamssMissionManager
-command=pLamssMissionManager last.moos
+command=pLamssMissionManager macrura__main.moos
 priority=50
 startsecs=2
 ```
@@ -338,7 +337,7 @@ and a wrapper that includes it and the test file, then runs `goby test run` on t
 
 ## Transition: emitting MOOS files
 
-Until M4, components that launch MOOS apps render `ProcessConfig` blocks into a shared `last.moos` template (the component contributes a fragment, the subsystem concatenates them with `MOOSDB`, `pLogger`, `goby_moos_gateway` entries) and the helm component renders `current.bhv`. The MOOS apps are still launched by supervisord individually (`pApp last.moos`), never by `pAntler`. When an app is rewritten to Goby3 its component switches from a `.moos` fragment to a `.pb.cfg` template and nothing else changes.
+Until M4, components that launch MOOS apps contribute their `ProcessConfig` blocks as `.moos` plugs, assembled into the subsystem's `<platform>__<subsystem>.moos` after the `interprocess` header, and the helm's behaviours come as `.bhv` plugs assembled into `<platform>__<subsystem>.bhv`. The MOOS apps are still launched by supervisord individually (`pApp macrura__main.moos`), never by `pAntler`. When an app is rewritten to Goby3 its component switches from a `.moos` plug to a `.pb.cfg` plug and nothing else changes.
 
 ## Implementation plan
 

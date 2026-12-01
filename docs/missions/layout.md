@@ -14,25 +14,34 @@ core/missions/
 │   ├── interprocess/interprocess.py      class Interprocess(Component)
 │   ├── logging/logging.py                class Logging(Component)
 │   └── acomms/acomms.py                  class Acomms(Component)
-│       └── udp/udp.py                    class Udp(Acomms)
+│       └── udp/udp.py                    class UdpAcomms(Acomms)
 ├── platform/
 │   ├── auv/auv.py                        class Auv(Platform)
 │   └── topside/topside.py                class Topside(Platform)
-└── environment/flat/flat.py              class Flat(Environment)
+├── environment/synthetic/synthetic.py    class Synthetic(Environment)
+├── fleet/example_fleet/example_fleet.py  class ExampleFleet(Fleet)
+└── cruise/example/example.py             class Example(Cruise)
 
-extra/missions/
-├── platform/auv/                         (no auv.py: Auv comes from core)
-│   └── glider/glider.py                  class Glider(Auv)
-│       ├── glider_deep.py                @variant("deep") class GliderDeep(Glider)
-│       └── glider_quiet.py               @variant("quiet") class GliderQuiet(Glider)
-├── fleet/pair/pair.py                    class Pair(Fleet)
-└── cruise/trial/trial.py                 class Trial(Cruise)
+autonomy/missions/
+└── platform/auv/                         (no auv.py: Auv comes from core)
+    └── propellor/propellor.py            class Propellor(Auv)
+
+mit/missions/
+├── platform/auv/propellor/               (no propellor.py: Propellor comes from autonomy)
+│   └── bluefin21/bluefin21.py            class Bluefin21(Propellor)
+│       ├── macrura/macrura.py            class Macrura(Bluefin21)
+│       └── unicorn/unicorn.py            class Unicorn(Bluefin21)
+├── fleet/mit_bf21/mit_bf21.py            class MitBf21(Fleet)
+│   └── mit_bf21_two_auv.py               @variant("two_auv") class MitBf21TwoAuv(MitBf21)
+└── cruise/mbat/mbat.py                   class Mbat(Cruise)
+    ├── mbat_ci.py                        @variant("ci") class MbatCi(Mbat)
+    └── mbat_two_auv.py                   @variant("two_auv") class MbatTwoAuv(Mbat)
 ```
 
-(The fixture tree of [`core/src/test/mission/conftest.py`](../../core/src/test/mission/conftest.py).)
+An excerpt of the core, autonomy and mit trees. The mit classes, those of the [MBAT](../../mit/src/doc/missions/mbat.md) cruise, are loaded once the mit toolbox is active: `lamss toolbox activate mit`, which also activates the toolboxes it requires (autonomy, virtual_ocean and sonar).
 
 - The top-level directories are the concept kinds: `cruise/`, `fleet/`, `platform/`, `subsystem/`, `component/` and `environment/`. Their base classes are built into `lamss.mission`, so no toolbox defines `cruise/cruise.py`.
-- `templates/`, `data/`, `build/`, `log/`, `run/` and `test/` are reserved at any depth and hold no classes. Directories starting with `.` or `_` are skipped, as are `.py` files starting with `_`.
+- `data/`, `build/`, `log/`, `run/` and `test/` are reserved at any depth and hold no classes; a class keeps its data files in a `data/` beside it (`environment/atlantic/mass_bay/data/`). Templates live beside the class that uses them, or in `component/` itself for those every component may include ([Templates](templates.md#where-templates-are-found)). Directories starting with `.` or `_` are skipped, as are `.py` files starting with `_`.
 - Any other top-level directory is an error.
 - Under `environment/`, a `component/` subtree holds components that simulate the environment (`environment/component/ocean_model/...`); its classes are components.
 
@@ -41,53 +50,55 @@ extra/missions/
 The trees of all active toolboxes are importable together as one Python package, `missions`, whatever toolbox a file is in:
 
 ```python
-# extra/missions/platform/auv/glider/glider.py
-from lamss.mission import Platform
-from missions.platform.auv import Auv          # core/missions/platform/auv/auv.py
-from missions.component.health import Health
+# mit/missions/platform/auv/propellor/bluefin21/bluefin21.py
+from missions.component.acomms.udp import UdpAcomms              # core/missions/component/acomms/udp/udp.py
+from missions.component.sonar.passive import PassiveSonar        # sonar/missions/component/sonar/passive/passive.py
+from missions.platform.auv.propellor import Propellor            # autonomy/missions/platform/auv/propellor/propellor.py
+...
 
 
-class Glider(Auv):
-    params = dict(max_depth=200, speed=0.3)
-    components = Auv.components + [Health]
+class Bluefin21(Propellor):
+    components = Propellor.components + [BluefinFrontseat, UdpAcomms, AuvBehaviors, PassiveSonar]
+    ...
 ```
 
-`x/x.py` is the code of package `missions.<path>.x`, so `from missions.platform.auv import Auv` works. A variant file is a module of that package: `from missions.platform.auv.glider.glider_deep import GliderDeep`.
+`x/x.py` is the code of package `missions.<path>.x`, so `from missions.platform.auv.propellor import Propellor` works. A variant file is a module of that package: `from missions.cruise.mbat.mbat_ci import MbatCi`.
 
-To avoid an import from a toolbox that may be inactive, name the class instead: `fleet = "pair"`, `requires = ["interprocess"]`, `components = [optional("viewer")]`.
+Import the classes a concept uses: `fleet = MitBf21`, `requires = [Interprocess]`. Name a class instead only when it is in a toolbox that may be inactive, where the import would fail: `fleet = "mit_bf21"`, `requires = ["mission_manager"]`, `components = [optional("viewer")]`.
 
 ## Toolboxes extend each other's trees
 
-A toolbox adds to another's tree by placing a directory at the same path. Above, `extra` has `platform/auv/glider/` beneath `core`'s `platform/auv/`, without an `auv.py` of its own. The active toolboxes are `core` and those listed in `.lamss/toolboxes` (see [`lamss toolbox`](../tool/toolbox.md)); a toolbox without a `missions/` directory contributes nothing.
+A toolbox adds to another's tree by placing a directory at the same path. Above, `autonomy` has `platform/auv/propellor/` beneath `core`'s `platform/auv/`, without an `auv.py` of its own, and `mit` has `bluefin21/` beneath autonomy's `platform/auv/propellor/`. The active toolboxes are `core` and those listed in `.lamss/toolboxes` (see [`lamss toolbox`](../tool/toolbox.md)); a toolbox without a `missions/` directory contributes nothing.
 
 ```mermaid
 flowchart LR
   subgraph core [core/missions]
     ca[platform/auv/auv.py]
-    ct[platform/topside/topside.py]
   end
-  subgraph extra [extra/missions]
-    eg[platform/auv/glider/glider.py]
-    ep[fleet/pair/pair.py]
+  subgraph autonomy [autonomy/missions]
+    ap[platform/auv/propellor/propellor.py]
+  end
+  subgraph mit [mit/missions]
+    ab[platform/auv/propellor/bluefin21/bluefin21.py]
+    mm[platform/auv/propellor/bluefin21/macrura/macrura.py]
   end
   ca --> m1[missions.platform.auv]
-  eg --> m2[missions.platform.auv.glider]
-  ct --> m3[missions.platform.topside]
-  ep --> m4[missions.fleet.pair]
-  m1 --> reg[registry:<br/>platform/auv = auv<br/>platform/auv/glider = glider<br/>...]
-  m2 --> reg
-  m3 --> reg
-  m4 --> reg
+  ap --> m2[missions.platform.auv.propellor]
+  ab --> m3[missions.platform.auv.propellor.bluefin21]
+  mm --> m4[missions.platform.auv.propellor.bluefin21.macrura]
+  m1 & m2 & m3 & m4 --> reg[registry:<br/>platform/auv = auv<br/>platform/auv/propellor = propellor<br/>...<br/>platform/auv/propellor/bluefin21/macrura = macrura]
 ```
 
 ## Lookup by path and by name
 
-Each class is registered by its path (`platform/auv/glider`) and by its short name, the last part of the path (`glider`). Anywhere a concept can be named, a string with a `/` is a path, otherwise a short name (or a top-level path such as `platform`, the built-in base).
+Each class is registered by its path (`platform/auv/propellor/bluefin21/macrura`) and by its short name, the last part of the path (`macrura`). Anywhere a concept can be named, a string with a `/` is a path, otherwise a short name (or a top-level path such as `platform`, the built-in base).
 
-`python3 -m lamss.mission list` shows the cruises of the active toolboxes:
+`python3 -m lamss.mission list` shows the cruises of the active toolboxes, here with mit active:
 
 ```
-trial  extra         acomms, deep, deep_quiet, fast, quiet
+$ python3 -m lamss.mission list
+example  core
+mbat     mit           ci, two_auv
 ```
 
 ## Rules the registry enforces
@@ -102,9 +113,9 @@ Loading fails, naming the file, when:
 | a class is under the wrong tree | `Thing (...) is under platform/ but is not a Platform` |
 | `x.py` defines several concept classes | `... defines A, B; a directory holds one class` (unless exactly one is named after the directory: `example_fleet/` → `ExampleFleet`) |
 | `x.py` defines none | `... defines no concept class` |
-| another `.py` file holds a class that is not a `@variant` | `Extra (...) is neither platform/auv/glider's class (which belongs in glider.py) nor a @variant` |
+| another `.py` file holds a class that is not a `@variant` | `Spare (...) is neither cruise/mbat's class (which belongs in mbat.py) nor a @variant` |
 | a file fails to import | `cannot load missions.component.broken (.../broken.py:2): NameError: ...` |
 
-Only classes defined in a file count; imported ones are ignored, so `glider.py` can import `Auv`.
+Only classes defined in a file count; imported ones are ignored, so `propellor.py` can import `Auv`.
 
 Short names are global across toolboxes, so choose specific ones: a component directory is also the component's name in the mission (see [Concepts](concepts.md#names)).

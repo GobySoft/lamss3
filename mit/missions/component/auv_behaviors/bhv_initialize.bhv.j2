@@ -1,0 +1,15 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set topside = component.mission_manager.topside %}
+initialize  VEHICLE_ID        = {{ platform.modem_id }}
+initialize  COLLABORATOR_NAME = {{ topside | upper }}
+initialize  COLLABORATOR_ID   = {{ platforms[topside].modem_id }}
+initialize  DEPLOY_RADIUS     = {{ component.mission_manager.operation_radius }}
+initialize  BACKSEAT_READY = 1
+initialize_  GOTO_SURFACE = FALSE
+initialize_  MISSION_STATE = FALSE
+initialize  GPS_UPDATE_RECEIVED = Null
+initialize  ALREADY_STARTED= false
+initialize   SURVEY_START  = 0.0
+initialize  IN_TRACK = TRUE
+initialize  IVP_MANUAL_OVERIDE = FALSE
+initialize  DEPLOY_DEPTH_ADAPT = FALSE

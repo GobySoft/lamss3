@@ -64,7 +64,7 @@ test:
 lamss mission test [options] cruise [variant] [-- goby test run options]
 ```
 
-1. Resolves the mission in `sim` mode and, unless they are given with `--set`, picks `port_base` and each port range the mission uses (`port_ranges.supervisor`, and `port_ranges.http` when a component draws from it) with as many consecutive free ports as each needs, between 20000 and 50000, so a test never meets another mission on the same machine.
+1. Resolves the mission in `sim` mode and, unless they are given with `--set`, picks `port_base` and each port range the mission uses (`port_ranges.supervisor`, and `port_ranges.http` when a component draws from it) with as many consecutive free ports as each needs, between 20000 and 32767, so a test never meets another mission on the same machine nor a port that a lingering client connection holds (Linux gives those out from 32768).
 2. Generates it as instance `<cruise>[_<variant>]_test` (or `--instance`), refusing if that instance is running.
 3. Writes `build/<instance>/test/mission.yml`, with the endpoints and one fixture that runs the generated mission in the foreground and is ready once every process is `RUNNING`:
 
@@ -86,6 +86,7 @@ lamss mission test [options] cruise [variant] [-- goby test run options]
 
    and for each test file a wrapper of the same name (`test/pair.yml`) that includes `mission.yml` and the test file.
 4. Runs `goby test run <wrapper>` with the `-D` values and `-l` libraries above, `--log_dir run/<instance>/goby_test/<name>` (unless given), and the arguments after `--`; then makes sure the mission is stopped.
+5. Fails the file (status 1 when it had passed) if supervisord's log shows a process that ended on its own during the test (`exited:` or `gave up:`). supervisord restarts such a process, so a crash loop would otherwise go unnoticed.
 
 It exits with the worst status of the files: 0 when all passed, 1 when an expectation failed, 2 when a test could not run (a fixture that never became ready, an application that never answered). A failed test's report names the fixture's log; the processes' own output is in `run/<instance>/log/`.
 
@@ -97,6 +98,10 @@ lamss mission test pair --test-file other.yml               # just this one
 lamss mission test pair -- -o JSON --output_file report.json
 ```
 
+*This section written by Claude*
+
+Before each file runs, the command prints the mission's `web:` page and each component's links (Liaison's `map:`, for example), so you can watch the mission while the test runs. The mission instance is `<cruise>[_<variant>]_test`, so `lamss mission status pair_test` works meanwhile. With a `goby` that has [GobySoft/goby3#494](https://github.com/GobySoft/goby3/pull/494), the report is printed step by step as the test runs when the output is a terminal; `-- --progress false` gives the whole report at the end.
+
 ## Endpoints from components
 
 A component that runs a subsystem's `gobyd` says how to reach it by overriding `test_endpoint(paths)`, returning `goby test` endpoint settings without the name. `paths` is the context's `paths`, as for `environment(paths)` ([Templates](templates.md#environment-variables)):
@@ -104,12 +109,12 @@ A component that runs a subsystem's `gobyd` says how to reach it by overriding `
 ```python
 from pathlib import Path
 
-from lamss.mission import Component, Process
+from lamss.mission import Component
 from lamss.mission.render import socket_path
 
 
 class Gobyd(Component):
-    processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2")]
+    plugs = ["gobyd.pb.cfg.j2"]
 
     def interprocess(self, paths):
         return {"platform": self.platform.name,

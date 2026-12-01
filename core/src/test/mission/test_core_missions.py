@@ -4,6 +4,7 @@
 without the viewer, and the MOOS half of the interprocess component can be turned off."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -31,7 +32,7 @@ def write(mission, tmp_path):
 def test_example_without_gui():
     m = resolve(registry(), "example")
     assert processes(m) == ["gobyd", "MOOSDB", "goby_moos_gateway", "goby_coroner", "goby_logger",
-                            "pViewMessage"]
+                            "pLogger", "pViewMessage"]
     assert any("'viewer' left out" in n for n in m.notes)
     health = m.to_dict()["platform"]["topside"]["subsystem"]["main"]["component"]["health"]
     assert health["expected"] == ["gobyd", "goby_moos_gateway", "goby_coroner", "goby_logger"]
@@ -62,7 +63,7 @@ def test_render_is_reproducible_and_complete(tmp_path):
     main = Path("topside/main")
     assert {p.name for p in first if p.parent == main} == {
         "context.yaml", "env.sh", "supervisord.conf", "gobyd.pb.cfg", "goby_moos_gateway.pb.cfg",
-        "goby_coroner.pb.cfg", "goby_logger.pb.cfg", "last.moos", "liaison.pb.cfg"}
+        "goby_coroner.pb.cfg", "goby_logger.pb.cfg", "last.moos", "goby_liaison.pb.cfg"}
     assert "ProcessConfig = pViewMessage" in first[main / "last.moos"]
     assert 'expected_name: "goby_moos_gateway"' in first[main / "goby_coroner.pb.cfg"]
 
@@ -84,6 +85,34 @@ def test_moos_off_allocates_no_moosdb_port():
     assert interprocess.active_ports() == []
 
 
+def test_plogger_runs_only_with_moos():
+    registry()
+    from missions.component.interprocess import Interprocess
+    from missions.component.logging import Logging
+
+    interprocess = Interprocess()
+    logging = Logging()
+    logging.subsystem = SimpleNamespace(components=[interprocess, logging])
+    interprocess.params = {"moos": True, "verbosity": "WARN"}
+    assert logging.active_plugs() == ["goby_logger.pb.cfg.j2", "pLogger.moos.j2"]
+    interprocess.params = {"moos": False, "verbosity": "WARN"}
+    assert logging.active_plugs() == ["goby_logger.pb.cfg.j2"]
+
+
+def test_moos_off_runs_only_gobyd():
+    registry()
+    from missions.component.interprocess import Interprocess
+
+    interprocess = Interprocess()
+    interprocess.params = {"moos": True, "verbosity": "WARN"}
+    on = {p.name: p for p in interprocess.active_processes()}
+    assert list(on) == ["gobyd", "MOOSDB", "goby_moos_gateway"]
+    assert on["goby_moos_gateway"].command.startswith("lamss_goby_moos_gateway ")
+    assert on["gobyd"].health and not on["MOOSDB"].health
+    interprocess.params = {"moos": False, "verbosity": "WARN"}
+    assert [p.name for p in interprocess.active_processes()] == ["gobyd"]
+
+
 def test_every_value_of_the_example_explains():
     for toolboxes in ((), ("gui",)):
         mission = resolve(registry(*toolboxes), "example")
@@ -91,3 +120,25 @@ def test_every_value_of_the_example_explains():
         assert [k for k, e in explained.items() if e.location is None] == ["mode", "variant"]
         assert explained["platform.topside.subsystem.main.ports.moosdb"].source == "cruise.port_base"
         assert explained["platform.topside.subsystem.main.component.interprocess.community"].kind == "derived"
+
+
+def test_viewer_links_to_the_map_with_age_and_depth_on(tmp_path):
+    mission = resolve(registry("gui"), "example")
+    topside = next(s for s in mission.platform("topside").resolved_subsystems if s.name == "main")
+    viewer = next(c for c in topside.components if c.name == "viewer")
+    port = topside.allocated_ports["liaison"]
+    assert viewer.links() == {"map": f"http://localhost:{port}/map"}
+    out = write(mission, tmp_path)
+    liaison = out[Path("topside/main/goby_liaison.pb.cfg")]
+    assert "show_age: true" in liaison and "show_depth: true" in liaison
+
+
+def test_marine_viewer_auto_is_for_topsides_only(monkeypatch):
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/" + name)
+    mission = resolve(registry("gui"), "example")
+    viewer = next(c for s in mission.platform("topside").resolved_subsystems for c in s.components
+                  if c.name == "viewer")
+    assert viewer.marine_viewer()
+    viewer.platform.params["type"] = "auv"
+    assert not viewer.marine_viewer()

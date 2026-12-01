@@ -1,0 +1,26 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ Behavior = BHV_ConstantDepth
+{
+  name      = drift_depth
+  updates   = SENSOR_DEPTH_DEPLOY
+  duration  = no-time-limit
+  condition = (MODE == DRIFTING)
+}
+ Behavior = BHV_ConstantSpeed
+{
+  name      = drift_speed
+  speed     = 0
+  duration  = no-time-limit
+  condition = (MODE == DRIFTING)
+}
+ Behavior = BHV_MaintainHeading
+{
+  name       = drift_heading
+  pwt        = 100
+  duration  = no-time-limit
+  condition = (MODE == DRIFTING)
+         heading = on_active
+       peakwidth = 150
+       basewidth = 300
+     summitdelta = 50
+}

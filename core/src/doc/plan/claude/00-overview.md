@@ -109,6 +109,7 @@ Exit criterion (**M1**): `lm m sim mbat` launches a Macrura + topside simulation
 ### Phase 4: middleware shift
 
 - Apps already on `GobyMOOSApp` are rewritten to native Goby3 applications.
+- The LAMSS Display Center and its plot servers move from pymoos to Goby3 groups (ported unconverted in M2).
 - Remaining `CMOOSApp` apps are either rebuilt on the CMOOSApp shim or retired ([05](05-middleware-moos-to-goby3.md)).
 - pHelmIvP replaced by IvPico's Goby app.
 - `goby_moos_gateway` and MOOSDB removed from the launch set (**M4**).

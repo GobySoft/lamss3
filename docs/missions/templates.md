@@ -10,23 +10,34 @@ Examples on this page come from the test fixture checkout [`core/src/test/missio
 
 ```python
 class Daemon(Component):
-    params = dict(seconds=300)
+    params = {"seconds": 300}
     ports = ["daemon"]
-    processes = [Process("daemon", "sleep {{ component.daemon.seconds }}", "daemon.cfg.j2")]
+    plugs = ["daemon.cfg.j2"]
+    processes = [Process("daemon", "sleep {{ component.daemon.seconds }}")]
 
 
 class Moos(Component):
     ports = ["moosdb"]
-    templates = ["last.moos.j2"]
+    plugs = ["moosdb.moos.j2"]
     processes = [Process("moosdb", "sleep 301", startsecs=0)]
 ```
 
-For each component of a subsystem, in order, the renderer writes:
+For each component of a subsystem, in order, the renderer renders each of its active plugs (`active_plugs()`, by default `plugs`). What happens to the result depends on its type, the template's name without `.j2`:
 
-- each of its `templates`, and
-- the `config_template` of each of its active processes,
+- a `.moos` plug is appended to the subsystem's MOOS file, `last.moos`, and a `.bhv` plug to its behaviour file, `<platform>__<subsystem>.bhv` (see [Plugs](#plugs));
+- any other plug, Goby configurations (`.pb.cfg`) included, is a file of its own (`daemon.cfg.j2` → `daemon.cfg`).
 
-into the subsystem's build directory, named after the template without `.j2` (`daemon.cfg.j2` → `daemon.cfg`). Two templates writing the same file in one subsystem is an error, as is a template named `context.yaml`, `env.sh` or `supervisord.conf`.
+Two plugs writing the same file in one subsystem is an error, as is a plug named `context.yaml`, `env.sh`, `supervisord.conf` or an assembled file.
+
+A plug also names the process it configures, as the old `missions-lamss` launcher found its apps in the plugs' `ProcessConfig` blocks:
+
+| Plug | Process | Command | `health` |
+|---|---|---|---|
+| `<name>.moos.j2` | `<name>` | `<name> {{ files.moos }}` | false |
+| `<name>.pb.cfg.j2` | `<name>` | `<name> <name>.pb.cfg` | true |
+| any other | none | | |
+
+An entry of `processes` replaces the process of the same name (`Moos` runs `sleep 301` for its `moosdb.moos.j2`), and one that no plug names is added (`Daemon`'s `daemon.cfg.j2` configures no process of its own). A process whose plug `active_plugs()` leaves out is left out with it, so a component turns a program on or off by its plug. The component's processes are those of its plugs, in order, then the added ones.
 
 A process's `command` is itself a template string, rendered with the same context: `sleep {{ component.daemon.seconds }}` becomes `sleep 300`.
 
@@ -35,8 +46,8 @@ A process's `command` is itself a template string, rendered with the same contex
 The first match wins, in this order:
 
 1. the cruise class's directory, then those of its base classes: cruise-specific overrides (`cruise/harbor/daemon.cfg.j2` replaces every subsystem's `daemon.cfg`);
-2. the component class's directory, then those of its base classes: templates that belong to one component;
-3. each active toolbox's `missions/templates/`, the last toolbox in `.lamss/toolboxes` first and `core` last: templates shared by several components.
+2. the component class's directory, then those of its base classes, each followed by the directory at the same path in the other active toolboxes (last toolbox first): templates that belong to one component, which another toolbox can add to (`mit/missions/component/acomms/messages/` holds MIT's acomms messages);
+3. each active toolbox's `missions/component/`, the directory of the built-in `Component`, the last toolbox in `.lamss/toolboxes` first and `core` last: templates every component can include, such as core's `app.pb.cfg.j2`. A template there may include one beside a component by its path, as `app.pb.cfg.j2` includes `interprocess/interprocess.pb.cfg.j2`.
 
 A template may `{% include %}` or `{% extends %}` any template on the same path.
 
@@ -56,10 +67,10 @@ Templates for a subsystem see:
 | `subsystem` | this subsystem: `name`, `host`, `ports` and its `component`s |
 | `component` | this subsystem's components by name, each with its parameters |
 | `platforms` | every *other* platform, by name, for peer and modem tables |
-| `paths` | `root` (the checkout), `prefix` (the install prefix), `build`, `run` and `log` (this subsystem's directories), `data` (each toolbox's `missions/data`, by name) and `proto_libs` (the installed `liblamss_<toolbox>_protobuf.so` files) |
-| `fragments` | rendered fragments by target file; see [below](#fragments) |
+| `paths` | `root` (the checkout), `prefix` (the install prefix), `build`, `run` and `log` (this subsystem's directories) and `proto_libs` (the installed `liblamss_<toolbox>_protobuf.so` files) |
+| `files` | the names of this subsystem's assembled files: `moos` (`last.moos`) and `bhv` |
 
-The renderer writes the context, without `fragments`, to `context.yaml` in the subsystem's directory before rendering anything, so you can see exactly what the templates saw. An abbreviated `shore/main/context.yaml`:
+The renderer writes the context to `context.yaml` in the subsystem's directory before rendering anything, so you can see exactly what the templates saw. An abbreviated `shore/main/context.yaml`:
 
 ```yaml
 mode: sim
@@ -85,7 +96,6 @@ paths:
   build: /home/me/lamss3/extra/missions/build/harbor/shore/main
   run: /home/me/lamss3/extra/missions/run/harbor/shore/main
   log: /home/me/lamss3/extra/missions/run/harbor/log/shore/main
-  data: {core: /home/me/lamss3/core/missions/data, extra: /home/me/lamss3/extra/missions/data}
   proto_libs: []
 platforms:
   buoy: {name: buoy, type: buoy, modem_id: 2, subsystem: ...}
@@ -108,7 +118,7 @@ lamss mission: error: daemon.cfg.j2:9 for platform.shore.subsystem.main.componen
 | `utm` | `{zone, hemisphere, easting, northing}` (WGS84, metres) of a `{lat, lon}` dictionary | `{{ (cruise.datum \| utm).zone }}` → `19` |
 | `socket_path(name)` | `<directory>/<name>`, or a short path under `$TMPDIR/lamss-<uid>/` when that is too long for a unix socket | `{{ paths.run \| socket_path("gobyd") \| pb_string }}` |
 
-The fixture's shared template, [`fixtures/render/core/missions/templates/daemon.cfg.j2`](../../core/src/test/mission/fixtures/render/core/missions/templates/daemon.cfg.j2):
+The fixture's `Daemon` template, [`fixtures/render/core/missions/component/daemon/daemon.cfg.j2`](../../core/src/test/mission/fixtures/render/core/missions/component/daemon/daemon.cfg.j2):
 
 ```jinja
 platform: {{ platform.name | pb_string }}
@@ -131,31 +141,19 @@ log_dir: "/home/me/lamss3/extra/missions/run/harbor/log/shore/main"
 peer { name: "buoy" modem_id: 2 }
 ```
 
-## Fragments
+## Plugs
 
-Some files are shared by several components: a MOOS community's `last.moos` holds one `ProcessConfig` block per app. One component owns the file and renders it; others contribute **fragments**:
+A MOOS community's configuration is one file with a `ProcessConfig` block per app, and pHelmIvP's behaviour file holds one block per behaviour. As in the old `missions-lamss` `*.plug` files, each component contributes its blocks as plugs, and the renderer assembles them, in component order, into `last.moos` and `<platform>__<subsystem>.bhv`:
 
 ```python
 class App(Component):
     requires = [Moos]
-    params = dict(rate=4, label="100% app")
-    fragments = {"last.moos": ["app.moos.j2"]}
+    params = {"rate": 4, "label": "100% app"}
+    plugs = ["app.moos.j2", "app.bhv.j2"]
     processes = [Process("app", "sleep 302", autorestart=True)]
 ```
 
-Fragments are rendered first, in component order, with the context. The owner's template then finds them, as a list of strings, in `fragments["<file>"]`:
-
-```jinja
-ServerHost = {{ subsystem.host }}
-ServerPort = {{ subsystem.ports.moosdb }}
-Community  = {{ platform.name }}_{{ subsystem.name }}
-LatOrigin  = {{ cruise.datum.lat }}
-LongOrigin = {{ cruise.datum.lon }}
-{% for fragment in fragments.get("last.moos", []) %}
-{{ fragment }}{% endfor %}
-```
-
-A fragment for a file that no component renders goes nowhere; `requires` makes sure the owner is there.
+Here `last.moos` holds `moosdb.moos.j2` (the community's `ServerHost`, `ServerPort` and origin, from `Moos`, listed first) followed by `app.moos.j2`, and `shore__main.bhv` holds `app.bhv.j2`. A subsystem without plugs of a type has no such file. A process that is given rather than inferred names the files through the context, e.g. `Process("pHelmIvP", "pHelmIvP {{ files.moos }}")`.
 
 ## Ports
 

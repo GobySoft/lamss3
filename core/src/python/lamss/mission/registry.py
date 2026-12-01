@@ -4,8 +4,8 @@
 
 A directory `x/` holds `x.py` defining class `X`; its subdirectories hold subclasses, and its other
 `.py` files hold variants. Every tree is importable as the `missions` package, merged across
-toolboxes, so `mit/missions/platform/auv/propellor/bluefin21/macrura/macrura.py` can say
-``from missions.platform.auv.propellor.bluefin21 import Bluefin21`` whichever toolbox defines it.
+toolboxes, so `mit/missions/platform/auv/propellor/bluefin21/bluefin21.py` can say
+``from missions.platform.auv.propellor import Propellor`` whichever toolbox defines it.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from .variant import is_variant, variant_name, variant_target
 
 PACKAGE = "missions"
 # directories of a missions/ tree that hold no classes (mission output lives beside the classes)
-RESERVED = {"templates", "data", "build", "log", "run", "test"}
+RESERVED = {"data", "build", "log", "run", "test"}
 
 
 @dataclass(frozen=True)

@@ -24,70 +24,84 @@ flowchart TB
 | `Fleet` | the platforms taking part | `platforms`, `overrides` |
 | `Platform` | a vehicle, mooring, ship or topside | `components`, `sim_components`, `run_components`, `subsystems`, `main_subsystem`, parameters `type` and `modem_id` |
 | `Subsystem` | part of a platform with its own processes, often its own computer | its components, a `mode`, parameters `host` and `ports` |
-| `Component` | anything that contributes processes, configuration templates or parameters | `requires`, `sim_only`, `run_only`, `processes`, `templates`, `fragments`, `ports` |
+| `Component` | anything that contributes processes, configuration templates or parameters | `requires`, `sim_only`, `run_only`, `processes`, `plugs`, `ports` |
 | `Environment` | bathymetry, sound speed, currents, ice, time window; simulation only | `components`, `subsystem` |
 
-A `Process` is not a concept but a description of one program a component launches: `name`, `command`, `config_template`, `priority`, `autorestart`, `startsecs`, `stopsignal` and `environment`. Each becomes a supervisord program ([Output](output.md#the-subsystems-supervisordconf)).
+A `Process` is not a concept but a description of one program a component launches: `name`, `command`, `priority`, `autorestart`, `startsecs`, `stopsignal` and `environment`. Each becomes a supervisord program ([Output](output.md#the-subsystems-supervisordconf)). Most come from the component's plugs ([Templates](templates.md#what-a-component-renders)).
 
 ## Classes are definitions
 
 A mission class says what something *is* through class attributes. Nothing is instantiated by hand; [resolving](parameters.md) a cruise builds one resolved instance per use.
 
+The examples come from the repository's cruises: `example` in core, and [`mbat`](../../mit/src/doc/missions/mbat.md) in mit. Those from `mbat` need the mit toolbox active: `lamss toolbox activate mit`, which also activates the toolboxes it requires (autonomy, virtual_ocean and sonar).
+
 ```python
-class Auv(Platform):
-    params = dict(type="auv", max_depth=100, speed=1.5)
-    components = [Interprocess, Logging]
+class Auv(Platform):                                     # core
+    params = {"type": "auv", "topside": None}
+    components = [Interprocess, Health, Logging, ViewMessage, NodeReport]
 
 
-class Glider(Auv):
-    params = dict(max_depth=200, speed=0.3)
-    components = Auv.components + [Health, SimOnlyThing]
+class Propellor(Auv):                                    # autonomy
+    components = Auv.components + [MissionManager, Ivp]
+
+
+class Bluefin21(Propellor):                              # mit
+    components = Propellor.components + [BluefinFrontseat, UdpAcomms, AuvBehaviors, PassiveSonar]
+
+
+class Macrura(Bluefin21):                                # mit
+    params = {"modem_id": 4}
 ```
 
-**Inheritance** builds the taxonomy: `Glider` is an `Auv` and inherits its parameters and components. `params` merge along the class hierarchy, so `Glider` has `type: auv`, `max_depth: 200` and `speed: 0.3`. Lists such as `components` do not merge: a subclass that sets one replaces it, so it extends the parent's list explicitly.
+**Inheritance** builds the taxonomy: `Propellor` is an `Auv` and inherits its parameters and components. `params` merge along the class hierarchy, so `Macrura` has `type: auv`, `topside: null` and `modem_id: 4`. Lists such as `components` do not merge: a subclass that sets one replaces it, so it extends the parent's list explicitly.
 
 **Composition** assembles a mission: a cruise names a fleet, a fleet lists platforms, a platform lists components.
 
 ```python
-class Pair(Fleet):
-    platforms = [Topside, Glider(modem_id=2, speed=0.4)]
+class MitBf21(Fleet):
+    platforms = [Resolution, Macrura(topside="resolution")]
 
 
-class Trial(Cruise):
-    fleet = "pair"
-    environment = "flat"
-    params = dict(datum=dict(lat=42.5, lon=-70.5))
+class Mbat(Cruise):
+    fleet = MitBf21
+    environment = MassBay
+    params = {"datum": {"lat": 42.40587, "lon": -70.5619}, ...}
 ```
 
 ## Entries in lists
 
 Wherever a concept is named (a cruise's `fleet` and `environment`, a fleet's `platforms`, a platform's `components`) the entry can be:
 
-- **a class**: `Glider`.
-- **a spec**: the class called with parameter overrides, `Glider(modem_id=2)`, or with a name first, `Glider("g2", modem_id=2)`. The overrides apply only to this use; see [Parameters](parameters.md).
-- **a name**: `"pair"` or a path `"platform/auv/glider"`, looked up in the [registry](layout.md). Names avoid importing a class from another toolbox.
-- **`optional("viewer")`** (components only): used when an active toolbox defines `viewer`, otherwise left out with a note on stderr. This lets a platform list a component from a toolbox, such as one with display dependencies, that is not always active.
+- **a class**: `Topside`, in core's `ExampleFleet` (`platforms = [Topside]`).
+- **a spec**: the class called with parameter overrides, `Macrura(topside="resolution")`, or with a name first, `Macrura("m2", modem_id=5)`. The overrides apply only to this use; see [Parameters](parameters.md).
+- **a name**: `"mission_manager"` or a path `"platform/auv/propellor"`, looked up in the [registry](layout.md). Names avoid importing a class from another toolbox: sonar's `Sonar` requires `[Interprocess, "mission_manager"]`.
+- **`optional("viewer")`** (components only): used when an active toolbox defines `viewer`, otherwise left out with a note on stderr. This lets a platform list a component from a toolbox, such as one with display dependencies, that is not always active. `Topside` lists the gui toolbox's `viewer` this way.
 
 ## Names
 
 Every resolved concept has a `name`, the key it appears under in the mission dictionary:
 
-- **cruise, fleet, platform, environment**: the directory that holds its class (`glider`), or the name given in a spec (`Glider("g2")`), or a `name` class attribute.
-- **component**: the directory directly beneath `component/`, so every implementation of `component/acomms/` (`acomms/udp`, `acomms/micromodem`, ...) is named `acomms`. A platform therefore has at most one of each.
+- **cruise, fleet, platform, environment**: the directory that holds its class (`macrura`), or the name given in a spec (`Macrura("m2")`), or a `name` class attribute.
+- **component**: the directory directly beneath `component/`, so every implementation of `component/acomms/` (`acomms/udp`, `acomms/micromodem`, ...) is named `acomms`, and `BluefinFrontseat` in `component/frontseat/bluefin/` is named `frontseat`. A platform therefore has at most one of each.
 - **subsystem**: the name given to `Subsystem("main", ...)`.
 
-Two platforms of one class need names: `platforms = [Glider("g1", modem_id=1), Glider("g2", modem_id=2)]`.
+Two platforms of one class need names: `platforms = [Macrura("m1", modem_id=4), Macrura("m2", modem_id=5)]`. mit gives each of its vehicles a class instead, `Macrura` and `Unicorn`.
 
 ## Platforms and subsystems
 
 A platform has `subsystems = [Subsystem("main")]` by default. Its `components`, plus `sim_components` in simulation or `run_components` at run time, go to its `main_subsystem` (`"main"`). Other subsystems list their own components:
 
 ```python
-class Glider(Auv):
-    subsystems = Auv.subsystems + [Subsystem("frontseat_sim", [Interprocess], mode="sim", host="sim")]
+class Bluefin21(Propellor):
+    components = Propellor.components + [BluefinFrontseat, UdpAcomms, AuvBehaviors, PassiveSonar]
+    subsystems = Propellor.subsystems + [
+        Subsystem("frontseat_sim", [Interprocess, Health, Logging, BluefinFrontseatSim, GpsSim],
+                  mode="sim"),
+        Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
+                  mode="sim")]
 ```
 
-A subsystem with `mode="sim"` or `mode="run"` exists only in that mode. Keyword arguments to `Subsystem` other than `components` and `mode` override its parameters (here `host`).
+A subsystem with `mode="sim"` or `mode="run"` exists only in that mode: in simulation `frontseat_sim` stands in for the vehicle's own computer, which `BluefinFrontseat` talks to at sea. Keyword arguments to `Subsystem` other than `components` and `mode` override its parameters (such as `host="sim"`).
 
 ## Modes: simulation and run time
 
@@ -96,7 +110,7 @@ A mission is resolved in mode `sim` (the default) or `run`. The mode decides:
 - whether the cruise's environment exists: only in `sim`;
 - which subsystems exist (their `mode`);
 - which of a platform's `sim_components` or `run_components` are added;
-- which components are dropped: `sim_only = True` components exist only in `sim`, `run_only = True` only in `run`.
+- which components are dropped: `sim_only = True` components (simulators such as `BluefinFrontseatSim` and `PassiveSonarSim`) exist only in `sim`, `run_only = True` only in `run`.
 
 Every resolved concept knows the mode as `self.mode`, and the mission dictionary has it at the top.
 
@@ -107,59 +121,72 @@ Every resolved concept knows the mode as `self.mode`, and the mission dictionary
 | `params` | parameters and their defaults |
 | `requires` | components (classes or names) that must be in the same subsystem; a missing one is an error |
 | `sim_only`, `run_only` | exist only in that mode |
-| `processes` | the `Process` entries to launch |
-| `templates` | configuration templates to render into the subsystem's directory ([Templates](templates.md)) |
-| `fragments` | templates rendered into a file another component owns ([Templates](templates.md#fragments)) |
+| `processes` | `Process` entries that replace the processes the plugs configure, by name, or add others |
+| `plugs` | configuration templates: `.moos` and `.bhv` plugs are assembled into the subsystem's `last.moos` and `<platform>__<subsystem>.bhv`, others are files of their own ([Templates](templates.md#plugs)) |
 | `ports` | names of the TCP/UDP ports it needs ([Templates](templates.md#ports)) |
 
-`active_processes()` returns `processes`; override it when the processes depend on the parameters or the mode. `environment()` returns variables for the subsystem's processes ([Templates](templates.md#environment-variables)). Inside methods, `self.params` holds the merged parameters, `self.subsystem` and `self.platform` the resolved owners.
+`active_plugs()` returns `plugs`; override it when the plugs, and so the processes they configure, depend on the parameters or the mode. `active_processes()` returns the processes ([Templates](templates.md#what-a-component-renders)). `environment()` returns variables for the subsystem's processes ([Templates](templates.md#environment-variables)). Inside methods, `self.params` holds the merged parameters, `self.subsystem` and `self.platform` the resolved owners.
 
 ## Environments
 
-An environment exists only in simulation. Its `components` simulate it (ocean models, propagation, sensor simulators) and are added to every platform subsystem whose name is the environment's `subsystem` attribute (default `"sensor_sim"`). Classes for such components live under `environment/component/` and are components, not environments.
+An environment exists only in simulation. Its `components` simulate it (ocean models, propagation, sensor simulators) and are added to every platform subsystem whose name is the environment's `subsystem` attribute (default `"sensor_sim"`). `MassBay` sets `components = [Bathymetry]` and `subsystem = "frontseat_sim"`, so Macrura's `frontseat_sim` gets `bathymetry` and Resolution, which has no such subsystem, gets nothing. Such classes are components, not environments; a toolbox may keep them under `environment/component/`.
 
 ## The mission dictionary
 
-Each resolved concept turns into a plain dictionary (`to_dict()`): its `name`, its merged parameters, values from `derived()`, and its children. Templates see nothing else. `python3 -m lamss.mission show trial` prints it:
+Each resolved concept turns into a plain dictionary (`to_dict()`): its `name`, its merged parameters, values from `derived()`, and its children. Templates see nothing else. `python3 -m lamss.mission show mbat` prints it:
 
 ```yaml
 mode: sim
 variant: null
-cruise: {name: trial, datum: {lat: 42.5, lon: -70.5}, warp: 1, port_base: 9000, port_ranges: {http: 50000, supervisor: 51000}, supervisor: {http_port: null, http_address: 127.0.0.1}}
-fleet: {name: pair, platforms: [topside, glider]}
-environment: {name: flat, depth: 50}
+cruise: {name: mbat, datum: {lat: 42.40587, lon: -70.5619}, warp: 1, port_base: 9000, port_ranges: {http: 50000, supervisor: 51000}, supervisor: {http_port: null, http_address: 127.0.0.1}, op_box: ..., gateway_buoy: ..., target: ..., commands: ..., acomms: ...}
+fleet: {name: mit_bf21, platforms: [resolution, macrura]}
+environment: {name: mass_bay, bathymetry: {kind: netcdf, file: gulf_of_maine_bathymetry.nc, depth: 100.0}, sound_speed: {surface: 1480.0, gradient: 0.001}, currents: null, ice: null, data_dir: ...}
 platform:
-  topside: ...
-  glider:
-    name: glider
+  resolution: ...
+  macrura:
+    name: macrura
     type: auv
-    modem_id: 2
-    max_depth: 200
-    speed: 0.5
+    modem_id: 4
+    topside: resolution
     subsystem:
       main:
         name: main
         host: localhost
-        ports: {}
+        ports: {moosdb: 9002, acomms: 9003}
         component:
-          interprocess: {name: interprocess, socket: gobyd, moos: {enabled: false, port: 9000}}
-          logging: {name: logging, level: DEBUG, dir: log}
-          health: {name: health, interval: 1}
-          sim_only_thing: {name: sim_only_thing}
+          interprocess: {name: interprocess, moos: true, verbosity: WARN, community: macrura}
+          health: {name: health, request_interval: 5, response_timeout: 3, expected: [gobyd, goby_moos_gateway, goby_coroner, goby_logger]}
+          ...
+          mission_manager: {name: mission_manager, operation_radius: 5000, ..., topside: resolution}
+          ...
+      frontseat_sim:
+        name: frontseat_sim
+        host: localhost
+        ports: {moosdb: 9004, backseat: 9005}
+        component:
+          interprocess: {name: interprocess, moos: true, verbosity: WARN, community: macrura_frontseat_sim}
+          ...
+          frontseat_sim: {name: frontseat_sim, launch: {x: 0, y: 0, depth: 0, heading: 15}}
+          gps_sim: {name: gps_sim, max_depth: 5, interval: 2, min_time: 15}
+          bathymetry: {name: bathymetry, publish_interval: 5}
+      sensor_sim: ...
 ```
 
-(Shown in flow style for brevity; `show` prints block style.)
+(Shown in flow style and shortened; `show` prints block style.)
 
-`derived()` computes values from the merged parameters, such as unit conversions or lookups in the platform, so templates need no arithmetic:
+`derived()` computes values from the merged parameters and the resolved owners, such as names or lookups in the platform, so templates need no logic. `Interprocess` names each subsystem's MOOS community, `macrura` for the main subsystem and `macrura_frontseat_sim` for the other:
 
 ```python
-class Depth(Component):
-    params = dict(feet=10)
+class Interprocess(Component):
+    params = {"moos": True, "verbosity": "WARN"}
 
     def derived(self):
-        return {"meters": round(self.params["feet"] * 0.3048, 3),
-                "platform_max": self.platform.params["max_depth"]}
+        ...
+        main = self.subsystem.name == self.platform.main_subsystem
+        return {"community": self.platform.name if main else f"{self.platform.name}_{self.subsystem.name}"}
 ```
+
+`MissionManager.derived()` copies the platform's `topside` parameter, and fails when the platform has none.
 
 ## Built-in parameters
 
