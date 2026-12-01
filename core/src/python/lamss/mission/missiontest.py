@@ -28,7 +28,8 @@ from .params import flatten
 from .resolve import Mission, component_ports
 
 TEST_SUFFIXES = (".yml", ".yaml", ".json", ".pb.cfg")
-PORT_RANGE = (20000, 50000)
+# below Linux's ephemeral range (32768+), where a lingering client connection can hold a port
+PORT_RANGE = (20000, 32768)
 READY = "all [0-9]+ processes RUNNING"
 
 
