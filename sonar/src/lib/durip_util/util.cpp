@@ -28,7 +28,7 @@ void lamss::sonar::durip::compute_average_nas_values(
     double avg_sin_angle =
         (std::sin(pi / 2 - *avg_heading) + std::sin(pi / 2 - vehicle_heading)) / 2;
     double avg_cos_angle =
-        (std::cos(pi / 2 - *avg_heading) + std::sin(pi / 2 - vehicle_heading)) / 2;
+        (std::cos(pi / 2 - *avg_heading) + std::cos(pi / 2 - vehicle_heading)) / 2;
     double offset_angle = std::atan2(avg_sin_angle, avg_cos_angle);
 
     *x_offset = inline_array_offset * std::cos(offset_angle);

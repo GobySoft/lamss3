@@ -63,6 +63,32 @@ void test_average_heading_and_pitch()
     check_near(heading, 90 * deg, "average of the medians");
 }
 
+// The array centre is inline_array_offset (negative: behind) along the mean of the array's and the
+// vehicle's headings, as x (east) and y (north) offsets from the vehicle.
+void test_array_offset()
+{
+    struct Case
+    {
+        double heading_deg, x, y;
+    };
+    for (auto c : {Case{0, 0, -38.5}, Case{90, -38.5, 0}, Case{180, 0, 38.5}, Case{270, 38.5, 0},
+                   Case{45, -38.5 / std::sqrt(2), -38.5 / std::sqrt(2)}})
+    {
+        double heading, pitch, x_offset, y_offset;
+        compute_average_nas_values({c.heading_deg * deg}, {c.heading_deg * deg}, {0}, {0}, -38.5,
+                                   c.heading_deg * deg, &heading, &pitch, &x_offset, &y_offset);
+        check_near(x_offset, c.x, "x offset", 1e-6);
+        check_near(y_offset, c.y, "y offset", 1e-6);
+    }
+
+    // array 20 degrees right of a vehicle heading north: the centre is 10 degrees off the stern
+    double heading, pitch, x_offset, y_offset;
+    compute_average_nas_values({20 * deg}, {20 * deg}, {0}, {0}, -38.5, 0, &heading, &pitch,
+                               &x_offset, &y_offset);
+    check_near(x_offset, -38.5 * std::sin(10 * deg), "x offset between headings", 1e-6);
+    check_near(y_offset, -38.5 * std::cos(10 * deg), "y offset between headings", 1e-6);
+}
+
 } // namespace
 
 int main()
@@ -70,6 +96,7 @@ int main()
     test_wrap();
     test_median_angle();
     test_average_heading_and_pitch();
+    test_array_offset();
     if (failures)
         std::cerr << failures << " check(s) failed" << std::endl;
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
