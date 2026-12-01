@@ -1,10 +1,5 @@
-/*****************************************************************/
-/*    NAME: Henrik Schmidt                                       */
-/*    ORGN: STR                                                  */
-/*    FILE: BHV_GlideSlopeSpeed.cpp                                   */
-/*    DATE: 20 Jan, 2021                                         */
-/*                                                               */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "BHV_GlideSlopeSpeed.h"
 #include "AOF_GlideSlopeSpeed.h"
@@ -15,6 +10,11 @@
 #include <stdlib.h>
 
 using namespace std;
+
+namespace lamss
+{
+namespace autonomy
+{
 
 /******************************************************************************
  *                                                                            *
@@ -40,6 +40,7 @@ BHV_GlideSlopeSpeed::BHV_GlideSlopeSpeed(IvPDomain gdomain) : IvPBehavior(gdomai
     //makes sure the parameters get set
     upper_set = false;
     lower_set = false;
+    alt_set = false;
 
     //minimum safe altitude
     alt_min = 2.0;
@@ -122,9 +123,6 @@ bool BHV_GlideSlopeSpeed::setParam(string param, string val)
 
 IvPFunction* BHV_GlideSlopeSpeed::onRunState()
 {
-    double peak_utility = 100;
-    double desired_glideslope;
-
     int glideslopeIndex = m_domain.getIndex("glideslope");
 
     if (glideslopeIndex == -1)
@@ -211,3 +209,6 @@ IvPFunction* BHV_GlideSlopeSpeed::onRunState()
 
     return (ipf);
 }
+
+} // namespace autonomy
+} // namespace lamss

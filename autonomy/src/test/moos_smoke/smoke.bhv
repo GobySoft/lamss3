@@ -35,6 +35,19 @@ Behavior = BHV_ConstantBuoyancy
   buoyancy = -5.0
   condition = MODE == SMOKE
 }
+Behavior = BHV_GlideSlopeSpeed
+{
+  name = glide_slope_speed
+  min_depth = 10
+  max_depth = 20
+  min_altitude = 5
+  glideslopes = -11, -9.3, 13.5, 20
+  glidespeeds = 0.7, 0.6, 0.8, 0.9
+  utilities = 95, 100, 100, 90
+  sigma_slope = 0.2
+  sigma_speed = 0.1
+  condition = MODE == SMOKE
+}
 Behavior = BHV_RaceTrack
 {
   name = racetrack

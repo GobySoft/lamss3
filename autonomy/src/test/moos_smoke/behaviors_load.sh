@@ -47,6 +47,7 @@ ProcessConfig = pHelmIvP
   domain = speed:0:4:41
   domain = depth:0:500:501
   domain = buoyancy:-10:10:21
+  domain = glideslope:-20:20:401
 }
 EOM
 

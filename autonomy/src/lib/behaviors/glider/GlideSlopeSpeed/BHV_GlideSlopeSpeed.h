@@ -1,14 +1,16 @@
-/*****************************************************************/
-/*    NAME: Henrik Schmidt                                        */
-/*    ORGN: MIT/STR                                                  */
-/*    FILE: BHV_GlideSlopeSpeed         .h                                  */
-/*    DATE: Jan. 20, 2020                                         */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef BHV_GLIDESLOPESPEED_HEADER
 #define BHV_GLIDESLOPESPEED_HEADER
 
 #include "IvPBehavior.h"
+#include <string>
+
+namespace lamss
+{
+namespace autonomy
+{
 
 class BHV_GlideSlopeSpeed : public IvPBehavior
 {
@@ -33,12 +35,7 @@ class BHV_GlideSlopeSpeed : public IvPBehavior
     std::string current_direc;
 };
 
-extern "C"
-{
-    IvPBehavior* createBehavior(std::string name, IvPDomain domain)
-    {
-        return new BHV_GlideSlopeSpeed(domain);
-    }
-}
+} // namespace autonomy
+} // namespace lamss
 
 #endif
