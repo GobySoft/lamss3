@@ -19,6 +19,7 @@ SITE_DIRS = {"hooks"}
 # Not published; links to them go to GitHub.
 TOOLBOX_DIRS_NOT_PUBLISHED = {"templates"}
 DCCL_IDS = "core/src/lib/protobuf/lamss/DCCL_IDS.md"
+TOOLBOX_GRAPH = "<!-- lamss: toolbox graph -->"
 
 
 def find_lamss(root):
@@ -56,6 +57,13 @@ class Stage:
                 self._copy_tree(source, f"{tb}/", f"{tb}/src/doc/", TOOLBOX_DIRS_NOT_PUBLISHED)
 
     def generate(self):
+        for staged, source in self.pages.items():
+            if staged.endswith(".md"):
+                text = (self.root / source).read_text()
+                if TOOLBOX_GRAPH in text:
+                    self.docs.write_text(staged, text.replace(
+                        TOOLBOX_GRAPH, overview.toolbox_graph(self.root, self.toolboxes)))
+
         if (self.root / DCCL_IDS).is_file():
             self.docs.copy(self.root / DCCL_IDS, "reference/dccl-ids.md")
             self.pages["reference/dccl-ids.md"] = DCCL_IDS
