@@ -95,6 +95,19 @@ lm m test mbat hydroman --test-file mit/src/test/mission_mbat/hydroman.yml   # a
 
 The test ([`hydroman.yml`](../../test/mission_mbat/hydroman.yml), ctest `lamss_mit_mission_mbat_hydroman` when `hydroman` is active) checks that the nav subsystem's Goby apps are healthy and that Macrura, with `NAV_*` from HydroMAN alone, reports, dives to 15 m and holds its loiter.
 
+### The hybrids with HydroMAN
+
+*This section written by Claude*
+
+`lm m sim mbat spermwhale_hydroman` and `lm m sim mbat morpheus_hydroman` combine the two: the hybrid navigates with HydroMAN 3 as Macrura does in `mbat hydroman` (needs the `hydroman` toolbox). Each vehicle's model ([`spermwhale`](../../../missions/platform/auv/hybrid/lamss_hybrid/spermwhale/hydroman_model.txt), [`morpheus`](../../../missions/platform/auv/hybrid/lamss_hybrid/morpheus/hydroman_model.txt)) is its coefficients from missions-lamss's `pHM3_BasicModel.plug`, keyed by mode (1 propelled, 2 gliding) and actuator id. iHydroMAN_LAMSS forwards the actuators that model uses from `ACTUATOR_DATA` (thruster or propeller rpm, fin and canard angles, trim tank masses) and switches HydroMAN's mode on `GLIDER_MODE`; uSimDVL gives it bottom track through iLamssFrontSeat's `$BFDVL`.
+
+```sh
+lm m test mbat spermwhale_hydroman --test-file mit/src/test/mission_mbat/spermwhale_hydroman.yml
+lm m test mbat morpheus_hydroman --test-file mit/src/test/mission_mbat/morpheus_hydroman.yml
+```
+
+ctest registers them as `lamss_mit_mission_mbat_spermwhale_hydroman` and `_morpheus_hydroman` when `hydroman` is active and `LAMSS_MIT_MBAT_MISSION_TESTS` is on.
+
 ## What runs
 
 | Concept | Class | Notes |
