@@ -57,6 +57,24 @@ lm m test mbat two_auv --test-file mit/src/test/mission_mbat/two_auv.yml   # abo
 
 The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
 
+## HydroMAN
+
+*This section written by Claude*
+
+`lm m sim mbat hydroman` navigates Macrura with HydroMAN 3, the hydrodynamic model-aided navigation engine. It needs the `hydroman` toolbox, which fetches the private HydroMAN repository when it is built ([`hydroman`](../../../../hydroman/src/doc/index.md)); without it the variant stops with "no component named 'hydroman_client' in the active toolboxes" and everything else here is unchanged.
+
+| Subsystem | Adds |
+|---|---|
+| `macrura/nav` (new, its own MOOSDB) | `hydroman`: `iHydroMAN_Gateway`, `pHM_BasicModel` with Macrura's model ([`macrura_hydroman_model.txt`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura_hydroman_model.txt)), `pHM_ModelCalibrator`, `pHM_LBLProcessor`, `pHM_DVLProcessor`, `pHM_SensorFusion`, `pHM_Manager` |
+| `macrura/main` | `hydroman_client` (`iHydroMAN_LAMSS`); iFrontSeat no longer publishes `NAV_*` and pLamssMissionManager publishes HydroMAN's solution instead (`navigating_with_hydroman`) |
+| `macrura/frontseat_sim` | `dvl_sim` (`uSimDVL`), whose velocities iBackSeatServer sends as `$BFDVL` |
+
+```sh
+lm m test mbat hydroman --test-file mit/src/test/mission_mbat/hydroman.yml   # about 2 minutes
+```
+
+The test ([`hydroman.yml`](../../test/mission_mbat/hydroman.yml), ctest `lamss_mit_mission_mbat_hydroman` when `hydroman` is active) checks that the nav subsystem's Goby apps are healthy and that Macrura, with `NAV_*` from HydroMAN alone, reports, dives to 15 m and holds its loiter.
+
 ## What runs
 
 | Concept | Class | Notes |
