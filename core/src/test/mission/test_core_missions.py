@@ -62,15 +62,15 @@ def test_render_is_reproducible_and_complete(tmp_path):
     main = Path("topside/main")
     assert {p.name for p in first if p.parent == main} == {
         "context.yaml", "env.sh", "supervisord.conf", "gobyd.pb.cfg", "goby_moos_gateway.pb.cfg",
-        "goby_coroner.pb.cfg", "goby_logger.pb.cfg", "last.moos", "liaison.pb.cfg"}
-    assert "ProcessConfig = pViewMessage" in first[main / "last.moos"]
+        "goby_coroner.pb.cfg", "goby_logger.pb.cfg", "topside__main.moos", "liaison.pb.cfg"}
+    assert "ProcessConfig = pViewMessage" in first[main / "topside__main.moos"]
     assert 'expected_name: "goby_moos_gateway"' in first[main / "goby_coroner.pb.cfg"]
 
 
 def test_warp_switches_goby_apps_to_sim_time(tmp_path):
     out = write(resolve(registry(), "example", sets=["warp=10"]), tmp_path)
     assert "warp_factor: 10" in out[Path("topside/main/gobyd.pb.cfg")]
-    assert "MOOSTimeWarp = 10" in out[Path("topside/main/last.moos")]
+    assert "MOOSTimeWarp = 10" in out[Path("topside/main/topside__main.moos")]
 
 
 def test_moos_off_allocates_no_moosdb_port():
