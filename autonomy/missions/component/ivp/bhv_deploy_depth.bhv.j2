@@ -1,0 +1,67 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_ConstantDepth
+{
+  name      = deploy_depth
+  updates   = SENSOR_DEPTH_DEPLOY
+  duration  = no-time-limit
+  condition = (MODE == DIVING)
+  condition = (MODE != MISSION:DIVING:DEPLOY:TRAIL)
+  condition = (MODE != MISSION:DIVING:DEPLOY:SAMPLETARFIELD)
+  condition = (MODE != MISSION:DIVING:DEPLOY:PATHFOLLOW)
+  condition = (MODE != MISSION:DIVING:DEPLOY:TRANSIT)
+  condition = (DEPTH_MODE = SINGLE)
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = trail_loiter_depth
+  updates   = SENSOR_DEPTH_ALTERNATE
+  duration  = no-time-limit
+  condition = (MODE == TRAIL) and (DEPTH_MODE = SINGLE)
+  condition = (TRAILING = TRUE) and (ACTIVE_TRAIL = FALSE)
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = trail_active_depth
+  updates   = SENSOR_DEPTH_DEPLOY
+  duration  = no-time-limit
+  condition = (MODE == TRAIL) and (DEPTH_MODE = SINGLE)
+  condition = (TRAILING = TRUE) and (ACTIVE_TRAIL = TRUE)
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = sample_depth
+  updates   = SAMPLE_DEPTH_DEPLOY
+  duration  = no-time-limit
+  condition = ((MODE == SAMPLETARFIELD) or (MODE == PATHFOLLOW))
+}
+Behavior = BHV_SmartYoyo
+{
+  name      = deploy_yoyo
+  updates = SMART_YOYO
+  min_depth       = 2
+  max_depth       = 20
+  min_altitude    = 5
+  period          = 300
+  period_segments = 60
+  depth_function  = linear
+  duration  = no-time-limit
+  condition = (MODE == DEPLOY) and (DEPTH_MODE = YOYO)
+  condition = (MODE != MISSION:DIVING:DEPLOY:RACETRACK)
+}
+Behavior = BHV_ConstantAltitude
+{
+  name      = bottom_following_depth
+  altitude  = 5.0
+  updates   = SENSOR_ALTITUDE
+  duration  = no-time-limit
+  condition = (MODE == DEPLOY) and (DEPTH_MODE = BOTTOM_FOLLOWING)
+}
+Behavior = BHV_ConstantBuoyancy
+{
+  name = neutral_buoyancy
+  buoyancy = 0
+  duration = no-time-limit
+  condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:TOUCHDOWN)
+  condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:BOTTOMING)
+  condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:LIFTOFF)
+}

@@ -1,0 +1,14 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_Loiter
+{
+  name      = descent_loiter
+  speed     = 1.6
+  radius    = 10
+  nm_radius = 20
+  updates   = SENSOR_DEPLOY
+  duration  = no-time-limit
+  clockwise = false
+  acquire_dist = 10
+  post_mapping = LOITER_INDEX,DESCENT_WPT_INDEX
+  condition = MODE == DESCENT
+}

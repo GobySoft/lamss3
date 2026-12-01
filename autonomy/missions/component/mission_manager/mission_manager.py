@@ -18,8 +18,8 @@ class MissionManager(Component):
                             loiter_segments=6, survey_heading=120, survey_length=3000,
                             survey_width=200, survey_period=300, clockwise=False),
         initial_transit=dict(mode="DIRECT", depth=10, speed=1.6))
-    processes = [Process("pLamssMissionManager", "pLamssMissionManager last.moos")]
-    fragments = {"last.moos": ["pLamssMissionManager.moos.j2"]}
+    processes = [Process("pLamssMissionManager", "pLamssMissionManager {{ files.moos }}")]
+    plugs = ["pLamssMissionManager.moos.j2"]
 
     def derived(self):
         topside = self.platform.params.get("topside")

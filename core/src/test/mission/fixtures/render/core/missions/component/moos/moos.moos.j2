@@ -4,5 +4,3 @@ ServerPort = {{ subsystem.ports.moosdb }}
 Community  = {{ platform.name }}_{{ subsystem.name }}
 LatOrigin  = {{ cruise.datum.lat }}
 LongOrigin = {{ cruise.datum.lon }}
-{% for fragment in fragments.get("last.moos", []) %}
-{{ fragment }}{% endfor %}
