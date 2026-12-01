@@ -72,7 +72,7 @@ The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit
 | Subsystem | Processes besides gobyd, MOOSDB, the gateway, goby_coroner, goby_logger |
 |---|---|
 | `resolution_main` | pViewMessage, pAcommsHandler; with `gui`, goby_liaison and pMarineViewer |
-| `macrura_main` (and `unicorn_main`) | pViewMessage, pNodeReporter, pLamssMissionManager, pBasicContactMgr, pHelmIvP, iFrontSeat_bluefin, pAcommsHandler, pLamssAEL, pLamssCBF, pLamssBearingTracker, pGeoTracker, pLamssTrackManager |
+| `macrura_main` (and `unicorn_main`) | pViewMessage, pNodeReporter, pLamssMissionManager, pBasicContactMgr, pHelmIvP, iFrontSeat_bluefin, pAcommsHandler, pLamssAEL, pLamssCBF, pLamssBearingTracker, pGeoTracker, pLamssTrackManager; with `gui`, goby_liaison |
 | `macrura_frontseat_sim` (and `unicorn_…`) | uMVS_Bluefin, pMarinePID, iBackSeatServer, pEchoVar, uSimGPS, iNoaaBathy |
 | `macrura_sensor_sim` (and `unicorn_…`) | uSimTargets, uSimTowedArray, uSimNoiseCovariance, uSimPassiveSonar, sonar_data_cleaner, pMOOSLink |
 
