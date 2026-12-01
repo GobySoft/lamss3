@@ -11,5 +11,7 @@ endif()
 lamss_toolbox(NAME gui REQUIRES core)
 
 add_subdirectory(src/thirdparty)
+add_subdirectory(src/python)
+add_subdirectory(src/web)
 
 lamss_toolbox_export()
