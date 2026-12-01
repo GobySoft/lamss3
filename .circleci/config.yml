@@ -193,6 +193,9 @@ jobs:
       - checkout
       - init
       - run:
+          name: Install netsim's protos, which some apps' configuration protos import
+          command: sudo apt-get install -y --no-install-recommends libnetsim-dev
+      - run:
           name: lamss docs build --strict
           command: lamss docs build --strict
       - run:
