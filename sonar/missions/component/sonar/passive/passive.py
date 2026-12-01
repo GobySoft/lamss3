@@ -16,9 +16,10 @@ class PassiveSonar(Sonar):
                                   dict(spacing=1.5, count=4)],
                   elements_used="6:28", beams=47, center_frequency=800, bandwidth=400,
                   frequency_bins="205:258", sampling_frequency=12000, samples=24000)
-    processes = [Process("pLamssAEL", "pLamssAEL last.moos"),
-                 Process("pLamssCBF", "pLamssCBF last.moos"),
-                 Process("pLamssBearingTracker", "pLamssBearingTracker last.moos"),
-                 Process("pGeoTracker", "pGeoTracker last.moos"),
-                 Process("pLamssTrackManager", "pLamssTrackManager last.moos")]
-    fragments = {"last.moos": ["passive_sonar.moos.j2"]}
+    processes = [Process("pLamssAEL", "pLamssAEL {{ files.moos }}"),
+                 Process("pLamssCBF", "pLamssCBF {{ files.moos }}"),
+                 Process("pLamssBearingTracker", "pLamssBearingTracker {{ files.moos }}"),
+                 Process("pGeoTracker", "pGeoTracker {{ files.moos }}"),
+                 Process("pLamssTrackManager", "pLamssTrackManager {{ files.moos }}")]
+    # the array limits the vehicle's turn rate
+    plugs = ["passive_sonar.moos.j2", "bhv_array_safety.bhv.j2"]

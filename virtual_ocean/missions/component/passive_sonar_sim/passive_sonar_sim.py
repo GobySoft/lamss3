@@ -21,9 +21,8 @@ class PassiveSonarSim(Component):
                   tow_point=dict(x=0.0, y=-2.1, z=-0.25),
                   spacing_groups=[dict(spacing=1.5, count=5), dict(spacing=0.75, count=22),
                                   dict(spacing=1.5, count=4)])
-    processes = [Process("uSimTowedArray", "uSimTowedArray last.moos"),
-                 Process("uSimNoiseCovariance", "uSimNoiseCovariance last.moos"),
-                 Process("uSimPassiveSonar", "uSimPassiveSonar last.moos"),
+    processes = [Process("uSimTowedArray", "uSimTowedArray {{ files.moos }}"),
+                 Process("uSimNoiseCovariance", "uSimNoiseCovariance {{ files.moos }}"),
+                 Process("uSimPassiveSonar", "uSimPassiveSonar {{ files.moos }}"),
                  Process("sonar_data_cleaner", "sh sonar_data_cleaner.sh", "sonar_data_cleaner.sh.j2")]
-    fragments = {"last.moos": ["uSimTowedArray.moos.j2", "uSimNoiseCovariance.moos.j2",
-                               "uSimPassiveSonar.moos.j2"]}
+    plugs = ["uSimTowedArray.moos.j2", "uSimNoiseCovariance.moos.j2", "uSimPassiveSonar.moos.j2"]

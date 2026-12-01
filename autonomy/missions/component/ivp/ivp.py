@@ -16,7 +16,7 @@ AUV_BEHAVIORS = ("initialize", "modes", "surface", "deploy_return", "deploy_tran
                  "deploy_racetrack", "deploy_loiter", "deploy_zigzag", "deploy_depth", "deploy_trail",
                  "deploy_acommsdepth", "descent", "deploy_bottoming", "prosecute_search",
                  "prosecute_ambiguous", "abort", "prosecute_tracking", "ops_safety", "avoid_collision",
-                 "auv_safety", "array_safety", "misc")
+                 "auv_safety", "misc")
 
 
 class Ivp(Component):
