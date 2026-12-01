@@ -13,6 +13,8 @@
 | [`adcp_ocean_model`](../../../missions/component/adcp_ocean_model/adcp_ocean_model.py) | [uSimADCP_OceanModel](../apps/uSimADCP_OceanModel.md) | a platform's main subsystem | see [ocean model](#ocean-model); `publish_interval` (2 s), `altitudes` (1), `altitude_increment` (1 m), `minimum_altitude` (0 m) |
 | [`bellhop`](../../../missions/component/bellhop/bellhop.py) | iBellhop (netsim-apps), which runs `bellhop.exe` and `toasc.exe` | a platform's simulation subsystem | see [below](#bellhop) |
 | [`passive_sonar_sim`](../../../missions/component/passive_sonar_sim/passive_sonar_sim.py) | [uSimTowedArray](../apps/uSimTowedArray.md), [uSimNoiseCovariance](../apps/uSimNoiseCovariance.md), [uSimPassiveSonar](../apps/uSimPassiveSonar.md), `sonar_data_cleaner` | a platform's simulation subsystem | see below |
+| [`net_sim`](../../../missions/component/net_sim/net_sim.py) | netsim_manager, netsim_udp, netsim_goby_moos_gateway (netsim-apps), [uSimModemNetwork](../apps/uSimModemNetwork.md), uTimerScript | one platform's simulation subsystem, with `bellhop` | the simulated acoustic network; see [below](#net_sim-and-acomms-netsim) |
+| [`acomms` (`netsim`)](../../../missions/component/acomms/netsim/netsim.py) | pAcommsHandler, [iNetSimManager](../apps/iNetSimManager.md) | each platform's `main`, in place of `udp` acomms | an implementation of core's [`acomms`](../../../../core/src/doc/missions/components.md#acomms) that sends through `net_sim`; resolving it in `run` mode is an error |
 
 An environment lists the components it simulates and names the subsystem they join (`subsystem`). For example, the `mit` toolbox's `mass_bay` puts `bathymetry` in each platform's `frontseat_sim`.
 
@@ -49,3 +51,62 @@ Runs netsim's iBellhop, which answers `BELLHOP_REQUEST`s (from uSimPassiveSonar 
 | `frequency` | 1000 | background frequency (Hz); requests set their own |
 | `profile_samples` | 11 | samples of the sound speed profile |
 | `bottom` | `sound_speed` 1700, `shear_speed` 200, `density` 2.0, `attenuation_db_per_wavelength` 0.5 | the half-space bottom, from the old MBAT winter environment |
+
+## net_sim and acomms netsim
+
+*This section written by Claude*
+
+Together they put acomms through netsim's software acoustic network instead of straight from one `pAcommsHandler` to another. `net_sim` runs in one platform's simulation subsystem (the `mit` toolbox's `mbat netsim` puts it in resolution's `net_sim`); every platform that talks through it lists the `netsim` implementation of `acomms` instead of `udp`.
+
+```mermaid
+flowchart LR
+  subgraph vehicle [each platform, main]
+    pah[pAcommsHandler<br/>DRIVER_UDP] 
+    nr[NODE_REPORT] --> ins[iNetSimManager]
+  end
+  subgraph ns [net_sim]
+    udp[netsim_udp]
+    mgr[netsim_manager]
+    gw[netsim_goby_moos_gateway]
+    usmn[uSimModemNetwork]
+    bh[iBellhop]
+  end
+  pah -- "UDP, to netsim_udp port" --> udp
+  udp -- "UDP, after the travel time" --> pah
+  ins -- "TCP NavUpdate, netsim_manager port" --> mgr
+  udp -- impulse_request --> mgr
+  mgr -- "environment_nav_update,<br/>environment_impulse_request" --> gw
+  gw -- "NETSIM_NAV_UPDATE, IMPULSE_REQUEST" --> usmn
+  usmn -- "BELLHOP_REQUEST / RESPONSE" --> bh
+  usmn -- IMPULSE_RESPONSE --> gw
+  gw -- impulse_response --> udp
+```
+
+- **Packets:** each platform's `pAcommsHandler` sends every frame from its `acomms` port to the `netsim_udp` port. For each other modem (or only the destination, for an acknowledgement) netsim_udp asks for an impulse response; when it comes back with rays it holds the frame for the strongest ray's travel time and sends it to that modem's `acomms` port, unless the packet success method drops it. An impulse response without rays drops the frame.
+- **Positions:** iNetSimManager sends the platform's own `NODE_REPORT` to netsim_manager over TCP. netsim_manager passes it on as `NETSIM_NAV_UPDATE`, which uSimModemNetwork turns into a `NODE_REPORT` named after the modem. A platform that sets `position` (a ship holding station) runs no iNetSimManager: `net_sim`'s uTimerScript posts its `NODE_REPORT` every 5 s instead.
+- **Propagation:** uSimModemNetwork keeps an eigenray table for each pair of modems, refreshed from the `bellhop` component's iBellhop, and answers each `IMPULSE_REQUEST` from it.
+- **Names:** netsim calls a modem by its "modem TCP port", a port on netsim's audio server. netsim_udp opens no such port, so the platform's `modem_id` serves.
+- **Environment id:** netsim_goby_moos_gateway takes its environment id from the last digit of its MOOSDB port, so `net_sim` gives netsim_manager the same one.
+
+`net_sim`:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `ip` | `127.0.0.1` | where the platforms reach netsim_udp and netsim_manager |
+| `packet_success` | `ALL_PACKETS_SUCCEED` | or `RANGE_TABLE`: a frame arrives with the probability interpolated in `range_table` at the range its travel time gives |
+| `range_table` | `[]` | `range` (m) and `probability` pairs, at least two for `RANGE_TABLE` |
+| `frequency`, `bandwidth` | 10000, 2000 | the modem's band (Hz), for the ray traces |
+| `max_bounces` | 1 | the most boundary bounces a ray may have |
+| `extent` | 1.0 | degrees around the cruise's datum inside which netsim_manager accepts positions |
+
+| Port | Use |
+|---|---|
+| `netsim_udp` | netsim_udp's UDP port |
+| `netsim_manager` | netsim_manager's TCP port for iNetSimManager |
+
+`acomms` (`netsim`):
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `ip` | `127.0.0.1` | where netsim_udp reaches this platform's `acomms` port |
+| `position` | `x`, `y`, `depth` null | a fixed position (local metres) for a platform without `node_report`; otherwise its `main` subsystem needs `node_report` |
