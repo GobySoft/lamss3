@@ -1,0 +1,102 @@
+// Copyright 2018-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+import "netsim/acousticstoolbox/environment.proto";
+import "netsim/acousticstoolbox/svp_request_response.proto";
+
+package lamss.virtual_ocean;
+
+message SVP_OceanModelConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [
+        (goby.field).description =
+            "Configuration common to all Goby MOOS applications"
+    ];  // see goby_moos_app.proto
+
+    required netsim.bellhop.protobuf.Environment initial_env = 2
+        [(goby.field).description =
+             "Environment used as a background for all requests"];
+
+    optional NetCdfFileEnum nc_file_type = 3 [default = GDEM];
+    enum NetCdfFileEnum
+    {
+        GDEM = 1;
+        HYCOM = 2;
+        MSEAS = 3;
+        SIO = 4;
+        EEOF = 5;
+    }
+
+    optional string gdem_ssp_file = 5 [
+        (goby.field).description = "Path to GDEM NetCDF sound speed file",
+        default = "gdem_ssp_file.dat"
+    ];
+
+    optional string gdem_temp_file = 6 [
+        (goby.field).description = "Path to GDEM NetCDF temperature file",
+        default = "gdem_temp_file.dat"
+    ];
+
+    optional string gdem_sal_file = 7 [
+        (goby.field).description = "Path to GDEM NetCDF salinity file",
+        default = "gdem_sal_file.dat"
+    ];
+
+    optional string hycom_ts_file = 8 [
+        (goby.field).description =
+            "Path to HYCOM NetCDF temperature and salinity file",
+        default = "hycom_ts_file.dat"
+    ];
+
+    optional string mseas_file_path = 9 [
+        (goby.field).description =
+            "Path to MSEAS NetCDF files (or SIO mat file) (e.g., /home/yourname/missions-lamss/cruise/current/data/environment)"
+    ];
+
+    optional string octave_file_path = 10 [
+        (goby.field).description =
+            "Path to octave files (probably /home/yourname/lamss/src/octave/mseas)"
+    ];
+
+    optional int32 month = 11 [
+        (goby.field).description = "Month of the year for GDEM SVP extraction",
+        default = 1
+    ];
+
+    optional bool data_type = 12 [
+        (goby.field).description =
+            "Switch between data units of temp/salinity (true) or sound speed (false)",
+        default = false
+    ];
+
+    optional bool fixed_model_start_time = 13 [
+        (goby.field).description =
+            "1 aligns moosapp_start_time with the model start time; 0 dynamically shifts the moosapp_start_time back in time by the model duration until it is within the model time range, dynamically changing the start time within the model",
+        default = true
+    ];
+
+    optional bool testing_mode = 15 [
+        (goby.field).description = "Enable testing mode messages",
+        default = false
+    ];
+
+    optional string eof_file_path = 16 [
+        (goby.field).description = "Path to EOF NetCDF Files created by user",
+        default = "ssp_file.nc"
+    ];
+
+    repeated DepthSamplingGroup depth_sampling_group = 20;
+    message DepthSamplingGroup
+    {
+        required double max_depth = 1
+            [(goby.field).description = "Maximum depth (m) for group"];
+        required double sampling = 2
+            [(goby.field).description = "Depth sampling interval (m)"];
+    }
+
+    optional netsim.SVP.protobuf.EOFInternalWave eof_internal_wave = 30;
+}

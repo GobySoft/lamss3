@@ -1,0 +1,14 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set model = environment.ocean_model %}
+{%- set adcp = component.adcp_ocean_model %}
+ProcessConfig = uSimADCP_OceanModel
+{
+  common { app_tick: 4 comm_tick: 4 }
+  nc_file_type: {{ model.kind }}
+  fixed_model_start_time: true
+  hycom_uv_file: {{ model.uv_file | ocean_data | pb_string }}
+  minimum_altitude: {{ adcp.minimum_altitude }}
+  number_altitudes: {{ adcp.altitudes }}
+  altitude_increment: {{ adcp.altitude_increment }}
+  publish_interval: {{ adcp.publish_interval }}
+}

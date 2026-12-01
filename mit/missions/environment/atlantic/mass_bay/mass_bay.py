@@ -11,7 +11,7 @@ from missions.environment.atlantic import Atlantic
 
 class MassBay(Atlantic):
     params = {"bathymetry": {"kind": "netcdf", "file": "gulf_of_maine_bathymetry.nc", "depth": 100.0},
-              "sound_speed": {"surface": 1480.0, "gradient": 0.001}, "currents": None, "ice": None}
+              "sound_speed": {"surface": 1480.0, "gradient": 0.001}, "currents": None, "ice": None, "ocean_model": None}
     components = [Bathymetry]
     subsystem = "frontseat_sim"
 
