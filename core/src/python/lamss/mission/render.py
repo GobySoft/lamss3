@@ -30,6 +30,7 @@ import yaml
 from .. import style
 from .concept import Component, Platform, Process, Subsystem
 from .errors import MissionError
+from .oceandata import ocean_data_filter
 from .resolve import Mission
 
 # plugs of these kinds (file suffixes) are assembled into one file per subsystem; see assembled_files
@@ -84,7 +85,8 @@ def _socket_path_filter(directory: str, name: str) -> str:
     return str(socket_path(Path(directory), name))
 
 
-FILTERS = {"pb_string": pb_string, "latlon": latlon, "utm": utm, "socket_path": _socket_path_filter}
+FILTERS = {"pb_string": pb_string, "latlon": latlon, "utm": utm, "socket_path": _socket_path_filter,
+           "ocean_data": ocean_data_filter}
 
 
 def instance_name(cruise: str, variant: Optional[str], suffix: Optional[str] = None) -> str:
