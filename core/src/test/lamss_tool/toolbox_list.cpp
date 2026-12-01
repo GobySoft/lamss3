@@ -84,6 +84,15 @@ void test_file_round_trip()
     auto file = dir / ".lamss" / "toolboxes";
 
     CHECK(ToolboxList::read(file).active() == Names{"core"});
+    {
+        lamss::tool::Repo fresh(dir);
+        auto list = fresh.toolbox_list();
+        CHECK(list.activate("sonar"));
+        fresh.write_toolbox_list(list);
+        auto text = lamss::tool::read_file(file);
+        CHECK(text.front() == '#' && text.substr(text.size() - 6) == "sonar\n");
+        fs::remove(file);
+    }
 
     lamss::tool::write_file(file, "# keep me\nautonomy\n");
     lamss::tool::Repo repo(dir);
