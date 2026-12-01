@@ -100,6 +100,15 @@ test:
           match: 'name: "macrura"'
           condition: [{ field: depth, op: GT, value: 23 }]
           timeout: 180
+    # the cruise starts no target; this one is mbat auto_target's, sent as the commander sends it
+    - name: resolution starts a simulated target for macrura over acomms
+      publish:
+        - endpoint: resolution_main
+          group: 'lamss::goby::pAcommsHandler_multiplex'
+          type: PROTOBUF/lamss.virtual_ocean.LAMSS_SIMULATE_TARGET
+          value: '_rcv_id: 4 tgt_num: 1 tgt_x: 1500 tgt_y: 1000 tgt_dep: 5 tgt_hdg: 280 tgt_spd: 2 tgt_freq: 1000 tgt_bw: 1000 tgt_spl: 140 tgt_str: 10'
+      # resolution's next slot carries it
+      wait: 30
     - name: macrura tracks the simulated target and reports the track to resolution
       publish:
         - endpoint: resolution_main

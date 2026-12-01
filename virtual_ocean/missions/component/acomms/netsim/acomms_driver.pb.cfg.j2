@@ -1,0 +1,8 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set netsim = component.acomms.netsim %}
+    driver_type: DRIVER_UDP
+    [goby.acomms.udp.protobuf.config] {
+      local { modem_id: {{ platform.modem_id }} port: {{ subsystem.ports.acomms }} }
+      remote { ip: {{ netsim.ip | pb_string }} port: {{ netsim.udp_port }} }
+      max_frame_size: 1500
+    }
