@@ -1,0 +1,11 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set sonar = component.sonar %}
+ProcessConfig = pLamssAEL
+{
+  common { app_tick: 2 comm_tick: 5 }
+  array_type: ARRAY_TYPE_TOWED
+  array_center_offset: {{ sonar.array_center_offset }}
+  ael_preample: "AEL"
+  filter_length: 40
+  is_mooring: false
+}

@@ -10,4 +10,4 @@ from missions.cruise.mbat import Mbat
 @variant("two_auv")
 class MbatTwoAuv(Mbat):
     overrides = {"cruise.acomms.slots": Mbat.params["acomms"]["slots"]
-                 + [dict(src=3, dest=1, rate=1, seconds=12)]}
+                 + [{"src": 3, "dest": 1, "rate": 1, "seconds": 12}]}

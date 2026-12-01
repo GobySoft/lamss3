@@ -3,12 +3,11 @@
 """MOOS-IvP's pNodeReporter, posting the platform's NODE_REPORT from NAV_* for pMarineViewer, the
 contact managers of other platforms and, through the lamss gateway plugin, Goby."""
 
-from lamss.mission import Component, Process
+from lamss.mission import Component
 
 from missions.component.interprocess import Interprocess
 
 
 class NodeReport(Component):
     requires = [Interprocess]
-    processes = [Process("pNodeReporter", "pNodeReporter {{ files.moos }}")]
     plugs = ["pNodeReporter.moos.j2"]

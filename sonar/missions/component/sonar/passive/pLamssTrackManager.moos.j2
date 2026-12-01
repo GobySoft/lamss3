@@ -1,0 +1,20 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set sonar = component.sonar %}
+ProcessConfig = pLamssTrackManager
+{
+  common { app_tick: 1 comm_tick: 10 }
+  priority_threshold: 5
+  filter_length: 1
+  buffer_length_single: 10
+  xy_sigma_single: 100
+  auto_prosecute: false
+  auto_prosecute_duration: 3600
+  track_report_time: 3600
+  auto_prosecute_range: 2000
+  auto_prosecute_speed: 0
+  auto_prosecute_array_angle: 60
+  auto_prosecute_center_frequency: {{ sonar.center_frequency }}
+  auto_prosecute_bandwidth: {{ sonar.bandwidth }}
+  max_tracking_time: 3600
+  min_tracking_time: 60
+}

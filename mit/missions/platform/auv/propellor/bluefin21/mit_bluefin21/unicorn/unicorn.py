@@ -6,4 +6,4 @@ from missions.platform.auv.propellor.bluefin21.mit_bluefin21 import MitBluefin21
 
 
 class Unicorn(MitBluefin21):
-    params = dict(modem_id=3)
+    params = {"modem_id": 3}

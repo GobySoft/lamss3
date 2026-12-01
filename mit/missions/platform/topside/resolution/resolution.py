@@ -7,5 +7,5 @@ from missions.platform.topside import Topside
 
 
 class Resolution(Topside):
-    params = dict(modem_id=1)
+    params = {"modem_id": 1}
     components = Topside.components + [UdpAcomms]

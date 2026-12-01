@@ -8,5 +8,5 @@ from missions.platform.station import Station
 
 
 class Buoy(Station):
-    params = dict(type="buoy")
+    params = {"type": "buoy"}
     subsystems = Station.subsystems + [Subsystem("sensors", [Daemon(seconds=303)], mode="sim")]

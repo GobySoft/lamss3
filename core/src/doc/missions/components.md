@@ -16,7 +16,7 @@
 
 ## interprocess
 
-[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components add their `ProcessConfig` blocks to the subsystem's MOOS file, `<platform>__<subsystem>.moos`, as [plugs](../../../../docs/missions/templates.md#plugs); this component's `community.moos.j2` plug gives the file its header.
+[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components add their `ProcessConfig` blocks to the subsystem's MOOS file, `<platform>__<subsystem>.moos`, as [plugs](../../../../docs/missions/templates.md#plugs); this component's `MOOSDB.moos.j2` plug gives the file its header.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -26,7 +26,7 @@
 | Process | Command | Configuration |
 |---|---|---|
 | `gobyd` | `gobyd gobyd.pb.cfg` | `gobyd.pb.cfg.j2` |
-| `MOOSDB` | `MOOSDB <platform>__<subsystem>.moos` | `community.moos.j2` (MOOS only) |
+| `MOOSDB` | `MOOSDB <platform>__<subsystem>.moos` | `MOOSDB.moos.j2` (MOOS only) |
 | `goby_moos_gateway` | `lamss_goby_moos_gateway goby_moos_gateway.pb.cfg` | `goby_moos_gateway.pb.cfg.j2` (MOOS only) |
 
 - **Community and platform:** the MOOS community is the platform's name on its main subsystem and `<platform>_<subsystem>` on the others (`community` in the context). The Goby platform is the platform's name.
@@ -46,7 +46,7 @@
 | `request_interval` | `5` | seconds between health requests |
 | `response_timeout` | `3` | seconds an app has to answer |
 
-The coroner expects (`expected_name`) every process of the subsystem created with `Process(..., health=True)`, and adds any other app that answers. The list is `component.health.expected` in the context; for the `example` topside it is `gobyd`, `goby_moos_gateway`, `goby_coroner` and `goby_logger`. A component whose process answers Goby health requests should set `health=True` on it.
+The coroner expects (`expected_name`) every process of the subsystem with `health` set, which a Goby app's `.pb.cfg.j2` plug [sets](../../../../docs/missions/templates.md#what-a-component-renders), and adds any other app that answers. The list is `component.health.expected` in the context; for the `example` topside it is `gobyd`, `goby_moos_gateway`, `goby_coroner` and `goby_logger`. A component that gives a process of its own sets `health=True` on it if it answers Goby health requests.
 
 ## logging
 
@@ -87,37 +87,32 @@ interprocess {
 }
 ```
 
-so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `community.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
+so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `MOOSDB.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
 
 | Template | Renders | For |
 |---|---|---|
 | `app.pb.cfg.j2` | the `app` and `interprocess` blocks | included by the others |
 | `gobyd.pb.cfg.j2` | `gobyd.pb.cfg` | `interprocess` |
 | `goby_moos_gateway.pb.cfg.j2` | `goby_moos_gateway.pb.cfg`: the MOOSDB port, the lamss plugin's libraries | `interprocess` |
-| `community.moos.j2` | the MOOS file's header: `ServerPort`, `Community`, `MOOSTimeWarp`, origin | `interprocess` |
+| `MOOSDB.moos.j2` | the MOOS file's header: `ServerPort`, `Community`, `MOOSTimeWarp`, origin | `interprocess` |
 | `goby_coroner.pb.cfg.j2` | `goby_coroner.pb.cfg` | `health` |
 | `goby_logger.pb.cfg.j2` | `goby_logger.pb.cfg` | `logging` |
 | `pViewMessage.moos.j2` | pViewMessage's `ProcessConfig` in the MOOS file | `view_message` |
 
 ## Choosing files and processes from parameters
 
-`interprocess` runs `MOOSDB` and the gateway, and adds the MOOS file's header, only when `moos` is true. A component does this by overriding `active_processes()` and `active_plugs()` (default: `plugs`).
+`interprocess` runs `MOOSDB` and the gateway, and adds the MOOS file's header, only when `moos` is true. The plugs name the processes ([Templates](../../../../docs/missions/templates.md#what-a-component-renders)), so a component does this by overriding `active_plugs()` (default: `plugs`); the gateway's process is given because its command is lamss's wrapper.
 
 ```python
 class Interprocess(Component):
-    params = dict(moos=True, verbosity="WARN")
+    params = {"moos": True, "verbosity": "WARN"}
     ports = ["moosdb"]
-
-    def active_processes(self):
-        processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2", health=True)]
-        if self.params["moos"]:
-            processes += [Process("MOOSDB", "MOOSDB {{ files.moos }}"),
-                          Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
-                                  "goby_moos_gateway.pb.cfg.j2", health=True)]
-        return processes
+    plugs = ["gobyd.pb.cfg.j2", "MOOSDB.moos.j2", "goby_moos_gateway.pb.cfg.j2"]
+    processes = [Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
+                         health=True)]
 
     def active_plugs(self):
-        return ["community.moos.j2"] if self.params["moos"] else []
+        return self.plugs if self.params["moos"] else ["gobyd.pb.cfg.j2"]
 ```
 
 The `moosdb` port is allocated whether or not MOOS runs.

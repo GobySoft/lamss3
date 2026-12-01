@@ -10,4 +10,4 @@ from missions.cruise.mbat import Mbat
 @variant("smoke")
 class MbatSmoke(Mbat):
     # on CI's four shared cores uSimPassiveSonar keeps up at warp 2 but not at 5
-    params = dict(warp=2)
+    params = {"warp": 2}

@@ -4,15 +4,14 @@
 same platform (`remote`). `inputs` are pulled from the remote, `outputs` pushed to it; an entry
 `LOCAL:REMOTE` renames."""
 
-from lamss.mission import Component, MissionError, Process
+from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
 
 class MoosLink(Component):
     requires = [Interprocess]
-    params = dict(remote="main", inputs=[], outputs=[])
-    processes = [Process("pMOOSLink", "pMOOSLink {{ files.moos }}")]
+    params = {"remote": "main", "inputs": [], "outputs": []}
     plugs = ["pMOOSLink.moos.j2"]
 
     def derived(self):

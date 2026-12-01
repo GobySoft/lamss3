@@ -6,4 +6,4 @@ from missions.platform.auv.propellor.bluefin21.mit_bluefin21 import MitBluefin21
 
 
 class Macrura(MitBluefin21):
-    params = dict(modem_id=4)
+    params = {"modem_id": 4}
