@@ -1,0 +1,20 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set hm = component.hydroman %}
+ProcessConfig = pHM_DVLProcessor
+{
+  AppTick   = 10
+  CommsTick = 10
+  ice_tracking_mode = {{ 1 if hm.ice_tracking else 0 }}
+  initial_ice_drift_xdot = 0
+  initial_ice_drift_ydot = 0
+  dvl_velocity_std = 0.15
+  icedrift_velocity_std = 0.05
+  positive_dvl_x = fwd
+{%- if hm.ice_tracking %}
+  positive_dvl_y = port
+  positive_dvl_z = up
+{%- else %}
+  positive_dvl_y = stbd
+  positive_dvl_z = down
+{%- endif %}
+}

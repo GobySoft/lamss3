@@ -33,11 +33,11 @@ lamss3/
 ├── virtual_ocean/
 ├── gui/                      # everything that needs a display library (Wt, FLTK, Bokeh)
 ├── mit/                      # cruises and platforms from missions-lamss
-├── hydroman/                 # wrapper toolbox: lamss3 glue + HydroMAN 3 repo as submodule
+├── hydroman/                 # wrapper toolbox: lamss3 glue; HydroMAN 3 is fetched when built
 │   ├── CMakeLists.txt
+│   ├── cmake/LamssHydroMAN.cmake # clones and builds HydroMAN at a pinned commit
 │   ├── dependencies.yml
-│   ├── upstream/   (submodule) # the HydroMAN repository, untouched
-│   ├── src/                  # iHydroMAN_LAMSS, iHydroMAN_PHINS, lamss.hydroman protos
+│   ├── src/                  # iHydroMAN_LAMSS, lamss.hydroman protos
 │   └── missions/             # hydroman component, nav subsystem templates
 ├── icex/       (submodule)
 ├── attic/      (submodule)
@@ -116,8 +116,8 @@ flowchart BT
   virtual_ocean --> core
   sonar --> core
   sonar -.tests only.-> virtual_ocean
-  hydroman --> autonomy
-  hydroman --> upstream[(HydroMAN 3 repo<br/>submodule)]
+  hydroman --> core
+  hydroman --> upstream[(HydroMAN 3 repo<br/>fetched when built)]
   mit -.optional.-> hydroman
   mit --> autonomy
   mit --> virtual_ocean
@@ -134,19 +134,26 @@ flowchart BT
 
 ### Wrapper toolboxes
 
-Some dependencies are git repositories with their own build system that lamss3 must not restructure: HydroMAN 3 is the first. For these, the toolbox directory is in-tree and thin, and the foreign repository sits beneath it as a submodule:
+Some dependencies are git repositories with their own build system that lamss3 must not restructure: HydroMAN 3 is the first.
+
+*This section written by Claude*
+
+For these, the toolbox directory is in-tree and thin, and the foreign repository is fetched only when the toolbox is built, not registered as a submodule: a submodule entry for a private repository would make `git clone --recurse-submodules` (and any CI that initialises submodules) fail for everyone without access.
 
 ```cmake
 # hydroman/CMakeLists.txt
-lamss_toolbox(NAME hydroman REQUIRES autonomy)
-lamss_toolbox_submodule(upstream)        # fails with "run `lamss toolbox add hydroman`" if not initialised
-add_subdirectory(upstream EXCLUDE_FROM_ALL) # HydroMAN's own CMake, built into build/usr like everything else
-add_subdirectory(src)                    # lamss3 glue that links HydroMAN's targets
+lamss_toolbox(NAME hydroman REQUIRES core)
+include(cmake/LamssHydroMAN.cmake)   # ExternalProject_Add: clone LAMSS_HYDROMAN_REPOSITORY at
+                                     # LAMSS_HYDROMAN_COMMIT, build it with its own CMake, install
+                                     # its bin/ and lib/ into build/usr
+add_subdirectory(src/lib/protobuf)
+add_subdirectory(src/bin/iHydroMAN_LAMSS)  # links HydroMAN's hydroman_tcp and hydroman_protobuf
 ```
 
-- `lamss toolbox add hydroman` initialises the submodule and activates the toolbox; the directory, `CMakeLists.txt`, `dependencies.yml` and `missions/` are already in `lamss3`, so a user without access to the HydroMAN repository simply cannot activate it and nothing else breaks.
-- If the foreign project's CMake cannot be used with `add_subdirectory` (clashing cache variables, in-source output directories), the wrapper falls back to `ExternalProject_Add` with `CMAKE_INSTALL_PREFIX=build/usr`. HydroMAN's build is to be checked for this in Phase 0.
-- The wrapper owns everything lamss3-specific: adapter apps, protos, mission component and templates, and the `dependencies.yml` entries for the foreign project's own needs. Upstream is never patched from lamss3; fixes go to the HydroMAN repository and the submodule pointer is bumped.
+- `lamss toolbox activate hydroman` and `lamss build` fetch and build HydroMAN; a user without access to the repository simply cannot build the toolbox, and nothing else is affected. `LAMSS_HYDROMAN_REPOSITORY` may name a local clone.
+- HydroMAN writes its outputs into its own source tree (`bin/`, `lib/`), so it cannot be an `add_subdirectory`; the clone lives under `build/hydroman/upstream`.
+- The wrapper owns everything lamss3-specific: adapter apps, protos, mission components and templates, and the `dependencies.yml` entries for the foreign project's own needs. Upstream is never patched from lamss3; fixes go to the HydroMAN repository and `LAMSS_HYDROMAN_COMMIT` is bumped.
+- The dependency points one way: `hydroman` requires only `core`, and other toolboxes use it optionally, by component name (`mit`'s `mbat hydroman` variant), never by import, link or include. `lamss_core_mission_optional_toolboxes` fails if anything outside `hydroman/` refers into it.
 - The same mechanism serves any future foreign dependency that the lab wants selectable as a toolbox (IvPico could be one until it is packaged).
 
 ## Per-toolbox CMake shape

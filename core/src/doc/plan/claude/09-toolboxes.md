@@ -56,23 +56,20 @@ flowchart LR
 
 ## hydroman
 
-**Contents**: the HydroMAN 3 repository as `hydroman/upstream` (submodule, built by its own CMake), `iHydroMAN_LAMSS`, `iHydroMAN_PHINS`, `lamss.hydroman` protos, the `hydroman` mission component with the `nav` subsystem templates (`pHM3_BasicModel`, `pHM3_VelProcessor`, `iHydroMAN_Gateway`, `pHM_SensorFusion`, `pHM_Manager`, `pHM_ModelCalibrator`, `pHM_LBLProcessor`, `pHM_DVLProcessor`, `pHM_TargetSLAM`), the vehicle hydrodynamic coefficient tables from `pHM3_BasicModel.plug` as data.
+*This section written by Claude*
 
-**Order of work**
-
-```mermaid
-flowchart LR
-  a[Check HydroMAN CMake works under add_subdirectory;<br/>else ExternalProject] --> b[Wrapper CMake + dependencies.yml] --> c[iHydroMAN_LAMSS, iHydroMAN_PHINS] --> d[hydroman mission component<br/>+ nav subsystem templates] --> e[mbat hydroman variant M2] --> f[icex20 M3]
-```
+**Contents** (done): `cmake/LamssHydroMAN.cmake`, which clones HydroMAN at a pinned commit when the toolbox is built and installs its apps and libraries ([02](02-repository-layout-and-build.md#wrapper-toolboxes)); `iHydroMAN_LAMSS` (HydroMAN 3 and Bluefin only); the `lamss.hydroman` internal proto; the `hydroman` mission component (`iHydroMAN_Gateway`, `pHM_BasicModel`, `pHM_ModelCalibrator`, `pHM_LBLProcessor`, `pHM_DVLProcessor`, `pHM_SensorFusion`, `pHM_Manager`) and the `hydroman_client` component (`iHydroMAN_LAMSS`). Requires only `core`.
 
 **Decisions**
 
-- HydroMAN 3 is the only version lamss3 configures; `pHM_BasicModel` (2.x) templates are not carried.
-- The hydrodynamic coefficient blocks (hundreds of `add_param_*` lines per vehicle and mode in `pHM3_BasicModel.plug`) become per-platform data files (`hydroman/missions/data/models/<platform>_<mode>.cfg`) included by the template, not Jinja2 logic.
-- The `nav` subsystem runs HydroMAN's MOOS apps under supervisord with its own MOOSDB, exactly as `hydroman_ext` does today; this is the one subsystem allowed to keep MOOSDB after M4 ([05](05-middleware-moos-to-goby3.md)).
-- ICEX needs: `pHydroMAN_ICEXManager` (internal 1.x) handled under-ice LBL/tracker inputs. Confirm with the HydroMAN owner which HM3 app covers that before M3.
+- HydroMAN 3 only: no internal HydroMAN (1.x, the old `hydroman` flag's `pHydroMAN_*` apps, including `pHydroMAN_ICEXManager`) and no HydroMAN 2 configuration or protocol.
+- The `pHM_*` set is the one LAMSS ran with HydroMAN 3 (DVL processor and the original sensor fusion, with HydroMAN 3's model coefficients); HydroMAN's newer velocity-sensor pipeline (`pHM3_VelProcessor`, `pHM3_SensorFusion`) is built but not configured, as `iHydroMAN_LAMSS` sends DVL messages.
+- A vehicle's hydrodynamic model is its owner's data: the `hydroman` component takes it as `model` (pHM_BasicModel's `add_param_*` lines), and `mit` keeps Macrura's beside its platform class.
+- `mit` uses `hydroman` optionally, by component name only; `hydroman` knows nothing of `mit` ([02](02-repository-layout-and-build.md#wrapper-toolboxes)).
+- The `nav` subsystem runs HydroMAN's MOOS apps under supervisord with its own MOOSDB, as `hydroman_ext` did; this is the one subsystem allowed to keep MOOSDB after M4 ([05](05-middleware-moos-to-goby3.md)).
+- Not ported: `iHydroMAN_PHINS` (unused with `hydroman_ext`: nothing reads its `PHINS_DATA`), the pymoos `nav_stub` (simulated track fixes; HydroMAN navigates without them), and the hybrid glider's actuators and modes in `iHydroMAN_LAMSS` (for the `hybrid` variant).
 
-**Risks**: repository access for CI; HydroMAN's build conventions (in-source outputs, global `include_directories`) may force the `ExternalProject` route; version coupling between HM3 and `iHydroMAN_LAMSS`'s protobuf interface is tracked by the submodule pointer.
+**Risks**: repository access for CI (`hydroman` is not built in lamss3 CI); version coupling between HydroMAN and `iHydroMAN_LAMSS`'s protobuf interface is tracked by `LAMSS_HYDROMAN_COMMIT`.
 
 ## sonar
 
@@ -112,7 +109,7 @@ flowchart LR
 
   Fetching is not built yet, and comes before `hycom`: an environment names its files by bucket path, and `lm m generate` downloads each once into a cache outside the source tree (the global files are 2.4 GB), then gives templates the local path.
 - `uSimCTD_OceanModel`, `uSimADCP_OceanModel` and `uSVP_OceanModel` are ported as three apps, as they are, sharing `CLamssNetcdf` (`lamss_virtual_ocean_henrik_util`); they are not merged (decided 2026-12-01).
-- Bellhop runs come from netsim: its `acousticstoolbox` library (`environment.proto`, `svp_request_response.proto`, `iBellhop_messages.proto`) and the `iBellhop` app ship in `libnetsim-dev`/`netsim-apps`, and `netsim_core`/`netsim_manager`/`netsim_udp` provide the modem network. `thirdparty/at` is not carried.
+- Bellhop runs come from netsim: its `acousticstoolbox` library (`environment.proto`, `svp_request_response.proto`, `iBellhop_messages.proto`) and the `iBellhop` app ship in `libnetsim-dev`/`netsim-apps`, and `netsim_core`/`netsim_manager`/`netsim_udp` provide the modem network. Only BELLHOP (2D) and `toasc` are carried from `thirdparty/at`, as `virtual_ocean/src/thirdparty/at`, because nothing packages `bellhop.exe` (decided 2026-12-01; the rest of the toolbox is not carried).
 - lamss3's `lib_netsim_processor` is the *processor plugin* netsim needs to simulate propagation (netsim's own docs point at the old `github.mit.edu/lamss` repos for it). Once it lives in `virtual_ocean`, ask GobySoft to update netsim's documentation to point at lamss3.
 - netsim links `libgoby_moos` and MOOS 10 for its `netsim_goby_moos_gateway` plugin, so removing MOOS from lamss3 (M4) does not by itself remove MOOS from a netsim host; that is a netsim decision.
 
