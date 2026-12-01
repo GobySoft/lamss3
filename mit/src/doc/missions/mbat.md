@@ -57,6 +57,18 @@ lm m test mbat two_auv --test-file mit/src/test/mission_mbat/two_auv.yml   # abo
 
 The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit_mission_mbat_two_auv`) checks that both vehicles dive to 15 m, that unicorn loiters around its own deploy point, that both statuses reach resolution, and that a deploy addressed to unicorn sends it to 25 m while macrura stays at 15 m.
 
+## Bellhop
+
+*This section written by Claude*
+
+`lm m sim mbat bellhop` gives Macrura's simulated passive sonar ray acoustics from BELLHOP: `sensor_sim` gains the `bellhop` component (iBellhop), and uSimPassiveSonar asks it for the arrivals from the target to the array instead of using analytic rays alone. iBellhop's environment is Mass Bay's (100 m, the linear winter profile) over a half-space bottom. It needs iBellhop (`netsim-apps`) and `bellhop.exe`, which `virtual_ocean` builds when it finds `gfortran`.
+
+```sh
+lm m test mbat bellhop --set warp=2   # the mbat test, about 7 minutes
+```
+
+The same test as `mbat ci` passes with it, and the track's bearing is within 1° of the target's (`check_track_bearing.py`). ctest runs it as `lamss_mit_mission_mbat_bellhop` with the other mission tests (`-DLAMSS_MIT_MBAT_MISSION_TESTS=ON`). The acoustic link between vehicle and topside is still Goby's UDP driver; modelling it with BELLHOP through netsim is to come.
+
 ## HydroMAN
 
 *This section written by Claude*
