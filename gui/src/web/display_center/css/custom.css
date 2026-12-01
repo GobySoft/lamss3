@@ -1,0 +1,68 @@
+#panel-home { padding-bottom: 0;}
+.padtop   { padding-top: 4rem;}
+section   { padding-bottom: 2rem;}
+footer ul { list-style: none;}
+footer    { padding: 1rem 0;}
+
+#splash-body { background-color: #60A0FF77;}
+#splash-img  { background-color: #1A3A5A; }
+
+
+
+#fade.faded {
+  opacity: 1;
+  transition: all .3s;
+}
+
+#fade {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.0001), #fff);
+  bottom: 0;
+  height: 175px;
+  left: 0;
+  right: 0;
+  opacity: 0;
+  position: absolute;
+  transition: all .3s;
+}
+
+
+.plot_panel {
+  display: none;
+  padding-top: 6rem;
+}
+
+.plot_panel .plot_panel { padding-top: 0rem; }
+
+
+/* Snackbar
+–––––––––––––––––––––––––––––––––––––––––––––––––– */
+#snackbar {
+  visibility: hidden;
+  text-align: center;
+  z-index: 1;
+  position: fixed;
+  top: 3rem;
+  width: 100%;
+}
+
+#snackbar.show { visibility: visible;}
+
+#snackbar .toast--info {
+  background-color: #60A0FF;
+  border-color: #60A0FF;
+}
+
+/* EOF Table
+–––––––––––––––––––––––––––––––––––––––––––––––––– */
+#eofs * {text-align: center;}
+#eofs td {background-color: #F1F1F1;}
+#eofs .active {background-color: #FFF;}
+
+code {
+  background-color: #F1F1F1;
+  color:var(--cirrus-fg);
+  border: 1px solid #E1E1E1;
+  border-radius: 4px;
+}
+
+/**/

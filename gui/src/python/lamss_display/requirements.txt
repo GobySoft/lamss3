@@ -1,0 +1,3 @@
+# The Display Center's virtual environment (lamss_display_venv); numpy, scipy and PyYAML come from apt.
+bokeh==3.9.2
+websockets==15.0.1

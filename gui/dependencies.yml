@@ -2,3 +2,10 @@
 apt:
   all:
     - goby3-gui  # goby_liaison, for the viewer mission component
+    - pybind11-dev  # pymoos, the Display Center's MOOS client (displays component)
+    - python3-dev
+    - python3-numpy  # the Display Center; Bokeh and websockets come from PyPI (source, below)
+    - python3-scipy
+source:
+  - name: lamss-display-venv  # Bokeh and websockets from PyPI into build/gui-venv
+    script: src/sh/lamss_display_venv.sh

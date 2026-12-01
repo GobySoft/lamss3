@@ -9,14 +9,18 @@ from pathlib import Path
 import pytest
 
 from lamss.mission.cli import main
+from lamss.mission.workspace import active_toolboxes
 
 ROOT = Path(__file__).resolve().parents[4]
 INSTANCE = "mbat_generate_check"
 
 
-@pytest.mark.parametrize("variant", [[], ["ci"], ["two_auv"], ["spermwhale"], ["morpheus"], ["netsim"]],
-                         ids=["mbat", "ci", "two_auv", "spermwhale", "morpheus", "netsim"])
+@pytest.mark.parametrize("variant", [[], ["ci"], ["two_auv"], ["spermwhale"], ["morpheus"], ["netsim"],
+                                     ["displays"]],
+                         ids=["mbat", "ci", "two_auv", "spermwhale", "morpheus", "netsim", "displays"])
 def test_generating_mbat_twice_is_byte_identical(monkeypatch, variant):
+    if "displays" in variant and "gui" not in active_toolboxes(ROOT):
+        pytest.skip("the displays variant needs the gui toolbox")
     monkeypatch.setenv("LAMSS_ROOT", str(ROOT))
     build = ROOT / "mit" / "missions" / "build" / INSTANCE
     try:

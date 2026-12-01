@@ -1,0 +1,13 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set displays = component.displays %}
+ProcessConfig = lamssDC_server
+{
+  address   = {{ displays.http_address }}
+  http_port = {{ subsystem.ports.display_center }}
+  ws_port   = {{ subsystem.ports.display_center_ws }}
+  web_root  = {{ paths.prefix }}/share/lamss/display_center
+{%- if subsystem.ports.liaison is defined %}
+  liaison_port = {{ subsystem.ports.liaison }}
+{%- endif %}
+  platforms = {{ fleet.platforms | join(",") }}
+}

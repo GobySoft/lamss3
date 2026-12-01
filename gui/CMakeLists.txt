@@ -10,4 +10,11 @@ if(NOT _in_tree)
 endif()
 lamss_toolbox(NAME gui REQUIRES core)
 
+add_subdirectory(src/thirdparty)
+add_subdirectory(src/python)
+add_subdirectory(src/web)
+if(BUILD_TESTING)
+  add_subdirectory(src/test)
+endif()
+
 lamss_toolbox_export()
