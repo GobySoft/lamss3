@@ -53,6 +53,13 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     lamss_add_mission_test(NAME lamss_mit_mission_mbat_hydroman CRUISE mbat VARIANT hydroman TIMEOUT 900
       TEST ${CMAKE_CURRENT_SOURCE_DIR}/hydroman.yml)
     set_tests_properties(lamss_mit_mission_mbat_hydroman PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+    if(LAMSS_MIT_MBAT_MISSION_TESTS)
+      foreach(_hybrid spermwhale morpheus)
+        lamss_add_mission_test(NAME lamss_mit_mission_mbat_${_hybrid}_hydroman CRUISE mbat
+          VARIANT ${_hybrid}_hydroman TIMEOUT 900 TEST ${CMAKE_CURRENT_SOURCE_DIR}/${_hybrid}_hydroman.yml)
+        set_tests_properties(lamss_mit_mission_mbat_${_hybrid}_hydroman PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+      endforeach()
+    endif()
   endif()
   if(LAMSS_MIT_MBAT_REALTIME_TEST)
     lamss_add_mission_test(NAME lamss_mit_mission_mbat CRUISE mbat TIMEOUT 1200 TEST ${_test})
