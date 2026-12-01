@@ -16,7 +16,7 @@ var sources = {
         data: { c: [0,1], depth: [0,1], } }),
 
     tl_image: new Bokeh.ColumnDataSource({
-        data: { image:[[[0,1],[1,0]]], x: [0], y: [1], dw: [1], dh: [1], } }),
+        data: { image:lamssDC_images([[[0,1],[1,0]]]), x: [0], y: [1], dw: [1], dh: [1], } }),
 
     tl_render: new Bokeh.ColumnDataSource({
         data: { c: [0,1], depth: [0,1], } }),
@@ -47,8 +47,8 @@ var my_tooltips = {
 
 // =================================================
 // 3 -- Make plots (figure objects) with hover tools
-var p_ssp = Bokeh.Plotting.figure({plot_width: 175,plot_height: 350,sizing_mode:'fixed',});
-var p_shd = Bokeh.Plotting.figure({plot_width: 750,plot_height: 350,sizing_mode:'stretch_width',});
+var p_ssp = Bokeh.Plotting.figure({width: 175,height: 350,sizing_mode:'fixed',});
+var p_shd = Bokeh.Plotting.figure({width: 750,height: 350,sizing_mode:'stretch_width',});
 
 p_ssp.add_tools(my_tooltips.line);
 p_shd.add_tools(my_tooltips.image);
@@ -61,12 +61,12 @@ var p_render = []
 
 // add ssp line plots
 p_ssp.line(  {field:'c'},{field:'depth'},{source:sources.tl_ssp});
-p_ssp.circle({field:'c'},{field:'depth'},{source:sources.tl_ssp});
-p_render.push(p_ssp.circle({field:'c'},{field:'depth'},{source:sources.tl_render,size:0}));
+p_ssp.scatter({field:'c'},{field:'depth'},{source:sources.tl_ssp});
+p_render.push(p_ssp.scatter({field:'c'},{field:'depth'},{source:sources.tl_render,size:0}));
 
 // add TL waterfall plot
 var cmap = new Bokeh.LinearColorMapper({
-    palette:Palettes.Viridis256,low:0,high:10,nan_color:'white'});
+    palette:Bokeh.Palettes.Viridis256,low:0,high:10,nan_color:'white'});
 var cbar = new Bokeh.ColorBar({
     color_mapper:cmap,label_standoff:12,border_line_color:null,location:[0,0]});
 p_shd.add_layout(cbar,'right');
@@ -82,11 +82,11 @@ p_shd.image({
 });
 
 // add vehicle history to r,z image
-p_shd.circle({field:'r'},{field:'depth'},
+p_shd.scatter({field:'r'},{field:'depth'},
     {source:sources.veh2_hist,color:'red'});
 
 // add latest positions and labels
-p_shd.circle({field:'r'},{field:'depth'},
+p_shd.scatter({field:'r'},{field:'depth'},
     {source:sources.labels,color:'red',size:8});
 labels = new Bokeh.LabelSet({x:{field:'r'},y:{field:'depth'},text:{field:'names'},source:sources.labels,text_color:'red'});
 p_shd.add_layout(labels);
@@ -108,12 +108,12 @@ p_shd.x_range._initial_range_padding = 0;
 p_shd.y_range._initial_range_padding = 0;
 
 // set plot labels
-p_ssp.xaxis[0].axis_label = 'Sound Speed [m/s]';
-p_ssp.xaxis[0].ticker.desired_num_ticks = 3;
-p_ssp.yaxis[0].axis_label = 'Depth [m]';
+p_ssp.xaxes[0].axis_label = 'Sound Speed [m/s]';
+p_ssp.xaxes[0].ticker.desired_num_ticks = 3;
+p_ssp.yaxes[0].axis_label = 'Depth [m]';
 
-p_shd.xaxis[0].axis_label = 'Range [km]';
-p_shd.yaxis[0].major_label_text_font_size = '0pt';
+p_shd.xaxes[0].axis_label = 'Range [km]';
+p_shd.yaxes[0].major_label_text_font_size = '0pt';
 p_shd.title.text = 'Transmission Loss [dB]';
 p_shd.title_location = 'right';
 p_shd.title.align = 'center';
@@ -125,7 +125,7 @@ p_ssp.y_range.renderers = p_render;
 // Add Div with Title/Timestamp string
 // Collect through [opts]
 var tstr = "ENV : ";
-var timestamp = new Bokeh.Widgets.Div({text:tstr + "INIT",align:'center',sizing_mode:'stretch_width',style:{fontWeight:'bold'}});
+var timestamp = new Bokeh.Widgets.Div({text:tstr + "INIT",align:'center',sizing_mode:'stretch_width',styles:{'font-weight':'bold'}});
 // Necessary to enable adding in gridplot
 timestamp.toolbar = {tools:[]};
 

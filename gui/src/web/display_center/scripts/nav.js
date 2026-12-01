@@ -38,30 +38,13 @@ document.addEventListener('DOMContentLoaded', function(event){
 
 // ========= NAV BARS =========
 var navBars = {
-  'navbar'   : {'btn-home':'panel-home','btn-top':'panel-topside','btn-auv':'panel-auv','btn-mdls':'panel-models'},
+  'navbar'   : {'btn-home':'panel-home','btn-top':'panel-topside','btn-auv':'panel-auv'},
 
-  'nav-top'  : {'btn-top-tloss':'panel-top-tloss','btn-top-btr' :'panel-top-btr' ,'btn-top-trkr' :'panel-top-trkr',
-                'btn-top-eeof' :'panel-top-eeof' ,'btn-top-ire' :'panel-top-ire'},
-                // 'btn-top-ire'  :'panel-top-ire'  ,'btn-top-tda' :'panel-top-tda'},
+  'nav-top'  : {'btn-top-tloss':'panel-top-tloss','btn-top-btr' :'panel-top-btr'},
 
-  'nav-auv'  : {'btn-auv-uvis':'panel-auv-uvis'  ,'btn-auv-eeof':'panel-auv-eeof','btn-auv-ire' :'panel-auv-ire'},
-
-  'nav-mdls' : {'btn-mdls-tda':'panel-mdls-tda','btn-mdls-env':'panel-mdls-env'},
-
-
-  // 'nav-top-tloss' : {'btn-top-tloss1':'tloss1' , 'btn-top-tloss2':'tloss2' , 'btn-top-tloss3':'tloss3'},
-  // 'nav-top-tloss' : {'btn-top-tloss1':'tloss1'},
-  // 'nav-top-btr'   : {'btn-top-btr1'  :'btr1'},
-  // 'nav-top-trkr'  : {'btn-top-trkr1' :'trkr1'},
-  // 'nav-top-eeof'  : {'btn-top-eeof1' :'top-eeof1'},
-  // 'nav-top-ire'   : {'btn-top-ire1'  :'top-ire1'},
+  'nav-auv'  : {'btn-auv-uvis':'panel-auv-uvis'},
 
   'nav-auv-uvis' : {'btn-auv-uvis1':'uvis1' , 'btn-auv-uvis2':'uvis2'},
-  // 'nav-auv-eeof' : {'btn-auv-eeof1':'auv-eeof1'},
-  // 'nav-auv-ire'  : {'btn-auv-ire1' :'auv-ire1'},
-
-  // 'nav-mdls-tda' : {'btn-mdls-tda1':'mdls-tda1'},
-  // 'nav-mdls-env' : {'btn-mdls-env1':'mdls-env1'},
 }
 
 function nav(event,navID,btnID) {
@@ -88,10 +71,6 @@ function nav(event,navID,btnID) {
   announce('Now showing :  '.concat(navBar[btnID].substr(6)));
 
   resize();
-}
-
-function call_liaison(event) {
-  event.originalEvent.target.port=50001;
 }
 
 
@@ -169,14 +148,15 @@ $('.dropdown-menu li').on('click', function(e) {
 // });
 
 
-$('#btn-goby').on('click', function (e) {
-  $(this).attr('href', '#');
-  window.open(window.location.protocol+'//'+window.location.hostname+':50001','_blank')
-});
+function liaison_url() {
+  return window.location.protocol+'//'+window.location.hostname+':'+lamssDC_config.liaison_port;
+}
 
-$('#btn-goby').on('mouseover', function (e) {
-  $(this).attr('href', window.location.protocol+'//'+window.location.hostname+':50001');
-});
+if (lamssDC_config.liaison_port) {
+  $('#btn-goby').attr('href', liaison_url()).attr('target', '_blank');
+} else {
+  $('#btn-goby').parent().hide();
+}
 
 $('.tab-container li').on('click',function(e) {
   nav(e,$(this).closest('[id^=nav]').attr('id'),$(this).attr('id'));

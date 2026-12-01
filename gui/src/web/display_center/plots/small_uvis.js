@@ -59,10 +59,10 @@ var my_tooltips = {
 
 // =================================================
 // 3 -- Make plots (figure objects) with hover tools
-var p_nav_y  = Bokeh.Plotting.figure({plot_width: 150,plot_height: 350,sizing_mode:'fixed',});
-var p_nav    = Bokeh.Plotting.figure({plot_width: 350,plot_height: 350,sizing_mode:'stretch_width',match_aspect:true});
-var p_nav_sm = Bokeh.Plotting.figure({plot_width: 150,plot_height: 150,sizing_mode:'fixed',match_aspect:true});
-var p_nav_x  = Bokeh.Plotting.figure({plot_width: 350,plot_height: 150,sizing_mode:'stretch_width',});
+var p_nav_y  = Bokeh.Plotting.figure({width: 150,height: 350,sizing_mode:'fixed',});
+var p_nav    = Bokeh.Plotting.figure({width: 350,height: 350,sizing_mode:'stretch_width',match_aspect:true});
+var p_nav_sm = Bokeh.Plotting.figure({width: 150,height: 150,sizing_mode:'fixed',match_aspect:true});
+var p_nav_x  = Bokeh.Plotting.figure({width: 350,height: 150,sizing_mode:'stretch_width',});
 
 p_nav_y.add_tools(my_tooltips.xyz);
 p_nav.add_tools(my_tooltips.xyz);
@@ -82,9 +82,9 @@ for(var it in plots){
 }
 
 // add BUOY
-var p_render = [p_nav.circle({field:'x'},{field:'y'},
+var p_render = [p_nav.scatter({field:'x'},{field:'y'},
     {source:sources.buoy, color:'red',size:8,name:'buoy'})];
-p_nav_sm.circle({field:'x'},{field:'y'},
+p_nav_sm.scatter({field:'x'},{field:'y'},
     {source:sources.buoy, color:'red',size:8,name:'buoy'});
 
 // add AUV nav history
@@ -98,13 +98,13 @@ p_nav_y.line({field:'depth'},{field:'y'},
     {source:sources.node_hist,line_color:'mediumorchid',name:'history'});
 
 // add AUV nav latest
-p_nav.circle({field:'x'},{field:'y'},
+p_nav.scatter({field:'x'},{field:'y'},
     {source:sources.node_hist_1,line_color:'mediumorchid',name:'vehicle'});
-p_nav_sm.circle({field:'x'},{field:'y'},
+p_nav_sm.scatter({field:'x'},{field:'y'},
     {source:sources.node_hist_1,line_color:'mediumorchid',name:'vehicle'});
-p_nav_x.circle({field:'x'},{field:'depth'},
+p_nav_x.scatter({field:'x'},{field:'depth'},
     {source:sources.node_hist_1,line_color:'mediumorchid',name:'vehicle'});
-p_nav_y.circle({field:'depth'},{field:'y'},
+p_nav_y.scatter({field:'depth'},{field:'y'},
     {source:sources.node_hist_1,line_color:'mediumorchid',name:'vehicle'});
 
 // add CABLE
@@ -148,25 +148,25 @@ p_nav_y.y_range = p_nav.y_range;
 // but causes the JS render to flicker:
 // p_nav_x.y_range = p_nav_y.x_range;
 
-p_nav.xaxis[0].major_label_text_font_size = '0pt';
-p_nav.yaxis[0].major_label_text_font_size = '0pt';
+p_nav.xaxes[0].major_label_text_font_size = '0pt';
+p_nav.yaxes[0].major_label_text_font_size = '0pt';
 
-p_nav_x.xaxis[0].axis_label = 'X [km]';
-p_nav_y.yaxis[0].axis_label = 'Y [km]';
+p_nav_x.xaxes[0].axis_label = 'X [km]';
+p_nav_y.yaxes[0].axis_label = 'Y [km]';
 
-p_nav_x.yaxis[0].axis_label = 'Depth [m]';
-p_nav_y.xaxis[0].axis_label = 'Depth [m]';
+p_nav_x.yaxes[0].axis_label = 'Depth [m]';
+p_nav_y.xaxes[0].axis_label = 'Depth [m]';
 
 p_nav_x.y_range.flipped = true;
 p_nav_y.x_range.flipped = true;
 
-p_nav_sm.xaxis[0].axis_label = 'X [km]';
-p_nav_sm.yaxis[0].axis_label = 'Y [km]';
+p_nav_sm.xaxes[0].axis_label = 'X [km]';
+p_nav_sm.yaxes[0].axis_label = 'Y [km]';
 
-// p_ctd.xaxis[0].axis_label = 'c [m/s]';
-// p_ctd.yaxis[0].axis_label = 'Depth [m]';
-// p_ctd.xaxis[0].ticker.desired_num_ticks = 2;
-// p_ctd.xaxis[0].major_label_orientation  = 45;
+// p_ctd.xaxes[0].axis_label = 'c [m/s]';
+// p_ctd.yaxes[0].axis_label = 'Depth [m]';
+// p_ctd.xaxes[0].ticker.desired_num_ticks = 2;
+// p_ctd.xaxes[0].major_label_orientation  = 45;
 // p_ctd.y_range.flipped = true;
 
 // Pull the names from the glyphs to the renderers
@@ -181,7 +181,7 @@ for (var pp of [p_nav,p_nav_sm,p_nav_x,p_nav_y]){
 // Add Div with Title/Timestamp string
 // Collect through [opts]
 var tstr = "small uVis – vehicle track : ";
-var timestamp = new Bokeh.Widgets.Div({text:tstr + "INIT",align:'center',sizing_mode:'stretch_width',style:{fontWeight:'bold'}});
+var timestamp = new Bokeh.Widgets.Div({text:tstr + "INIT",align:'center',sizing_mode:'stretch_width',styles:{'font-weight':'bold'}});
 // Necessary to enable adding in gridplot
 timestamp.toolbar = {tools:[]};
 

@@ -16,7 +16,7 @@ var sources = {
         data: { btr_trend: [0,1], btr_latest: [1,0], ynet: [0,1], } }),
 
     btr_image: new Bokeh.ColumnDataSource({
-        data: { image:[[[0,1],[1,0]]], x: [0], y: [0], dw: [1], dh: [1], } }),
+        data: { image:lamssDC_images([[[0,1],[1,0]]]), x: [0], y: [0], dw: [1], dh: [1], } }),
 
     btr_contacts: new Bokeh.ColumnDataSource({
         data: { frame: [0], vals:  [0], } })
@@ -51,8 +51,8 @@ var my_tooltips = {
 
 // =================================================
 // 3 -- Make plots (figure objects) with hover tools
-var p_btr_lines = Bokeh.Plotting.figure({plot_width: 175,plot_height: 350,sizing_mode:'fixed',});
-var p_btr_image = Bokeh.Plotting.figure({plot_width: 750,plot_height: 350,sizing_mode:'stretch_width',});
+var p_btr_lines = Bokeh.Plotting.figure({width: 175,height: 350,sizing_mode:'fixed',});
+var p_btr_image = Bokeh.Plotting.figure({width: 750,height: 350,sizing_mode:'stretch_width',});
 
 p_btr_lines.add_tools(my_tooltips.line);
 p_btr_image.add_tools(my_tooltips.image);
@@ -63,13 +63,13 @@ p_btr_image.add_tools(my_tooltips.image);
 
 // add btr line plots
 p_btr_lines.line({field:'btr_trend'},{field:'ynet'},
-    {source:sources.btr_lines,legend:'Trend'});
+    {source:sources.btr_lines,legend_label:'Trend'});
 p_btr_lines.line({field:'btr_latest'},{field:'ynet'},
-    {source:sources.btr_lines,color:'red',legend:'Latest'});
+    {source:sources.btr_lines,color:'red',legend_label:'Latest'});
 
 // add btr waterfall plot
 var cmap = new Bokeh.LinearColorMapper({
-    palette:Palettes.Viridis256,low:0,high:10,nan_color:'white'});
+    palette:Bokeh.Palettes.Viridis256,low:0,high:10,nan_color:'white'});
 var cbar = new Bokeh.ColorBar({
     color_mapper:cmap,label_standoff:12,border_line_color:null,location:[0,0]});
 p_btr_image.add_layout(cbar,'right');
@@ -85,7 +85,7 @@ p_btr_image.image({
 });
 
 // add contacts to waterfall image
-var btr_contacts = p_btr_image.circle({field:'frame'},{field:'vals'},
+var btr_contacts = p_btr_image.scatter({field:'frame'},{field:'vals'},
     {source:sources.btr_contacts,color:'white'});
 
 
@@ -104,12 +104,12 @@ p_btr_image.x_range._initial_range_padding = 0;
 p_btr_image.y_range._initial_range_padding = 0;
 
 // set plot labels
-p_btr_lines.xaxis[0].axis_label = 'Noise [dB]';
-p_btr_lines.xaxis[0].ticker.desired_num_ticks = 3;
-p_btr_lines.yaxis[0].axis_label = 'Bearing [deg]';
+p_btr_lines.xaxes[0].axis_label = 'Noise [dB]';
+p_btr_lines.xaxes[0].ticker.desired_num_ticks = 3;
+p_btr_lines.yaxes[0].axis_label = 'Bearing [deg]';
 
-p_btr_image.xaxis[0].axis_label = 'Frame [index]';
-p_btr_image.yaxis[0].major_label_text_font_size = '0pt';
+p_btr_image.xaxes[0].axis_label = 'Frame [index]';
+p_btr_image.yaxes[0].major_label_text_font_size = '0pt';
 p_btr_image.title.text = 'Beam Power [dB]';
 p_btr_image.title_location = 'right';
 p_btr_image.title.align = 'center';
@@ -117,7 +117,7 @@ p_btr_image.title.align = 'center';
 // Add Div with Title/Timestamp string
 // Collect through [opts]
 var tstr = "Bearing Time Record : ";
-var timestamp = new Bokeh.Widgets.Div({text:tstr + "INIT",align:'center',sizing_mode:'stretch_width',style:{fontWeight:'bold'}});
+var timestamp = new Bokeh.Widgets.Div({text:tstr + "INIT",align:'center',sizing_mode:'stretch_width',styles:{'font-weight':'bold'}});
 // Necessary to enable adding in gridplot
 timestamp.toolbar = {tools:[]};
 

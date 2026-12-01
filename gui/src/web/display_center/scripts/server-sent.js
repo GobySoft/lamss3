@@ -10,6 +10,15 @@ var new_plots = {};
 var lamssDC = lamssDC || {};
 
 
+// BokehJS 3 takes images as 2D ndarrays, not nested arrays
+function lamssDC_images(images) {
+	var nd = Bokeh.require("core/util/ndarray");
+	return images.map(function(im) {
+		if (!Array.isArray(im)) {return im;}
+		return nd.ndarray(im.flat(), {dtype: "float64", shape: [im.length, im[0].length]});
+	});
+}
+
 function _onmessage (event) {
 	// console.log("message received!");
 	if (event.data.substr(0,6) === "bokeh:") {
@@ -60,6 +69,12 @@ function _onmessage (event) {
 				})
 			}
 
+		}
+
+		for (var key in json_in['data']){
+			if (json_in['data'][key].hasOwnProperty('image')) {
+				json_in['data'][key]['image'] = lamssDC_images(json_in['data'][key]['image']);
+			}
 		}
 
 		// console.log(json_in['target_id']);
@@ -148,9 +163,9 @@ function _onerror () {
 
 function connect () {
 	if (window.location.protocol=='https:') {
-		ws = new WebSocket("wss://"+window.location.hostname+":50002/");
+		ws = new WebSocket("wss://"+window.location.hostname+":"+lamssDC_config.ws_port+"/");
 	} else {
-		ws = new WebSocket("ws://"+window.location.hostname+":50002/");
+		ws = new WebSocket("ws://"+window.location.hostname+":"+lamssDC_config.ws_port+"/");
 	};
 	ws.onmessage = _onmessage;
 	ws.onopen    = _onopen;
@@ -190,6 +205,12 @@ document.onvisibilitychange = function(){
 	console.log('Remaining buffered plots:');
 	console.log(new_plots);
 };
+
+for (var select_id of ['tloss-select-1', 'tloss-select-2']) {
+	for (var platform of lamssDC_config.platforms || []) {
+		$('#'+select_id).append($('<option>').text(platform));
+	}
+}
 
 $('#tloss-send').on('click', function (e) {
 

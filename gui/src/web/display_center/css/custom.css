@@ -5,12 +5,7 @@ footer ul { list-style: none;}
 footer    { padding: 1rem 0;}
 
 #splash-body { background-color: #60A0FF77;}
-#splash-img  {
-  background: url(../images/icex_2020_diving.jpeg);
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-}
+#splash-img  { background-color: #1A3A5A; }
 
 
 
