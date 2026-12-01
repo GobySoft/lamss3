@@ -252,3 +252,30 @@ add_max_speed:          dof=sway,  mode_id=1, value=0.1
 add_min_speed:          dof=sway,  mode_id=1, value=-0.1
 add_max_speed:          dof=heave, mode_id=1, value=0.1
 add_min_speed:          dof=heave, mode_id=1, value=-0.1
+
+// pHM_BasicModel evaluates every actuator it has seen in every mode, so each mode lists the
+// other mode's actuators with zero coefficients
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=1, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=1, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=10, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=11, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=12, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=1, actuator_id=14, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=surge, mode_id=2, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=sway, mode_id=2, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=8, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=9, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=15, linear=0, quadratic=0, cubic=0, quartic=0
+add_param_actuator:     dof=heave, mode_id=2, actuator_id=16, linear=0, quadratic=0, cubic=0, quartic=0

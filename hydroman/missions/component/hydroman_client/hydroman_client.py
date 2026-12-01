@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """iHydroMAN_LAMSS: the vehicle's side of HydroMAN, sending the frontseat's sensor data to the
 platform's HydroMAN subsystem and publishing its solution as HYDROMAN_NAV_DATA. For a hybrid UUV,
-`hybrid_actuators` ("<id>:<rpm|angle|mass>, ...") names the actuators of its ACTUATOR_DATA that
-HydroMAN's model uses, and GLIDER_MODE switches HydroMAN between the propelled and gliding modes."""
+`hybrid_actuators` ("<id>:<rpm|angle|mass>[:<mode id>], ...") names the actuators of its
+ACTUATOR_DATA that HydroMAN's model has (in that mode only, when one is given), and GLIDER_MODE switches HydroMAN between the propelled and gliding modes."""
 
 from lamss.mission import Component, MissionError
 

@@ -61,10 +61,17 @@ class HydroMAN_LAMSS : public CMOOSApp
         ANGLE,
         MASS
     };
+    struct HybridActuator
+    {
+        ActuatorValue value;
+        // HydroMAN rejects an actuator its model has no parameters for in the current mode
+        int mode_id{-1};
+    };
     // a hybrid UUV's actuators that HydroMAN models, by id
-    std::map<int, ActuatorValue> m_hybrid_actuators;
+    std::map<int, HybridActuator> m_hybrid_actuators;
     int m_prop_mode_id{1};
     int m_glider_mode_id{2};
+    int m_mode_id{1};
 };
 
 #endif

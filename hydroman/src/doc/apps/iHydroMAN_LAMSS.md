@@ -74,7 +74,7 @@ GetConfigurationParam / m_MissionReader calls. -->
 | Parameter | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `actuator_id_main_propeller` | int | 21 |  | Actuator id of the propeller in the vehicle's HydroMAN model **[code]** |
-| `hybrid_actuators` | `<id>:<rpm\|angle\|mass>, ...` |  |  | A hybrid UUV's actuators in HydroMAN's model, and which value of each to send **[code]** |
+| `hybrid_actuators` | `<id>:<rpm\|angle\|mass>[:<mode id>], ...` |  |  | A hybrid UUV's actuators in HydroMAN's model, which value of each to send, and the mode in which the model has it (all modes when omitted; HydroMAN reports an error for an actuator its model lacks in the current mode) **[code]** |
 | `propelled_mode_id` | int | 1 |  | Mode id of the propelled mode in the model **[code]** |
 | `glider_mode_id` | int | 2 |  | Mode id of the gliding mode in the model **[code]** |
 | `hydroman_gateway_port` | int |  | yes | `iHydroMAN_Gateway`'s `tcp_port` **[code]** |

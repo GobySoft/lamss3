@@ -98,6 +98,7 @@ bool HydroMAN_LAMSS::OnStartUp()
         std::cout << "glider_mode_id is not an integer: " << sVal << std::endl;
         return false;
     }
+    m_mode_id = m_prop_mode_id;
 
     if (!m_MissionReader.GetConfigurationParam("hydroman_gateway_port", sVal))
     {
@@ -420,29 +421,37 @@ bool HydroMAN_LAMSS::parse_actuators(const std::string& spec)
 {
     for (const auto& entry : parseString(spec, ','))
     {
-        std::string id = stripBlankEnds(entry);
-        std::string kind = MOOSToLower(stripBlankEnds(rbiteString(id, ':')));
-        id = stripBlankEnds(id);
+        auto fields = parseString(entry, ':');
+        HybridActuator actuator;
         int actuator_id = 0;
-        if (!setIntOnString(actuator_id, id) ||
-            (kind != "rpm" && kind != "angle" && kind != "mass"))
+        bool ok =
+            (fields.size() == 2 || fields.size() == 3) &&
+            setIntOnString(actuator_id, stripBlankEnds(fields[0])) &&
+            (fields.size() == 2 || setIntOnString(actuator.mode_id, stripBlankEnds(fields[2])));
+        std::string kind = ok ? MOOSToLower(stripBlankEnds(fields[1])) : "";
+        if (kind == "rpm")
+            actuator.value = ActuatorValue::RPM;
+        else if (kind == "angle")
+            actuator.value = ActuatorValue::ANGLE;
+        else if (kind == "mass")
+            actuator.value = ActuatorValue::MASS;
+        else
         {
-            std::cout << "hybrid_actuators: expected <id>:<rpm|angle|mass>, not " << entry
-                      << std::endl;
+            std::cout << "hybrid_actuators: expected <id>:<rpm|angle|mass>[:<mode id>], not "
+                      << entry << std::endl;
             return false;
         }
-        m_hybrid_actuators[actuator_id] = kind == "rpm"     ? ActuatorValue::RPM
-                                          : kind == "angle" ? ActuatorValue::ANGLE
-                                                            : ActuatorValue::MASS;
+        m_hybrid_actuators[actuator_id] = actuator;
     }
     return true;
 }
 
 void HydroMAN_LAMSS::handle_glider_mode(bool gliding)
 {
+    m_mode_id = gliding ? m_glider_mode_id : m_prop_mode_id;
     hydroman::interface::DataToHydroMAN mode;
     mode.set_time(MOOSTime());
-    mode.mutable_vehicle_mode()->set_mode_id(gliding ? m_glider_mode_id : m_prop_mode_id);
+    mode.mutable_vehicle_mode()->set_mode_id(m_mode_id);
     mode.mutable_vehicle_mode()->set_mode_name(gliding ? "glider" : "propelled");
     write(mode);
 }
@@ -457,12 +466,13 @@ void HydroMAN_LAMSS::handle_actuator_data(const CMOOSMsg& msg)
     for (const auto& actuator : sim.act_data().actuator2())
     {
         auto it = m_hybrid_actuators.find(actuator.actuator_id());
-        if (it == m_hybrid_actuators.end())
+        if (it == m_hybrid_actuators.end() ||
+            (it->second.mode_id >= 0 && it->second.mode_id != m_mode_id))
             continue;
         auto* to_hm = actuators.mutable_actuator_data2()->add_actuator2();
         to_hm->set_actuator_id(actuator.actuator_id());
         to_hm->set_actuator_name(actuator.actuator_name());
-        switch (it->second)
+        switch (it->second.value)
         {
             case ActuatorValue::RPM: to_hm->set_value(actuator.rpm()); break;
             case ActuatorValue::ANGLE: to_hm->set_value(actuator.angle()); break;

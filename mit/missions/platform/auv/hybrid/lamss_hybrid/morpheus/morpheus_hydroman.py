@@ -10,8 +10,8 @@ from missions.platform.auv.hybrid.lamss_hybrid import lamss_hybrid_hydroman
 from missions.platform.auv.hybrid.lamss_hybrid.morpheus import Morpheus
 
 MODEL = (Path(__file__).parent / "hydroman_model.txt").read_text()
-# the actuators HydroMAN's model uses, and which of their values it reads
-ACTUATORS = "1:rpm, 2:angle, 3:angle, 4:angle, 5:angle, 6:mass, 7:mass"
+# the actuators HydroMAN's model has, the value it reads of each, and the mode it has them in
+ACTUATORS = "1:rpm"
 
 
 @variant("morpheus_hydroman")

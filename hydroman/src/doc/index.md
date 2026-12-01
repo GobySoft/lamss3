@@ -27,6 +27,6 @@ The build needs read access to the repository; `lamss build -D LAMSS_HYDROMAN_RE
 | [`iHydroMAN_LAMSS`](apps/iHydroMAN_LAMSS.md) | The vehicle's side: Bluefin or hybrid UUV frontseat data to HydroMAN, HydroMAN's solution as `HYDROMAN_NAV_DATA` |
 | `lamss.hydroman` protos | `HydromanInternal`, whose `track_update` carries external position fixes |
 | `hydroman` component | `iHydroMAN_Gateway` and the `pHM_*` apps, in a subsystem with its own MOOSDB; the platform gives its hydrodynamic model as `model` |
-| `hydroman_client` component | `iHydroMAN_LAMSS`, connected to the platform's `hydroman` subsystem; for a hybrid UUV, `hybrid_actuators` (`<id>:<rpm\|angle\|mass>, ...`) and the `propelled_mode_id` and `glider_mode_id` its model is keyed by |
+| `hydroman_client` component | `iHydroMAN_LAMSS`, connected to the platform's `hydroman` subsystem; for a hybrid UUV, `hybrid_actuators` (`<id>:<rpm\|angle\|mass>[:<mode id>], ...`) and the `propelled_mode_id` and `glider_mode_id` its model is keyed by |
 
 Only HydroMAN 3 is configured. The `pHM_*` set is the one LAMSS ran with HydroMAN 3 (DVL processor and the original sensor fusion); HydroMAN's newer velocity-sensor pipeline (`pHM3_VelProcessor`, `pHM3_SensorFusion`) is built but not configured.
