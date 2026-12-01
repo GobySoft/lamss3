@@ -66,7 +66,7 @@ The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`mit_bluefin21`](../../../missions/platform/auv/propellor/bluefin21/mit_bluefin21/mit_bluefin21.py) | a [`bluefin21`](../../../../autonomy/src/doc/missions/components.md) with `udp` acomms and the [passive sonar](../../../../sonar/src/doc/missions/components.md); in simulation, a `sensor_sim` subsystem |
 | Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/mit_bluefin21/macrura/macrura.py), [`unicorn`](../../../missions/platform/auv/propellor/bluefin21/mit_bluefin21/unicorn/unicorn.py) | `mit_bluefin21`s, modems 4 and 3 |
-| Environment | [`mass_bay`](../../../missions/environment/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/mass_bay/data/README.md)), 1480 m/s at the surface, 100 m for the acoustics |
+| Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/atlantic/mass_bay/data/README.md)), 1480 m/s at the surface, 100 m for the acoustics |
 
 | Subsystem | Processes besides gobyd, MOOSDB, the gateway, goby_coroner, goby_logger |
 |---|---|

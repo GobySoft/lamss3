@@ -5,12 +5,11 @@ Its simulators join each platform's frontseat_sim subsystem."""
 
 from pathlib import Path
 
-from lamss.mission import Environment
-
 from missions.component.bathymetry import Bathymetry
+from missions.environment.atlantic import Atlantic
 
 
-class MassBay(Environment):
+class MassBay(Atlantic):
     params = dict(bathymetry=dict(kind="netcdf", file="gulf_of_maine_bathymetry.nc", depth=100.0),
                   sound_speed=dict(surface=1480.0, gradient=0.001), currents=None, ice=None)
     components = [Bathymetry]
