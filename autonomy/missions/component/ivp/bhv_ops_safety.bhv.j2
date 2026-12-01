@@ -8,17 +8,3 @@ Behavior = BHV_OpRegion
   trigger_entry_time = 1.0
   trigger_exit_time  = 1.0
 }
- Behavior = {{ component.ivp.avoid_obstacle }}
- {
-   name = avd_obstacle
-   pwt           = 200
-   duration	= no-time-limit
-   polygon      = format=ellipse,x={{ cruise.gateway_buoy.x }},y={{ cruise.gateway_buoy.y }},degs=0,pts=8,major=40,minor=20
-   updates = OBSTACLE_ALERT
-   condition = (MODE == DIVING)
-   templating =  spawn
-    allowable_ttc = 30
-   pwt_outer_dist = 100
-   pwt_inner_dist = 40
-   completed_dist = 150
- }
