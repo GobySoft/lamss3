@@ -5,12 +5,12 @@ import "goby/acomms/protobuf/mm_driver.proto";
 
 message ADCPValues
 {
-   required double depth = 1;
-   required double current_east = 2;
-   required double current_north = 3;
+    required double depth = 1;
+    required double current_east = 2;
+    required double current_north = 3;
 }
 
 message ADCPProfile
 {
-  repeated ADCPValues sample = 1;
+    repeated ADCPValues sample = 1;
 }
