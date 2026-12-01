@@ -368,6 +368,11 @@ class _Resolver:
             changes = ", ".join(sorted(self.registry.path_of(c) or c.__name__ for c in unused))
             raise MissionError(f"variant '{self.variant}' does not apply to cruise {cruise.name} "
                                f"(it changes {changes})")
+        if self.variant:
+            problems = variant_problems(list(self.substitutions.values()), self.used, platforms)
+            if problems:
+                raise MissionError(f"variant '{self.variant}' only partly applies to cruise {cruise.name}: "
+                                   + "; ".join(problems))
 
         mission = Mission(self.registry, self.mode, self.variant, cruise, fleet, environment,
                           platforms, self.notes, self.nodes, self.params, self.origins)
@@ -525,3 +530,24 @@ def platform_type(cls: type) -> Optional[str]:
         if isinstance(own, dict) and "type" in own:
             return own["type"]
     return None
+
+
+def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequence[Platform]) -> list[str]:
+    """Why a variant would only partly apply to a mission, where `used` holds the classes the mission
+    looks up and `platforms` its resolved platforms: a kind of concept it changes elsewhere but not
+    here (a fleet half for another fleet), or a platform type it changes but not every platform of
+    that type here (resolution's half but not pelagia's)."""
+    targets = {variant_target(c) for c in classes}
+    problems = []
+    for kind in sorted({t.kind for t in targets}):
+        of_kind = sorted(t.__name__ for t in targets if t.kind == kind)
+        if not any(t in used for t in targets if t.kind == kind):
+            problems.append(f"it changes {kind} {', '.join(of_kind)} but not this cruise's {kind}")
+    changed_types = {platform_type(t): t for t in targets if t.kind == "platform"}
+    for platform in platforms:
+        base = variant_target(type(platform))
+        kind = platform_type(base)
+        if kind in changed_types and base not in targets:
+            problems.append(f"it changes {kind} {changed_types[kind].__name__} but not {kind} "
+                            f"{platform.name} ({base.__name__})")
+    return problems

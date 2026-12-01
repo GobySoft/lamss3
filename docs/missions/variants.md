@@ -53,6 +53,10 @@ Asking for a variant replaces each concept it changes by the variant class where
 
 - One name may be defined for several concepts, once each, and they are applied together: `two_auv` is a variant of both the cruise and the fleet. Defining it twice for one concept is an error.
 - The variant must change something the cruise uses: `python3 -m lamss.mission show example ci` fails with `variant 'ci' does not apply to cruise example (it changes cruise/mbat)`.
+- *This item written by Claude.* It must apply fully, or the cruise is refused with `variant '<name>' only partly applies to cruise <cruise>`:
+  - every kind of concept it changes somewhere (cruise, fleet, environment, platform, component), it must also change in this cruise. `mbat`'s `hydroman` changes the fleet `MitBf21` as well as Macrura, so a cruise using Macrura in another fleet needs its own fleet half (`MitIrmingerHydroMAN`);
+  - every platform type it changes (`topside`, `auv`), it must change on every platform of that type in this cruise. `displays` changes the topside Resolution, so it is refused for `irminger`, whose topside is Pelagia.
+  `list` shows only the variants that apply fully.
 - An unknown name lists the known ones: `show mbat nope` fails with `no variant named 'nope' (variants: ci, two_auv)`.
 - Variant names are letters, digits and `_`.
 

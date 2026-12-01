@@ -135,8 +135,16 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 def _applicable_variants(registry: Registry, mission: Mission) -> list[str]:
     used = {type(n) for n in mission.nodes.values()}
-    return sorted(name for name, classes in registry.variants().items()
-                  if any(variant_target(c) in used for c in classes))
+    names = []
+    for name, classes in sorted(registry.variants().items()):
+        if not any(variant_target(c) in used for c in classes):
+            continue
+        try:
+            resolve(registry, mission.name, name, mission.mode)
+        except MissionError:
+            continue
+        names.append(name)
+    return names
 
 
 def cmd_show(args: argparse.Namespace) -> int:
