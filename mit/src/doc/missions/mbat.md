@@ -10,6 +10,7 @@
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py) | `resolution`, `macrura` (topside `resolution`) |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md), modem 1 |
 | Platform | [`macrura`](../../../missions/platform/auv/propellor/bluefin21/macrura/macrura.py) | a [`bluefin21`](../../../../autonomy/src/doc/missions/components.md), modem 4 |
+| Component | [`auv_behaviors`](#auv_behaviors) | macrura's pHelmIvP behaviours |
 | Environment | [`mass_bay`](../../../missions/environment/atlantic/mass_bay/mass_bay.py) | Gulf of Maine bathymetry ([data](../../../missions/environment/atlantic/mass_bay/data/README.md)), 1480 m/s at the surface |
 
 ```sh
@@ -29,3 +30,14 @@ The ctest `lamss_mit_mission_mbat` runs the same test.
 | `macrura_frontseat_sim` | uMVS_Bluefin, pMarinePID, iBackSeatServer, uSimGPS, iNoaaBathy |
 
 Thirty seconds after its first GPS fix, macrura's mission manager carries out the initial deploy: a loiter of radius 200 m around (0, 0) at 15 m depth and 1.8 m/s.
+
+## auv_behaviors
+
+[`auv_behaviors.py`](../../../missions/component/auv_behaviors/auv_behaviors.py): MIT's AUV behaviours for the [`ivp`](../../../../autonomy/src/doc/missions/components.md#ivp) component's pHelmIvP, as `.bhv` plugs. They are the macrura behavior set of `missions-lamss` (mode tree driven by `pLamssMissionManager`), one plug per `missions-lamss` `auv_plugs` file they come from: `bhv_initialize`, `bhv_modes`, `bhv_surface`, the `bhv_deploy_*` and `bhv_prosecute_*` modes, `bhv_drifting`, `bhv_abort`, `bhv_descent`, `bhv_misc`, and the safety plugs `bhv_ops_safety`, `bhv_avoid_obstacles` (from the `missions-lamss` mbat cruise), `bhv_avoid_collision`, `bhv_auv_safety` and `bhv_array_safety`. The changes from `missions-lamss`:
+
+- The vehicle, topside, `operation_radius`, the cruise's `op_box` and its `gateway_buoy` are filled in.
+- Parameters renamed in MOOS-IvP 24.8: `active_grade` is `pwt_grade`, `BHV_Trail`'s `max_range` is `pwt_outer_dist`, and `all_clear_distance` is gone.
+- `BHV_AvoidObstacle` is `component.ivp.avoid_obstacle`, `BHV_AvoidObstacleV24` with MOOS-IvP 24.8 or later (its `buffer_dist` is dropped).
+- `BHV_ZigZag` is `BHV_LamssZigZag`.
+
+`bhv_ops_safety` reads `cruise.op_box` (a list of `[x, y]` vertices) and `bhv_avoid_obstacles` reads `cruise.gateway_buoy` (`x`, `y`), so a cruise using `auv_behaviors` must set both.
