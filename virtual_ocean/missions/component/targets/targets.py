@@ -11,5 +11,5 @@ from missions.component.interprocess import Interprocess
 class Targets(Component):
     requires = [Interprocess]
     sim_only = True
-    processes = [Process("uSimTargets", "uSimTargets last.moos")]
-    fragments = {"last.moos": ["uSimTargets.moos.j2"]}
+    processes = [Process("uSimTargets", "uSimTargets {{ files.moos }}")]
+    plugs = ["uSimTargets.moos.j2"]

@@ -86,7 +86,7 @@ $ lm m generate example
 generated /home/me/lamss3/core/missions/build/example
 $ ls core/missions/build/example/topside/main
 context.yaml  env.sh  goby_coroner.pb.cfg  goby_logger.pb.cfg  goby_moos_gateway.pb.cfg
-gobyd.pb.cfg  last.moos  supervisord.conf
+gobyd.pb.cfg  supervisord.conf  topside__main.moos
 ```
 
 Each file is a rendered [template](templates.md); `context.yaml` is what the templates saw. `gobyd.pb.cfg`:
@@ -101,7 +101,7 @@ interprocess {
 }
 ```
 
-`last.moos` holds the MOOS community, with `pViewMessage`'s block added by the `view_message` component as a [fragment](templates.md#fragments). Try `lm m generate example --set warp=10` and look again: `gobyd.pb.cfg` gains `simulation { time { use_sim_time: true warp_factor: 10 } }` and `last.moos` has `MOOSTimeWarp = 10`. The [output page](output.md) describes `supervisord.conf` and `env.sh`.
+`topside__main.moos` holds the MOOS community: `interprocess`'s header, then `pViewMessage`'s block, added by the `view_message` component as a [plug](templates.md#plugs). Try `lm m generate example --set warp=10` and look again: `gobyd.pb.cfg` gains `simulation { time { use_sim_time: true warp_factor: 10 } }` and `topside__main.moos` has `MOOSTimeWarp = 10`. The [output page](output.md) describes `supervisord.conf` and `env.sh`.
 
 ## 3. Run
 

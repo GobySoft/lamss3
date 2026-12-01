@@ -16,17 +16,17 @@
 
 ## interprocess
 
-[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components put their `ProcessConfig` blocks into this component's `last.moos` as [fragments](../../../../docs/missions/templates.md#fragments).
+[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components add their `ProcessConfig` blocks to the subsystem's MOOS file, `<platform>__<subsystem>.moos`, as [plugs](../../../../docs/missions/templates.md#plugs); this component's `community.moos.j2` plug gives the file its header.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `moos` | `true` | run `MOOSDB` and the gateway and render `last.moos`; `false` leaves only `gobyd` |
+| `moos` | `true` | run `MOOSDB` and the gateway and add the MOOS file's header; `false` leaves only `gobyd` |
 | `verbosity` | `WARN` | terminal verbosity of the Goby apps: `QUIET`, `WARN`, `VERBOSE`, `DEBUG1`, `DEBUG2` or `DEBUG3` |
 
 | Process | Command | Configuration |
 |---|---|---|
 | `gobyd` | `gobyd gobyd.pb.cfg` | `gobyd.pb.cfg.j2` |
-| `MOOSDB` | `MOOSDB last.moos` | `last.moos.j2` (MOOS only) |
+| `MOOSDB` | `MOOSDB <platform>__<subsystem>.moos` | `community.moos.j2` (MOOS only) |
 | `goby_moos_gateway` | `lamss_goby_moos_gateway goby_moos_gateway.pb.cfg` | `goby_moos_gateway.pb.cfg.j2` (MOOS only) |
 
 - **Community and platform:** the MOOS community is the platform's name on its main subsystem and `<platform>_<subsystem>` on the others (`community` in the context). The Goby platform is the platform's name.
@@ -61,7 +61,7 @@ It loads every installed `liblamss_<toolbox>_protobuf.so`, so lamss messages are
 
 ## view_message
 
-[`view_message.py`](../../../missions/component/view_message/view_message.py): [`pViewMessage`](../apps/pViewMessage.md), a MOOS app, configured by a `pViewMessage.moos.j2` fragment in `last.moos`.
+[`view_message.py`](../../../missions/component/view_message/view_message.py): [`pViewMessage`](../apps/pViewMessage.md), a MOOS app, configured by a `pViewMessage.moos.j2` plug in the subsystem's MOOS file.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -87,24 +87,21 @@ interprocess {
 }
 ```
 
-so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `last.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
+so every Goby app of a subsystem shares its verbosity and `gobyd`, and runs on simulated time when `warp` is not 1. A component for another Goby app includes it the same way (`{% include "app.pb.cfg.j2" %}`), which needs `interprocess` in the subsystem. `community.moos.j2` sets `MOOSTimeWarp` from `warp` and `LatOrigin`/`LongOrigin` from the cruise's `datum`.
 
 | Template | Renders | For |
 |---|---|---|
 | `app.pb.cfg.j2` | the `app` and `interprocess` blocks | included by the others |
 | `gobyd.pb.cfg.j2` | `gobyd.pb.cfg` | `interprocess` |
 | `goby_moos_gateway.pb.cfg.j2` | `goby_moos_gateway.pb.cfg`: the MOOSDB port, the lamss plugin's libraries | `interprocess` |
-| `last.moos.j2` | `last.moos`, with the fragments | `interprocess` |
+| `community.moos.j2` | the MOOS file's header: `ServerPort`, `Community`, `MOOSTimeWarp`, origin | `interprocess` |
 | `goby_coroner.pb.cfg.j2` | `goby_coroner.pb.cfg` | `health` |
 | `goby_logger.pb.cfg.j2` | `goby_logger.pb.cfg` | `logging` |
-| `pViewMessage.moos.j2` | a `last.moos` fragment | `view_message` |
+| `pViewMessage.moos.j2` | pViewMessage's `ProcessConfig` in the MOOS file | `view_message` |
 
 ## Choosing files and processes from parameters
 
-`interprocess` runs `MOOSDB` and the gateway, and renders `last.moos`, only when `moos` is true. A component does this by overriding, besides `active_processes()`:
-
-- `active_templates()`: the templates to render (default: `templates`);
-- `active_fragments()`: the fragments to contribute (default: `fragments`).
+`interprocess` runs `MOOSDB` and the gateway, and adds the MOOS file's header, only when `moos` is true. A component does this by overriding `active_processes()` and `active_plugs()` (default: `plugs`).
 
 ```python
 class Interprocess(Component):
@@ -114,13 +111,13 @@ class Interprocess(Component):
     def active_processes(self):
         processes = [Process("gobyd", "gobyd gobyd.pb.cfg", "gobyd.pb.cfg.j2", health=True)]
         if self.params["moos"]:
-            processes += [Process("MOOSDB", "MOOSDB last.moos"),
+            processes += [Process("MOOSDB", "MOOSDB {{ files.moos }}"),
                           Process("goby_moos_gateway", "lamss_goby_moos_gateway goby_moos_gateway.pb.cfg",
                                   "goby_moos_gateway.pb.cfg.j2", health=True)]
         return processes
 
-    def active_templates(self):
-        return ["last.moos.j2"] if self.params["moos"] else []
+    def active_plugs(self):
+        return ["community.moos.j2"] if self.params["moos"] else []
 ```
 
 The `moosdb` port is allocated whether or not MOOS runs.
@@ -135,7 +132,7 @@ The `moosdb` port is allocated whether or not MOOS runs.
 
 *This section written by Claude*
 
-[`acomms.py`](../../../missions/component/acomms/acomms.py): `pAcommsHandler`, configured from the cruise so that every platform agrees on the message set and the MAC. It runs from its own `acomms.moos`, rendered by [`acomms.moos.j2`](../../../missions/component/acomms/acomms.moos.j2).
+[`acomms.py`](../../../missions/component/acomms/acomms.py): `pAcommsHandler`, configured from the cruise so that every platform agrees on the message set and the MAC. Its configuration is the [`pAcommsHandler.moos.j2`](../../../missions/component/acomms/pAcommsHandler.moos.j2) plug in the subsystem's MOOS file.
 
 | Cruise parameter | Meaning |
 |---|---|

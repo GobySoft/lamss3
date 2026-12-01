@@ -1,0 +1,19 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set topside = component.mission_manager.topside %}
+Behavior = BHV_AvoidCollision
+{
+  name       = bhv_avd_ship
+  pwt        = 200
+  condition = (MODE == DIVING)
+  endflag   = CONTACT_RESOLVED = $[CONTACT]
+                updates = CONTACT_INFO_ship
+             templating = spawn
+                contact = {{ topside }}
+           pwt_grade = linear
+         completed_dist = 100
+  	 pwt_outer_dist = 80
+  	 pwt_inner_dist = 30
+      min_util_cpa_dist = 0
+        collision_depth = 20
+                  decay = 90,180
+}

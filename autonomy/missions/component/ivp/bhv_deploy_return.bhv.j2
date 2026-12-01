@@ -1,0 +1,57 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_Waypoint
+{
+  name      = return_to_waypoint
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  updates   = DEPLOY_STATION
+  duration  = no-time-limit
+  perpetual = true
+  condition = (MODE == RETURN) or (MODE == RECOVERY)
+  condition = (USBL_ENABLED = FALSE)
+  endflag   = GOTO_SURFACE = TRUE
+  endflag   = SONAR_MODE = OFF
+}
+Behavior = BHV_Loiter
+{
+  name      = return_homing_loiter
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  updates   = HOMING_CONFIG
+  duration  = no-time-limit
+  clockwise = false
+  acquire_dist = 10
+  condition = (MODE == RETURN)
+  condition = (USBL_ENABLED = TRUE)
+  polygon = format=radial, x=50 , y=50 , radius=50, pts=8, snap=1, label=Homing
+}
+Behavior = BHV_Waypoint
+{
+  name      = home_on_beacon
+  speed     = 1.6
+  radius    = 5
+  nm_radius = 10
+  updates   = HOMING_STATION
+  duration  = no-time-limit
+  perpetual = true
+  condition = (MODE == RECOVERY)
+  condition = (USBL_ENABLED = TRUE)
+  endflag   = GOTO_SURFACE = TRUE
+  endflag   = SONAR_MODE = OFF
+}
+Behavior = BHV_ConstantDepth
+{
+  name      = allstop_depth
+  depth = 0
+  duration  = no-time-limit
+  condition = (MODE == ALLSTOP)
+}
+Behavior = BHV_ConstantSpeed
+{
+  name      = allstop_speed
+  speed = 0
+  duration  = no-time-limit
+  condition = (MODE == ALLSTOP)
+}

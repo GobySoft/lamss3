@@ -1,0 +1,17 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+Behavior = BHV_WiggleTail
+{
+  name = ambiguous_arrayturn
+  turn_angle =        120
+  pwt  = 700
+  heading_variable =  AEL_HEADING
+  bearing_variable =  BEARING_STAT
+  condition = (MODE == AMBIGUOUS)
+}
+Behavior = BHV_ConstantSpeed
+{
+  name      = ambiguous_speed
+  speed     = 1.6
+  duration  = no-time-limit
+  condition = (MODE == AMBIGUOUS)
+}
