@@ -188,4 +188,4 @@ gantt
 | Dead code gets ported "just in case" | The "nothing without a consumer" rule; the attic submodule is cheap |
 | Mission framework becomes a second gpp | Framework scope is fixed to the five concepts; templates stay dumb (no logic beyond loops and conditionals) |
 | IvPico not ready when Phase 4 arrives | pHelmIvP under `goby_moos_gateway` is a supported fallback indefinitely |
-| Proprietary/third-party code (HydroMAN, MSEAS, Bluefin SDK) blocks open-sourcing | Inventory flags each; HydroMAN is reachable only through its submodule, the rest go to `icex`/`mit` submodules or `attic`, never `core` |
+| Proprietary/third-party code (HydroMAN, MSEAS, Bluefin SDK) blocks open-sourcing | Inventory flags each; HydroMAN is reachable only through its toolbox, which fetches it when built, the rest go to `icex`/`mit` submodules or `attic`, never `core` |
