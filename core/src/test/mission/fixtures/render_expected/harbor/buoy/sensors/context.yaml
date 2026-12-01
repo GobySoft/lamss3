@@ -63,7 +63,7 @@ paths:
     extra: @ROOT@/extra/missions/data
   proto_libs: []
 files:
-  moos: buoy__sensors.moos
+  moos: last.moos
   bhv: buoy__sensors.bhv
 platforms:
   shore:
