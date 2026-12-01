@@ -16,13 +16,11 @@ class PassiveSonarSim(Component):
     requires = [Interprocess]
     sim_only = True
     # data files (3 MB a frame) older than keep_minutes are deleted
-    params = dict(bellhop=False, keep_minutes=2, noise_level=40, elements=32, sampling_frequency=12000, samples=24000,
-                  array_type="DURIP",
-                  tow_point=dict(x=0.0, y=-2.1, z=-0.25),
-                  spacing_groups=[dict(spacing=1.5, count=5), dict(spacing=0.75, count=22),
-                                  dict(spacing=1.5, count=4)])
-    processes = [Process("uSimTowedArray", "uSimTowedArray {{ files.moos }}"),
-                 Process("uSimNoiseCovariance", "uSimNoiseCovariance {{ files.moos }}"),
-                 Process("uSimPassiveSonar", "uSimPassiveSonar {{ files.moos }}"),
-                 Process("sonar_data_cleaner", "sh sonar_data_cleaner.sh", "sonar_data_cleaner.sh.j2")]
-    plugs = ["uSimTowedArray.moos.j2", "uSimNoiseCovariance.moos.j2", "uSimPassiveSonar.moos.j2"]
+    params = {"bellhop": False, "keep_minutes": 2, "noise_level": 40, "elements": 32,
+              "sampling_frequency": 12000, "samples": 24000, "array_type": "DURIP",
+              "tow_point": {"x": 0.0, "y": -2.1, "z": -0.25},
+              "spacing_groups": [{"spacing": 1.5, "count": 5}, {"spacing": 0.75, "count": 22},
+                                 {"spacing": 1.5, "count": 4}]}
+    plugs = ["uSimTowedArray.moos.j2", "uSimNoiseCovariance.moos.j2", "uSimPassiveSonar.moos.j2",
+             "sonar_data_cleaner.sh.j2"]
+    processes = [Process("sonar_data_cleaner", "sh sonar_data_cleaner.sh")]

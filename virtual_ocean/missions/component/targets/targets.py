@@ -3,7 +3,7 @@
 """uSimTargets: acoustic targets on straight lines, here the cruise's `target` (a
 `lamss.virtual_ocean.LAMSS_SIMULATE_TARGET` as a dict) from the start; more arrive as TGT_STATE_IN."""
 
-from lamss.mission import Component, Process
+from lamss.mission import Component
 
 from missions.component.interprocess import Interprocess
 
@@ -11,5 +11,4 @@ from missions.component.interprocess import Interprocess
 class Targets(Component):
     requires = [Interprocess]
     sim_only = True
-    processes = [Process("uSimTargets", "uSimTargets {{ files.moos }}")]
     plugs = ["uSimTargets.moos.j2"]

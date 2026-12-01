@@ -3,14 +3,13 @@
 """Goby3's iFrontSeat_bluefin, speaking the Bluefin Huxley protocol to the vehicle computer, or in
 simulation to iBackSeatServer in the platform's frontseat_sim subsystem."""
 
-from lamss.mission import MissionError, Process
+from lamss.mission import MissionError
 
 from missions.component.frontseat import Frontseat
 
 
 class BluefinFrontseat(Frontseat):
-    params = dict(huxley_address="localhost", huxley_port=None)
-    processes = [Process("iFrontSeat_bluefin", "iFrontSeat_bluefin {{ files.moos }}")]
+    params = {"huxley_address": "localhost", "huxley_port": None}
     plugs = ["iFrontSeat_bluefin.moos.j2"]
 
     def derived(self):

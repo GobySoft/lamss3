@@ -67,7 +67,7 @@ def test_failing_process_is_reported(checkout, capsys):
 
 
 def test_foreground_until_interrupted(checkout):
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
     process = subprocess.Popen([sys.executable, "-m", "lamss.mission", "sim", "harbor", "--foreground"],
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
                                start_new_session=True)
@@ -86,7 +86,7 @@ def test_foreground_until_interrupted(checkout):
 def test_foreground_failure_is_the_last_line(checkout):
     """A test fixture shows only the end of the mission's output, so in the foreground the error
     naming the failed process must come after supervisord's shutdown lines."""
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
     result = subprocess.run([sys.executable, "-m", "lamss.mission", "sim", "harbor", "--foreground", "--wait", "20",
                              "--set", "platform.shore.subsystem.main.component.daemon.seconds=x"],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=60)

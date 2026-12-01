@@ -6,5 +6,5 @@ from lamss.mission import Component, Process
 
 class Moos(Component):
     ports = ["moosdb"]
-    plugs = ["moos.moos.j2"]
+    plugs = ["moosdb.moos.j2"]
     processes = [Process("moosdb", "sleep 301", startsecs=0)]

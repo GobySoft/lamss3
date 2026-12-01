@@ -23,7 +23,7 @@ SENSOR_SIM_LINK = MoosLink(
 
 
 class Macrura(Bluefin21):
-    params = dict(modem_id=4)
+    params = {"modem_id": 4}
     components = Bluefin21.components + [UdpAcomms, PassiveSonar]
     subsystems = Bluefin21.subsystems + [
         Subsystem("sensor_sim", [Interprocess, Health, Logging, Targets, PassiveSonarSim, SENSOR_SIM_LINK],
