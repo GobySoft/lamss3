@@ -14,7 +14,7 @@
 
 ## interprocess
 
-[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components add their `ProcessConfig` blocks to the subsystem's MOOS file, `<platform>__<subsystem>.moos`, as [plugs](../../../../docs/missions/templates.md#plugs); this component's `MOOSDB.moos.j2` plug gives the file its header.
+[`interprocess.py`](../../../missions/component/interprocess/interprocess.py): one `gobyd` per subsystem and, while lamss still has MOOS apps, a `MOOSDB` bridged to it by `lamss_goby_moos_gateway` with the lamss [gateway plugin](../libraries/moos_gateway_plugin.md). MOOS app components add their `ProcessConfig` blocks to the subsystem's MOOS file, `last.moos`, as [plugs](../../../../docs/missions/templates.md#plugs); this component's `MOOSDB.moos.j2` plug gives the file its header.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -24,7 +24,7 @@
 | Process | Command | Configuration |
 |---|---|---|
 | `gobyd` | `gobyd gobyd.pb.cfg` | `gobyd.pb.cfg.j2` |
-| `MOOSDB` | `MOOSDB <platform>__<subsystem>.moos` | `MOOSDB.moos.j2` (MOOS only) |
+| `MOOSDB` | `MOOSDB last.moos` | `MOOSDB.moos.j2` (MOOS only) |
 | `goby_moos_gateway` | `lamss_goby_moos_gateway goby_moos_gateway.pb.cfg` | `goby_moos_gateway.pb.cfg.j2` (MOOS only) |
 
 - **Community and platform:** the MOOS community is the platform's name on its main subsystem and `<platform>_<subsystem>` on the others (`community` in the context). The Goby platform is the platform's name.
