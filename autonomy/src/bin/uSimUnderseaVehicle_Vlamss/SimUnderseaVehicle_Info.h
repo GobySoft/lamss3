@@ -1,9 +1,5 @@
-/****************************************************************/
-/*   NAME: Supun Randeni                                             */
-/*   ORGN: MIT Cambridge MA                                     */
-/*   FILE: SimUnderseaVehicle_Info.h                                      */
-/*   DATE: Dec 29th 1963                                        */
-/****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef SimUnderseaVehicle_INFO_HEADER
 #define SimUnderseaVehicle_INFO_HEADER

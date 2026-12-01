@@ -1,10 +1,5 @@
-/*****************************************************************/
-/*    NAME: Supun Randeni                                        */
-/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
-/*    FILE: SimUnderseaVehicle.h                                 */
-/*    DATE: 2022-03-01                                           */
-/*                                                               */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef SimUnderseaVehicle_HEADER_Vlamss
 #define SimUnderseaVehicle_HEADER_Vlamss
@@ -12,10 +7,10 @@
 #include "MOOS/libMOOS/Thirdparty/AppCasting/AppCastingMOOSApp.h"
 #include "goby/moos/moos_geodesy.h"
 #include "goby/moos/moos_protobuf_helpers.h"
-#include "lamss/lib_lamss_protobuf/hybrid_uuv_frontseat.pb.h"
-#include "lamss/lib_newmat10D/newmatap.h"
-#include "lamss/lib_supun_util/coordinate_transformation.h"
-#include "lamss/lib_supun_util/utm_update_support.h"
+#include "lamss/autonomy/hybrid_uuv_frontseat.pb.h"
+#include "lamss/core/supun_util/coordinate_transformation.h"
+#include "lamss/core/supun_util/utm_update_support.h"
+#include <newmat/newmatap.h>
 
 // #include <opencv2/core.hpp>
 // #include <opencv2/highgui/highgui.hpp>
@@ -56,9 +51,9 @@ class SimUnderseaVehicle : public AppCastingMOOSApp
     void computePose(double DT);
 
     void handle_actuator_data(double rcvd_time, int platform_id,
-                              const lamss::hybrid_uuv::protobuf::ACTUATOR_DATA& raw_act);
+                              const lamss::autonomy::hybrid_uuv::ACTUATOR_DATA& raw_act);
     void handle_current_response(double rcvd_time, int platform_id,
-                                 const lamss::hybrid_uuv::protobuf::CurrentResponse& current_);
+                                 const lamss::autonomy::hybrid_uuv::CurrentResponse& current_);
 
     void publishGroundTruth();
 

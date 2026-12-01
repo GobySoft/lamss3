@@ -1,10 +1,5 @@
-/*****************************************************************/
-/*    NAME: Supun Randeni                                        */
-/*    ORGN: Dept of Mechanical Engineering, MIT, Cambridge MA    */
-/*    FILE: SimUnderseaVehicle.cpp                               */
-/*    DATE: 2022-03-01                                           */
-/*                                                               */
-/*****************************************************************/
+// Copyright 2022-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "SimUnderseaVehicle.h"
 #include "ACTable.h"
@@ -13,6 +8,7 @@
 #include <thread>
 
 using namespace std;
+using NEWMAT::Matrix;
 
 //---------------------------------------------------------
 // Constructor
@@ -53,9 +49,10 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST& NewMail)
 
         if (key == "ACTUATOR_DATA")
         {
-            lamss::hybrid_uuv::protobuf::Sim raw_msg_;
+            lamss::autonomy::hybrid_uuv::Sim raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
-            if (raw_msg_.has_act_data() && raw_msg_.platform_id() == m_platform_id)
+            if (raw_msg_.has_act_data() &&
+                static_cast<unsigned>(raw_msg_.platform_id()) == m_platform_id)
             {
                 handle_actuator_data(raw_msg_.time(), raw_msg_.platform_id(), raw_msg_.act_data());
             }
@@ -63,9 +60,10 @@ bool SimUnderseaVehicle::OnNewMail(MOOSMSG_LIST& NewMail)
         // Ocean current response for the vehicle
         else if (key == "VECTORS_CURRENT_RESPONSE")
         {
-            lamss::hybrid_uuv::protobuf::Sim raw_msg_;
+            lamss::autonomy::hybrid_uuv::Sim raw_msg_;
             parse_for_moos(msg.GetString(), &raw_msg_);
-            if (raw_msg_.has_current_response() && raw_msg_.platform_id() == m_platform_id)
+            if (raw_msg_.has_current_response() &&
+                static_cast<unsigned>(raw_msg_.platform_id()) == m_platform_id)
             {
                 handle_current_response(raw_msg_.time(), raw_msg_.platform_id(),
                                         raw_msg_.current_response());
@@ -425,7 +423,6 @@ bool SimUnderseaVehicle::setHullformProfileConfig(std::string value_csv)
 {
     double dval = -1;
     string sval = "";
-    int ival = -1;
     if (MOOSValFromString(dval, value_csv, "mass"))
     {
         m_hull.mass = dval;
@@ -827,7 +824,7 @@ bool SimUnderseaVehicle::computeHydroCoefficients()
     // double fin_Efxf   = 0;
     // double fin_EfxfSq = 0;
 
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_ = &m_appendage[n];
 
@@ -928,7 +925,7 @@ bool SimUnderseaVehicle::computeHydroCoefficients()
         double profileAreaArmCu = 0;
         double x_prev = 0;
 
-        for (int n = 0; n < m_hull.hullform_profile.size(); n++)
+        for (int n = 0; n < static_cast<int>(m_hull.hullform_profile.size()); n++)
         {
             PROFILE* profile = &m_hull.hullform_profile[n];
             if (n == 0)
@@ -979,7 +976,7 @@ bool SimUnderseaVehicle::computeHydroCoefficients()
         double addedM_x_Arm = 0;
         double addedM_x_ArmSq = 0;
         double x_prev = 0;
-        for (int n = 0; n < m_hull.hullform_profile.size(); n++)
+        for (int n = 0; n < static_cast<int>(m_hull.hullform_profile.size()); n++)
         {
             PROFILE* profile = &m_hull.hullform_profile[n];
             if (n == 0)
@@ -1188,7 +1185,7 @@ void SimUnderseaVehicle::computeDyn_grounding(double DT)
     int nmbr_of_seg = 10;
     std::vector<bool> is_seg_grounded;
     int grounded_seg_cnt = 0;
-    bool is_grounded_fwd = false, is_grounded_aft = false;
+    [[maybe_unused]] bool is_grounded_fwd = false, is_grounded_aft = false;
     for (int seg = 0; seg < nmbr_of_seg; seg++)
     {
         // use roll, pitch and hdg to compute x, y and depth values at each section's bottom
@@ -1242,8 +1239,8 @@ void SimUnderseaVehicle::computeDyn_grounding(double DT)
 
     // Convert body-fixed forces to earth-fixed
     double hull_force_wo_gnd_East = 0, hull_force_wo_gnd_Nrth = 0, hull_force_wo_gnd_Down = 0;
-    double hull_momnt_wo_gnd_M = m_hull.M - m_grounding_force.M;
-    lamss::util::Body2NED(hull_force_wo_gnd_East, hull_force_wo_gnd_Nrth, hull_force_wo_gnd_Down,
+    [[maybe_unused]] double hull_momnt_wo_gnd_M = m_hull.M - m_grounding_force.M;
+    lamss::core::Body2NED(hull_force_wo_gnd_East, hull_force_wo_gnd_Nrth, hull_force_wo_gnd_Down,
                           m_hull.X - m_grounding_force.X, m_hull.Y - m_grounding_force.Y,
                           m_hull.Z - m_grounding_force.Z, m_hull.roll * 180 / M_PI,
                           m_hull.pitch * 180 / M_PI, m_hull.heading * 180 / M_PI);
@@ -1268,17 +1265,18 @@ void SimUnderseaVehicle::computeDyn_grounding(double DT)
             double xgSeg_to_o = (m_hull.length / 2) - seg_length * (seg - 0.5);
             double xgSeg_to_xg = xgSeg_to_o - m_hull.xg;
 
-            double impulseF_per_seg_Nrth = m_latest_bathy.restitution_coe *
-                                           (m_hull.ydot * m_hull.mass) /
-                                           (DT * grounded_seg_cnt); // m * delta(v)
-            double impulseF_per_seg_East = m_latest_bathy.restitution_coe *
-                                           (m_hull.xdot * m_hull.mass) /
-                                           (DT * grounded_seg_cnt); // m * delta(v)
+            [[maybe_unused]] double impulseF_per_seg_Nrth = m_latest_bathy.restitution_coe *
+                                                            (m_hull.ydot * m_hull.mass) /
+                                                            (DT * grounded_seg_cnt); // m * delta(v)
+            [[maybe_unused]] double impulseF_per_seg_East = m_latest_bathy.restitution_coe *
+                                                            (m_hull.xdot * m_hull.mass) /
+                                                            (DT * grounded_seg_cnt); // m * delta(v)
             double impulseF_per_seg_Down = m_latest_bathy.restitution_coe *
                                            (m_hull.ddot * m_hull.mass) /
                                            (DT * grounded_seg_cnt); // m * delta(v)
-            double impulseM_per_seg_M = m_latest_bathy.restitution_coe * (m_hull.q * m_hull.mass) /
-                                        (DT * grounded_seg_cnt); // I * delta(omega)
+            [[maybe_unused]] double impulseM_per_seg_M =
+                m_latest_bathy.restitution_coe * (m_hull.q * m_hull.mass) /
+                (DT * grounded_seg_cnt); // I * delta(omega)
 
             double reactionF_per_seg_Down = hull_force_wo_gnd_Down / grounded_seg_cnt;
 
@@ -1350,7 +1348,7 @@ void SimUnderseaVehicle::computeDyn_grounding(double DT)
         total_reaction_East += -hull_force_wo_gnd_East;
 
         // Damping the speeds after landed
-        lamss::util::NED2Body(m_hull.u, m_hull.v, m_hull.w, m_hull.xdot * 0.5, m_hull.ydot * 0.5,
+        lamss::core::NED2Body(m_hull.u, m_hull.v, m_hull.w, m_hull.xdot * 0.5, m_hull.ydot * 0.5,
                               m_hull.ddot * 0.5, m_hull.roll * 180 / M_PI,
                               m_hull.pitch * 180 / M_PI, m_hull.heading * 180 / M_PI);
         m_hull.p = m_hull.p * 0.5;
@@ -1370,7 +1368,7 @@ void SimUnderseaVehicle::computeDyn_grounding(double DT)
         total_reaction_Nrth += -hull_force_wo_gnd_Nrth;
 
         // Damping the speeds after landed
-        lamss::util::NED2Body(m_hull.u, m_hull.v, m_hull.w, m_hull.xdot * 0.5, m_hull.ydot * 0.5,
+        lamss::core::NED2Body(m_hull.u, m_hull.v, m_hull.w, m_hull.xdot * 0.5, m_hull.ydot * 0.5,
                               m_hull.ddot * 0.5, m_hull.roll * 180 / M_PI,
                               m_hull.pitch * 180 / M_PI, m_hull.heading * 180 / M_PI);
         m_hull.p = m_hull.p * 0.5;
@@ -1379,7 +1377,7 @@ void SimUnderseaVehicle::computeDyn_grounding(double DT)
     }
     // --------------------------------------------------------
 
-    lamss::util::NED2Body(m_grounding_force.X, m_grounding_force.Y, m_grounding_force.Z,
+    lamss::core::NED2Body(m_grounding_force.X, m_grounding_force.Y, m_grounding_force.Z,
                           total_reaction_East, total_reaction_Nrth, total_reaction_D,
                           m_hull.roll * 180 / M_PI, m_hull.pitch * 180 / M_PI,
                           m_hull.heading * 180 / M_PI);
@@ -1427,7 +1425,7 @@ void SimUnderseaVehicle::computeDyn_hydrostatics()
 
     // Calculate hydrostatics for each actuator
     SIXDOF_FORCE hs_appendage;
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_ = &m_appendage[n];
 
@@ -1476,7 +1474,7 @@ void SimUnderseaVehicle::computeDyn_hydrostatics()
 void SimUnderseaVehicle::computeDyn_appendageForces()
 {
     // Let's compute forces acting on each sub hull
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* hull_ = &m_appendage[n];
 
@@ -1570,7 +1568,7 @@ void SimUnderseaVehicle::computeDyn_mainHullDynamics()
     F_veh = m_hydrostatics;
 
     // Now let's add the actuator forces
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_ = &m_appendage[n];
 
@@ -1792,9 +1790,9 @@ void SimUnderseaVehicle::computeDyn_mainHullDynamics()
 //---------------------------------------------------------
 // Procedure: Increment the actuator positions towards command position, accounting for max rate
 
-void SimUnderseaVehicle::incrementActuatorPosition(double DT)
+void SimUnderseaVehicle::incrementActuatorPosition(double)
 {
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_ = &m_appendage[n];
 
@@ -1986,34 +1984,38 @@ void SimUnderseaVehicle::computeVelocity(double DT)
 
     // Propagating main hull velocity to actuators
     // TO DO - compute and include independant velocities of actuators as well
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_ = &m_appendage[n];
 
         // Converting the velocity from main hull to appendage frame
-        double u_appn_frme =
+        [[maybe_unused]] double u_appn_frme =
             m_hull.u * cos(act_->rel_heading) * cos(act_->rel_pitch) +
             m_hull.v * (cos(act_->rel_heading) * sin(act_->rel_pitch) * sin(act_->rel_roll) -
                         sin(act_->rel_heading) * cos(act_->rel_roll)) +
             m_hull.w * (sin(act_->rel_heading) * sin(act_->rel_roll) +
                         cos(act_->rel_heading) * cos(act_->rel_roll) * sin(act_->rel_pitch));
 
-        double v_appn_frme =
+        [[maybe_unused]] double v_appn_frme =
             m_hull.u * sin(act_->rel_heading) * cos(act_->rel_pitch) +
             m_hull.v * (cos(act_->rel_heading) * cos(act_->rel_roll) +
                         sin(act_->rel_roll) * sin(act_->rel_pitch) * sin(act_->rel_heading)) +
             m_hull.w * (sin(act_->rel_pitch) * sin(act_->rel_heading) * cos(act_->rel_roll) -
                         cos(act_->rel_heading) * sin(act_->rel_roll));
 
-        double w_appn_frme = -m_hull.u * sin(act_->rel_pitch) +
-                             m_hull.v * cos(act_->rel_pitch) * sin(act_->rel_roll) +
-                             m_hull.w * cos(act_->rel_pitch) * cos(act_->rel_roll);
+        [[maybe_unused]] double w_appn_frme =
+            -m_hull.u * sin(act_->rel_pitch) +
+            m_hull.v * cos(act_->rel_pitch) * sin(act_->rel_roll) +
+            m_hull.w * cos(act_->rel_pitch) * cos(act_->rel_roll);
 
-        double p_appn_frme = m_hull.p + m_hull.q * sin(act_->rel_roll) * tan(act_->rel_pitch) +
-                             m_hull.r * cos(act_->rel_roll) * tan(act_->rel_pitch);
-        double q_appn_frme = m_hull.q * cos(act_->rel_roll) - m_hull.r * sin(act_->rel_roll);
-        double r_appn_frme = m_hull.q * sin(act_->rel_roll) / cos(act_->rel_pitch) +
-                             m_hull.r * cos(act_->rel_roll) / cos(act_->rel_pitch);
+        [[maybe_unused]] double p_appn_frme =
+            m_hull.p + m_hull.q * sin(act_->rel_roll) * tan(act_->rel_pitch) +
+            m_hull.r * cos(act_->rel_roll) * tan(act_->rel_pitch);
+        [[maybe_unused]] double q_appn_frme =
+            m_hull.q * cos(act_->rel_roll) - m_hull.r * sin(act_->rel_roll);
+        [[maybe_unused]] double r_appn_frme =
+            m_hull.q * sin(act_->rel_roll) / cos(act_->rel_pitch) +
+            m_hull.r * cos(act_->rel_roll) / cos(act_->rel_pitch);
 
         // act_->u = u_appn_frme + q_appn_frme*act_->zg - r_appn_frme*act_->yg;
         // act_->v = v_appn_frme - p_appn_frme*act_->zg + r_appn_frme*act_->xg;
@@ -2117,7 +2119,7 @@ void SimUnderseaVehicle::computePose(double DT)
     // m_hull.pitch    = 0;
 
     // Propagating main hull pose to actuators
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_vector = &m_appendage[n];
         act_vector->roll = m_hull.roll;
@@ -2141,22 +2143,22 @@ void SimUnderseaVehicle::computePose(double DT)
 //---------------------------------------------------------
 // Handle ACTUATOR_DATA data
 void SimUnderseaVehicle::handle_actuator_data(
-    double rcvd_time, int platform_id, const lamss::hybrid_uuv::protobuf::ACTUATOR_DATA& act_)
+    double, int, const lamss::autonomy::hybrid_uuv::ACTUATOR_DATA& act_)
 {
     // std::cout<<"ACTUATOR_DATA received -------------"<<std::endl;
 
     // As a response, we publish a ACTUATOR_STATUS message that contains current actuator positions
     //    mostly for debugging purposes
-    lamss::hybrid_uuv::protobuf::Sim act_status_msg_;
+    lamss::autonomy::hybrid_uuv::Sim act_status_msg_;
     act_status_msg_.set_time(MOOSTime());
     act_status_msg_.set_platform_id(1);
-    lamss::hybrid_uuv::protobuf::ACTUATOR2* act_status_;
+    lamss::autonomy::hybrid_uuv::ACTUATOR2* act_status_;
 
     // Iterating through the actuators in the message
     for (int j = 0; j < act_.actuator2_size(); j++)
     {
         // Iterating through the configured actuators
-        for (int n = 0; n < m_appendage.size(); n++)
+        for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
         {
             HULL_DYN* act_vector = &m_appendage[n];
             if (act_vector->index == act_.actuator2(j).actuator_id())
@@ -2294,7 +2296,7 @@ void SimUnderseaVehicle::handle_actuator_data(
 //---------------------------------------------------------
 // Handle VECTORS_CURRENT_RESPONSE data
 void SimUnderseaVehicle::handle_current_response(
-    double rcvd_time, int platform_id, const lamss::hybrid_uuv::protobuf::CurrentResponse& current_)
+    double, int, const lamss::autonomy::hybrid_uuv::CurrentResponse& current_)
 {
     if (current_.has_ref_current_xdot() && !std::isnan(current_.ref_current_xdot()))
         m_current_xdot = current_.ref_current_xdot();
@@ -2302,7 +2304,7 @@ void SimUnderseaVehicle::handle_current_response(
         m_current_ydot = current_.ref_current_ydot();
 
     // Converting current to body fixed
-    lamss::util::NED2Body(m_current_u, m_current_v, m_current_w, m_current_xdot, m_current_ydot, 0,
+    lamss::core::NED2Body(m_current_u, m_current_v, m_current_w, m_current_xdot, m_current_ydot, 0,
                           m_hull.roll * 180 / M_PI, m_hull.pitch * 180 / M_PI,
                           m_hull.heading * 180 / M_PI);
 }
@@ -2322,7 +2324,7 @@ void SimUnderseaVehicle::publishGroundTruth()
     Notify("NODE_REPORT", node_report.str());
 
     // // Publish RAW_IMU_DATA
-    // lamss::hybrid_uuv::protobuf::Sim imu_data;
+    // lamss::autonomy::hybrid_uuv::Sim imu_data;
     // imu_data.set_time(MOOSTime());
     // imu_data.set_platform_id(m_platform_id);
     // imu_data.mutable_imu_data()->set_roll(m_hull.roll*180/M_PI);
@@ -2331,7 +2333,7 @@ void SimUnderseaVehicle::publishGroundTruth()
     // std::string serialized;
     // serialize_for_moos(&serialized,imu_data);
     // Notify("VECTORS_IMU_DATA", serialized);
-    lamss::hybrid_uuv::protobuf::Frontseat imu_data;
+    lamss::autonomy::hybrid_uuv::Frontseat imu_data;
     imu_data.set_time(MOOSTime());
     imu_data.mutable_euler_angles()->set_roll(m_hull.roll * 180 / M_PI);
     imu_data.mutable_euler_angles()->set_pitch(m_hull.pitch * 180 / M_PI);
@@ -2341,7 +2343,7 @@ void SimUnderseaVehicle::publishGroundTruth()
     Notify("RAW_IMU_DATA", serialized1);
 
     // Publish RAW_DEPTH_DATA
-    lamss::hybrid_uuv::protobuf::Sim depth_data;
+    lamss::autonomy::hybrid_uuv::Sim depth_data;
     depth_data.set_time(MOOSTime());
     depth_data.set_platform_id(m_platform_id);
     depth_data.mutable_depth_data()->set_depth(m_hull.depth);
@@ -2362,7 +2364,7 @@ void SimUnderseaVehicle::publishGroundTruth()
         {
             // Publishing VECTORS ground truth
             // TO DO - maybe extend to a full report with all velocity & acceleration info
-            lamss::hybrid_uuv::protobuf::Sim node_gt;
+            lamss::autonomy::hybrid_uuv::Sim node_gt;
             node_gt.set_time(MOOSTime());
             node_gt.set_platform_id(m_platform_id);
             node_gt.mutable_node_report()->set_lat(lat);
@@ -2527,7 +2529,7 @@ double SimUnderseaVehicle::computeAltitude(double x, double y, double veh_depth)
 void SimUnderseaVehicle::convertCurrentRespose()
 {
     // Converting current to body fixed
-    lamss::util::NED2Body(m_current_u, m_current_v, m_current_w, m_current_xdot, m_current_ydot, 0,
+    lamss::core::NED2Body(m_current_u, m_current_v, m_current_w, m_current_xdot, m_current_ydot, 0,
                           m_hull.roll * 180 / M_PI, m_hull.pitch * 180 / M_PI,
                           m_hull.heading * 180 / M_PI);
 }
@@ -2643,7 +2645,7 @@ void SimUnderseaVehicle::logHydroSummary()
     logFile << " Appendage hydrodynamic coefficients " << " \n";
     logFile << "---------------------------------------------------------------------------"
             << " \n";
-    for (int n = 0; n < m_appendage.size(); n++)
+    for (int n = 0; n < static_cast<int>(m_appendage.size()); n++)
     {
         HULL_DYN* act_ = &m_appendage[n];
 
@@ -2782,7 +2784,7 @@ void SimUnderseaVehicle::handle_utm_update()
 {
     double new_x;
     double new_y;
-    lamss::util::UpdateUTMDatum(new_x, new_y, m_hull.x, m_hull.y, m_lat_origin, m_lon_origin,
+    lamss::core::UpdateUTMDatum(new_x, new_y, m_hull.x, m_hull.y, m_lat_origin, m_lon_origin,
                                 m_lat_origin_new, m_lon_origin_new);
     m_hull.x = new_x;
     m_hull.y = new_y;
