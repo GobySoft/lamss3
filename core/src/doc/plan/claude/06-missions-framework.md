@@ -135,7 +135,7 @@ autonomy/missions/
 └── templates/
 
 gui/missions/
-└── component/viewer/viewer.py            # liaison, pMarineViewer (transition), GEOV and OpenCPN interfaces
+└── component/viewer/viewer.py            # liaison, pMarineViewer (transition), OpenCPN interface
 
 virtual_ocean/missions/
 └── environment/component/                # components attached to the Environment, not the platform
