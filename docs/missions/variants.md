@@ -28,7 +28,7 @@ Only one variant is named on the command line, after the cruise. Every runnable 
 
 Anything its class can set:
 
-- **parameters**: `params`, and on a cruise or fleet `overrides`. These form the `variant` layer, which beats the cruise and fleet (see [Parameters](parameters.md#precedence)).
+- **parameters**: `params` and `overrides`. These form the `variant` layer, which beats the cruise and fleet (see [Parameters](parameters.md#precedence)).
 - **lists**: `components`, `sim_components`, `run_components`, `subsystems`, a fleet's `platforms`. A variant can extend an inherited list, as `MitBf21TwoAuv` [below](#variants-of-cruises-and-fleets) does, or edit it with two helpers, each taking a class, spec or name. For instance, variants of `Macrura` (not in the repository) could read:
 
   ```python
@@ -54,7 +54,7 @@ Asking for a variant replaces each concept it changes by the variant class where
 - One name may be defined for several concepts, once each, and they are applied together: `two_auv` is a variant of both the cruise and the fleet. Defining it twice for one concept is an error.
 - The variant must change something the cruise uses: `python3 -m lamss.mission show example ci` fails with `variant 'ci' does not apply to cruise example (it changes cruise/mbat)`.
 - *This item written by Claude.* It must apply fully, or the cruise is refused with `variant '<name>' only partly applies to cruise <cruise>`:
-  - every kind of concept it changes somewhere (cruise, fleet, environment, platform, component), it must also change in this cruise. `mbat`'s `hydroman` changes the fleet `MitBf21` as well as Macrura, so a cruise using Macrura in another fleet needs its own fleet half (`MitIrmingerHydroMAN`);
+  - every kind of concept it changes somewhere (cruise, fleet, environment, platform, component), it must also change in this cruise. A `ci` that changes the cruise `Mbat` and the platform Macrura is refused for another cruise using Macrura until that cruise has its own `ci`. A platform variant that sets its own subsystems' parameters needs no such half: it does that in its `overrides` (see [Parameters](parameters.md#overriding-a-parameter));
   - every platform type it changes (`topside`, `auv`), it must change on every platform of that type in this cruise. `displays` changes the topside Resolution, so it is refused for `irminger`, whose topside is Pelagia.
   `list` shows only the variants that apply fully.
 - An unknown name lists the known ones: `show mbat nope` fails with `no variant named 'nope' (variants: ci, two_auv)`.

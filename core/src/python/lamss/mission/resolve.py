@@ -381,7 +381,22 @@ class _Resolver:
                 overrides = c.__dict__.get("overrides")
                 if isinstance(overrides, dict):
                     self.route_layer(mission, self.kind_of(c), c, overrides)
+        for platform in platforms:
+            cls = type(platform)
+            for c in reversed(cls.__mro__):
+                overrides = c.__dict__.get("overrides")
+                if isinstance(overrides, dict) and overrides:
+                    self.route_layer(mission, self.kind_of(c), c,
+                                     {f"{platform.path}.{k}": v for k, v in overrides.items()
+                                      if not self.left_out_by_mode(cls, k)})
         return mission
+
+    def left_out_by_mode(self, cls: type, key: str) -> bool:
+        """A platform override for a subsystem that this mode leaves out applies to nothing."""
+        parts = key.split(".")
+        if parts[0] != "subsystem" or len(parts) < 2:
+            return False
+        return any(s._spec_name == parts[1] and s._spec_mode not in (None, self.mode) for s in cls.subsystems)
 
     def route_layer(self, mission: Mission, kind: str, owner: type, overrides: dict[str, Any]) -> None:
         for key, value in overrides.items():
@@ -535,7 +550,7 @@ def platform_type(cls: type) -> Optional[str]:
 def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequence[Platform]) -> list[str]:
     """Why a variant would only partly apply to a mission, where `used` holds the classes the mission
     looks up and `platforms` its resolved platforms: a kind of concept it changes elsewhere but not
-    here (a fleet half for another fleet), or a platform type it changes but not every platform of
+    here (a cruise half for another cruise), or a platform type it changes but not every platform of
     that type here (resolution's half but not pelagia's)."""
     targets = {variant_target(c) for c in classes}
     problems = []

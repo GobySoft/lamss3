@@ -26,7 +26,7 @@ The bucket also holds the old cruise's EOF sound speed sets (`atlantic/irminger/
 
 *This section written by Claude*
 
-`lm m sim irminger hydroman` navigates Macrura with HydroMAN 3, as [`mbat hydroman`](mbat.md#hydroman) does: the same `macrura` half, and [`mit_irminger_hydroman`](../../../missions/fleet/mit_irminger/mit_irminger_hydroman.py) as the fleet's half, with the overrides they share in `macrura_hydroman.py`. It needs the `hydroman` toolbox. Variants defined only for `mbat`'s ships, `displays` and `netsim`, are refused for `irminger` until Pelagia has its half.
+`lm m sim irminger hydroman` navigates Macrura with HydroMAN 3, as [`mbat hydroman`](mbat.md#hydroman) does: `MacruraHydroMAN` sets its frontseat, mission manager and HydroMAN parameters in its own `overrides`, so it applies to any cruise using Macrura. It needs the `hydroman` toolbox. Variants defined only for `mbat`'s ships, `displays` and `netsim`, are refused for `irminger` until Pelagia has its half.
 
 ## Test
 

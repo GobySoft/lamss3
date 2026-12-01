@@ -205,6 +205,8 @@ class Platform(Concept):
     run_components: ClassVar[Sequence[ComponentEntry]] = []
     subsystems: ClassVar[Sequence[Subsystem]] = [Subsystem("main")]
     main_subsystem: ClassVar[str] = "main"
+    # dotted keys relative to the platform, e.g. {"subsystem.main.component.frontseat.publish_nav": False}
+    overrides: ClassVar[dict[str, Any]] = {}
 
     resolved_subsystems: list[Subsystem]
 

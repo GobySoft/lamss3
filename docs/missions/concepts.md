@@ -22,7 +22,7 @@ flowchart TB
 |---|---|---|
 | `Cruise` | one bounded deployment | `fleet`, `environment`, `overrides`, parameters `datum`, `warp`, `port_base`, `port_ranges` and `supervisor` |
 | `Fleet` | the platforms taking part | `platforms`, `overrides` |
-| `Platform` | a vehicle, mooring, ship or topside | `components`, `sim_components`, `run_components`, `subsystems`, `main_subsystem`, parameters `type` and `modem_id` |
+| `Platform` | a vehicle, mooring, ship or topside | `components`, `sim_components`, `run_components`, `subsystems`, `main_subsystem`, `overrides`, parameters `type` and `modem_id` |
 | `Subsystem` | part of a platform with its own processes, often its own computer | its components, a `mode`, parameters `host` and `ports` |
 | `Component` | anything that contributes processes, configuration templates or parameters | `requires`, `sim_only`, `run_only`, `processes`, `plugs`, `ports` |
 | `Environment` | bathymetry, sound speed, currents, ice, time window; simulation only | `components`, `subsystem` |

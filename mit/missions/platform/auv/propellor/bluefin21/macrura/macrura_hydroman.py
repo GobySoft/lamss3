@@ -16,11 +16,6 @@ from missions.platform.auv.propellor.bluefin21.macrura import Macrura
 from missions.platform.auv.propellor import Propellor
 
 MODEL = (Path(__file__).parent / "macrura_hydroman_model.txt").read_text()
-# for the fleet's half of the variant: the mission manager publishes HydroMAN's solution as NAV_*
-FLEET_OVERRIDES = {
-    "platform.macrura.subsystem.main.component.frontseat.publish_nav": False,
-    "platform.macrura.subsystem.main.component.mission_manager.navigating_with_hydroman": True,
-    "platform.macrura.subsystem.nav.component.hydroman.model": MODEL}
 
 
 @variant("hydroman")
@@ -29,3 +24,7 @@ class MacruraHydroMAN(Macrura):
     subsystems = Propellor.subsystems + [
         Subsystem("frontseat_sim", FRONTSEAT_SIM + [DvlSim], mode="sim"), SENSOR_SIM,
         Subsystem("nav", [Interprocess, Health, Logging, "hydroman"])]
+    # the mission manager publishes HydroMAN's solution as NAV_*, instead of the frontseat
+    overrides = {"subsystem.main.component.frontseat.publish_nav": False,
+                 "subsystem.main.component.mission_manager.navigating_with_hydroman": True,
+                 "subsystem.nav.component.hydroman.model": MODEL}

@@ -47,6 +47,28 @@ def test_platform_variant_params_beat_cruise_overrides(tree):
     assert m.platform("glider").params["max_depth"] == 1000
 
 
+def test_platform_overrides_are_relative_to_each_platform(tree):
+    registry = tree({"extra/missions/platform/auv/glider/glider_nav.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.health import Health
+        from missions.component.interprocess import Interprocess
+        @variant("nav")
+        class GliderNav(Glider):
+            subsystems = Glider.subsystems + [Subsystem("nav_sim", [Interprocess, Health], mode="sim")]
+            overrides = {"subsystem.main.component.logging.level": "TRACE",
+                         "subsystem.nav_sim.component.health.interval": 5}
+        """})
+    m = resolve(registry, "trial", "nav")
+    glider = m.to_dict()["platform"]["glider"]
+    assert glider["subsystem"]["main"]["component"]["logging"]["level"] == "TRACE"  # over fleet overrides
+    assert glider["subsystem"]["nav_sim"]["component"]["health"]["interval"] == 5
+    _, layers = m.explain("platform.glider.subsystem.main.component.logging.level")
+    assert (layers[-1].kind, layers[-1].source, layers[-1].wins) == ("variant", "GliderNav.overrides", True)
+
+    run = resolve(registry, "trial", "nav", mode="run")
+    assert "nav_sim" not in run.to_dict()["platform"]["glider"]["subsystem"]
+
+
 def test_explain_names_every_layer(tree):
     m = resolve(tree(), "trial", "fast", sets=["platform.glider.speed=3"])
     value, layers = m.explain("platform.glider.speed")
