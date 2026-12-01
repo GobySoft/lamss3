@@ -2,7 +2,7 @@
 
 *This page written by Claude*
 
-`mbat` simulates the Massachusetts Bay AUV Testbed, centred on the dumping area east of Boston (datum 42.40587 N, 70.5619 W). The ship *Resolution* commands *Macrura*, a Bluefin 21 towing a passive array, over simulated acoustic communications. Macrura dives, loiters and tracks a simulated target. This is milestone M1 of the [plan](../../../../core/src/doc/plan/claude/10-milestone-mbat-macrura.md).
+`mbat` simulates the Massachusetts Bay AUV Testbed, centred on the dumping area east of Boston (datum 42.40587 N, 70.5619 W). The ship *Resolution* commands *Macrura*, a Bluefin 21 towing a passive array, over simulated acoustic communications. Macrura dives, loiters and tracks a simulated target, which resolution starts over acomms (`LAMSS_SIMULATE_TARGET`, from Liaison's commander or a test) or which `lm m sim mbat auto_target` runs from launch. This is milestone M1 of the [plan](../../../../core/src/doc/plan/claude/10-milestone-mbat-macrura.md).
 
 ## Run it
 
@@ -40,7 +40,8 @@ lm m test mbat ci                                 # about 6 minutes
 | macrura dives to 15 m, settles for 30 s, then holds 15 ± 2 m inside its loiter for 40 s | test steps 2–4 |
 | macrura's `LAMSS_STATUS` reaches resolution over acomms, as a `NODE_REPORT` and a goby `NodeStatus` | step 5 |
 | a `LAMSS_DEPLOY` from resolution sends macrura to 25 m | step 6 |
-| with the sonar on, macrura's track reaches resolution | step 7 |
+| a `LAMSS_SIMULATE_TARGET` from resolution starts the target in macrura's `sensor_sim` | step 7 |
+| with the sonar on, macrura's track reaches resolution | step 8 |
 | the track's bearing from macrura is within 20° of the true bearing to the target | `check_track_bearing.py`, after the test |
 | macrura reaches at least 3 consecutive waypoints of its loiter clockwise, at 15 ± 2 m throughout | `check_loiter_waypoints.py`, after the test |
 | generating the cruise twice gives byte-identical output | `test_mbat_generate.py` |
@@ -61,7 +62,7 @@ The test ([`two_auv.yml`](../../test/mission_mbat/two_auv.yml), ctest `lamss_mit
 
 | Concept | Class | Notes |
 |---|---|---|
-| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), `target` (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
+| Cruise | [`mbat`](../../../missions/cruise/mbat/mbat.py), variants [`auto_target`](../../../missions/cruise/mbat/mbat_auto_target.py), [`ci`](../../../missions/cruise/mbat/mbat_ci.py), [`two_auv`](../../../missions/cruise/mbat/mbat_two_auv.py) | datum, `op_box` (±4 km), `gateway_buoy`, `acomms` (`lamss_status`, `lamss_deploy`, `lamss_track`, `lamss_simulate_target`; a 12 s slot each for resolution and macrura, and for unicorn with `two_auv`), no `target`; `auto_target` starts one at launch (broadband 500–1500 Hz, 1.8 km north-east); `ci` sets `warp` to 2 |
 | Fleet | [`mit_bf21`](../../../missions/fleet/mit_bf21/mit_bf21.py), variant [`two_auv`](../../../missions/fleet/mit_bf21/mit_bf21_two_auv.py) | `resolution`, `macrura` (topside `resolution`); `two_auv` adds `unicorn` |
 | Platform | [`resolution`](../../../missions/platform/topside/resolution/resolution.py) | a [`topside`](../../../../core/src/doc/missions/platforms.md) with [`udp` acomms](../../../../core/src/doc/missions/components.md#acomms), modem 1 |
 | Platform | [`bluefin21`](../../../missions/platform/auv/propellor/bluefin21/bluefin21.py) | MIT's Bluefin 21: a [`propellor`](../../../../autonomy/src/doc/missions/components.md) with the Bluefin frontseat, `udp` acomms, `auv_behaviors` and the [passive sonar](../../../../sonar/src/doc/missions/components.md); in simulation, `frontseat_sim` and `sensor_sim` subsystems |
