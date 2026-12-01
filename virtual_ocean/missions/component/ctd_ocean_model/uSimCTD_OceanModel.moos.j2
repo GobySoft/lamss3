@@ -1,0 +1,10 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set model = environment.ocean_model %}
+ProcessConfig = uSimCTD_OceanModel
+{
+  common { app_tick: 4 comm_tick: 4 }
+  nc_file_type: {{ model.kind }}
+  fixed_model_start_time: true
+  hycom_ts_file: {{ model.ts_file | ocean_data | pb_string }}
+  publish_interval: {{ component.ctd_ocean_model.publish_interval }}
+}
