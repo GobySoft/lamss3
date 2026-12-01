@@ -415,6 +415,10 @@ class _Resolver:
             if environment is not None and entry._spec_name == type(environment).subsystem:
                 component_entries += [(e, self.origin(type(environment), "components", e))
                                       for e in type(environment).components]
+            if environment is not None and entry._spec_name == cls.main_subsystem:
+                env_cls = type(environment)
+                component_entries += [(e, self.origin(env_cls, "platform_components", e))
+                                      for e in env_cls.platform_components.get(platform_type(cls), [])]
             subsystem.components = self.components(subsystem, component_entries)
             out.append(subsystem)
         return out
@@ -512,3 +516,12 @@ def resolve(registry: Registry, cruise: str, variant: Optional[str] = None, mode
         mission.params[node].add("set", f"--set {key}", {param: value}, dotted=True, strict=True)
     _finish(mission)
     return mission
+
+
+def platform_type(cls: type) -> Optional[str]:
+    """The `type` param from the nearest class that sets it; a platform's params are still layers here."""
+    for c in cls.__mro__:
+        own = c.__dict__.get("params")
+        if isinstance(own, dict) and "type" in own:
+            return own["type"]
+    return None
