@@ -14,7 +14,8 @@ from missions.component.interprocess import Interprocess
 class Ivp(Component):
     requires = [Interprocess, "mission_manager"]
     # "auto" asks the pHelmIvP on PATH when the mission is generated
-    params = {"moos_ivp_version": "auto"}
+    # glideslope: [min, max, points] adds the glide slope domain for BHV_GlideSlopeSpeed
+    params = {"moos_ivp_version": "auto", "glideslope": None}
     plugs = ["pBasicContactMgr.moos.j2", "pHelmIvP.moos.j2"]
 
     def derived(self):

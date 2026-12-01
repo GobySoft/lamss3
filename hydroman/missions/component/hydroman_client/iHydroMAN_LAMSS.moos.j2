@@ -7,4 +7,9 @@ ProcessConfig = iHydroMAN_LAMSS
   hydroman_gateway_ip = {{ client.gateway_address }}
   hydroman_gateway_port = {{ client.gateway_port }}
   actuator_id_main_propeller = {{ client.main_propeller_actuator_id }}
+{%- if client.hybrid_actuators %}
+  hybrid_actuators = {{ client.hybrid_actuators }}
+  propelled_mode_id = {{ client.propelled_mode_id }}
+  glider_mode_id = {{ client.glider_mode_id }}
+{%- endif %}
 }

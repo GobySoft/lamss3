@@ -10,6 +10,10 @@ ProcessConfig = pHelmIvP
   Domain = depth:0:200:801:optional
   Domain = tol:1:100:15:optional
   Domain = buoyancy:-10:10:21:optional
+{%- set glideslope = component.ivp.glideslope %}
+{%- if glideslope %}
+  Domain = glideslope:{{ glideslope | join(":") }}:optional
+{%- endif %}
   ACTIVE_START = true
   Behaviors = {{ files.bhv }}
   ok_skew = any

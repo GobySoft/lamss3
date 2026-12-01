@@ -1,0 +1,9 @@
+//------------------------------------------------
+// uSimUnderseaVehicle config block
+
+ProcessConfig = uSimUnderseaVehicle
+{
+   AppTick   = 4
+   CommsTick = 4
+}
+
