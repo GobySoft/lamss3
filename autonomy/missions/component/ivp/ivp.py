@@ -15,8 +15,8 @@ from missions.component.interprocess import Interprocess
 AUV_BEHAVIORS = ("initialize", "modes", "surface", "deploy_return", "deploy_transit", "deploy_stationkeep",
                  "deploy_racetrack", "deploy_loiter", "deploy_zigzag", "deploy_depth", "deploy_trail",
                  "deploy_acommsdepth", "descent", "deploy_bottoming", "prosecute_search",
-                 "prosecute_ambiguous", "abort", "prosecute_tracking", "ops_safety", "avoid_collision",
-                 "auv_safety", "array_safety", "misc")
+                 "prosecute_ambiguous", "drifting", "abort", "prosecute_tracking", "ops_safety",
+                 "avoid_obstacles", "avoid_collision", "auv_safety", "array_safety", "misc")
 
 
 class Ivp(Component):
