@@ -1,0 +1,69 @@
+// Copyright 2011-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+syntax = "proto2";
+
+package lamss.sonar;
+
+message DuripDriverConfig
+{
+    optional uint32 file_size = 1 [default = 2];
+    enum SizeType
+    {
+        SAMPLES = 1;
+        MICROSECONDS = 2;
+        SECONDS = 3;
+    }
+    optional SizeType file_size_units = 2 [default = SECONDS];
+
+    // set this to the starting file index
+    optional uint32 file_index = 3 [default = 0];
+
+    // first specifier replaced with file_start_index
+    // use printf or boost::format specifiers
+    optional string file_name_format_acoustic = 4 [default = "ACO%09ld.DAT"];
+
+    // first specifier replaced with file_start_index
+    // use printf or boost::format specifiers
+    optional string file_name_format_non_acoustic = 5
+        [default = "NAS%09ld.DAT"];
+
+    optional string file_write_directory = 6 [default = "."];
+
+    // decimate the data to this frequency
+    optional int32 non_acoustic_frequency = 7 [default = 10];
+
+    enum GainSetting
+    {
+        option allow_alias = true;
+        GAIN_0DB = 0;
+        GAIN_6DB = 1;
+        GAIN_12DB = 2;
+        GAIN_18DB = 3;
+        GAIN_0DB_SELF_TEST = 4;
+        GAIN_6DB_SELF_TEST = 5;
+        GAIN_12DB_SELF_TEST = 6;
+        GAIN_18DB_SELF_TEST = 7;
+        GAIN_SETTING_MAX = 7;
+    }
+
+    optional GainSetting gain = 8 [default = GAIN_0DB];
+
+    // if true, writes similar to old "raw" file - just dumps all the words as
+    // read from the C&M data interface board
+    optional bool write_debug_file = 9 [default = false];
+}
+
+message NASSample
+{
+    optional double hdg_fore = 1;
+    optional double hdg_aft = 2;
+    optional double pitch_fore = 3;
+    optional double pitch_aft = 4;
+    optional double temp_fore = 5;
+    optional double temp_aft = 6;
+    optional double depth_aft = 7;
+    optional uint32 gain_status = 8;
+    optional uint32 error_status = 9;
+    optional double time = 10;
+}

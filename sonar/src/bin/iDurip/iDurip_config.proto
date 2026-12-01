@@ -1,0 +1,46 @@
+// Copyright 2011-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+import "lamss/sonar/durip.proto";
+
+package lamss.sonar;
+
+message iDuripConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [
+        (goby.field).description =
+            "Configuration common to all Goby MOOS applications"
+    ];  // see goby_moos_app.proto
+
+    required DuripDriverConfig durip_config = 2;
+
+    optional string frame_moos_var = 3 [default = "VSA_FRAME"];
+    optional string directory_moos_var = 4 [default = "VSA_DIR"];
+    optional string aco_file_name_moos_var = 14 [default = "SONAR_FILENAME"];
+    optional string heading_moos_var = 5 [default = "AEL_HEADING"];
+    optional string pitch_moos_var = 6 [default = "AEL_PITCH"];
+    optional string nas_moos_var = 7 [default = "DURIP_NAS"];
+    optional string ael_nav_var = 8 [default = "AEL_NAV"];
+
+    message Calibration
+    {
+        optional double hdg_fore_offset = 1 [default = 0];    // degrees
+        optional double hdg_aft_offset = 2 [default = 0];     // degrees
+        optional double pitch_fore_offset = 3 [default = 0];  // degrees
+        optional double pitch_aft_offset = 4 [default = 0];   // degrees
+    }
+
+    optional Calibration calibration = 9;
+
+    optional string x_moos_var = 10 [default = "AEL_X"];
+    optional string y_moos_var = 11 [default = "AEL_Y"];
+    optional double inline_array_offset = 12
+        [default = -38.5];  // negative for towed array
+
+    optional uint32 nas_averaging_window_length = 13
+        [default = 1];  // in samples
+}

@@ -1,0 +1,29 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set durip = component.durip %}
+ProcessConfig = iDurip
+{
+  common { app_tick: 10 comm_tick: 10 }
+  durip_config {
+    file_size: {{ durip.file_seconds }}
+    file_size_units: SECONDS
+    file_write_directory: "{{ durip.data_directory or paths.run }}"
+    gain: {{ durip.gain }}
+  }
+  frame_moos_var: "SONAR_FILE_NUM"
+  directory_moos_var: "SONAR_DIR"
+  aco_file_name_moos_var: "SONAR_FILENAME"
+  nas_moos_var: "DURIP_NAS"
+  heading_moos_var: "{{ durip.ael_prefix }}_HEADING"
+  pitch_moos_var: "{{ durip.ael_prefix }}_PITCH"
+  x_moos_var: "{{ durip.ael_prefix }}_X"
+  y_moos_var: "{{ durip.ael_prefix }}_Y"
+  ael_nav_var: "{{ durip.ael_prefix }}_NAV"
+  calibration {
+    hdg_fore_offset: {{ durip.calibration.hdg_fore_offset }}
+    hdg_aft_offset: {{ durip.calibration.hdg_aft_offset }}
+    pitch_fore_offset: {{ durip.calibration.pitch_fore_offset }}
+    pitch_aft_offset: {{ durip.calibration.pitch_aft_offset }}
+  }
+  inline_array_offset: {{ durip.inline_array_offset }}
+  nas_averaging_window_length: {{ durip.nas_averaging_window }}
+}

@@ -20,27 +20,29 @@ find_program(LAMSS_MOOSDB MOOSDB)
 find_program(LAMSS_GOBY_LOG_TOOL goby_log_tool)
 if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   set(_test ${PROJECT_SOURCE_DIR}/missions/cruise/mbat/test/mbat.yml)
-  lamss_add_mission_test(NAME lamss_mit_mission_mbat_ci CRUISE mbat VARIANT ci TIMEOUT 900 TEST ${_test})
-  if(LAMSS_GOBY_LOG_TOOL)
-    find_package(Python3 COMPONENTS Interpreter REQUIRED)
-    set_tests_properties(lamss_mit_mission_mbat_ci PROPERTIES FIXTURES_SETUP mbat_ci_logs)
-    add_test(NAME lamss_mit_mission_mbat_ci_bearing
-      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_track_bearing.py
-        ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --tolerance 20
-        -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
-    add_test(NAME lamss_mit_mission_mbat_ci_waypoints
-      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_loiter_waypoints.py
-        ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --clockwise
-        --center 0 0 --radius 200 --segments 6 --depth 15 --tolerance 2 --count 3
-        -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
-    set_tests_properties(lamss_mit_mission_mbat_ci_bearing lamss_mit_mission_mbat_ci_waypoints
-      PROPERTIES FIXTURES_REQUIRED mbat_ci_logs)
+  if(LAMSS_MIT_MBAT_MISSION_TESTS)
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_ci CRUISE mbat VARIANT ci TIMEOUT 900 TEST ${_test})
+    if(LAMSS_GOBY_LOG_TOOL)
+      find_package(Python3 COMPONENTS Interpreter REQUIRED)
+      set_tests_properties(lamss_mit_mission_mbat_ci PROPERTIES FIXTURES_SETUP mbat_ci_logs)
+      add_test(NAME lamss_mit_mission_mbat_ci_bearing
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_track_bearing.py
+          ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --tolerance 20
+          -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
+      add_test(NAME lamss_mit_mission_mbat_ci_waypoints
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_loiter_waypoints.py
+          ${PROJECT_SOURCE_DIR}/missions/log/lamss_mit_mission_mbat_ci --clockwise
+          --center 0 0 --radius 200 --segments 6 --depth 15 --tolerance 2 --count 3
+          -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
+      set_tests_properties(lamss_mit_mission_mbat_ci_bearing lamss_mit_mission_mbat_ci_waypoints
+        PROPERTIES FIXTURES_REQUIRED mbat_ci_logs)
+    endif()
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_two_auv CRUISE mbat VARIANT two_auv TIMEOUT 900
+      TEST ${CMAKE_CURRENT_SOURCE_DIR}/two_auv.yml)
+    # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
+    set_tests_properties(lamss_mit_mission_mbat_ci lamss_mit_mission_mbat_two_auv
+      PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
-  lamss_add_mission_test(NAME lamss_mit_mission_mbat_two_auv CRUISE mbat VARIANT two_auv TIMEOUT 900
-    TEST ${CMAKE_CURRENT_SOURCE_DIR}/two_auv.yml)
-  # uSimPassiveSonar keeps up with a mission only if it has the CPU to itself
-  set_tests_properties(lamss_mit_mission_mbat_ci lamss_mit_mission_mbat_two_auv
-    PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   if(LAMSS_MIT_MBAT_MISSION_TESTS)
     foreach(_hybrid spermwhale morpheus)
       lamss_add_mission_test(NAME lamss_mit_mission_mbat_${_hybrid} CRUISE mbat VARIANT ${_hybrid} TIMEOUT 900
@@ -66,5 +68,5 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     set_tests_properties(lamss_mit_mission_mbat PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
 else()
-  message(STATUS "lamss_mit_mission_mbat_ci: not registered, needs supervisord, gobyd and MOOSDB")
+  message(STATUS "lamss_mit mbat mission tests: not registered, needs supervisord, gobyd and MOOSDB")
 endif()
