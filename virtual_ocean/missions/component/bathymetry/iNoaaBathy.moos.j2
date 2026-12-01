@@ -3,6 +3,11 @@ ProcessConfig = iNoaaBathy
 {
   AppTick   = 4
   CommsTick = 4
-  nc_bathy_file    = {{ environment.data_dir }}/{{ environment.bathymetry.file }}
+{%- set bathy = environment.bathymetry %}
+{%- if bathy.data is defined %}
+  nc_bathy_file    = {{ bathy.data | ocean_data }}
+{%- else %}
+  nc_bathy_file    = {{ environment.data_dir }}/{{ bathy.file }}
+{%- endif %}
   publish_interval = {{ component.bathymetry.publish_interval }}
 }

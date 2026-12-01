@@ -47,6 +47,28 @@ def test_platform_variant_params_beat_cruise_overrides(tree):
     assert m.platform("glider").params["max_depth"] == 1000
 
 
+def test_platform_overrides_are_relative_to_each_platform(tree):
+    registry = tree({"extra/missions/platform/auv/glider/glider_nav.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.health import Health
+        from missions.component.interprocess import Interprocess
+        @variant("nav")
+        class GliderNav(Glider):
+            subsystems = Glider.subsystems + [Subsystem("nav_sim", [Interprocess, Health], mode="sim")]
+            overrides = {"subsystem.main.component.logging.level": "TRACE",
+                         "subsystem.nav_sim.component.health.interval": 5}
+        """})
+    m = resolve(registry, "trial", "nav")
+    glider = m.to_dict()["platform"]["glider"]
+    assert glider["subsystem"]["main"]["component"]["logging"]["level"] == "TRACE"  # over fleet overrides
+    assert glider["subsystem"]["nav_sim"]["component"]["health"]["interval"] == 5
+    _, layers = m.explain("platform.glider.subsystem.main.component.logging.level")
+    assert (layers[-1].kind, layers[-1].source, layers[-1].wins) == ("variant", "GliderNav.overrides", True)
+
+    run = resolve(registry, "trial", "nav", mode="run")
+    assert "nav_sim" not in run.to_dict()["platform"]["glider"]["subsystem"]
+
+
 def test_explain_names_every_layer(tree):
     m = resolve(tree(), "trial", "fast", sets=["platform.glider.speed=3"])
     value, layers = m.explain("platform.glider.speed")
@@ -107,6 +129,54 @@ def test_unknown_or_inapplicable_variant(tree):
         """})
     with pytest.raises(MissionError, match="variant 'deep' does not apply to cruise trial"):
         resolve(registry, "trial", "deep")
+
+
+def test_variant_with_a_half_for_another_fleet_is_refused(tree):
+    registry = tree({
+        "extra/missions/fleet/other/other.py": """
+            from missions.platform.auv.glider import Glider
+            class Other(Fleet):
+                platforms = [Glider]
+            """,
+        "extra/missions/fleet/other/other_nav.py": """
+            from missions.fleet.other import Other
+            @variant("nav")
+            class OtherNav(Other):
+                overrides = {"platform.glider.speed": 1.0}
+            """,
+        "extra/missions/platform/auv/glider/glider_nav.py": """
+            from missions.platform.auv.glider import Glider
+            @variant("nav")
+            class GliderNav(Glider):
+                params = {"max_depth": 300}
+            """})
+    with pytest.raises(MissionError, match="only partly applies to cruise trial: it changes fleet Other "
+                                           "but not this cruise's fleet"):
+        resolve(registry, "trial", "nav")
+
+
+def test_variant_changing_a_platform_type_must_change_every_platform_of_it(tree):
+    registry = tree({
+        "extra/missions/platform/topside/ship/ship.py": """
+            from missions.platform.topside import Topside
+            class Ship(Topside):
+                pass
+            """,
+        "extra/missions/platform/topside/ship/ship_radio.py": """
+            from missions.platform.topside.ship import Ship
+            @variant("radio")
+            class ShipRadio(Ship):
+                params = {"radio": True}
+            """,
+        "extra/missions/platform/auv/glider/glider_radio.py": """
+            from missions.platform.auv.glider import Glider
+            @variant("radio")
+            class GliderRadio(Glider):
+                params = {"radio": True}
+            """})
+    with pytest.raises(MissionError, match=r"it changes topside Ship but not topside topside \(Topside\)"):
+        resolve(registry, "trial", "radio")
+    assert resolve(registry, "trial", "deep").platform("glider").params["max_depth"] == 1000
 
 
 def test_run_mode_drops_sim_only_and_environment(tree):

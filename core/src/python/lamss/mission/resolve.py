@@ -368,6 +368,11 @@ class _Resolver:
             changes = ", ".join(sorted(self.registry.path_of(c) or c.__name__ for c in unused))
             raise MissionError(f"variant '{self.variant}' does not apply to cruise {cruise.name} "
                                f"(it changes {changes})")
+        if self.variant:
+            problems = variant_problems(list(self.substitutions.values()), self.used, platforms)
+            if problems:
+                raise MissionError(f"variant '{self.variant}' only partly applies to cruise {cruise.name}: "
+                                   + "; ".join(problems))
 
         mission = Mission(self.registry, self.mode, self.variant, cruise, fleet, environment,
                           platforms, self.notes, self.nodes, self.params, self.origins)
@@ -376,7 +381,22 @@ class _Resolver:
                 overrides = c.__dict__.get("overrides")
                 if isinstance(overrides, dict):
                     self.route_layer(mission, self.kind_of(c), c, overrides)
+        for platform in platforms:
+            cls = type(platform)
+            for c in reversed(cls.__mro__):
+                overrides = c.__dict__.get("overrides")
+                if isinstance(overrides, dict) and overrides:
+                    self.route_layer(mission, self.kind_of(c), c,
+                                     {f"{platform.path}.{k}": v for k, v in overrides.items()
+                                      if not self.left_out_by_mode(cls, k)})
         return mission
+
+    def left_out_by_mode(self, cls: type, key: str) -> bool:
+        """A platform override for a subsystem that this mode leaves out applies to nothing."""
+        parts = key.split(".")
+        if parts[0] != "subsystem" or len(parts) < 2:
+            return False
+        return any(s._spec_name == parts[1] and s._spec_mode not in (None, self.mode) for s in cls.subsystems)
 
     def route_layer(self, mission: Mission, kind: str, owner: type, overrides: dict[str, Any]) -> None:
         for key, value in overrides.items():
@@ -525,3 +545,24 @@ def platform_type(cls: type) -> Optional[str]:
         if isinstance(own, dict) and "type" in own:
             return own["type"]
     return None
+
+
+def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequence[Platform]) -> list[str]:
+    """Why a variant would only partly apply to a mission, where `used` holds the classes the mission
+    looks up and `platforms` its resolved platforms: a kind of concept it changes elsewhere but not
+    here (a cruise half for another cruise), or a platform type it changes but not every platform of
+    that type here (resolution's half but not pelagia's)."""
+    targets = {variant_target(c) for c in classes}
+    problems = []
+    for kind in sorted({t.kind for t in targets}):
+        of_kind = sorted(t.__name__ for t in targets if t.kind == kind)
+        if not any(t in used for t in targets if t.kind == kind):
+            problems.append(f"it changes {kind} {', '.join(of_kind)} but not this cruise's {kind}")
+    changed_types = {platform_type(t): t for t in targets if t.kind == "platform"}
+    for platform in platforms:
+        base = variant_target(type(platform))
+        kind = platform_type(base)
+        if kind in changed_types and base not in targets:
+            problems.append(f"it changes {kind} {changed_types[kind].__name__} but not {kind} "
+                            f"{platform.name} ({base.__name__})")
+    return problems

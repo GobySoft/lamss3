@@ -18,7 +18,7 @@ Later layers override earlier ones; within one kind, later layers override earli
 | Kind | Comes from |
 |---|---|
 | `default` | `params` of a component, subsystem or environment class and its bases |
-| `platform` | `params` of a platform class and its bases; specs in a platform's lists, such as `Macrura`'s `MoosLink(inputs=[...], outputs=[...])` |
+| `platform` | `params` of a platform class and its bases; specs in a platform's lists, such as `Macrura`'s `MoosLink(inputs=[...], outputs=[...])`; its `overrides` |
 | `fleet` | `params` of the fleet class; specs in its `platforms` (`Macrura(topside="resolution")`); its `overrides` |
 | `cruise` | `params` of the cruise class; specs in its `fleet` and `environment`; its `overrides` |
 | `variant` | anything a [variant](variants.md) class sets (`params`, `overrides`, specs), wherever the class sits |
@@ -53,7 +53,7 @@ python3 -m lamss.mission show mbat --set platform.macrura.modem_id=5 --set warp=
 ```
 
 - A spec's keyword arguments override that component's, platform's or subsystem's parameters where it is listed.
-- `overrides` (on a fleet or cruise) and `--set` take **dotted keys**: a path into the mission dictionary, such as `platform.unicorn.subsystem.main.component.mission_manager.initial_deploy.x`. A key whose first part is not `cruise`, `fleet`, `environment` or `platform` is a cruise parameter, so `warp=20` is `cruise.warp=20`. A dotted key can also reach inside a dictionary parameter: `--set cruise.datum.lat=42.4`.
+- `overrides` and `--set` take **dotted keys**: a path into the mission dictionary, such as `platform.unicorn.subsystem.main.component.mission_manager.initial_deploy.x`. A key whose first part is not `cruise`, `fleet`, `environment` or `platform` is a cruise parameter, so `warp=20` is `cruise.warp=20`. A dotted key can also reach inside a dictionary parameter: `--set cruise.datum.lat=42.4`.
 - `--set` values are parsed as YAML: `3` is a number, `true` a boolean, `{lat: 1, lon: 2}` a dictionary, `ship` a string.
 - An override may only change a parameter that a lower layer defines. A typo is an error, with the known keys:
 
@@ -64,6 +64,13 @@ lamss mission: error: --set platform.macrura.modem_idd sets 'modem_idd' on platf
 
   A class's own `params` can add new parameters; only specs, `overrides` and `--set` are checked.
 - `overrides` keys for the environment are ignored in `run` mode, where there is none.
+- *This item written by Claude.* A platform's `overrides` are relative to the platform, so they apply to every use of it, under the name its fleet gives it. Keys for a subsystem the mode leaves out are ignored. `MacruraHydroMAN` hands navigation to HydroMAN with:
+
+  ```python
+  overrides = {"subsystem.main.component.frontseat.publish_nav": False,
+               "subsystem.main.component.mission_manager.navigating_with_hydroman": True,
+               "subsystem.nav.component.hydroman.model": MODEL}
+  ```
 
 ## `--explain`
 
