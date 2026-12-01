@@ -1,0 +1,34 @@
+// Copyright 2026 GobySoft, LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Records the DURIP towed array through the DM7820 board (minor number 0) into two-second files
+// under file_write_directory/DURIP_<UTC time>, announced in SONAR_DIR, SONAR_FILE_NUM and
+// SONAR_FILENAME for pLamssCBF. The array's heading and position from its compasses go to
+// DURIP_AEL_*, beside pLamssAEL's AEL_*. Needs the board: there is no simulation mode.
+
+ServerHost = localhost
+ServerPort = 9000
+Community  = sonar
+LatOrigin  = 42.358
+LongOrigin = -71.087
+
+ProcessConfig = iDurip
+{
+  common { app_tick: 10 comm_tick: 10 }
+
+  durip_config {
+    file_size: 2
+    file_size_units: SECONDS
+    file_write_directory: "/tmp"
+    gain: GAIN_0DB
+  }
+  frame_moos_var: "SONAR_FILE_NUM"
+  directory_moos_var: "SONAR_DIR"
+  heading_moos_var: "DURIP_AEL_HEADING"
+  pitch_moos_var: "DURIP_AEL_PITCH"
+  x_moos_var: "DURIP_AEL_X"
+  y_moos_var: "DURIP_AEL_Y"
+  ael_nav_var: "DURIP_AEL_NAV"
+  inline_array_offset: -38.8
+  nas_averaging_window_length: 1
+}
