@@ -27,6 +27,7 @@ from typing import Any, Iterable, Optional, Sequence
 import jinja2
 import yaml
 
+from .. import style
 from .concept import Component, Platform, Process, Subsystem
 from .errors import MissionError
 from .resolve import Mission
@@ -178,6 +179,14 @@ def select(mission: Mission, platforms: Sequence[str] = (), subsystems: Sequence
     if not out:
         raise MissionError("the --platform and --subsystem selection matches no subsystem")
     return out
+
+
+def print_links(selected: Sequence[Selected]) -> None:
+    for sel in selected:
+        for component in sel.subsystem.components:
+            where = style.note(f"{sel.platform.name}/{sel.subsystem.name}")
+            for label, url in component.links().items():
+                print(f"  {label + ':':<8} {style.command(url)}  {where}", flush=True)
 
 
 def proto_libraries(root: Path, prefix: Path, toolboxes: Iterable[str]) -> list[str]:
