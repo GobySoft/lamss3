@@ -90,7 +90,7 @@ def test_generate_explain(checkout, capsys):
 
 
 def test_undefined_template_variable_is_an_error(checkout, capsys):
-    template = checkout / "core" / "missions" / "templates" / "daemon.cfg.j2"
+    template = checkout / "core" / "missions" / "component" / "daemon" / "daemon.cfg.j2"
     lines = template.read_text().count("\n") + 1
     template.write_text(template.read_text() + "{{ component.daemon.missing }}\n")
     assert main(["generate", "harbor"]) == 1
@@ -113,7 +113,7 @@ def test_cruise_directory_templates_override(checkout):
 
 
 def test_missing_template(checkout, capsys):
-    (checkout / "core" / "missions" / "templates" / "daemon.cfg.j2").unlink()
+    (checkout / "core" / "missions" / "component" / "daemon" / "daemon.cfg.j2").unlink()
     assert main(["generate", "harbor"]) == 1
     assert "template daemon.cfg.j2 not found" in capsys.readouterr().err
 
