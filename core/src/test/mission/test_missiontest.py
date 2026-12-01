@@ -45,10 +45,14 @@ def test_free_port_base_skips_ports_in_use():
 
 
 @needs_goby
-def test_pass_with_generated_endpoints_and_defines(checkout, tmp_path):
+def test_pass_with_generated_endpoints_and_defines(checkout, tmp_path, capsys):
     report = tmp_path / "report.json"
     assert main(["test", "pair", "--", "-o", "JSON", "--output_file", str(report)]) == 0
     assert json.loads(report.read_text())["result"] == "PASS"
+    # the mission's web page is printed before the test, as the mission itself prints it
+    web = [line.strip() for line in capsys.readouterr().out.splitlines() if line.strip().startswith("web:")]
+    log = next((checkout / "core/missions/run/pair_test/goby_test").rglob("mission_*.log")).read_text()
+    assert len(web) == 1 and web[0] in log
     include = yaml.safe_load((checkout / "core/missions/build/pair_test/test/mission.yml").read_text())
     assert [e["name"] for e in include["endpoint"]] == ["alpha_main", "beta_main"]
     assert include["fixture"][0]["ready"]["output_regex"] == [missiontest.READY]
