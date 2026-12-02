@@ -324,6 +324,31 @@ def test_optional_component_is_used_when_present(tree):
     assert not m.notes
 
 
+OPTIONAL_WITH_OVERRIDES = {"extra/missions/platform/topside/station/station.py": """
+    from missions.platform.topside import Topside
+    class Station(Topside):
+        components = replace(Topside.components, optional("viewer"), optional("viewer", zoom=3))
+    """, "extra/missions/fleet/pair/pair.py": """
+    from missions.platform.auv.glider import Glider
+    from missions.platform.topside.station import Station
+    class Pair(Fleet):
+        platforms = [Station("topside"), Glider(modem_id=2)]
+    """}
+
+
+def test_optional_component_takes_overrides_when_present(tree):
+    m = resolve(tree({**OPTIONAL_WITH_OVERRIDES,
+                      "extra/missions/component/viewer/viewer.py": "class Viewer(Component):\n    params = {'zoom': 12}\n"}),
+                "trial")
+    viewer = next(c for c in m.platform("topside").resolved_subsystems[0].components if c.name == "viewer")
+    assert viewer.params["zoom"] == 3
+
+
+def test_optional_component_with_overrides_is_left_out_when_absent(tree):
+    m = resolve(tree(OPTIONAL_WITH_OVERRIDES), "trial")
+    assert any("optional component 'viewer' left out" in n for n in m.notes)
+
+
 def test_missing_requirement(tree):
     registry = tree({"extra/missions/platform/auv/glider/glider.py": """
         from missions.platform.auv import Auv

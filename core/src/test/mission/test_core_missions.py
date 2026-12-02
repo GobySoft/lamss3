@@ -142,3 +142,12 @@ def test_marine_viewer_auto_is_for_topsides_only(monkeypatch):
     assert viewer.marine_viewer()
     viewer.platform.params["type"] = "auv"
     assert not viewer.marine_viewer()
+
+
+def test_viewer_loads_liaison_plugins(tmp_path):
+    key = "platform.topside.subsystem.main.component.viewer.liaison_plugins"
+    out = write(resolve(registry("gui"), "example", sets=[(key, ["liba.so", "libb.so"])]), tmp_path / "a")
+    assert 'GOBY_LIAISON_PLUGINS="liba.so:libb.so"' in out[Path("topside/main/supervisord.conf")]
+    assert "export GOBY_LIAISON_PLUGINS=liba.so:libb.so" in out[Path("topside/main/env.sh")]
+    out = write(resolve(registry("gui"), "example"), tmp_path / "b")
+    assert "GOBY_LIAISON_PLUGINS" not in out[Path("topside/main/supervisord.conf")]
