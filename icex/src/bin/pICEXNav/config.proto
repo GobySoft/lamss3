@@ -1,0 +1,24 @@
+// Copyright 2026 GobySoft, LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+
+package lamss.icex;
+
+message ICEXNavConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1;
+
+    required int32 modem_id = 2
+        [(goby.field).description =
+             "This vehicle's modem ID: TrackingResults for others are ignored"];
+
+    optional double nav_buffer_seconds = 3 [
+        default = 600,
+        (goby.field).description =
+            "How much of HydroMAN's solution to keep, to find where it put the vehicle when it transmitted"
+    ];
+}
