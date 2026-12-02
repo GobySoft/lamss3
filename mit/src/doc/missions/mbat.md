@@ -30,6 +30,34 @@ lm m stop mbat
 
 `lm m sim mbat ci` runs the same cruise twice as fast.
 
+### On the vehicles
+
+*This section written by Claude*
+
+`lm m run` generates and starts one platform's subsystems on the machine it runs on; nothing runs in simulation:
+
+```sh
+lm m run mbat --platform resolution
+lm m run mbat --platform macrura \
+  --set platform.macrura.subsystem.main.component.frontseat.huxley_address=<vehicle computer>
+```
+
+On a vehicle's own computer, put the platform and that setting in `.lamss/node.yml` instead ([This machine's settings](../../../../docs/missions/parameters.md#this-machines-settings)), and `lm m run mbat` needs nothing more:
+
+```yaml
+platform: macrura
+run:
+  platform_settings:
+    subsystem.main.component.frontseat.huxley_address: <vehicle computer>
+```
+
+- **acomms**: each platform's WHOI Micro-Modem (`micromodem`): resolution's on `/dev/ttyUSB0`, with the modem's GPS clock, macrura's on `/dev/ttyUSB3` and unicorn's on `/dev/tty.modem`, the ports of the old configurations. `--set platform.<name>.subsystem.main.component.acomms.serial_port=...` changes one.
+- **frontseat**: iFrontSeat_bluefin connects to the Huxley server at the address you give, port 29500.
+- **sonar**: iDurip records the array ([`durip`](../../../../sonar/src/doc/missions/components.md#durip)).
+- The simulation subsystems (`frontseat_sim`, `sensor_sim`) are left out, and so are the cruise's and fleet's overrides of them.
+
+Not yet tested on a vehicle.
+
 ## Test
 
 ```sh

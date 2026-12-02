@@ -10,12 +10,12 @@ ProcessConfig = iFrontSeat
     status_period: 5
     exit_on_error: false
     [goby.middleware.frontseat.protobuf.bluefin_config] {
-      huxley_tcp_address: {{ fs.huxley_address | pb_string }}
+      huxley_tcp_address: {{ fs.huxley_address | required("set huxley_address, the vehicle computer's address (--set platform." ~ platform.name ~ ".subsystem." ~ subsystem.name ~ ".component.frontseat.huxley_address=...)") | pb_string }}
       huxley_tcp_port: {{ fs.huxley_port }}
       extra_bplog: "CMA"
       extra_bplog: "CPS"
       extra_bplog: "CPR"
-      accepting_commands_hook: BFMSC_TRIGGER
+      accepting_commands_hook: {{ fs.accepting_commands_hook }}
     }
   }
   moos_var {

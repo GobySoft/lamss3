@@ -22,6 +22,7 @@ Later layers override earlier ones; within one kind, later layers override earli
 | `fleet` | `params` of the fleet class; specs in its `platforms` (`Macrura(topside="resolution")`); its `overrides` |
 | `cruise` | `params` of the cruise class; specs in its `fleet` and `environment`; its `overrides` |
 | `variant` | anything a [variant](variants.md) class sets (`params`, `overrides`, specs), wherever the class sits |
+| `node` | this machine's settings in `.lamss/node.yml` (see [below](#this-machines-settings)) |
 | `set` | `--set key=value` on the command line |
 
 So a value set by a variant beats one from the cruise's `overrides` even when the variant is of a platform, and `--set` beats everything.
@@ -71,6 +72,26 @@ lamss mission: error: --set platform.macrura.modem_idd sets 'modem_idd' on platf
                "subsystem.main.component.mission_manager.navigating_with_hydroman": True,
                "subsystem.nav.component.hydroman.model": MODEL}
   ```
+
+## This machine's settings
+
+*This section written by Claude*
+
+`.lamss/node.yml`, which git does not track, holds what this machine would otherwise give with `--set` every time, such as a vehicle computer's address. Its settings are under `sim:` and `run:`, so a vehicle's real addresses never reach a simulation. The keys are those `--set` takes, dotted or nested:
+
+```yaml
+platform: macrura
+run:
+  platform_settings:
+    subsystem.main.component.frontseat.huxley_address: <vehicle computer>
+  platform.resolution.subsystem.main.component.acomms.serial_port: /dev/ttyUSB2
+```
+
+- `platform:` names the platform this machine runs. At run time it is the default for `--platform`, so `lm m run mbat` on Macrura's computer starts Macrura; a `--platform` given on the command line still wins, and simulation ignores it.
+- `platform_settings:` keys are relative to that platform, as a platform's `overrides` are; `platform.macrura.` is put in front of each.
+
+- They form the `node` layer, below `--set`, so the command line still wins; `--explain` names `.lamss/node.yml` as their source.
+- A key for a platform that is not in the cruise, or for a subsystem the mode leaves out, is skipped, so one file serves every cruise a machine runs. Any other unknown key is an error, as with `--set`.
 
 ## `--explain`
 

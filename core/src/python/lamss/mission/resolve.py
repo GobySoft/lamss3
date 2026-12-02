@@ -17,7 +17,7 @@ from typing import Any, Iterable, Optional, Sequence
 
 import yaml
 
-from .concept import (MODES, Component, Concept, Cruise, Environment, Fleet, OptionalRef, Platform,
+from .concept import (MODES, Component, Concept, Cruise, Environment, Fleet, ModeChoice, OptionalRef, Platform,
                       Subsystem, spec_class)
 from .errors import MissionError
 from .location import Location, Ref, class_location, locate, method_location
@@ -410,15 +410,20 @@ class _Resolver:
         return mission
 
     def left_out_by_mode(self, cls: type, key: str) -> bool:
-        """A platform override for a subsystem that this mode leaves out applies to nothing."""
+        """An override (relative to the platform) for a subsystem that this mode leaves out applies to nothing."""
         parts = key.split(".")
         if parts[0] != "subsystem" or len(parts) < 2:
             return False
         return any(s._spec_name == parts[1] and s._spec_mode not in (None, self.mode) for s in cls.subsystems)
 
     def route_layer(self, mission: Mission, kind: str, owner: type, overrides: dict[str, Any]) -> None:
+        platforms = {p.name: p for p in mission.platforms}
         for key, value in overrides.items():
-            if key.split(".")[0] == "environment" and mission.environment is None:
+            parts = key.split(".")
+            if parts[0] == "environment" and mission.environment is None:
+                continue
+            if (parts[0] == "platform" and len(parts) > 2 and parts[1] in platforms
+                    and self.left_out_by_mode(type(platforms[parts[1]]), ".".join(parts[2:]))):
                 continue
             node, param = mission.route(key)
             self.params[node].add(kind, f"{owner.__name__}.overrides", {param: value}, dotted=True,
@@ -469,6 +474,10 @@ class _Resolver:
         where = subsystem.path
         out: list[Component] = []
         for entry, origin in entries:
+            if isinstance(entry, ModeChoice):
+                entry = entry.for_mode(self.mode)
+                if entry is None:
+                    continue
             cls = self.lookup(entry, Component, where)
             if cls is None or (cls.sim_only and self.mode != "sim") or (cls.run_only and self.mode != "run"):
                 continue
@@ -545,10 +554,24 @@ def _allocate_ports(mission: Mission) -> None:
 
 
 def resolve(registry: Registry, cruise: str, variant: Optional[str] = None, mode: str = "sim",
-            sets: Iterable[str | tuple[str, Any]] = ()) -> Mission:
-    """The resolved mission for `cruise` with `variant` applied and `sets` (key=value) on top."""
+            sets: Iterable[str | tuple[str, Any]] = (), node: Optional[dict[str, Any]] = None) -> Mission:
+    """The resolved mission for `cruise` with `variant` applied, this machine's `node` settings
+    (dotted keys, from `.lamss/node.yml`) and then `sets` (key=value) on top."""
     resolver = _Resolver(registry, mode, variant)
     mission = resolver.resolve(cruise)
+    platforms = {p.name: p for p in mission.platforms}
+    for key, value in (node or {}).items():
+        parts = key.split(".")
+        # one machine's file may name platforms of other cruises, and subsystems of the other mode
+        if parts[0] == "platform" and len(parts) > 1 and (
+                parts[1] not in platforms
+                or resolver.left_out_by_mode(type(platforms[parts[1]]), ".".join(parts[2:]))):
+            continue
+        if parts[0] == "environment" and mission.environment is None:
+            continue
+        where, param = mission.route(key)
+        mission.params[where].add("node", f".lamss/node.yml {key}", {param: value}, dotted=True,
+                                  strict=True)
     overrides: dict[str, Any] = {}
     for s in sets:
         key, value = parse_set(s) if isinstance(s, str) else s

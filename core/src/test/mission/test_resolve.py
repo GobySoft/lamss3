@@ -541,3 +541,77 @@ def test_plugs_configure_the_processes():
     assert on["pTrack"].autorestart is True
     sonar.params = {"quiet": True}
     assert [p.name for p in sonar.active_processes()] == ["pBeam", "goby_sonar", "cleaner"]
+
+
+MODEM = {"extra/missions/component/acomms/modem/modem.py": """
+    from missions.component.acomms import Acomms
+    class Modem(Acomms):
+        params = {"driver": "modem", "port": None}
+    """}
+
+
+def by_mode_glider(components: str) -> dict:
+    return {**MODEM, "extra/missions/platform/auv/glider/glider.py": f"""
+        from missions.platform.auv import Auv
+        from missions.component.acomms.udp import Udp
+        from missions.component.acomms.modem import Modem
+        from missions.component.health import Health
+        from missions.component.sim_only_thing import SimOnlyThing
+        class Glider(Auv):
+            params = {{"max_depth": 200, "speed": 0.3}}
+            components = Auv.components + [Health, SimOnlyThing] + {components}
+        """}
+
+
+def acomms(mission):
+    return next(c for c in mission.platform("glider").resolved_subsystems[0].components if c.name == "acomms")
+
+
+def test_by_mode_picks_each_modes_component(tree):
+    registry = tree(by_mode_glider('[by_mode(sim=Udp, run=Modem(port="/dev/m"))]'))
+    assert type(acomms(resolve(registry, "trial"))).__name__ == "Udp"
+    run = acomms(resolve(registry, "trial", mode="run"))
+    assert type(run).__name__ == "Modem" and run.params["port"] == "/dev/m"
+
+
+def test_by_mode_with_one_mode_leaves_the_other_out(tree):
+    registry = tree(by_mode_glider("[by_mode(run=Modem)]"))
+    assert "acomms" not in [c.name for c in resolve(registry, "trial").platform("glider").resolved_subsystems[0].components]
+    with pytest.raises(MissionError, match="by_mode needs sim, run or both"):
+        tree(by_mode_glider("[by_mode()]"))
+
+
+def test_replace_inside_by_mode_changes_only_that_mode(tree):
+    registry = tree({**by_mode_glider("[by_mode(sim=Udp, run=Modem)]"),
+                     "extra/missions/platform/auv/glider/glider_ported.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.acomms.modem import Modem
+        @variant("ported")
+        class GliderPorted(Glider):
+            components = replace(Glider.components, Modem, Modem(port="/dev/p"))
+        """})
+    assert type(acomms(resolve(registry, "trial", "ported"))).__name__ == "Udp"
+    assert acomms(resolve(registry, "trial", "ported", mode="run")).params["port"] == "/dev/p"
+
+
+def test_fleet_overrides_skip_subsystems_the_mode_leaves_out(tree):
+    registry = tree({
+        "extra/missions/platform/auv/glider/glider.py": """
+            from missions.platform.auv import Auv
+            from missions.component.interprocess import Interprocess
+            from missions.component.health import Health
+            from missions.component.sim_only_thing import SimOnlyThing
+            class Glider(Auv):
+                params = {"max_depth": 200, "speed": 0.3}
+                components = Auv.components + [Health, SimOnlyThing]
+                subsystems = Auv.subsystems + [Subsystem("sim", [Interprocess, Health], mode="sim")]
+            """,
+        "extra/missions/fleet/pair/pair.py": """
+            from missions.platform.topside import Topside
+            from missions.platform.auv.glider import Glider
+            class Pair(Fleet):
+                platforms = [Topside, Glider]
+                overrides = {"platform.glider.subsystem.sim.component.health.interval": 5}
+            """})
+    assert resolve(registry, "trial").to_dict()["platform"]["glider"]["subsystem"]["sim"]["component"]["health"]["interval"] == 5
+    assert "sim" not in resolve(registry, "trial", mode="run").to_dict()["platform"]["glider"]["subsystem"]

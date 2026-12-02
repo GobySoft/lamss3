@@ -4,8 +4,9 @@
 simulation frontseat_sim stands in for the vehicle, and sensor_sim simulates the array and the
 targets it hears, linked to main by pMOOSLink. At run time iDurip records the array."""
 
-from lamss.mission import Subsystem, optional
+from lamss.mission import Subsystem, by_mode, optional
 
+from missions.component.acomms.micromodem import MicromodemAcomms
 from missions.component.acomms.udp import UdpAcomms
 from missions.component.auv_behaviors import AuvBehaviors
 from missions.component.durip import Durip
@@ -34,6 +35,7 @@ SENSOR_SIM = Subsystem("sensor_sim", SENSOR_SIM_COMPONENTS, mode="sim")
 
 
 class Bluefin21(Propellor):
-    components = Propellor.components + [BluefinFrontseat, UdpAcomms, AuvBehaviors, PassiveSonar]
+    components = Propellor.components + [BluefinFrontseat, by_mode(sim=UdpAcomms, run=MicromodemAcomms),
+                                          AuvBehaviors, PassiveSonar]
     run_components = Propellor.run_components + [Durip]
     subsystems = Propellor.subsystems + [Subsystem("frontseat_sim", FRONTSEAT_SIM, mode="sim"), SENSOR_SIM]

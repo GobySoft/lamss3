@@ -16,7 +16,7 @@ from typing import Any, Iterator, Mapping, Optional
 from .errors import MissionError
 from .location import Location, Ref, locate
 
-LAYER_KINDS = ("default", "platform", "fleet", "cruise", "variant", "set")
+LAYER_KINDS = ("default", "platform", "fleet", "cruise", "variant", "node", "set")
 
 
 @dataclass(frozen=True)

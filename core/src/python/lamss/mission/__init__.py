@@ -6,7 +6,7 @@ See core/src/doc/plan/claude/06-missions-framework.md.
 """
 
 from .concept import (Component, Concept, Cruise, Environment, Fleet, Platform, Process, Subsystem,
-                      optional, remove, replace)
+                      by_mode, optional, remove, replace)
 from .errors import MissionError, VariantConflict
 from .registry import Registry, Toolbox
 from .resolve import Mission, resolve
@@ -14,6 +14,6 @@ from .variant import variant
 
 __all__ = [
     "Component", "Concept", "Cruise", "Environment", "Fleet", "Mission", "MissionError", "Platform",
-    "Process", "Registry", "Subsystem", "Toolbox", "VariantConflict", "optional", "remove",
+    "Process", "Registry", "Subsystem", "Toolbox", "VariantConflict", "by_mode", "optional", "remove",
     "replace", "resolve", "variant",
 ]

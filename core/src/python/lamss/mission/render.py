@@ -85,8 +85,15 @@ def _socket_path_filter(directory: str, name: str) -> str:
     return str(socket_path(Path(directory), name))
 
 
+def _required_filter(value: Any, message: str) -> Any:
+    """`value`, or an error at render time, so that only the platforms being generated need it."""
+    if value is None:
+        raise MissionError(message)
+    return value
+
+
 FILTERS = {"pb_string": pb_string, "latlon": latlon, "utm": utm, "socket_path": _socket_path_filter,
-           "ocean_data": ocean_data_filter}
+           "ocean_data": ocean_data_filter, "required": _required_filter}
 
 
 def instance_name(cruise: str, variant: Optional[str], suffix: Optional[str] = None) -> str:
@@ -507,5 +514,6 @@ def _write(path: Path, text: str) -> Path:
 def generate(mission: Mission, layout: Layout, platforms: Sequence[str] = (),
              subsystems: Sequence[str] = ()) -> list[Path]:
     if mission.mode == "run" and not platforms:
-        raise MissionError("run needs --platform: a machine runs one platform's subsystems")
+        raise MissionError("run needs --platform (or platform: in .lamss/node.yml): "
+                           "a machine runs one platform's subsystems")
     return Renderer(mission, layout, select(mission, platforms, subsystems)).write()
