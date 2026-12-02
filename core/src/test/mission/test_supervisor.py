@@ -133,3 +133,19 @@ def test_web_page_has_the_same_address_every_launch(tmp_path):
     fixed = {**cruise, "supervisor": {"http_port": 9123, "http_address": "*"}}
     assert http_endpoint(fixed) == ("*", 9123)
     assert supervisor.record_http_url(layout, fixed).endswith(":9123/")
+
+
+def test_prepare_creates_the_short_socket_directory(tmp_path, monkeypatch):
+    """A subsystem's gobyd socket can be too long for its run directory, and so moves to the
+    short directory, while supervisord's own socket path is short enough to stay where it is:
+    prepare() must create the short directory anyway, or gobyd cannot bind."""
+    from lamss.mission import render
+    from lamss.mission.render import Layout
+
+    monkeypatch.setattr(render.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    layout = Layout(root=tmp_path, prefix=tmp_path, missions=tmp_path, instance="harbor")
+    assert layout.socket.parent == layout.run
+    long_socket = render.socket_path(layout.run / ("x" * 100), "gobyd")
+    assert long_socket.parent == render.short_socket_dir()
+    supervisor.prepare(layout, [])
+    assert long_socket.parent.is_dir()

@@ -2,8 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cmath>
+#include <functional>
+#include <iomanip>
+#include <limits>
+#include <map>
+#include <sstream>
+#include <thread>
 
+#include <MOOS/libMOOS/Comms/MOOSAsyncCommClient.h>
+#include <MOOS/libMOOS/Utils/MOOSUtilityFunctions.h>
 #include <boost/algorithm/string/case_conv.hpp>
+#include <boost/units/systems/si/frequency.hpp>
 
 #include <ivp/XYCircle.h>
 #include <ivp/XYSegList.h>
@@ -13,12 +22,16 @@
 #include "goby/middleware/marshalling/protobuf.h"
 #include "goby/middleware/protobuf/frontseat_data.pb.h"
 
-#include "goby/moos/middleware/moos_plugin_translator.h"
+#include "goby/moos/moos_protobuf_helpers.h"
 #include "goby/moos/moos_string.h"
 #include "goby/moos/moos_translator.h"
+#include "goby/moos/protobuf/goby_moos_app.pb.h"
+#include "goby/moos/protobuf/moos_gateway_config.pb.h"
 #include "goby/moos/protobuf/pAcommsHandler_config.pb.h"
-
+#include "goby/time/system_clock.h"
+#include "goby/time/types.h"
 #include "goby/zeromq/application/multi_thread.h"
+#include "goby/zeromq/application/simple_thread.h"
 
 #include "lamss/core/groups.h"
 #include "lamss/core/node_status.pb.h"
@@ -41,11 +54,95 @@ using namespace goby::util::logger;
 // ensure that liblamss_core_protobuf is linked in
 lamss::core::LAMSS_STATUS unused;
 
-class pAcommsHandlerMultiplexTranslation : public goby::moos::Translator
+using goby::apps::moos::protobuf::GobyMOOSGatewayConfig;
+
+// Like goby::moos::Translator, but it connects to the MOOSDB on its first loop() rather than in
+// its constructor, whose MOOS thread could register the triggers while the derived class's
+// constructor is still adding them to the map
+class Translator : public goby::zeromq::SimpleThread<GobyMOOSGatewayConfig>
 {
   public:
-    pAcommsHandlerMultiplexTranslation(const goby::apps::moos::protobuf::GobyMOOSGatewayConfig& cfg)
-        : goby::moos::Translator(cfg)
+    explicit Translator(const GobyMOOSGatewayConfig& cfg)
+        : goby::zeromq::SimpleThread<GobyMOOSGatewayConfig>(cfg, 10 * boost::units::si::hertz)
+    {
+        goby::moos::protobuf::GobyMOOSAppConfig moos_cfg;
+        if (cfg.moos().has_use_binary_protobuf())
+            moos_cfg.set_use_binary_protobuf(cfg.moos().use_binary_protobuf());
+        if (cfg.moos().moos_parser_technique())
+            moos_cfg.set_moos_parser_technique(cfg.moos().moos_parser_technique());
+        goby::moos::set_moos_technique(moos_cfg);
+
+        if (cfg.app().simulation().time().use_sim_time())
+            SetMOOSTimeWarp(cfg.app().simulation().time().warp_factor());
+    }
+
+  protected:
+    goby::zeromq::SimpleThread<GobyMOOSGatewayConfig>& goby() { return *this; }
+    CMOOSCommClient& comms() { return comms_; }
+
+    // constructors only: once connected, the MOOS thread reads the map
+    void add_trigger(const std::string& moos_var, std::function<void(const CMOOSMsg&)> func)
+    {
+        triggers_.emplace(moos_var, std::move(func));
+    }
+
+  private:
+    void loop() override
+    {
+        if (!started_)
+        {
+            started_ = true;
+            std::stringstream name;
+            name << "lamss::moos_gateway_plugin::" << std::this_thread::get_id();
+            comms_.SetOnConnectCallBack(&Translator::on_connect, this);
+            comms_.Run(cfg().moos().server(), cfg().moos().port(), name.str());
+        }
+
+        auto now = goby::time::SystemClock::now();
+        if (now > next_time_publish_)
+        {
+            // older MOOSDBs disconnect on time warp without regular comms
+            std::stringstream ss;
+            ss << std::setprecision(std::numeric_limits<double>::digits10)
+               << "moostime=" << MOOSTime()
+               << ",gobytime=" << goby::time::SystemClock::now<goby::time::SITime>().value();
+            comms_.Notify("GOBY_MOOS_TRANSLATOR_TIME", ss.str());
+            next_time_publish_ += std::chrono::seconds(1);
+        }
+
+        MOOSMSG_LIST moos_msgs;
+        comms_.Fetch(moos_msgs);
+        for (const CMOOSMsg& msg : moos_msgs)
+        {
+            auto it = triggers_.find(msg.GetKey());
+            if (it != triggers_.end())
+                it->second(msg);
+        }
+    }
+
+    static bool on_connect(void* translator)
+    {
+        auto* self = static_cast<Translator*>(translator);
+        for (const auto& trigger : self->triggers_) self->comms_.Register(trigger.first);
+        return true;
+    }
+
+    std::map<std::string, std::function<void(const CMOOSMsg&)>> triggers_;
+    goby::time::SystemClock::time_point next_time_publish_{goby::time::SystemClock::now()};
+    bool started_{false};
+    // last, so it is destroyed first and its threads stop before the triggers go
+    MOOS::MOOSAsyncCommClient comms_;
+};
+
+// LegacyNodeReport's MOOS form; goby::moos::MOOSTranslator would do the same, but each one
+// fills a process-wide algorithm table without a lock, as goby's coroner plugin does on its thread
+using KeyValuePairs = goby::moos::MOOSTranslation<
+    goby::moos::protobuf::TranslatorEntry::TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS>;
+
+class pAcommsHandlerMultiplexTranslation : public Translator
+{
+  public:
+    pAcommsHandlerMultiplexTranslation(const GobyMOOSGatewayConfig& cfg) : Translator(cfg)
     {
         this->goby()
             .interprocess()
@@ -62,10 +159,10 @@ class pAcommsHandlerMultiplexTranslation : public goby::moos::Translator
                         cfg.GetExtension(lamss::core::goby_gateway_config).multiplex_moos_var(),
                         serialized, is_binary, goby::moos::moos_technique,
                         msg->GetDescriptor()->full_name());
-                    moos().comms().Post(moos_msg);
+                    comms().Post(moos_msg);
                 });
 
-        this->moos().add_trigger(
+        add_trigger(
             "ACOMMS_ACK_ORIGINAL",
             [&](const CMOOSMsg& msg)
             {
@@ -80,7 +177,7 @@ class pAcommsHandlerMultiplexTranslation : public goby::moos::Translator
                     pb_msg);
             });
 
-        this->moos().add_trigger(
+        add_trigger(
             "ACOMMS_EXPIRE",
             [&](const CMOOSMsg& msg)
             {
@@ -94,7 +191,7 @@ class pAcommsHandlerMultiplexTranslation : public goby::moos::Translator
                 this->goby().interprocess().publish<lamss::core::groups::acomms_expire>(pb_msg);
             });
 
-        this->moos().add_trigger(
+        add_trigger(
             "ACOMMS_MAC_SLOT_START",
             [&](const CMOOSMsg& msg)
             {
@@ -109,7 +206,7 @@ class pAcommsHandlerMultiplexTranslation : public goby::moos::Translator
                     pb_msg);
             });
 
-        this->moos().add_trigger(
+        add_trigger(
             "HYDROMAN_HEALTH_IN",
             [&](const CMOOSMsg& msg)
             {
@@ -138,20 +235,19 @@ class pAcommsHandlerMultiplexTranslation : public goby::moos::Translator
                         (message.msg().raw().substr(talker_start_pos, talker_size) == "RMC" ||
                          message.msg().raw().substr(talker_start_pos, talker_size) == "GGA"))
                     {
-                        this->moos().comms().Notify(
-                            boost::to_upper_copy(message.name()) + "_GPS_IN", message.msg().raw());
+                        comms().Notify(boost::to_upper_copy(message.name()) + "_GPS_IN",
+                                       message.msg().raw());
                     }
                 });
     }
 };
 
-class NavStatusTranslation : public goby::moos::Translator
+class NavStatusTranslation : public Translator
 {
   public:
-    NavStatusTranslation(const goby::apps::moos::protobuf::GobyMOOSGatewayConfig& cfg)
-        : goby::moos::Translator(cfg)
+    NavStatusTranslation(const GobyMOOSGatewayConfig& cfg) : Translator(cfg)
     {
-        this->moos().add_trigger(
+        add_trigger(
             "LAMSS_STATUS_IN",
             [&](const CMOOSMsg& msg)
             {
@@ -167,63 +263,49 @@ class NavStatusTranslation : public goby::moos::Translator
     }
 };
 
-class NodeReportTranslation : public goby::moos::Translator
+class NodeReportTranslation : public Translator
 {
   public:
-    NodeReportTranslation(const goby::apps::moos::protobuf::GobyMOOSGatewayConfig& cfg)
-        : goby::moos::Translator(cfg)
+    NodeReportTranslation(const GobyMOOSGatewayConfig& cfg) : Translator(cfg)
     {
-        {
-            goby::moos::protobuf::TranslatorEntry entry;
-            entry.set_protobuf_name(lamss::core::LegacyNodeReport::descriptor()->full_name());
-            auto& create = *entry.add_create();
-            create.set_technique(goby::moos::protobuf::TranslatorEntry::
-                                     TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS);
-            create.set_moos_var("NODE_REPORT");
-            auto& publish = *entry.add_publish();
-            publish.set_technique(goby::moos::protobuf::TranslatorEntry::
-                                      TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS);
-            publish.set_moos_var("NODE_REPORT");
-            translator_.add_entry(entry);
-        }
+        add_trigger("NODE_REPORT",
+                    [this](const CMOOSMsg& moos_msg)
+                    {
+                        auto nr = std::make_shared<lamss::core::LegacyNodeReport>();
+                        KeyValuePairs::parse(moos_msg.GetString(), nr.get());
 
-        this->moos().add_trigger(
-            "NODE_REPORT",
-            [&](const CMOOSMsg& moos_msg)
-            {
-                std::map<std::string, CMOOSMsg> moos_msgs = {{moos_msg.GetKey(), moos_msg}};
-                auto pb_msg =
-                    translator_.moos_to_protobuf<std::shared_ptr<google::protobuf::Message>>(
-                        moos_msgs, lamss::core::LegacyNodeReport::descriptor()->full_name());
+                        if (nr->has_time() && !nr->has_utc_time())
+                            nr->set_utc_time(nr->time());
+                        else if (nr->has_utc_time() && !nr->has_time())
+                            nr->set_time(nr->utc_time());
+                        // pNodeReporter writes DEP rather than DEPTH
+                        double depth;
+                        if (!nr->has_depth() &&
+                            goby::moos::val_from_string(depth, moos_msg.GetString(), "DEP"))
+                            nr->set_depth(depth);
 
-                auto nr = std::dynamic_pointer_cast<lamss::core::LegacyNodeReport>(pb_msg);
-                if (nr->has_time() && !nr->has_utc_time())
-                    nr->set_utc_time(nr->time());
-                else if (nr->has_utc_time() && !nr->has_time())
-                    nr->set_time(nr->utc_time());
-                // pNodeReporter writes DEP rather than DEPTH
-                double depth;
-                if (!nr->has_depth() &&
-                    goby::moos::val_from_string(depth, moos_msg.GetString(), "DEP"))
-                    nr->set_depth(depth);
-
-                this->goby().interprocess().publish<lamss::core::groups::node_report>(nr);
-                if (nr->has_lat() && nr->has_lon() && std::isfinite(nr->lat()) &&
-                    std::isfinite(nr->lon()))
-                    this->goby()
-                        .interprocess()
-                        .publish<goby::middleware::frontseat::groups::node_status>(
-                            node_status(*nr));
-            });
+                        this->goby().interprocess().publish<lamss::core::groups::node_report>(nr);
+                        if (nr->has_lat() && nr->has_lon() && std::isfinite(nr->lat()) &&
+                            std::isfinite(nr->lon()))
+                            this->goby()
+                                .interprocess()
+                                .publish<goby::middleware::frontseat::groups::node_status>(
+                                    node_status(*nr));
+                    });
 
         this->goby()
             .interprocess()
             .subscribe<lamss::core::groups::node_report_out, lamss::core::LegacyNodeReport>(
                 [this](const lamss::core::LegacyNodeReport& nr)
                 {
-                    std::multimap<std::string, CMOOSMsg> moos_msgs =
-                        translator_.protobuf_to_moos(nr);
-                    for (auto moos_msg_p : moos_msgs) this->moos().comms().Post(moos_msg_p.second);
+                    std::string serialized;
+                    KeyValuePairs::serialize(&serialized, nr);
+                    CMOOSMsg moos_msg = goby::moos::MOOSTranslator::make_moos_msg(
+                        "NODE_REPORT", serialized, false,
+                        goby::moos::protobuf::TranslatorEntry::
+                            TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS,
+                        nr.GetDescriptor()->full_name());
+                    comms().Post(moos_msg);
                 });
     }
 
@@ -255,15 +337,12 @@ class NodeReportTranslation : public goby::moos::Translator
         status.mutable_speed()->set_over_ground(nr.spd());
         return status;
     }
-
-    goby::moos::MOOSTranslator translator_;
 };
 
-class ViewGeometryTranslation : public goby::moos::Translator
+class ViewGeometryTranslation : public Translator
 {
   public:
-    ViewGeometryTranslation(const goby::apps::moos::protobuf::GobyMOOSGatewayConfig& cfg)
-        : goby::moos::Translator(cfg)
+    ViewGeometryTranslation(const GobyMOOSGatewayConfig& cfg) : Translator(cfg)
     {
         this->goby()
             .interprocess()
@@ -275,7 +354,7 @@ class ViewGeometryTranslation : public goby::moos::Translator
 
                     if (circle.has_label())
                         ivp_circle.set_label(circle.label());
-                    this->moos().comms().Notify("VIEW_CIRCLE", ivp_circle.get_spec());
+                    comms().Notify("VIEW_CIRCLE", ivp_circle.get_spec());
                 });
 
         this->goby()
@@ -304,20 +383,19 @@ class ViewGeometryTranslation : public goby::moos::Translator
 
                     if (seglist.has_label())
                         ivp_seglist.set_label(seglist.label());
-                    this->moos().comms().Notify("VIEW_SEGLIST", ivp_seglist.get_spec());
+                    comms().Notify("VIEW_SEGLIST", ivp_seglist.get_spec());
 
-                    this->moos().comms().Notify("OLD_VIEW_POLYGON", old_view_polygon.str());
+                    comms().Notify("OLD_VIEW_POLYGON", old_view_polygon.str());
                 });
     }
 };
 
 #ifdef LAMSS_HAS_GOBY_MAP
 // Drawing variables to goby.middleware.protobuf.map.Feature, for goby_liaison's map
-class MapFeatureTranslation : public goby::moos::Translator
+class MapFeatureTranslation : public Translator
 {
   public:
-    MapFeatureTranslation(const goby::apps::moos::protobuf::GobyMOOSGatewayConfig& cfg)
-        : goby::moos::Translator(cfg)
+    explicit MapFeatureTranslation(const GobyMOOSGatewayConfig& cfg) : Translator(cfg)
     {
         using namespace lamss::core::map;
         add("OLD_VIEW_POINT", from_old_view_point);
@@ -332,20 +410,20 @@ class MapFeatureTranslation : public goby::moos::Translator
   private:
     template <typename Convert> void add(const std::string& moos_var, Convert convert)
     {
-        this->moos().add_trigger(
-            moos_var,
-            [this, moos_var, convert](const CMOOSMsg& msg)
-            {
-                auto feature = convert(msg.GetString());
-                if (!feature)
-                {
-                    goby::glog.is_warn() && goby::glog << "No map feature from " << moos_var << ": "
-                                                       << msg.GetString() << std::endl;
-                    return;
-                }
-                this->goby().interprocess().publish<goby::middleware::map::groups::feature>(
-                    *feature);
-            });
+        add_trigger(moos_var,
+                    [this, moos_var, convert](const CMOOSMsg& msg)
+                    {
+                        auto feature = convert(msg.GetString());
+                        if (!feature)
+                        {
+                            goby::glog.is_warn() && goby::glog << "No map feature from " << moos_var
+                                                               << ": " << msg.GetString()
+                                                               << std::endl;
+                            return;
+                        }
+                        this->goby().interprocess().publish<goby::middleware::map::groups::feature>(
+                            *feature);
+                    });
     }
 };
 #endif
