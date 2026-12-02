@@ -1,9 +1,11 @@
 // Copyright 2020-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+syntax = "proto2";
+
 import "goby/zeromq/protobuf/liaison_config.proto";
 
-package lamss.icex.protobuf;
+package lamss.icex;
 
 message ICEXAcommsConfig
 {

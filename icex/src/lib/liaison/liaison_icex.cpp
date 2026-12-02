@@ -1,37 +1,36 @@
 // Copyright 2020-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <cmath>
 #include <numeric>
 #include <sstream>
 
-#include <Wt/Chart/WCartesianChart>
-#include <Wt/Chart/WDataSeries>
-#include <Wt/Utils>
-#include <Wt/WBreak>
-#include <Wt/WCheckBox>
-#include <Wt/WColor>
-#include <Wt/WComboBox>
-#include <Wt/WContainerWidget>
-#include <Wt/WDialog>
-#include <Wt/WDoubleSpinBox>
-#include <Wt/WFont>
-#include <Wt/WGroupBox>
-#include <Wt/WLabel>
-#include <Wt/WLineEdit>
-#include <Wt/WPanel>
-#include <Wt/WPushButton>
-#include <Wt/WStandardItem>
-#include <Wt/WStandardItemModel>
-#include <Wt/WTable>
+#include <Wt/Chart/WCartesianChart.h>
+#include <Wt/Chart/WDataSeries.h>
+#include <Wt/Utils.h>
+#include <Wt/WBreak.h>
+#include <Wt/WCheckBox.h>
+#include <Wt/WColor.h>
+#include <Wt/WComboBox.h>
+#include <Wt/WContainerWidget.h>
+#include <Wt/WDialog.h>
+#include <Wt/WDoubleSpinBox.h>
+#include <Wt/WFont.h>
+#include <Wt/WGroupBox.h>
+#include <Wt/WLabel.h>
+#include <Wt/WLineEdit.h>
+#include <Wt/WPanel.h>
+#include <Wt/WPushButton.h>
+#include <Wt/WStandardItem.h>
+#include <Wt/WStandardItemModel.h>
+#include <Wt/WTable.h>
+#include <Wt/WText.h>
 
 #include "dccl/dynamic_protobuf_manager.h"
 #include "goby/time/legacy.h"
 #include "goby/util/as.h"
 
-#include "goby/middleware/marshalling/cstr.h"
-
 #include "goby/acomms/protobuf/mm_driver.pb.h"
-#include "goby/moos/moos_protobuf_helpers.h"
 
 #include "liaison_icex.h"
 
@@ -44,9 +43,9 @@ using goby::glog;
 using namespace Wt;
 
 lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
-    const goby::apps::zeromq::protobuf::LiaisonConfig& cfg, Wt::WContainerWidget* parent)
+    const goby::apps::zeromq::protobuf::LiaisonConfig& cfg)
     : goby::zeromq::LiaisonContainerWithComms<LiaisonICEXAcomms, ICEXAcommsCommsThread>(cfg),
-      cfg_(cfg.GetExtension(protobuf::acomms_config)),
+      cfg_(cfg.GetExtension(acomms_config)),
       have_acomms_config_(false),
       driver_rx_(RX),
       driver_tx_(TX),
@@ -60,89 +59,85 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
         [=]()
         {
             std::string request("Request");
-            goby_thread()->interprocess().publish<lamss::groups::acomms_config_request>(request);
+            goby_thread()->interprocess().publish<groups::acomms_config_request>(request);
         });
 
-    timer_.setInterval(1 / cfg.update_freq() * 1.0e3);
-    timer_.timeout().connect(this, &LiaisonICEXAcomms::loop);
+    timer_.setInterval(std::chrono::milliseconds(static_cast<long>(1 / cfg.update_freq() * 1.0e3)));
+    timer_.timeout().connect([this](const WMouseEvent&) { loop(); });
 
-    WPanel* dccl_panel = new Wt::WPanel(this);
+    WPanel* dccl_panel = addNew<WPanel>();
     dccl_panel->setTitle("DCCL");
     dccl_panel->setCollapsible(true);
     dccl_panel->setCollapsed(cfg_.minimize_dccl());
 
-    WContainerWidget* dccl_box = new Wt::WContainerWidget();
-    dccl_panel->setCentralWidget(dccl_box);
-    new WLabel("Message: ", dccl_box);
-    dccl_combo_ = new WComboBox(dccl_box);
+    WContainerWidget* dccl_box = dccl_panel->setCentralWidget(std::make_unique<WContainerWidget>());
+    dccl_box->addNew<WLabel>("Message: ");
+    dccl_combo_ = dccl_box->addNew<WComboBox>();
 
     dccl_combo_->addItem("(Choose a message)");
 
-    dccl_combo_->sactivated().connect(this, &LiaisonICEXAcomms::dccl_select);
+    dccl_combo_->sactivated().connect([this](WString msg) { dccl_select(msg); });
 
-    dccl_message_ = new WPushButton("Show .proto", dccl_box);
-    dccl_message_->clicked().connect(this, &LiaisonICEXAcomms::dccl_message);
+    dccl_message_ = dccl_box->addNew<WPushButton>("Show .proto");
+    dccl_message_->clicked().connect([this](const WMouseEvent&) { dccl_message(); });
 
-    dccl_analyze_ = new WPushButton("Analyze", dccl_box);
-    dccl_analyze_->clicked().connect(this, &LiaisonICEXAcomms::dccl_analyze);
+    dccl_analyze_ = dccl_box->addNew<WPushButton>("Analyze");
+    dccl_analyze_->clicked().connect([this](const WMouseEvent&) { dccl_analyze(); });
 
-    new WBreak(dccl_box);
+    dccl_box->addNew<WBreak>();
 
-    dccl_message_text_ = new WText("", dccl_box);
+    dccl_message_text_ = dccl_box->addNew<WText>("");
     dccl_message_text_->hide();
 
-    new WBreak(dccl_box);
+    dccl_box->addNew<WBreak>();
 
-    dccl_analyze_text_ = new WText("", dccl_box);
+    dccl_analyze_text_ = dccl_box->addNew<WText>("");
     dccl_analyze_text_->hide();
 
-    WPanel* queue_panel = new Wt::WPanel(this);
+    WPanel* queue_panel = addNew<WPanel>();
     queue_panel->setTitle("Queue");
     queue_panel->setCollapsible(true);
-    WContainerWidget* queue_box = new Wt::WContainerWidget();
-    queue_panel->setCentralWidget(queue_box);
+    WContainerWidget* queue_box =
+        queue_panel->setCentralWidget(std::make_unique<WContainerWidget>());
     queue_panel->setCollapsed(cfg_.minimize_queue());
 
-    queue_table_ = new Wt::WTable(queue_box);
+    queue_table_ = queue_box->addNew<WTable>();
     queue_table_->setStyleClass("basic_small");
     queue_table_->setHeaderCount(1);
-    queue_table_->elementAt(0, 0)->addWidget(new WText("DCCL Message"));
-    queue_table_->elementAt(0, 1)->addWidget(new WText("Queue Size"));
-    queue_table_->elementAt(0, 2)->addWidget(new WText("Time since Receive"));
+    queue_table_->elementAt(0, 0)->addNew<WText>("DCCL Message");
+    queue_table_->elementAt(0, 1)->addNew<WText>("Queue Size");
+    queue_table_->elementAt(0, 2)->addNew<WText>("Time since Receive");
 
-    WPanel* amac_panel = new Wt::WPanel(this);
+    WPanel* amac_panel = addNew<WPanel>();
     amac_panel->setTitle("AMAC");
     amac_panel->setCollapsible(true);
-    amac_box_ = new Wt::WContainerWidget();
-    amac_panel->setCentralWidget(amac_box_);
+    amac_box_ = amac_panel->setCentralWidget(std::make_unique<WContainerWidget>());
     amac_panel->setCollapsed(cfg_.minimize_amac());
 
     last_slot_.set_slot_index(-1);
 
-    driver_panel_ = new Wt::WPanel(this);
+    driver_panel_ = addNew<WPanel>();
     driver_panel_->setTitle("Driver (pAcommsHandler)");
     driver_panel_->setCollapsible(true);
-    driver_box_ = new Wt::WContainerWidget();
-    driver_panel_->setCentralWidget(driver_box_);
+    driver_box_ = driver_panel_->setCentralWidget(std::make_unique<WContainerWidget>());
     driver_panel_->setCollapsed(cfg_.minimize_driver());
 
-    driver_tx_.box = new Wt::WGroupBox("Transmit", driver_box_);
-    driver_tx_.last_time_text = new Wt::WText(driver_tx_.box);
-    driver_tx_.box->clicked().connect(
-        boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &driver_tx_));
+    driver_tx_.box = driver_box_->addNew<WGroupBox>("Transmit");
+    driver_tx_.last_time_text = driver_tx_.box->addNew<WText>();
+    driver_tx_.box->clicked().connect([this](const WMouseEvent&) { driver_info(&driver_tx_); });
 
-    driver_rx_.box = new Wt::WGroupBox("Receive", driver_box_);
-    driver_rx_.last_time_text = new Wt::WText(driver_rx_.box);
-    driver_rx_.box->clicked().connect(
-        boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &driver_rx_));
+    driver_rx_.box = driver_box_->addNew<WGroupBox>("Receive");
+    driver_rx_.last_time_text = driver_rx_.box->addNew<WText>();
+    driver_rx_.box->clicked().connect([this](const WMouseEvent&) { driver_info(&driver_rx_); });
 
-    tracker_driver_panel_ = new Wt::WPanel(this);
+    tracker_driver_panel_ = addNew<WPanel>();
     tracker_driver_panel_->setTitle("lamss_icex_tracker");
     tracker_driver_panel_->setCollapsible(true);
-    tracker_driver_box_ = new Wt::WContainerWidget();
-    tracker_driver_panel_->setCentralWidget(tracker_driver_box_);
+    tracker_driver_box_ =
+        tracker_driver_panel_->setCentralWidget(std::make_unique<WContainerWidget>());
     tracker_driver_panel_->setCollapsed(cfg_.minimize_tracker());
 
+    // the boxes' click handlers keep pointers into tracker_beacons_
     tracker_beacons_.reserve(cfg_.tracker_num_modems());
     for (int i = 0, n = cfg_.tracker_num_modems(); i < n; ++i)
     {
@@ -152,17 +147,17 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
         auto& tx = tracker_beacons_.back().tx_;
         auto box = tracker_beacons_.back().inside_box_;
 
-        tx.box = new Wt::WGroupBox("Transmit", box);
-        tx.last_time_text = new Wt::WText(tx.box);
-        tx.box->clicked().connect(boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &tx));
+        tx.box = box->addNew<WGroupBox>("Transmit");
+        tx.last_time_text = tx.box->addNew<WText>();
+        tx.box->clicked().connect([this, &tx](const WMouseEvent&) { driver_info(&tx); });
         tx.box->setInline(true);
-        tx.box->setWidth(Wt::WLength(45, Wt::WLength::Percentage));
+        tx.box->setWidth(WLength(45, LengthUnit::Percentage));
 
-        rx.box = new Wt::WGroupBox("Receive", box);
-        rx.last_time_text = new Wt::WText(rx.box);
-        rx.box->clicked().connect(boost::bind(&LiaisonICEXAcomms::driver_info, this, _1, &rx));
+        rx.box = box->addNew<WGroupBox>("Receive");
+        rx.last_time_text = rx.box->addNew<WText>();
+        rx.box->clicked().connect([this, &rx](const WMouseEvent&) { driver_info(&rx); });
         rx.box->setInline(true);
-        rx.box->setWidth(Wt::WLength(45, Wt::WLength::Percentage));
+        rx.box->setWidth(WLength(45, LengthUnit::Percentage));
     }
     tracker_selection_.reset(new TrackerSelection(tracker_driver_box_));
 
@@ -207,12 +202,12 @@ void lamss::icex::LiaisonICEXAcomms::loop()
     {
         for (int i = mm_rx_stats_model_->rowCount() - 1, n = 0; i >= n; --i)
         {
-            int time = Wt::asNumber(mm_rx_stats_model_->data(i, TIME_COLUMN, DisplayRole));
+            int time = asNumber(mm_rx_stats_model_->data(i, TIME_COLUMN, ItemDataRole::Display));
             int elapsed = time - goby::time::SystemClock::now<goby::time::SITime>().value();
             if (elapsed < -mm_rx_stats_range_ - 10)
                 break;
             else
-                mm_rx_stats_model_->setData(i, ELAPSED_COLUMN, elapsed, DisplayRole);
+                mm_rx_stats_model_->setData(i, ELAPSED_COLUMN, elapsed, ItemDataRole::Display);
         }
     }
 }
@@ -234,7 +229,7 @@ void lamss::icex::LiaisonICEXAcomms::update_driver_stats(
         driver_stats->last_time_text->setText(last_text.str());
 
         if (now - driver_stats->last_time > 10)
-            driver_stats->last_time_text->decorationStyle().setBackgroundColor(Wt::WColor());
+            driver_stats->last_time_text->decorationStyle().setBackgroundColor(WColor());
     }
     else
     {
@@ -242,7 +237,7 @@ void lamss::icex::LiaisonICEXAcomms::update_driver_stats(
     }
 }
 
-void lamss::icex::LiaisonICEXAcomms::dccl_analyze(const WMouseEvent& event)
+void lamss::icex::LiaisonICEXAcomms::dccl_analyze()
 {
     if (dccl_analyze_text_->isHidden())
     {
@@ -256,7 +251,7 @@ void lamss::icex::LiaisonICEXAcomms::dccl_analyze(const WMouseEvent& event)
     }
 }
 
-void lamss::icex::LiaisonICEXAcomms::dccl_message(const WMouseEvent& event)
+void lamss::icex::LiaisonICEXAcomms::dccl_message()
 {
     if (dccl_message_text_->isHidden())
     {
@@ -279,15 +274,15 @@ void lamss::icex::LiaisonICEXAcomms::dccl_select(WString msg)
     if (desc)
     {
         std::stringstream ss;
-        boost::mutex::scoped_lock l(dccl_mutex_);
+        std::lock_guard<std::mutex> l(dccl_mutex_);
         dccl_.info(desc, &ss);
-        dccl_analyze_text_->setText("<pre>" + Wt::Utils::htmlEncode(ss.str()) + "</pre>");
+        dccl_analyze_text_->setText("<pre>" + Utils::htmlEncode(ss.str()) + "</pre>");
 
         std::string proto = desc->DebugString();
         // boost::replace_all(proto, "\n", " ");
         // boost::replace_all(proto, ";", ";\n");
         // boost::replace_all(proto, "} ", "}\n");
-        dccl_message_text_->setText("<pre>" + Wt::Utils::htmlEncode(proto) + "</pre>");
+        dccl_message_text_->setText("<pre>" + Utils::htmlEncode(proto) + "</pre>");
     }
     else
     {
@@ -330,8 +325,8 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_mac_slot_start(
 {
     if (mac_slots_.count(last_slot_.slot_index()))
     {
-        mac_slots_[last_slot_.slot_index()]->decorationStyle().setBackgroundColor(Wt::WColor());
-        mac_slots_[last_slot_.slot_index()]->decorationStyle().setForegroundColor(Wt::WColor());
+        mac_slots_[last_slot_.slot_index()]->decorationStyle().setBackgroundColor(WColor());
+        mac_slots_[last_slot_.slot_index()]->decorationStyle().setForegroundColor(WColor());
         mac_bars_[last_slot_.slot_index()]->setHidden(true);
     }
 
@@ -342,7 +337,8 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_mac_slot_start(
         mac_bars_[last_slot_.slot_index()]->setHidden(false);
         mac_slots_[last_slot_.slot_index()]->decorationStyle().setBackgroundColor(
             goby::zeromq::goby_orange);
-        mac_slots_[last_slot_.slot_index()]->decorationStyle().setForegroundColor(Wt::white);
+        mac_slots_[last_slot_.slot_index()]->decorationStyle().setForegroundColor(
+            WColor(StandardColor::White));
     }
 }
 
@@ -420,10 +416,11 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_modem_receive(
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
-    const lamss::protobuf::NamedModemTransmission& tagged_tx_msg)
+    const lamss::core::NamedModemTransmission& tagged_tx_msg)
 {
     const auto& tx_msg = tagged_tx_msg.msg();
-    if (tagged_tx_msg.index() < tracker_beacons_.size())
+    if (tagged_tx_msg.index() >= 0 &&
+        tagged_tx_msg.index() < static_cast<int>(tracker_beacons_.size()))
     {
         bool tx_good = true;
 
@@ -440,11 +437,12 @@ void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_receive(
-    const lamss::protobuf::NamedModemTransmission& tagged_rx_msg)
+    const lamss::core::NamedModemTransmission& tagged_rx_msg)
 {
     const auto& rx_msg = tagged_rx_msg.msg();
 
-    if (tagged_rx_msg.index() < tracker_beacons_.size())
+    if (tagged_rx_msg.index() >= 0 &&
+        tagged_rx_msg.index() < static_cast<int>(tracker_beacons_.size()))
     {
         bool rx_good = true;
         for (int i = 0, n = rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
@@ -460,7 +458,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_receive(
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_tracker_notification(
-    const lamss::icex::protobuf::TransmitChangeNotification& notification)
+    const lamss::icex::TransmitChangeNotification& notification)
 {
     tracker_selection_->process_notification(notification);
 }
@@ -485,7 +483,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_modem_message(
 
 void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
 {
-    boost::mutex::scoped_lock l(dccl_mutex_);
+    std::lock_guard<std::mutex> l(dccl_mutex_);
 
     // load messages in queue config
     for (int i = 0, n = acomms_config_.queue_cfg().message_entry_size(); i < n; ++i)
@@ -505,9 +503,8 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
             glog.is(DEBUG1) && glog << "Loaded: " << desc << ": " << q.protobuf_name() << std::endl;
 
             int row = queue_table_->rowCount();
-            queue_table_->elementAt(row, 0)->addWidget(new WText(q.protobuf_name()));
-            QueueBar* new_bar = new QueueBar;
-            queue_table_->elementAt(row, 1)->addWidget(new_bar);
+            queue_table_->elementAt(row, 0)->addNew<WText>(q.protobuf_name());
+            QueueBar* new_bar = queue_table_->elementAt(row, 1)->addNew<QueueBar>();
 
             new_bar->setMinimum(0);
             new_bar->setMaximum(q.max_queue());
@@ -515,22 +512,20 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
             queue_bars_[id] = new_bar;
 
             QueueStats new_stats;
-            new_stats.last_rx_time_text =
-                new WText(goby::util::as<std::string>(new_stats.last_rx_time));
+            new_stats.last_rx_time_text = queue_table_->elementAt(row, 2)->addNew<WText>(
+                goby::util::as<std::string>(new_stats.last_rx_time));
             new_stats.name = q.protobuf_name();
 
-            queue_table_->elementAt(row, 2)->addWidget(new_stats.last_rx_time_text);
             queue_stats_[id] = new_stats;
-            queue_table_->elementAt(row, 2)->clicked().connect(
-                boost::bind(&QueueStats::info, &queue_stats_[id], _1));
+            QueueStats* stats = &queue_stats_[id];
+            queue_table_->elementAt(row, 2)->clicked().connect([stats](const WMouseEvent&)
+                                                               { stats->info(); });
 
-            WPushButton* info = new WPushButton("Queue Info");
-            info->clicked().connect(boost::bind(&LiaisonICEXAcomms::queue_info, this, _1, id));
-            queue_table_->elementAt(row, 3)->addWidget(info);
+            WPushButton* info = queue_table_->elementAt(row, 3)->addNew<WPushButton>("Queue Info");
+            info->clicked().connect([this, id](const WMouseEvent&) { queue_info(id); });
 
-            WPushButton* flush = new WPushButton("Clear");
-            flush->clicked().connect(boost::bind(&LiaisonICEXAcomms::queue_flush, this, _1, id));
-            queue_table_->elementAt(row, 4)->addWidget(flush);
+            WPushButton* flush = queue_table_->elementAt(row, 4)->addNew<WPushButton>("Clear");
+            flush->clicked().connect([this, id](const WMouseEvent&) { queue_flush(id); });
 
             if (row & 1)
                 queue_table_->rowAt(row)->setStyleClass(STRIPE_ODD_CLASS);
@@ -553,36 +548,36 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
             std::string(goby::util::as<std::string>(it->first) + ": " + it->second->full_name()));
     }
 
-    Wt::WContainerWidget* mac_top_box = new Wt::WContainerWidget(amac_box_);
+    WContainerWidget* mac_top_box = amac_box_->addNew<WContainerWidget>();
 
-    new Wt::WText("Number of slots in the cycle: " +
-                      goby::util::as<std::string>(acomms_config_.mac_cfg().slot_size()) + ".",
-                  mac_top_box);
-    mac_cycle_bar_ = new MACBar(mac_top_box);
+    mac_top_box->addNew<WText>("Number of slots in the cycle: " +
+                               goby::util::as<std::string>(acomms_config_.mac_cfg().slot_size()) +
+                               ".");
+    mac_cycle_bar_ = mac_top_box->addNew<MACBar>();
     mac_cycle_bar_->setMinimum(0);
     int cycle_length = 0;
     for (int i = 0, n = acomms_config_.mac_cfg().slot_size(); i < n; ++i)
         cycle_length += acomms_config_.mac_cfg().slot(i).slot_seconds();
 
     mac_cycle_bar_->setMaximum(cycle_length);
-    mac_cycle_bar_->setFloatSide(Wt::Right);
+    mac_cycle_bar_->setFloatSide(Side::Right);
 
-    new Wt::WText("<hr/>", mac_top_box);
+    mac_top_box->addNew<WText>("<hr/>");
 
-    mac_slot_style_.setBorder(Wt::WBorder(Wt::WBorder::Solid, Wt::WBorder::Thin));
+    mac_slot_style_.setBorder(WBorder(BorderStyle::Solid, BorderWidth::Thin));
     for (int i = 0, n = acomms_config_.mac_cfg().slot_size(); i < n; ++i)
     {
         const goby::acomms::protobuf::ModemTransmission& slot = acomms_config_.mac_cfg().slot(i);
 
-        Wt::WContainerWidget* box = new Wt::WContainerWidget(amac_box_);
+        WContainerWidget* box = amac_box_->addNew<WContainerWidget>();
         box->setDecorationStyle(mac_slot_style_);
-        box->clicked().connect(boost::bind(&LiaisonICEXAcomms::mac_info, this, _1, i));
+        box->clicked().connect([this, i](const WMouseEvent&) { mac_info(i); });
 
         double height = std::log10(slot.slot_seconds());
-        box->setPadding(Wt::WLength(height / 2, Wt::WLength::FontEm), Wt::Top | Wt::Bottom);
-        box->setPadding(Wt::WLength(3), Wt::Right | Wt::Left);
-        box->setMargin(Wt::WLength(3));
-        box->resize(Wt::WLength(), Wt::WLength(1 + height, Wt::WLength::FontEm));
+        box->setPadding(WLength(height / 2, LengthUnit::FontEm), Side::Top | Side::Bottom);
+        box->setPadding(WLength(3), Side::Right | Side::Left);
+        box->setMargin(WLength(3));
+        box->resize(WLength(), WLength(1 + height, LengthUnit::FontEm));
 
         std::string slot_text;
         if (!slot.has_src())
@@ -614,19 +609,15 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
             slot_text = slot.DebugString();
         }
 
-        new Wt::WText(slot_text, box);
+        box->addNew<WText>(slot_text);
 
-        //        new Wt::WBreak(box);
-
-        MACBar* new_bar = new MACBar(box);
+        MACBar* new_bar = box->addNew<MACBar>();
         new_bar->setMinimum(0);
         new_bar->setMaximum(slot.slot_seconds());
-        new_bar->setFloatSide(Wt::Right);
+        new_bar->setFloatSide(Side::Right);
         new_bar->setHidden(true);
 
         mac_bars_[i] = new_bar;
-
-        //        box->disable();
 
         mac_slots_[i] = box;
     }
@@ -636,32 +627,33 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
 
     if (acomms_config_.driver_cfg().driver_type() == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM)
     {
-        mm_rx_stats_box_ = new WGroupBox("WHOI Micro-Modem Receive Statistics", driver_box_);
-        mm_rx_stats_model_ = new WStandardItemModel(0, MAX_COLUMN + 1, mm_rx_stats_box_);
+        mm_rx_stats_box_ = driver_box_->addNew<WGroupBox>("WHOI Micro-Modem Receive Statistics");
+        mm_rx_stats_model_ = std::make_shared<WStandardItemModel>(0, MAX_COLUMN + 1);
 
-        mm_rx_stats_graph_ = new Chart::WCartesianChart(Chart::ScatterPlot, mm_rx_stats_box_);
+        mm_rx_stats_graph_ =
+            mm_rx_stats_box_->addNew<Chart::WCartesianChart>(Chart::ChartType::Scatter);
         mm_rx_stats_graph_->setModel(mm_rx_stats_model_);
         mm_rx_stats_graph_->setXSeriesColumn(ELAPSED_COLUMN);
 
         for (int i = MSE_COLUMN, n = MAX_COLUMN; i <= n; ++i)
         {
-            Chart::WDataSeries s(i, Chart::LineSeries);
+            auto s = std::make_unique<Chart::WDataSeries>(i, Chart::SeriesType::Line);
             Chart::MarkerType type;
             switch (i)
             {
                 default:
-                case MSE_COLUMN: type = Chart::CircleMarker; break;
-                case SNR_IN_COLUMN: type = Chart::SquareMarker; break;
-                case SNR_OUT_COLUMN: type = Chart::CrossMarker; break;
-                case DOPPLER_COLUMN: type = Chart::TriangleMarker; break;
-                case PERCENT_BAD_FRAMES_COLUMN: type = Chart::XCrossMarker; break;
+                case MSE_COLUMN: type = Chart::MarkerType::Circle; break;
+                case SNR_IN_COLUMN: type = Chart::MarkerType::Square; break;
+                case SNR_OUT_COLUMN: type = Chart::MarkerType::Cross; break;
+                case DOPPLER_COLUMN: type = Chart::MarkerType::Triangle; break;
+                case PERCENT_BAD_FRAMES_COLUMN: type = Chart::MarkerType::XCross; break;
             }
-            s.setMarker(type);
-            s.setHidden(true);
-            mm_rx_stats_graph_->addSeries(s);
+            s->setMarker(type);
+            s->setHidden(true);
+            mm_rx_stats_graph_->addSeries(std::move(s));
         }
 
-        mm_rx_stats_graph_->axis(Chart::XAxis).setTitle("Seconds ago");
+        mm_rx_stats_graph_->axis(Chart::Axis::X).setTitle("Seconds ago");
 
         mm_rx_stats_model_->setHeaderData(MSE_COLUMN, std::string("MSE"));
         mm_rx_stats_model_->setHeaderData(SNR_IN_COLUMN, std::string("SNR In"));
@@ -669,56 +661,55 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
         mm_rx_stats_model_->setHeaderData(DOPPLER_COLUMN, std::string("Doppler"));
         mm_rx_stats_model_->setHeaderData(PERCENT_BAD_FRAMES_COLUMN, std::string("% bad frames"));
 
-        mm_rx_stats_graph_->setPlotAreaPadding(120, Right);
-        mm_rx_stats_graph_->setPlotAreaPadding(50, Left);
-        mm_rx_stats_graph_->setPlotAreaPadding(40, Top | Bottom);
-        mm_rx_stats_graph_->setMargin(10, Top | Bottom);            // add margin vertically
-        mm_rx_stats_graph_->setMargin(WLength::Auto, Left | Right); // center horizontally
-        mm_rx_stats_graph_->resize(Wt::WLength(40, Wt::WLength::FontEm), 300);
+        mm_rx_stats_graph_->setPlotAreaPadding(120, Side::Right);
+        mm_rx_stats_graph_->setPlotAreaPadding(50, Side::Left);
+        mm_rx_stats_graph_->setPlotAreaPadding(40, Side::Top | Side::Bottom);
+        mm_rx_stats_graph_->setMargin(10, Side::Top | Side::Bottom); // add margin vertically
+        mm_rx_stats_graph_->setMargin(WLength::Auto,
+                                      Side::Left | Side::Right); // center horizontally
+        mm_rx_stats_graph_->resize(WLength(40, LengthUnit::FontEm), 300);
 
         mm_rx_stats_graph_->setLegendEnabled(true);
 
         mm_range(mm_rx_stats_range_);
 
-        mm_rx_stats_graph_->axis(Chart::Y1Axis).setVisible(false);
-        mm_rx_stats_graph_->axis(Chart::Y1Axis).setVisible(false);
+        mm_rx_stats_graph_->axis(Chart::Axis::Y1).setVisible(false);
+        mm_rx_stats_graph_->axis(Chart::Axis::Y1).setVisible(false);
 
-        WGroupBox* y1axis_group = new Wt::WGroupBox("Y1 Axis", mm_rx_stats_box_);
-        y1axis_group->resize(Wt::WLength(45, Wt::WLength::Percentage), Wt::WLength::Auto);
+        WGroupBox* y1axis_group = mm_rx_stats_box_->addNew<WGroupBox>("Y1 Axis");
+        y1axis_group->resize(WLength(45, LengthUnit::Percentage), WLength::Auto);
         y1axis_group->setInline(true);
-        WGroupBox* y2axis_group = new Wt::WGroupBox("Y2 Axis", mm_rx_stats_box_);
-        y2axis_group->resize(Wt::WLength(45, Wt::WLength::Percentage), Wt::WLength::Auto);
+        WGroupBox* y2axis_group = mm_rx_stats_box_->addNew<WGroupBox>("Y2 Axis");
+        y2axis_group->resize(WLength(45, LengthUnit::Percentage), WLength::Auto);
         y2axis_group->setInline(true);
         for (int i = MSE_COLUMN, n = MAX_COLUMN; i <= n; ++i)
         {
             for (int j = 0, m = 2; j < m; ++j)
             {
-                mm_rx_chks_[i][j] = new WCheckBox(asString(mm_rx_stats_model_->headerData(i)),
-                                                  j == 0 ? y1axis_group : y2axis_group);
-                mm_rx_chks_[i][j]->resize(Wt::WLength(40, Wt::WLength::Percentage),
-                                          Wt::WLength::Auto);
+                mm_rx_chks_[i][j] =
+                    (j == 0 ? y1axis_group : y2axis_group)
+                        ->addNew<WCheckBox>(asString(mm_rx_stats_model_->headerData(i)));
+                mm_rx_chks_[i][j]->resize(WLength(40, LengthUnit::Percentage), WLength::Auto);
 
-                mm_rx_chks_[i][j]->checked().connect(
-                    boost::bind(&LiaisonICEXAcomms::mm_check, this, j, i, true));
-                mm_rx_chks_[i][j]->unChecked().connect(
-                    boost::bind(&LiaisonICEXAcomms::mm_check, this, j, i, false));
+                mm_rx_chks_[i][j]->checked().connect([this, i, j]() { mm_check(j, i, true); });
+                mm_rx_chks_[i][j]->unChecked().connect([this, i, j]() { mm_check(j, i, false); });
             }
         }
 
         mm_rx_chks_[MSE_COLUMN][0]->setChecked(true);
         mm_check(0, MSE_COLUMN, true);
 
-        new Wt::WBreak(mm_rx_stats_box_);
+        mm_rx_stats_box_->addNew<WBreak>();
 
-        new Wt::WText("X Axis Range (seconds):", mm_rx_stats_box_);
+        mm_rx_stats_box_->addNew<WText>("X Axis Range (seconds):");
 
-        WDoubleSpinBox* range_box = new WDoubleSpinBox(mm_rx_stats_box_);
+        WDoubleSpinBox* range_box = mm_rx_stats_box_->addNew<WDoubleSpinBox>();
         range_box->setMinimum(10);
         range_box->setMaximum(1e100);
         range_box->setSingleStep(600);
         range_box->setDecimals(0);
         range_box->setValue(mm_rx_stats_range_);
-        range_box->valueChanged().connect(this, &LiaisonICEXAcomms::mm_range);
+        range_box->valueChanged().connect([this](double range) { mm_range(range); });
     }
 }
 
@@ -726,15 +717,15 @@ void lamss::icex::LiaisonICEXAcomms::mm_check(int axis, int column, bool checked
 {
     Chart::WDataSeries& s = mm_rx_stats_graph_->series(column);
     s.setHidden(!checked);
-    s.bindToAxis(axis == 0 ? Chart::Y1Axis : Chart::Y2Axis);
+    s.bindToAxis(axis == 0 ? Chart::Axis::Y1 : Chart::Axis::Y2);
 
     // uncheck the corresponding other axis
     if (checked)
         mm_rx_chks_[column][axis == 0 ? 1 : 0]->setChecked(false);
 
     bool axis_enabled[2] = {false, false};
-    for (std::map<int, std::map<int, Wt::WCheckBox*>>::iterator it = mm_rx_chks_.begin(),
-                                                                end = mm_rx_chks_.end();
+    for (std::map<int, std::map<int, WCheckBox*>>::iterator it = mm_rx_chks_.begin(),
+                                                            end = mm_rx_chks_.end();
          it != end; ++it)
     {
         for (int i = 0, n = 2; i < n; ++i)
@@ -745,34 +736,34 @@ void lamss::icex::LiaisonICEXAcomms::mm_check(int axis, int column, bool checked
     }
 
     for (int i = 0, n = 2; i < n; ++i)
-        mm_rx_stats_graph_->axis(i == 0 ? Chart::Y1Axis : Chart::Y2Axis)
+        mm_rx_stats_graph_->axis(i == 0 ? Chart::Axis::Y1 : Chart::Axis::Y2)
             .setVisible(axis_enabled[i]);
 }
 
 void lamss::icex::LiaisonICEXAcomms::mm_range(double range)
 {
     mm_rx_stats_range_ = range;
-    mm_rx_stats_graph_->axis(Chart::XAxis).setRange(-mm_rx_stats_range_, 0);
-    mm_rx_stats_graph_->axis(Chart::XAxis).setLabelInterval(mm_rx_stats_range_ / 5);
+    mm_rx_stats_graph_->axis(Chart::Axis::X).setRange(-mm_rx_stats_range_, 0);
+    mm_rx_stats_graph_->axis(Chart::Axis::X).setLabelInterval(mm_rx_stats_range_ / 5);
 }
 
-Wt::WString lamss::icex::QueueBar::text() const
+WString lamss::icex::QueueBar::text() const
 {
     return std::string(goby::util::as<std::string>(value()) + "/" +
                        goby::util::as<std::string>(maximum()));
 }
 
-Wt::WString lamss::icex::MACBar::text() const
+WString lamss::icex::MACBar::text() const
 {
     return std::string(goby::util::as<std::string>(value()) + "/" +
                        goby::util::as<std::string>(maximum()) + " s");
 }
 
-void lamss::icex::LiaisonICEXAcomms::queue_info(const Wt::WMouseEvent& event, int id)
+void lamss::icex::LiaisonICEXAcomms::queue_info(int id)
 {
     const google::protobuf::Descriptor* desc = 0;
     {
-        boost::mutex::scoped_lock l(dccl_mutex_);
+        std::lock_guard<std::mutex> l(dccl_mutex_);
         if (dccl_.loaded().count(id))
             desc = dccl_.loaded().find(id)->second;
     }
@@ -783,113 +774,108 @@ void lamss::icex::LiaisonICEXAcomms::queue_info(const Wt::WMouseEvent& event, in
     glog.is(DEBUG1) && glog << "Queue info for " << desc->full_name() << std::endl;
 
     WDialog dialog("Queue info for " + desc->full_name());
-    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    new WText(std::string("<pre>" +
-                          acomms_config_.queue_cfg().message_entry(queue_cfg_[id]).DebugString() +
-                          "</pre>"),
-              message_div);
+    WContainerWidget* message_div = dialog.contents()->addNew<WContainerWidget>();
+    message_div->addNew<WText>(std::string(
+        "<pre>" + acomms_config_.queue_cfg().message_entry(queue_cfg_[id]).DebugString() +
+        "</pre>"));
 
-    message_div->setOverflow(WContainerWidget::OverflowAuto);
+    message_div->setOverflow(Overflow::Auto);
 
-    WPushButton ok("OK", dialog.contents());
+    WPushButton* ok = dialog.contents()->addNew<WPushButton>("OK");
 
     dialog.rejectWhenEscapePressed();
-    ok.clicked().connect(&dialog, &WDialog::accept);
+    ok->clicked().connect(&dialog, &WDialog::accept);
 
-    if (dialog.exec() == WDialog::Accepted) {}
+    dialog.exec();
 }
 
-void lamss::icex::LiaisonICEXAcomms::mac_info(const Wt::WMouseEvent& event, int id)
+void lamss::icex::LiaisonICEXAcomms::mac_info(int id)
 {
     WDialog dialog("AMAC Slot Info for Slot #" + goby::util::as<std::string>(id));
-    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    new WText(std::string("<pre>" +
-                          Wt::Utils::htmlEncode(acomms_config_.mac_cfg().slot(id).DebugString()) +
-                          "</pre>"),
-              message_div);
+    WContainerWidget* message_div = dialog.contents()->addNew<WContainerWidget>();
+    message_div->addNew<WText>(std::string(
+        "<pre>" + Utils::htmlEncode(acomms_config_.mac_cfg().slot(id).DebugString()) + "</pre>"));
 
-    message_div->setOverflow(WContainerWidget::OverflowAuto);
+    message_div->setOverflow(Overflow::Auto);
 
-    WPushButton ok("OK", dialog.contents());
+    WPushButton* ok = dialog.contents()->addNew<WPushButton>("OK");
 
     dialog.rejectWhenEscapePressed();
-    ok.clicked().connect(&dialog, &WDialog::accept);
+    ok->clicked().connect(&dialog, &WDialog::accept);
 
-    if (dialog.exec() == WDialog::Accepted) {}
+    dialog.exec();
 }
 
-void lamss::icex::LiaisonICEXAcomms::driver_info(const Wt::WMouseEvent& event,
-                                                 LiaisonICEXAcomms::DriverStats* driver_stats)
+void lamss::icex::LiaisonICEXAcomms::driver_info(LiaisonICEXAcomms::DriverStats* driver_stats)
 {
     WDialog dialog("Last Message " +
                    std::string(driver_stats->direction == RX ? "Received" : "Transmitted"));
-    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
+    WContainerWidget* message_div = dialog.contents()->addNew<WContainerWidget>();
 
-    std::string clean_msg = Wt::Utils::htmlEncode(driver_stats->last_msg_.DebugString());
+    std::string clean_msg = Utils::htmlEncode(driver_stats->last_msg_.DebugString());
 
-    WText* txt = new WText(std::string("<pre>") + clean_msg + std::string("</pre>"), message_div);
+    message_div->addNew<WText>(std::string("<pre>") + clean_msg + std::string("</pre>"));
 
     message_div->setMaximumSize(800, 600);
-    message_div->setOverflow(WContainerWidget::OverflowAuto);
+    message_div->setOverflow(Overflow::Auto);
 
-    WPushButton ok("OK", dialog.contents());
+    WPushButton* ok = dialog.contents()->addNew<WPushButton>("OK");
 
     dialog.rejectWhenEscapePressed();
-    ok.clicked().connect(&dialog, &WDialog::accept);
+    ok->clicked().connect(&dialog, &WDialog::accept);
 
-    if (dialog.exec() == WDialog::Accepted) {}
+    dialog.exec();
 }
 
-void lamss::icex::LiaisonICEXAcomms::TrackerSelection::info(const Wt::WMouseEvent& event)
+void lamss::icex::LiaisonICEXAcomms::TrackerSelection::info()
 {
     WDialog dialog("Last Transmit / Receive Selection");
-    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
-    WText* txt =
-        new WText(std::string("<pre>") + Wt::Utils::htmlEncode(last_notification.DebugString()) +
-                      std::string("</pre>"),
-                  message_div);
+    WContainerWidget* message_div = dialog.contents()->addNew<WContainerWidget>();
+    message_div->addNew<WText>(std::string("<pre>") +
+                               Utils::htmlEncode(last_notification.DebugString()) +
+                               std::string("</pre>"));
 
     message_div->setMaximumSize(800, 600);
-    message_div->setOverflow(WContainerWidget::OverflowAuto);
+    message_div->setOverflow(Overflow::Auto);
 
-    WPushButton ok("OK", dialog.contents());
+    WPushButton* ok = dialog.contents()->addNew<WPushButton>("OK");
 
     dialog.rejectWhenEscapePressed();
-    ok.clicked().connect(&dialog, &WDialog::accept);
+    ok->clicked().connect(&dialog, &WDialog::accept);
 
-    if (dialog.exec() == WDialog::Accepted) {}
+    dialog.exec();
 }
 
-void lamss::icex::LiaisonICEXAcomms::QueueStats::info(const Wt::WMouseEvent& event)
+void lamss::icex::LiaisonICEXAcomms::QueueStats::info()
 {
     WDialog dialog("Last Receive Message for Queue: " + name);
-    WContainerWidget* message_div = new WContainerWidget(dialog.contents());
+    WContainerWidget* message_div = dialog.contents()->addNew<WContainerWidget>();
 
     std::string msg;
     if (last_rx_msg)
         msg = last_rx_msg->DebugString();
 
-    WText* txt = new WText(
-        std::string("<pre>") + Wt::Utils::htmlEncode(msg) + std::string("</pre>"), message_div);
+    message_div->addNew<WText>(std::string("<pre>") + Utils::htmlEncode(msg) +
+                               std::string("</pre>"));
 
     message_div->setMaximumSize(800, 600);
-    message_div->setOverflow(WContainerWidget::OverflowAuto);
+    message_div->setOverflow(Overflow::Auto);
 
-    WPushButton ok("OK", dialog.contents());
+    WPushButton* ok = dialog.contents()->addNew<WPushButton>("OK");
 
     dialog.rejectWhenEscapePressed();
-    ok.clicked().connect(&dialog, &WDialog::accept);
+    ok->clicked().connect(&dialog, &WDialog::accept);
 
-    if (dialog.exec() == WDialog::Accepted) {}
+    dialog.exec();
 }
 
-void lamss::icex::LiaisonICEXAcomms::queue_flush(const Wt::WMouseEvent& event, int id)
+void lamss::icex::LiaisonICEXAcomms::queue_flush(int id)
 {
     goby::acomms::protobuf::QueueFlush flush;
     flush.set_dccl_id(id);
 
-    post_to_comms(
-        [=]() { goby_thread()->interprocess().publish<lamss::groups::acomms_queue_flush>(flush); });
+    post_to_comms([=]()
+                  { goby_thread()->interprocess().publish<groups::acomms_queue_flush>(flush); });
 }
 
 std::string lamss::icex::LiaisonICEXAcomms::format_seconds(int sec)

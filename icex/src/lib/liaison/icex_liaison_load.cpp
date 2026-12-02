@@ -7,11 +7,11 @@
 
 extern "C"
 {
-    std::vector<goby::zeromq::LiaisonContainer*>
+    std::vector<std::unique_ptr<goby::zeromq::LiaisonContainer>>
     goby3_liaison_load(const goby::apps::zeromq::protobuf::LiaisonConfig& cfg)
     {
-        std::vector<goby::zeromq::LiaisonContainer*> containers;
-        containers.push_back(new lamss::icex::LiaisonICEXAcomms(cfg));
+        std::vector<std::unique_ptr<goby::zeromq::LiaisonContainer>> containers;
+        containers.push_back(std::make_unique<lamss::icex::LiaisonICEXAcomms>(cfg));
         return containers;
     }
 }

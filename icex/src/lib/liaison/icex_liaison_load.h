@@ -1,16 +1,17 @@
 // Copyright 2020-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef MOOSLIAISONLOAD20200303H
-#define MOOSLIAISONLOAD20200303H
+#ifndef LAMSS_ICEX_LIAISON_LOAD_H
+#define LAMSS_ICEX_LIAISON_LOAD_H
 
+#include <memory>
 #include <vector>
 
 #include "goby/zeromq/liaison/liaison_container.h"
 
 extern "C"
 {
-    std::vector<goby::zeromq::LiaisonContainer*>
+    std::vector<std::unique_ptr<goby::zeromq::LiaisonContainer>>
     goby3_liaison_load(const goby::apps::zeromq::protobuf::LiaisonConfig& cfg);
 }
 
