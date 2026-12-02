@@ -14,7 +14,7 @@ from typing import Any, Optional, Sequence
 import yaml
 
 from .. import style
-from . import missiontest, render, supervisor, workspace
+from . import graph, missiontest, render, supervisor, workspace
 from .errors import MissionError
 from .registry import Registry
 from .resolve import Mission, resolve
@@ -308,6 +308,29 @@ def cmd_test(args: argparse.Namespace) -> int:
                            args.goby_args)
 
 
+def cmd_visualize(args: argparse.Namespace) -> int:
+    mission = _resolve(args, args.mode)
+    baseline = None
+    if mission.variant:
+        try:
+            baseline = resolve(mission.registry, args.cruise, None, args.mode, args.sets)
+        except MissionError:
+            pass
+    text = graph.to_dot(mission, args.platform, args.subsystem, args.depth, args.params, args.explain,
+                        baseline)
+    if args.output == "-":
+        print(text, end="")
+        return 0
+    output = Path(args.output or f"{render.instance_name(mission.name, mission.variant)}.svg")
+    written, rendered = graph.write(text, output)
+    print(style.good(f"wrote {', '.join(str(p) for p in written)}", sys.stderr), file=sys.stderr)
+    if not rendered:
+        print(style.attention(f"Graphviz's dot is not installed, so {output} was not drawn; install it "
+                              f"(`{graph.INSTALL}`) or run `dot -T{graph.output_format(output)} "
+                              f"-o {output} {written[0]}` elsewhere", sys.stderr), file=sys.stderr)
+    return 0
+
+
 def _selection_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--platform", action="append", default=[], metavar="P",
                         help="only this platform (repeatable)")
@@ -378,6 +401,26 @@ def parser() -> argparse.ArgumentParser:
                    help="how long processes may take to reach RUNNING (default 60)")
     s.add_argument("--goby", default="goby", help="the goby tool (default: goby on PATH)")
     s.set_defaults(func=cmd_test, goby_args=[])
+
+    s = sub.add_parser("visualize", help="draw the resolved mission as a Graphviz graph")
+    _mission_arguments(s)
+    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--platform", action="append", default=[], metavar="P",
+                   help="only this platform (repeatable)")
+    s.add_argument("--subsystem", action="append", default=[], metavar="S",
+                   help="only subsystems of this name (repeatable)")
+    s.add_argument("-o", "--output", metavar="FILE",
+                   help="the image to write, its format from the extension: svg, png, pdf or dot; "
+                        "- prints the DOT (default: <cruise>[_<variant>].svg, beside its .dot)")
+    s.add_argument("--depth", choices=graph.DEPTHS, default="process",
+                   help="how far down to draw (default: process)")
+    s.add_argument("--params", choices=graph.PARAMS, default="key",
+                   help="which parameters to label nodes with: key (the cruise's datum and warp, the "
+                        "platforms' type and modem_id, subsystem ports, and any value set outside the "
+                        "concept's own classes), all or none (default: key)")
+    s.add_argument("--explain", action="store_true",
+                   help="add each concept's class file and where it is listed to its SVG tooltip")
+    s.set_defaults(func=cmd_visualize)
 
     s = sub.add_parser("status", help="show the state of every process of the running missions")
     s.add_argument("instance", nargs="?")

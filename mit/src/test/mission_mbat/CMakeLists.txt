@@ -8,6 +8,8 @@ else()
 endif()
 lamss_add_pytest(lamss_mit_mission_mbat_generate ${CMAKE_CURRENT_SOURCE_DIR}/test_mbat_generate.py
   PYTHONPATH ${_lamss_python})
+lamss_add_pytest(lamss_mit_mission_mbat_visualize ${CMAKE_CURRENT_SOURCE_DIR}/test_mbat_visualize.py
+  PYTHONPATH ${_lamss_python})
 lamss_add_pytest(lamss_mit_mission_mbat_check_loiter_waypoints
   ${CMAKE_CURRENT_SOURCE_DIR}/test_check_loiter_waypoints.py)
 
