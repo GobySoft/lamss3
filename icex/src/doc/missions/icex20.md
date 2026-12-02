@@ -1,0 +1,47 @@
+# ICEX20 cruise
+
+*This page written by Claude*
+
+`icex20` simulates ICEX 2020 in the Beaufort Sea: *Macrura* under the ice, tracked from Ice Camp *Sea Dragon* by four ice buoys about 1.5 km from the camp. The camp's tracker times each of Macrura's acoustic transmissions at the buoys, trilaterates it, and sends the correction back as a `TrackingResult`. It is M3 of [plan 10](../../../../core/src/doc/plan/claude/10-milestone-mbat-macrura.md); the vehicle's use of the corrections (HydroMAN, the moving op region) comes in later steps.
+
+```sh
+lamss toolbox activate icex       # needs hydroman, mit, virtual_ocean, sonar, autonomy
+lm m sim icex20
+lm m test icex20                  # about 2 minutes
+```
+
+| Concept | Class | Notes |
+|---|---|---|
+| Cruise | [`icex20`](../../../missions/cruise/icex20/icex20.py) | datum 71.17911 N, 142.40474 W (the camp's on 2020-03-10, from its pAcommsHandler configuration); op box ±5 km; 15 s slots, Macrura then the camp; `icex.buoys` and `icex.hydrohole`, the 2020 simulation's buoy positions and depths; `acomms.network`, the modems the tracker drives |
+| Fleet | [`icex_camp`](../../../missions/fleet/icex_camp/icex_camp.py) | `sea_dragon`, `macrura` (topside `sea_dragon`) |
+| Platform | [`sea_dragon`](../../../missions/platform/topside/sea_dragon/sea_dragon.py) | the camp: modem 1, and the whole tracking range in simulation (below) |
+| Platform | [`macrura_ice`](../../../missions/platform/auv/macrura_ice/macrura_ice.py), named `macrura` | `mit`'s Macrura with `netsim` acomms and without the towed array |
+| Environment | [`beaufort_sea`](../../../missions/environment/arctic/beaufort_sea/beaufort_sea.py) | ETOPO1 bathymetry (`arctic/beaufort_sea/etopo1/etopo1_bedrock.nc`; 2,700 m at the camp) and the ICEX ITP EEOF set of March 2013 (`arctic/beaufort_sea/eeof/eeof_itp_Mar2013.nc`) from the `lamss-virtual-ocean` bucket; the topside gets `bathymetry` and `svp_ocean_model` for the acoustic network |
+
+## The tracking range
+
+*This section written by Claude*
+
+```mermaid
+flowchart LR
+  pa[pAcommsHandler<br/>sea_dragon] -- UDP --> tr[lamss_icex_tracker]
+  tr -- UDP drivers<br/>h1..h4, hydrohole --> ns[netsim_udp]
+  ns <--> mac[macrura<br/>pAcommsHandler]
+  sim[uSimICEXMotion] -- buoy and camp<br/>NODE_REPORTs --> tr
+  sim --> nm[iNetSimManager x5] --> man[netsim_manager]
+  rng[uSimModemRange] -- group velocities --> tr
+  opt[lamss_icex_optimizer] -- objfunc --> net[uSimModemNetwork]
+  tr -- TrackingResult --> pa
+```
+
+Sea Dragon's main subsystem runs everything: the acoustic network (`net_sim` with `bellhop`), the camp and buoys (`icex_sim`), the tracker (`icex_tracker`), the optimizer (`icex_optimizer`) and uSimModemRange (`modem_range`). Its pAcommsHandler's driver sends to the tracker (`acomms` of type `tracker`), which transmits on the selected buoy's modem; the modems are UDP drivers to netsim_udp, which writes each reception's one-way travel time. Its interprocess component loads virtual_ocean's and icex's gateway plugins, for the group velocities, the optimizer's requests and the hydrophone depths.
+
+- **Buoys:** uSimICEXMotion moves the four buoys with the camp, which drifts at 0.015 m/s towards 186°, and posts each one's position on `NODE_REPORT` as their GPS did, and on `NODE_REPORT_HYDROPHONE_<n>` for its iNetSimManager. The tracker reports the hydrohole's.
+- **Ranges:** each travel time times uSimModemRange's group velocity for that path (about 1,435 m/s here), or `avg_sound_speed` (1,430 m/s, as in 2020) without one.
+- **Hydrohole:** its modem was a 25 kHz one in 2020; here it is on the same 10 kHz network, and its ranges are left out (`omit_hydrohole`). The second, 25 kHz network and Macrura's listen modem are not simulated yet.
+
+## Testing
+
+*This section written by Claude*
+
+[`icex20.yml`](../../../missions/cruise/icex20/test/icex20.yml) checks that the buoys report, that uSimModemRange's group velocities are between 1,400 and 1,480 m/s, that the tracker sends Macrura a `TrackingResult` from three or more buoys, and that the optimizer reports. `lamss_icex_mission_icex20` runs it, and `lamss_icex_mission_icex20_tracking` then checks that the median distance from those fixes to where Macrura reported itself is under 10 m (about 1 m in practice).

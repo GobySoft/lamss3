@@ -1,0 +1,7 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+    driver_type: DRIVER_UDP
+    [goby.acomms.udp.protobuf.config] {
+      local { modem_id: {{ platform.modem_id }} port: {{ subsystem.ports.acomms }} }
+      remote { ip: "127.0.0.1" port: {{ subsystem.ports.icex_tracker_udp }} }
+      max_frame_size: 1500
+    }

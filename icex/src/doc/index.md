@@ -15,6 +15,20 @@ lamss build
 
 It needs netsim (`libnetsim-dev`), and read access to HydroMAN; see the `hydroman` toolbox's page.
 
+## Missions
+
+*This section written by Claude*
+
+[`icex20`](missions/icex20.md) simulates the ICEX20 tracking range: the camp, its four buoys and Macrura under the ice.
+
+| Component | Runs |
+|---|---|
+| `icex_tracker` | `lamss_icex_tracker`, with a UDP driver to netsim_udp per buoy and the hydrohole |
+| `icex_optimizer` | `lamss_icex_optimizer` for one `vehicle` |
+| `icex_sim` | `uSimICEXMotion` and an iNetSimManager per modem |
+| `acomms` (`tracker`) | pAcommsHandler, through the tracker |
+| `tracking_result` (acomms message) | `TrackingResult`, posted as `ICEX20_TRACKING_VEHICLE_POS_IN` on the vehicle |
+
 ## Contents
 
 | | |

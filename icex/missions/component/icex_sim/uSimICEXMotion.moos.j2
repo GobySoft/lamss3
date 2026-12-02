@@ -1,0 +1,21 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set sim = component.icex_sim %}
+ProcessConfig = uSimICEXMotion
+{
+  common { verbosity: WARN }
+  camp_name: {{ platform.name | pb_string }}
+  camp_modem_depth: 0
+  camp_drift_speed: {{ sim.drift_speed }}
+  camp_drift_heading: {{ sim.drift_heading }}
+  camp_rotation_ang_vel: {{ sim.rotation_rate }}
+  beacons_on_node_report: true
+{%- for buoy in cruise.icex.buoys %}
+  beacon {
+    dx: {{ buoy.dx }}
+    dy: {{ buoy.dy }}
+    depth: {{ buoy.transmit_depth }}
+    depth_updates_var: "ICEX_HYDROPHONE_RX_DEPTH_H{{ loop.index }}"
+    motion { type: BUOY_COUPLED_TO_CAMP }
+  }
+{%- endfor %}
+}
