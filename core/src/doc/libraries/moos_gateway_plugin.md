@@ -152,9 +152,21 @@ flowchart LR
 - `goby3_moos_gateway_load(handler)` and `goby3_moos_gateway_unload(handler)`: the C entry points
   `goby_moos_gateway` looks up after `dlopen`; they launch and join the four threads **[code]**.
 - `pAcommsHandlerMultiplexTranslation`, `NavStatusTranslation`, `NodeReportTranslation`,
-  `ViewGeometryTranslation`: `goby::moos::Translator` subclasses, one per thread **[code]**.
+  `ViewGeometryTranslation`: subclasses of the plugin's own `Translator`, one per thread **[code]**.
 - The global `lamss::core::LAMSS_STATUS unused` forces `liblamss_core_protobuf` to be linked, so its
   types can be parsed by name **[code]**.
+
+*This section written by Claude*
+
+`Translator` does what `goby::moos::Translator` does (a MOOS client per thread, triggers on MOOS
+variables, `GOBY_MOOS_TRANSLATOR_TIME` once a second), but connects to the MOOSDB on its first
+`loop()` rather than in its constructor **[code]**. Goby's connects in the base constructor, so its
+MOOS thread can register the triggers while the subclass's constructor is still adding them to the
+same map, which helgrind reports **[test]**. `NODE_REPORT` is parsed and serialized with Goby's
+comma-separated key=value functions rather than a `goby::moos::MOOSTranslator`: each
+`MOOSTranslator` fills a process-wide algorithm table without a lock, and Goby's coroner plugin
+builds one on its own thread at the same time **[code]**. Both races are candidates for the
+intermittent `goby_moos_gateway` SIGSEGV at start-up seen in CI **[guess]**.
 
 Used by: `goby_moos_gateway` through the `lamss_goby_moos_gateway` script **[code]**. No mission
 component launches it yet (`launched_by: []`).
@@ -170,9 +182,6 @@ Tests:
 
 ## Known issues and open questions
 
-- `NodeReportTranslation` dereferences the result of `std::dynamic_pointer_cast<LegacyNodeReport>`
-  without checking it **[code]**. If the translator returned a dynamically created message rather
-  than the generated type, this would crash **[guess]**.
 - Does the gateway receive its own `NODE_REPORT` posts back from the MOOSDB? If so, every report on
   `node_report_out` is republished on `node_report` too.
 - `ViewCircle` and `VIEW_SEGLIST` bound their coordinates to ±180/±90 with 4–5 decimals in DCCL, like
