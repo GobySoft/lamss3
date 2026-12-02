@@ -23,6 +23,8 @@ constexpr goby::middleware::Group icex_transmit_change_notification{
 
 constexpr goby::middleware::Group icex_tracker_mm_cfg{"icex_tracker_mm_cfg"};
 
+constexpr goby::middleware::Group optimizer_data{"lamss::icex::optimizer_data"};
+
 // liaison icex tab
 constexpr goby::middleware::Group acomms_config_request{"lamss::icex::acomms_config_request"};
 constexpr goby::middleware::Group acomms_config_response{"lamss::icex::acomms_config_response"};

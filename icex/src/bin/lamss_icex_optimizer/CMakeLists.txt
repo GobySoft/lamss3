@@ -1,13 +1,8 @@
-protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${CMAKE_CURRENT_BINARY_DIR}
-  config.proto)
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
 
-add_executable(lamss_icex_optimizer
-  icex_optimizer.cpp
-  ${PROTO_SRCS} ${PROTO_HDRS})
-  
-target_link_libraries(lamss_icex_optimizer
-  goby
-  goby_moos
-  ${LAMSS_PROTOBUF_LIBRARY}
-  netsim_messages
-  )
+lamss_find_goby_zeromq()
+lamss_add_app(lamss_icex_optimizer
+  SOURCES icex_optimizer.cpp
+  PROTOS config.proto
+  LINK_LIBRARIES goby_zeromq lamss::icex_protobuf lamss::virtual_ocean_protobuf netsim_messages)

@@ -12,25 +12,22 @@
 
 #include "goby/zeromq/application/multi_thread.h"
 
-#include "lamss/lib_goby3_lamss_gateway/groups.h"
-#include "lamss/lib_lamss_protobuf/icex_groups.h"
-#include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
-#include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
-#include "lamss/lib_lamss_protobuf/node_status.pb.h"
-#include "lamss/lib_lamss_protobuf/optimizer_data.pb.h"
-#include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
+#include "lamss/core/groups.h"
+#include "lamss/core/node_status.pb.h"
+#include "lamss/core/status.pb.h"
+#include "lamss/core/tagged_acomms.pb.h"
+#include "lamss/icex/groups.h"
+#include "lamss/icex/icex_tracking.pb.h"
+#include "lamss/icex/optimizer_data.pb.h"
+#include "lamss/virtual_ocean/groups.h"
 #include "netsim/messages/netsim.pb.h"
 
-using AppBase = goby::zeromq::MultiThreadApplication<lamss::protobuf::ICEXOptimizerConfig>;
+using AppBase = goby::zeromq::MultiThreadApplication<lamss::icex::ICEXOptimizerConfig>;
 
 using goby::glog;
 
 namespace lamss
 {
-namespace groups
-{
-constexpr goby::middleware::Group optimizer_data{"lamss::icex::optimizer_data"};
-}
 class ICEXOptimizer : public AppBase
 {
   public:
@@ -38,12 +35,9 @@ class ICEXOptimizer : public AppBase
         : AppBase(1 * boost::units::si::hertz), last_selection_(cfg().initial_selection())
     {
         goby::glog.add_group(glog_report_, goby::util::Colors::lt_green);
-        goby::glog.add_group(glog_perf_[lamss::icex::protobuf::OPTIMIZE_MAE],
-                             goby::util::Colors::lt_green);
-        goby::glog.add_group(glog_perf_[lamss::icex::protobuf::OPTIMIZE_MPP],
-                             goby::util::Colors::lt_green);
-        goby::glog.add_group(glog_perf_[lamss::icex::protobuf::OPTIMIZE_SNR],
-                             goby::util::Colors::lt_green);
+        goby::glog.add_group(glog_perf_[lamss::icex::OPTIMIZE_MAE], goby::util::Colors::lt_green);
+        goby::glog.add_group(glog_perf_[lamss::icex::OPTIMIZE_MPP], goby::util::Colors::lt_green);
+        goby::glog.add_group(glog_perf_[lamss::icex::OPTIMIZE_SNR], goby::util::Colors::lt_green);
         goby::glog.add_group(glog_selection_, goby::util::Colors::lt_green);
 
         handle_selection(cfg().initial_selection());
@@ -53,28 +47,26 @@ class ICEXOptimizer : public AppBase
             beacon_id_to_name_.left.insert(std::make_pair(i, std::string("h") + std::to_string(i)));
 
         interprocess()
-            .subscribe<lamss::groups::icex_selection_request,
-                       lamss::icex::protobuf::TransmitSelection>(
-                [this](const lamss::icex::protobuf::TransmitSelection& selection)
+            .subscribe<lamss::icex::groups::icex_selection_request, lamss::icex::TransmitSelection>(
+                [this](const lamss::icex::TransmitSelection& selection)
                 { handle_selection(selection); });
 
         interprocess()
-            .subscribe<lamss::groups::icex_selection_request,
-                       lamss::icex::protobuf::TransmitSelection>(
-                [this](const lamss::icex::protobuf::TransmitSelection& selection)
+            .subscribe<lamss::icex::groups::icex_selection_request, lamss::icex::TransmitSelection>(
+                [this](const lamss::icex::TransmitSelection& selection)
                 { handle_selection(selection); });
 
         // interprocess()
         //     .subscribe<groups::icex_transmit_change_notification,
-        //                lamss::icex::protobuf::TransmitChangeNotification>(
-        //         [this](const lamss::icex::protobuf::TransmitChangeNotification& notification) {
+        //                lamss::icex::TransmitChangeNotification>(
+        //         [this](const lamss::icex::TransmitChangeNotification& notification) {
         //             last_notification_ = notification;
         //         });
 
         interprocess()
-            .subscribe<lamss::groups::lamss_status_in, LAMSS_STATUS,
+            .subscribe<lamss::core::groups::lamss_status_in, lamss::core::LAMSS_STATUS,
                        goby::middleware::MarshallingScheme::PROTOBUF>(
-                [this](const LAMSS_STATUS& status)
+                [this](const lamss::core::LAMSS_STATUS& status)
                 {
                     if (status.node() == cfg().optimize_for_modem_id())
                     {
@@ -83,7 +75,8 @@ class ICEXOptimizer : public AppBase
                 });
 
         interprocess()
-            .subscribe<lamss::groups::objfunc_response, netsim::protobuf::ObjFuncResponse>(
+            .subscribe<lamss::virtual_ocean::groups::objfunc_response,
+                       netsim::protobuf::ObjFuncResponse>(
                 [this](const netsim::protobuf::ObjFuncResponse& response)
                 {
                     if (response.requestor() == requestor_)
@@ -92,18 +85,21 @@ class ICEXOptimizer : public AppBase
                     }
                 });
 
-        interprocess().subscribe<groups::icex_tracker_mm_rx, protobuf::NamedModemTransmission>(
-            [this](const protobuf::NamedModemTransmission& data)
-            {
-                auto it = beacon_id_to_name_.right.find(data.name());
-                if (it != beacon_id_to_name_.right.end())
-                    *optimizer_data_.mutable_actual_rx(it->second - 1)->mutable_msg() = data.msg();
-            });
+        interprocess()
+            .subscribe<lamss::icex::groups::icex_tracker_mm_rx,
+                       lamss::core::NamedModemTransmission>(
+                [this](const lamss::core::NamedModemTransmission& data)
+                {
+                    auto it = beacon_id_to_name_.right.find(data.name());
+                    if (it != beacon_id_to_name_.right.end())
+                        *optimizer_data_.mutable_actual_rx(it->second - 1)->mutable_msg() =
+                            data.msg();
+                });
 
         interprocess()
-            .subscribe<lamss::groups::node_report, lamss::protobuf::LegacyNodeReport,
+            .subscribe<lamss::core::groups::node_report, lamss::core::LegacyNodeReport,
                        goby::middleware::MarshallingScheme::PROTOBUF>(
-                [this](const lamss::protobuf::LegacyNodeReport& nr)
+                [this](const lamss::core::LegacyNodeReport& nr)
                 {
                     auto it = beacon_id_to_name_.right.find(nr.name());
                     if (it != beacon_id_to_name_.right.end())
@@ -112,14 +108,14 @@ class ICEXOptimizer : public AppBase
 
         using goby::acomms::protobuf::ModemTransmission;
         // use expected start of next transmission to send and reset last report
-        interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
+        interprocess().subscribe<lamss::core::groups::acomms_mac_slot_start, ModemTransmission>(
             [this](const ModemTransmission& msg)
             {
                 if (msg.src() == cfg().optimize_for_modem_id())
                 {
                     glog.is_verbose() && glog << group(glog_report_) << "Optimizer Report: "
                                               << optimizer_data_.DebugString() << std::endl;
-                    interprocess().publish<groups::optimizer_data>(optimizer_data_);
+                    interprocess().publish<lamss::icex::groups::optimizer_data>(optimizer_data_);
                     reset_optimizer_data();
                 }
             });
@@ -136,7 +132,7 @@ class ICEXOptimizer : public AppBase
                                      << last_request_.ShortDebugString() << std::endl;
 
             *optimizer_data_.mutable_performance_request() = last_request_;
-            interprocess().publish<lamss::groups::objfunc_request>(last_request_);
+            interprocess().publish<lamss::virtual_ocean::groups::objfunc_request>(last_request_);
             pending_request_ = false;
             request_outstanding_ = true;
             last_request_time_ = goby::time::SystemClock::now();
@@ -149,12 +145,12 @@ class ICEXOptimizer : public AppBase
         }
     }
 
-    void handle_status(const LAMSS_STATUS& status);
+    void handle_status(const lamss::core::LAMSS_STATUS& status);
     void handle_performance_response(const netsim::protobuf::ObjFuncResponse& response);
 
-    void handle_selection(const lamss::icex::protobuf::TransmitSelection& selection)
+    void handle_selection(const lamss::icex::TransmitSelection& selection)
     {
-        automatic_mode_ = (selection.mode() == lamss::icex::protobuf::TRANSMIT_SELECTION_AUTOMATIC);
+        automatic_mode_ = (selection.mode() == lamss::icex::TRANSMIT_SELECTION_AUTOMATIC);
         glog.is_verbose() && glog << "Automatic mode: " << std::boolalpha << automatic_mode_
                                   << std::endl;
         last_selection_ = selection;
@@ -197,24 +193,24 @@ class ICEXOptimizer : public AppBase
         goby::time::convert_duration<goby::time::SystemClock::duration>(
             cfg().request_delay_with_units())};
 
-    std::map<int, lamss::protobuf::LegacyNodeReport> beacon_node_reports_;
+    std::map<int, lamss::core::LegacyNodeReport> beacon_node_reports_;
     static constexpr int max_beacon_count{5};
     const std::string requestor_{"icex_optimizer"};
     netsim::protobuf::ObjFuncRequest last_request_;
 
-    lamss::icex::protobuf::TransmitSelection last_selection_;
+    lamss::icex::TransmitSelection last_selection_;
 
-    // lamss::icex::protobuf::TransmitChangeNotification last_notification_;
+    // lamss::icex::TransmitChangeNotification last_notification_;
 
     boost::bimap<int, std::string> beacon_id_to_name_;
 
-    lamss::protobuf::ICEXOptimizerData optimizer_data_;
+    lamss::icex::ICEXOptimizerData optimizer_data_;
 
     std::string glog_report_{"report"};
-    std::map<lamss::icex::protobuf::OptimizeMetric, std::string> glog_perf_{
-        {lamss::icex::protobuf::OPTIMIZE_MAE, "MAE"},
-        {lamss::icex::protobuf::OPTIMIZE_MPP, "MPP"},
-        {lamss::icex::protobuf::OPTIMIZE_SNR, "SNR"}};
+    std::map<lamss::icex::OptimizeMetric, std::string> glog_perf_{
+        {lamss::icex::OPTIMIZE_MAE, "MAE"},
+        {lamss::icex::OPTIMIZE_MPP, "MPP"},
+        {lamss::icex::OPTIMIZE_SNR, "SNR"}};
     std::string glog_selection_{"selection"};
 
 }; // namespace lamss
@@ -233,10 +229,10 @@ void lamss::ICEXOptimizer::handle_performance_response(
     *optimizer_data_.mutable_predicted_performance() = response;
 
     // make decision on receive layer based on best metric for three receivers
-    std::map<lamss::icex::protobuf::OptimizeMetric, std::vector<double>> perf_shallow_all;
-    std::map<lamss::icex::protobuf::OptimizeMetric, std::vector<double>> perf_deep_all;
+    std::map<lamss::icex::OptimizeMetric, std::vector<double>> perf_shallow_all;
+    std::map<lamss::icex::OptimizeMetric, std::vector<double>> perf_deep_all;
 
-    std::map<lamss::icex::protobuf::OptimizeMetric, std::map<int, double>> perf_tx_all;
+    std::map<lamss::icex::OptimizeMetric, std::map<int, double>> perf_tx_all;
 
     int current_id = 0;
 
@@ -263,9 +259,9 @@ void lamss::ICEXOptimizer::handle_performance_response(
         if (i % 3 == 0)
         {
             current_id = beacon_id;
-            perf_shallow_all[lamss::icex::protobuf::OPTIMIZE_MAE].push_back(receiver.metric_db());
-            perf_shallow_all[lamss::icex::protobuf::OPTIMIZE_MPP].push_back(receiver.mpp());
-            perf_shallow_all[lamss::icex::protobuf::OPTIMIZE_SNR].push_back(receiver.snr());
+            perf_shallow_all[lamss::icex::OPTIMIZE_MAE].push_back(receiver.metric_db());
+            perf_shallow_all[lamss::icex::OPTIMIZE_MPP].push_back(receiver.mpp());
+            perf_shallow_all[lamss::icex::OPTIMIZE_SNR].push_back(receiver.snr());
         }
         else if (i % 3 == 1)
         {
@@ -276,9 +272,9 @@ void lamss::ICEXOptimizer::handle_performance_response(
                 return;
             }
 
-            perf_deep_all[lamss::icex::protobuf::OPTIMIZE_MAE].push_back(receiver.metric_db());
-            perf_deep_all[lamss::icex::protobuf::OPTIMIZE_MPP].push_back(receiver.mpp());
-            perf_deep_all[lamss::icex::protobuf::OPTIMIZE_SNR].push_back(receiver.snr());
+            perf_deep_all[lamss::icex::OPTIMIZE_MAE].push_back(receiver.metric_db());
+            perf_deep_all[lamss::icex::OPTIMIZE_MPP].push_back(receiver.mpp());
+            perf_deep_all[lamss::icex::OPTIMIZE_SNR].push_back(receiver.snr());
         }
         else
         {
@@ -289,20 +285,19 @@ void lamss::ICEXOptimizer::handle_performance_response(
                 return;
             }
 
-            perf_tx_all[lamss::icex::protobuf::OPTIMIZE_MAE].insert(
+            perf_tx_all[lamss::icex::OPTIMIZE_MAE].insert(
                 std::make_pair(beacon_id, receiver.metric_db()));
-            perf_tx_all[lamss::icex::protobuf::OPTIMIZE_MPP].insert(
+            perf_tx_all[lamss::icex::OPTIMIZE_MPP].insert(
                 std::make_pair(beacon_id, receiver.mpp()));
-            perf_tx_all[lamss::icex::protobuf::OPTIMIZE_SNR].insert(
+            perf_tx_all[lamss::icex::OPTIMIZE_SNR].insert(
                 std::make_pair(beacon_id, receiver.snr()));
         }
     }
 
-    for (auto metric : std::vector<lamss::icex::protobuf::OptimizeMetric>(
-             {lamss::icex::protobuf::OPTIMIZE_MAE, lamss::icex::protobuf::OPTIMIZE_MPP,
-              lamss::icex::protobuf::OPTIMIZE_SNR}))
+    for (auto metric : std::vector<lamss::icex::OptimizeMetric>(
+             {lamss::icex::OPTIMIZE_MAE, lamss::icex::OPTIMIZE_MPP, lamss::icex::OPTIMIZE_SNR}))
     {
-        std::string metric_str = lamss::icex::protobuf::OptimizeMetric_Name(metric);
+        std::string metric_str = lamss::icex::OptimizeMetric_Name(metric);
         auto& perf_shallow = perf_shallow_all[metric];
         auto& perf_deep = perf_deep_all[metric];
         auto& perf_tx = perf_tx_all[metric];
@@ -337,18 +332,17 @@ void lamss::ICEXOptimizer::handle_performance_response(
                                        [](const pair_type& p1, const pair_type& p2)
                                        { return p1.second < p2.second; });
 
-        glog.is_debug2() &&
-            glog << group(glog_perf_[metric]) << ": Choose "
-                 << (shallow_sum > deep_sum ? "shallow" : "deep") << ", "
-                 << lamss::icex::protobuf::TransmitBeacon_Name(
-                        static_cast<lamss::icex::protobuf::TransmitBeacon>(max_tx->first))
-                 << std::endl;
+        glog.is_debug2() && glog << group(glog_perf_[metric]) << ": Choose "
+                                 << (shallow_sum > deep_sum ? "shallow" : "deep") << ", "
+                                 << lamss::icex::TransmitBeacon_Name(
+                                        static_cast<lamss::icex::TransmitBeacon>(max_tx->first))
+                                 << std::endl;
 
-        lamss::icex::protobuf::TransmitSelection selection;
-        selection.set_mode(lamss::icex::protobuf::TRANSMIT_SELECTION_AUTOMATIC);
-        selection.set_beacon(static_cast<lamss::icex::protobuf::TransmitBeacon>(max_tx->first));
-        selection.set_rx_layer(shallow_sum > deep_sum ? lamss::icex::protobuf::RECEIVE_SHALLOW
-                                                      : lamss::icex::protobuf::RECEIVE_DEEP);
+        lamss::icex::TransmitSelection selection;
+        selection.set_mode(lamss::icex::TRANSMIT_SELECTION_AUTOMATIC);
+        selection.set_beacon(static_cast<lamss::icex::TransmitBeacon>(max_tx->first));
+        selection.set_rx_layer(shallow_sum > deep_sum ? lamss::icex::RECEIVE_SHALLOW
+                                                      : lamss::icex::RECEIVE_DEEP);
         selection.set_metric(metric);
 
         auto& sel = *optimizer_data_.add_automatic();
@@ -369,7 +363,7 @@ void lamss::ICEXOptimizer::handle_performance_response(
                 if (automatic_mode_)
                 {
                     last_selection_ = selection;
-                    interprocess().publish<lamss::groups::icex_selection_request>(selection);
+                    interprocess().publish<lamss::icex::groups::icex_selection_request>(selection);
                 }
                 else
                 {
@@ -388,9 +382,10 @@ void lamss::ICEXOptimizer::handle_performance_response(
     }
 }
 
-void lamss::ICEXOptimizer::handle_status(const LAMSS_STATUS& status)
+void lamss::ICEXOptimizer::handle_status(const lamss::core::LAMSS_STATUS& status)
 {
-    glog.is_debug2() && glog << "Received LAMSS_STATUS: " << status.ShortDebugString() << std::endl;
+    glog.is_debug2() && glog << "Received lamss::core::LAMSS_STATUS: " << status.ShortDebugString()
+                             << std::endl;
 
     if (!request_outstanding_)
     {
@@ -422,8 +417,10 @@ void lamss::ICEXOptimizer::handle_status(const LAMSS_STATUS& status)
                 double bx = beacon_nr.x();
                 double by = beacon_nr.y();
 
-                double cx = status.nav_x();
-                double cy = status.nav_y();
+                auto xy =
+                    geodesy().convert({status.nav_lat_with_units(), status.nav_long_with_units()});
+                double cx = xy.x / boost::units::si::meters;
+                double cy = xy.y / boost::units::si::meters;
 
                 range = std::sqrt((bx - cx) * (bx - cx) + (by - cy) * (by - cy));
             }

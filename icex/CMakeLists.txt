@@ -19,6 +19,7 @@ lamss_export_code(
 
 add_subdirectory(src/lib/protobuf)
 add_subdirectory(src/lib/moos_gateway_plugin)
+add_subdirectory(src/bin/lamss_icex_optimizer)
 add_subdirectory(src/bin/uSimICEXMotion)
 if(BUILD_TESTING)
   add_subdirectory(src/test)
