@@ -74,7 +74,8 @@ int view_seglist()
     CHECK(polygon->part_size() == 1 && polygon->part(0).has_path());
     CHECK(polygon->part(0).path().closed());
     CHECK(polygon->part(0).path().point_size() == 3);
-    CHECK(polygon->part(0).path().point(2).x() == 100 && polygon->part(0).path().point(2).y() == 100);
+    CHECK(polygon->part(0).path().point(2).x() == 100 &&
+          polygon->part(0).path().point(2).y() == 100);
 
     auto seglist = from_old_view_seglist(
         "active,true:label,unicorn_TRANSIT-NORMAL:edge_size,0:vertex_size,0:0,0:-5.5,7:0,0", false);

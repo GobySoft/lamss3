@@ -181,7 +181,8 @@ std::optional<Feature> lamss::core::map::from_view_circle(const std::string& val
     if (!feature.active())
         return feature;
 
-    auto x = to_number(values["x"]), y = to_number(values["y"]), radius = to_number(values["radius"]);
+    auto x = to_number(values["x"]), y = to_number(values["y"]),
+         radius = to_number(values["radius"]);
     if (!x || !y || !radius || *radius <= 0)
         return std::nullopt;
 

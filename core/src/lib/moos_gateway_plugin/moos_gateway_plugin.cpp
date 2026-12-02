@@ -321,7 +321,8 @@ class MapFeatureTranslation : public goby::moos::Translator
     {
         using namespace lamss::core::map;
         add("OLD_VIEW_POINT", from_old_view_point);
-        add("OLD_VIEW_POLYGON", [](const std::string& s) { return from_old_view_seglist(s, true); });
+        add("OLD_VIEW_POLYGON",
+            [](const std::string& s) { return from_old_view_seglist(s, true); });
         add("OLD_VIEW_SEGLIST",
             [](const std::string& s) { return from_old_view_seglist(s, false); });
         add("VIEW_CIRCLE", from_view_circle);
@@ -338,8 +339,8 @@ class MapFeatureTranslation : public goby::moos::Translator
                 auto feature = convert(msg.GetString());
                 if (!feature)
                 {
-                    goby::glog.is_warn() && goby::glog << "No map feature from " << moos_var
-                                                       << ": " << msg.GetString() << std::endl;
+                    goby::glog.is_warn() && goby::glog << "No map feature from " << moos_var << ": "
+                                                       << msg.GetString() << std::endl;
                     return;
                 }
                 this->goby().interprocess().publish<goby::middleware::map::groups::feature>(
