@@ -345,6 +345,11 @@ bool SimDVL::OnStartUp()
         c_ice_sheet_name = sVal;
         MOOSTrace("Ice sheet name: %s \n", c_ice_sheet_name.c_str());
     }
+    // the ice's drift when no ice sheet NODE_REPORT reaches this community; one that does replaces it
+    if (m_MissionReader.GetConfigurationParam("ice_drift_speed", sVal))
+        m_icecamp_speed = atof(sVal.c_str());
+    if (m_MissionReader.GetConfigurationParam("ice_drift_heading", sVal))
+        m_icecamp_heading = atof(sVal.c_str());
     if (m_MissionReader.GetConfigurationParam("inverted_dvl", sVal))
     {
         c_inverted_dvl = atof(sVal.c_str());
