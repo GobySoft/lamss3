@@ -1,0 +1,26 @@
+# icex
+
+*This section written by Claude*
+
+The `icex` toolbox simulates the ICEX20 ice camp (Beaufort Sea, March 2020): a vehicle under drifting ice, tracked from four ice buoys and a hydrohole, with the tracker's position corrections sent back to the vehicle's HydroMAN navigation over acomms. It requires `core`, `autonomy`, `virtual_ocean`, `sonar`, `mit` and `hydroman`. Because `hydroman` builds HydroMAN from a private repository, CI builds `icex` in a job of its own, `build-icex`, which reads HydroMAN with a deploy key.
+
+The toolbox is being ported in steps; this page lists what is here so far.
+
+## Building
+
+```sh
+lamss toolbox activate icex
+lamss build
+```
+
+It needs netsim (`libnetsim-dev`), and read access to HydroMAN; see the `hydroman` toolbox's page.
+
+## Contents
+
+| | |
+|---|---|
+| [`uSimICEXMotion`](apps/uSimICEXMotion.md) | Simulated ice camp and buoys: drifts and rotates the camp, moves the buoys with it or on their own floes, and publishes their node reports |
+| `lamss.icex` protos | `TrackingResult` (the tracker's correction to the vehicle, DCCL ID 5128), `VehicleTransmitSelection` (5134), the transmit and receive selection messages, and `ICEXOptimizerData` |
+| `lamss/icex/groups.h` | Goby groups for the tracker's modem traffic, the transmit selection and the Liaison ICEX tab |
+
+`TrackingResult` must fit the 64-byte Micro-Modem frame the ICEX20 acomms cycle used; `lamss_icex_protobuf_dccl` checks its largest encoding.
