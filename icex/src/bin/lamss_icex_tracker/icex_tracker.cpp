@@ -206,9 +206,8 @@ lamss::ICEXTracker::ICEXTracker()
 
     // forward incoming data from Micro-Modems to the UDP Driver
     interthread().subscribe<groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
-        [this](const lamss::protobuf::NamedModemTransmission& indexed_message) {
-            data_to_udp(indexed_message);
-        });
+        [this](const lamss::protobuf::NamedModemTransmission& indexed_message)
+        { data_to_udp(indexed_message); });
 
     // forward incoming data from the UDP Driver to the appropriate Tx Micro-Modem
     interthread().subscribe<groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
@@ -216,7 +215,8 @@ lamss::ICEXTracker::ICEXTracker()
 
     // record expect start of vehicle transmit
     interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
-        [this](const ModemTransmission& msg) {
+        [this](const ModemTransmission& msg)
+        {
             if (vehicle_modem_ids_.count(msg.src()))
             {
                 glog.is_debug1() && glog << group(glog_tracker_group_)
@@ -257,7 +257,8 @@ lamss::ICEXTracker::ICEXTracker()
     interprocess()
         .subscribe<lamss::groups::lamss_status_in, LAMSS_STATUS,
                    goby::middleware::MarshallingScheme::PROTOBUF>(
-            [this](const LAMSS_STATUS& status) {
+            [this](const LAMSS_STATUS& status)
+            {
                 if (vehicle_modem_ids_.count(status.node()) &&
                     latest_travel_times_.count(status.node()))
                 {
@@ -272,7 +273,8 @@ lamss::ICEXTracker::ICEXTracker()
     interprocess()
         .subscribe<lamss::groups::node_report, lamss::protobuf::LegacyNodeReport,
                    goby::middleware::MarshallingScheme::PROTOBUF>(
-            [this](const lamss::protobuf::LegacyNodeReport& nr) {
+            [this](const lamss::protobuf::LegacyNodeReport& nr)
+            {
                 for (int i = 0; i < max_beacon_count; ++i)
                 {
                     if (nr.name() == beacon_name_from_driver_index(i))
@@ -284,8 +286,8 @@ lamss::ICEXTracker::ICEXTracker()
 
                 if (nr.name() == cfg().camp_name())
                 {
-		    drift_speed_ = nr.spd() * boost::units::si::meters_per_second;
-		    drift_heading_ = nr.hdg() * boost::units::degree::degrees;
+                    drift_speed_ = nr.spd() * boost::units::si::meters_per_second;
+                    drift_heading_ = nr.hdg() * boost::units::degree::degrees;
                     camp_node_reports_.push_back(nr);
 
                     // provide a node report for the hydrohole
@@ -317,12 +319,12 @@ lamss::ICEXTracker::ICEXTracker()
 
     interprocess()
         .subscribe<lamss::groups::icex_selection_request, lamss::icex::protobuf::TransmitSelection>(
-            [this](const lamss::icex::protobuf::TransmitSelection& selection) {
-                set_tx_rx_config(selection);
-            });
+            [this](const lamss::icex::protobuf::TransmitSelection& selection)
+            { set_tx_rx_config(selection); });
 
     interprocess().subscribe<lamss::groups::transmission_grp_vel, TransmitGroupVelocity>(
-        [this](const TransmitGroupVelocity& msg) {
+        [this](const TransmitGroupVelocity& msg)
+        {
             glog.is_debug3() && glog << "Received group velocity update: " << msg.ShortDebugString()
                                      << std::endl;
             int id1 = modem_lookup_.get_id_from_name(msg.source());
@@ -657,12 +659,14 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
             continue;
         }
 
-        beacons.emplace(
-            std::make_pair(beacon_id, BeaconPosTime{{quantity<si::length>(nr.x_with_units()),
-                                                     quantity<si::length>(nr.y_with_units()),
-                                                     quantity<si::length>(-nr.depth_with_units())},
-                                                    {/* to do fill in GPS errors */},
-						      decltype(BeaconPosTime::owtt)(owtt) + decltype(BeaconPosTime::owtt)(cfg().owtt_offset_with_units())}));
+        beacons.emplace(std::make_pair(
+            beacon_id,
+            BeaconPosTime{{quantity<si::length>(nr.x_with_units()),
+                           quantity<si::length>(nr.y_with_units()),
+                           quantity<si::length>(-nr.depth_with_units())},
+                          {/* to do fill in GPS errors */},
+                          decltype(BeaconPosTime::owtt)(owtt) +
+                              decltype(BeaconPosTime::owtt)(cfg().owtt_offset_with_units())}));
 
         // lamss::protobuf::ViewCircle circle;
         // circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
@@ -753,9 +757,9 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
             dccl_result.mutable_hydrohole_pos()->set_y(0);
         }
 
-	dccl_result.mutable_hydrohole_drift()->set_heading_with_units(drift_heading_);
-	dccl_result.mutable_hydrohole_drift()->set_speed_with_units(drift_speed_);
-	
+        dccl_result.mutable_hydrohole_drift()->set_heading_with_units(drift_heading_);
+        dccl_result.mutable_hydrohole_drift()->set_speed_with_units(drift_speed_);
+
         for (const auto& beacon_p : beacon_node_reports_)
         {
             // don't include the 25kHz hydrohole modem

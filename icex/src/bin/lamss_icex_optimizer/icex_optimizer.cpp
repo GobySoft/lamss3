@@ -13,10 +13,10 @@
 #include "lamss/lib_lamss_protobuf/icex_groups.h"
 #include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
 #include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
-#include "netsim/messages/netsim.pb.h"
 #include "lamss/lib_lamss_protobuf/node_status.pb.h"
 #include "lamss/lib_lamss_protobuf/optimizer_data.pb.h"
 #include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
+#include "netsim/messages/netsim.pb.h"
 
 using AppBase = goby::zeromq::MultiThreadApplication<lamss::protobuf::ICEXOptimizerConfig>;
 
@@ -52,16 +52,14 @@ class ICEXOptimizer : public AppBase
         interprocess()
             .subscribe<lamss::groups::icex_selection_request,
                        lamss::icex::protobuf::TransmitSelection>(
-                [this](const lamss::icex::protobuf::TransmitSelection& selection) {
-                    handle_selection(selection);
-                });
+                [this](const lamss::icex::protobuf::TransmitSelection& selection)
+                { handle_selection(selection); });
 
         interprocess()
             .subscribe<lamss::groups::icex_selection_request,
                        lamss::icex::protobuf::TransmitSelection>(
-                [this](const lamss::icex::protobuf::TransmitSelection& selection) {
-                    handle_selection(selection);
-                });
+                [this](const lamss::icex::protobuf::TransmitSelection& selection)
+                { handle_selection(selection); });
 
         // interprocess()
         //     .subscribe<groups::icex_transmit_change_notification,
@@ -73,23 +71,27 @@ class ICEXOptimizer : public AppBase
         interprocess()
             .subscribe<lamss::groups::lamss_status_in, LAMSS_STATUS,
                        goby::middleware::MarshallingScheme::PROTOBUF>(
-                [this](const LAMSS_STATUS& status) {
+                [this](const LAMSS_STATUS& status)
+                {
                     if (status.node() == cfg().optimize_for_modem_id())
                     {
                         handle_status(status);
                     }
                 });
 
-        interprocess().subscribe<lamss::groups::objfunc_response, netsim::protobuf::ObjFuncResponse>(
-            [this](const netsim::protobuf::ObjFuncResponse& response) {
-                if (response.requestor() == requestor_)
+        interprocess()
+            .subscribe<lamss::groups::objfunc_response, netsim::protobuf::ObjFuncResponse>(
+                [this](const netsim::protobuf::ObjFuncResponse& response)
                 {
-                    handle_performance_response(response);
-                }
-            });
+                    if (response.requestor() == requestor_)
+                    {
+                        handle_performance_response(response);
+                    }
+                });
 
         interprocess().subscribe<groups::icex_tracker_mm_rx, protobuf::NamedModemTransmission>(
-            [this](const protobuf::NamedModemTransmission& data) {
+            [this](const protobuf::NamedModemTransmission& data)
+            {
                 auto it = beacon_id_to_name_.right.find(data.name());
                 if (it != beacon_id_to_name_.right.end())
                     *optimizer_data_.mutable_actual_rx(it->second - 1)->mutable_msg() = data.msg();
@@ -98,7 +100,8 @@ class ICEXOptimizer : public AppBase
         interprocess()
             .subscribe<lamss::groups::node_report, lamss::protobuf::LegacyNodeReport,
                        goby::middleware::MarshallingScheme::PROTOBUF>(
-                [this](const lamss::protobuf::LegacyNodeReport& nr) {
+                [this](const lamss::protobuf::LegacyNodeReport& nr)
+                {
                     auto it = beacon_id_to_name_.right.find(nr.name());
                     if (it != beacon_id_to_name_.right.end())
                         beacon_node_reports_[it->second] = nr;
@@ -107,10 +110,10 @@ class ICEXOptimizer : public AppBase
         using goby::acomms::protobuf::ModemTransmission;
         // use expected start of next transmission to send and reset last report
         interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
-            [this](const ModemTransmission& msg) {
+            [this](const ModemTransmission& msg)
+            {
                 if (msg.src() == cfg().optimize_for_modem_id())
                 {
-
                     glog.is_verbose() && glog << group(glog_report_) << "Optimizer Report: "
                                               << optimizer_data_.DebugString() << std::endl;
                     interprocess().publish<groups::optimizer_data>(optimizer_data_);
@@ -126,8 +129,8 @@ class ICEXOptimizer : public AppBase
 
         if (pending_request_ && now > next_request_time_)
         {
-            glog.is_debug1() && glog << "netsim::protobuf::ObjFuncRequest: " << last_request_.ShortDebugString()
-                                     << std::endl;
+            glog.is_debug1() && glog << "netsim::protobuf::ObjFuncRequest: "
+                                     << last_request_.ShortDebugString() << std::endl;
 
             *optimizer_data_.mutable_performance_request() = last_request_;
             interprocess().publish<lamss::groups::objfunc_request>(last_request_);
@@ -158,8 +161,7 @@ class ICEXOptimizer : public AppBase
     {
         optimizer_data_.Clear();
 
-        optimizer_data_.set_time_with_units(
-            goby::time::SystemClock::now<goby::time::MicroTime>());
+        optimizer_data_.set_time_with_units(goby::time::SystemClock::now<goby::time::MicroTime>());
         for (int i = 1; i < max_beacon_count; ++i)
             optimizer_data_.add_actual_rx()->set_beacon_id(i);
     }
@@ -217,9 +219,11 @@ class ICEXOptimizer : public AppBase
 
 int main(int argc, char* argv[]) { return goby::run<lamss::ICEXOptimizer>(argc, argv); }
 
-void lamss::ICEXOptimizer::handle_performance_response(const netsim::protobuf::ObjFuncResponse& response)
+void lamss::ICEXOptimizer::handle_performance_response(
+    const netsim::protobuf::ObjFuncResponse& response)
 {
-    glog.is_debug1() && glog << "netsim::protobuf::ObjFuncResponse: " << response.ShortDebugString() << std::endl;
+    glog.is_debug1() && glog << "netsim::protobuf::ObjFuncResponse: " << response.ShortDebugString()
+                             << std::endl;
 
     request_outstanding_ = false;
 
@@ -326,9 +330,9 @@ void lamss::ICEXOptimizer::handle_performance_response(const netsim::protobuf::O
 
         // find max perf in transmitter map
         using pair_type = std::pair<int, double>;
-        auto max_tx = std::max_element(
-            std::begin(perf_tx), std::end(perf_tx),
-            [](const pair_type& p1, const pair_type& p2) { return p1.second < p2.second; });
+        auto max_tx = std::max_element(std::begin(perf_tx), std::end(perf_tx),
+                                       [](const pair_type& p1, const pair_type& p2)
+                                       { return p1.second < p2.second; });
 
         glog.is_debug2() &&
             glog << group(glog_perf_[metric]) << ": Choose "

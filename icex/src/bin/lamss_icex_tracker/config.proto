@@ -5,7 +5,6 @@ import "goby/acomms/protobuf/driver_base.proto";
 import "goby/middleware/protobuf/udp_config.proto";
 import "icex_tracking_20.proto";
 
-
 package lamss.protobuf;
 
 message ICEXTrackerConfig
@@ -29,34 +28,40 @@ message ICEXTrackerConfig
     optional lamss.icex.protobuf.TransmitSelection initial_tx_rx = 12;
 
     repeated uint32 omit_range_index = 13;
-    
+
     // how long to accept beacon position report (seconds)
     optional double beacon_position_expire = 20
-        [default = 60, (dccl.field).units = {base_dimensions: "T"}];
+        [default = 60, (dccl.field).units = { base_dimensions: "T" }];
 
     optional double avg_sound_speed = 30
-        [default = 1500, (dccl.field).units = {base_dimensions: "LT^-1"}];
+        [default = 1500, (dccl.field).units = { base_dimensions: "LT^-1" }];
 
-    // number of hydrohole position reports to average for drift heading and speed
+    // number of hydrohole position reports to average for drift heading and
+    // speed
     optional int32 camp_history_elements = 40 [default = 5];
     optional string camp_name = 41 [default = "sea_dragon"];
 
     // relative to the camp
-    required double hydrohole_dx = 42 [(dccl.field).units = {base_dimensions: "L"}];
-    required double hydrohole_dy = 43 [(dccl.field).units = {base_dimensions: "L"}];
+    required double hydrohole_dx = 42
+        [(dccl.field).units = { base_dimensions: "L" }];
+    required double hydrohole_dy = 43
+        [(dccl.field).units = { base_dimensions: "L" }];
 
     // depth of the hydrohole modem
-    optional double hydrohole_depth = 44 [(dccl.field).units = {base_dimensions: "L"}];
+    optional double hydrohole_depth = 44
+        [(dccl.field).units = { base_dimensions: "L" }];
 
     repeated lamss.icex.protobuf.BeaconDepth beacon_depth = 45;
 
-    // for NETSIM, set true to avoid setting the array mask since we can only Rx on the main channel
+    // for NETSIM, set true to avoid setting the array mask since we can only Rx
+    // on the main channel
     optional bool bypass_setting_receive_mask = 46 [default = false];
-    
 
-    // plotting the beacon positions, AUV positions, ranges, particles etc. to troubleshoot trilateration
+    // plotting the beacon positions, AUV positions, ranges, particles etc. to
+    // troubleshoot trilateration
     optional bool visualize_trilateration = 50 [default = true];
-    // logging the lsq and particle based AUV position, stdev etc. to troubleshoot trilateration
+    // logging the lsq and particle based AUV position, stdev etc. to
+    // troubleshoot trilateration
     optional bool log_trilateration = 51 [default = false];
 
     optional int32 ellipse_num_points = 60 [default = 60];
@@ -64,13 +69,16 @@ message ICEXTrackerConfig
     optional string modem_id_lookup_path = 70;
 
     // Standard deviation if there are only 2 modems ranges
-    required double two_modem_stdev = 80 [(dccl.field).units = {base_dimensions: "L"}];
+    required double two_modem_stdev = 80
+        [(dccl.field).units = { base_dimensions: "L" }];
 
     // Minimum standard deviation of the LBL solution
-    required double min_lbl_stdev = 90 [(dccl.field).units = {base_dimensions: "L"}];
+    required double min_lbl_stdev = 90
+        [(dccl.field).units = { base_dimensions: "L" }];
 
     optional double min_group_velocity = 100 [default = 1000];
     optional double max_group_velocity = 101 [default = 2000];
 
-    optional double owtt_offset = 200 [(dccl.field).units = {base_dimensions: "T"}, default = 0];
+    optional double owtt_offset = 200
+        [(dccl.field).units = { base_dimensions: "T" }, default = 0];
 }
