@@ -15,6 +15,7 @@
 | [`bellhop`](../../../missions/component/bellhop/bellhop.py) | iBellhop (netsim-apps), which runs `bellhop.exe` and `toasc.exe` | a platform's simulation subsystem | see [below](#bellhop) |
 | [`passive_sonar_sim`](../../../missions/component/passive_sonar_sim/passive_sonar_sim.py) | [uSimTowedArray](../apps/uSimTowedArray.md), [uSimNoiseCovariance](../apps/uSimNoiseCovariance.md), [uSimPassiveSonar](../apps/uSimPassiveSonar.md), `sonar_data_cleaner` | a platform's simulation subsystem | see below |
 | [`net_sim`](../../../missions/component/net_sim/net_sim.py) | netsim_manager, netsim_udp, netsim_goby_moos_gateway (netsim-apps), [uSimModemNetwork](../apps/uSimModemNetwork.md), uTimerScript | one platform's simulation subsystem, with `bellhop` | the simulated acoustic network; see [below](#net_sim-and-acomms-netsim) |
+| [`modem_range`](../../../missions/component/modem_range/modem_range.py) | [uSimModemRange](../apps/uSimModemRange.md) | with `net_sim` | group velocities from a vehicle to modem moorings, for a tracker; `mobile_nodes` and `modem_moorings` are platform or `acomms.network` names, passed on as modem IDs |
 | [`acomms` (`netsim`)](../../../missions/component/acomms/netsim/netsim.py) | pAcommsHandler, [iNetSimManager](../apps/iNetSimManager.md) | each platform's `main`, in place of `udp` acomms | an implementation of core's [`acomms`](../../../../core/src/doc/missions/components.md#acomms) that sends through `net_sim`; resolving it in `run` mode is an error |
 
 An environment lists the components it simulates and names the subsystem they join (`subsystem`). For example, the `mit` toolbox's `mass_bay` puts `bathymetry` in each platform's `frontseat_sim`. `subsystem_components` places others by subsystem name, as `irminger_sea` does with `svp_ocean_model`.
@@ -80,6 +81,8 @@ Runs netsim's iBellhop, which answers `BELLHOP_REQUEST`s (from uSimPassiveSonar 
 | `bottom` | `sound_speed` 1700, `shear_speed` 200, `density` 2.0, `attenuation_db_per_wavelength` 0.5 | the half-space bottom, from the old MBAT winter environment |
 
 ## net_sim and acomms netsim
+
+*This paragraph written by Claude:* a component that drives modems for other nodes (icex's tracker, for the ice buoys) adds them to the network with `netsim_modems()`. When `net_sim` shares its subsystem with an `acomms` component, that one writes `modemidlookup.txt`, which then also lists the cruise's `acomms.network` modems.
 
 *This section written by Claude*
 
