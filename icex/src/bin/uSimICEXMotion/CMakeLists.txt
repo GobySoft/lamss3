@@ -1,20 +1,8 @@
-set (CMAKE_CXX_FLAGS_RELEASE "-g")
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
 
-file(GLOB PROTOS *.proto)
-protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${CMAKE_CURRENT_BINARY_DIR} ${PROTOS})
-
-add_executable(uSimICEXMotion
-  uSimICEXMotion.cpp
-  ${PROTO_SRCS} ${PROTO_HDRS})
-
-target_link_libraries(uSimICEXMotion
-  ${GOBY_LIBRARIES}
-  ${MOOS_LIBRARIES}
-  ${Boost_LIBRARIES}
-  ${LAMSS_PROTOBUF_LIBRARY}
-  ${PROTOBUF_LIBRARIES}
-  ${CMAKE_DL_LIBS}
-  ${IVP_CONTACTS_LIBRARY}
-  ${IVP_GEOMETRY_LIBRARY}
-  ${IVP_MBUTIL_LIBRARY}
-)
+lamss_find_ivp(contacts geometry mbutil)
+lamss_add_app(uSimICEXMotion MOOS
+  SOURCES uSimICEXMotion.cpp
+  PROTOS uSimICEXMotion_config.proto
+  LINK_LIBRARIES IvP::contacts IvP::geometry IvP::mbutil)

@@ -1,14 +1,14 @@
 // Copyright 2020-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-#pragma once
-
-#include <boost/mpl/string.hpp>
-#include <boost/mpl/vector_c.hpp>
+#ifndef LAMSS_ICEX_GROUPS_H
+#define LAMSS_ICEX_GROUPS_H
 
 #include "goby/middleware/group.h"
 
 namespace lamss
+{
+namespace icex
 {
 namespace groups
 {
@@ -33,4 +33,7 @@ constexpr goby::middleware::Group acomms_modem_receive{"lamss::icex::acomms_mode
 constexpr goby::middleware::Group acomms_queue_flush{"lamss::icex::acomms_queue_flush"};
 
 } // namespace groups
+} // namespace icex
 } // namespace lamss
+
+#endif

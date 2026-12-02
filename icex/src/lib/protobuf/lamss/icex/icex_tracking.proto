@@ -1,15 +1,16 @@
 // Copyright 2019-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-import "dccl/protobuf/option_extensions.proto";
+syntax = "proto2";
 
-package lamss.icex.protobuf;
+import "dccl/option_extensions.proto";
+
+package lamss.icex;
 
 message TrackingResult
 {
     option (dccl.msg) = {
-        //        id: 0x1406
-        id: 62
+        id: 5128
         max_bytes: 64
         codec_version: 3
     };
@@ -215,7 +216,7 @@ message TransmitChangeNotification
 message VehicleTransmitSelection
 {
     option (dccl.msg) = {
-        id: 0x1407
+        id: 5134
         max_bytes: 32
         codec_version: 3
     };

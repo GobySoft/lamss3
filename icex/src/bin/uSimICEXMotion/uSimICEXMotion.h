@@ -8,6 +8,8 @@
 
 #include "uSimICEXMotion_config.pb.h"
 
+using lamss::icex::SimICEXMotionConfig;
+
 class SimICEXMotion : public goby::moos::GobyMOOSApp
 {
   public:

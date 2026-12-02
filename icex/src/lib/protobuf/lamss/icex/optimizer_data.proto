@@ -1,14 +1,16 @@
 // Copyright 2020-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
+syntax = "proto2";
+
 import "dccl/option_extensions.proto";
 
-import "icex_tracking_20.proto";
+import "lamss/icex/icex_tracking.proto";
 import "netsim/messages/netsim.proto";
 import "goby/acomms/protobuf/modem_message.proto";
-import "lamss_status.proto";
+import "lamss/core/status.proto";
 
-package lamss.protobuf;
+package lamss.icex;
 
 message ICEXOptimizerData
 {
@@ -24,23 +26,23 @@ message ICEXOptimizerData
     optional netsim.protobuf.ObjFuncResponse predicted_performance = 11;
 
     // current actual selection (either manual or automatic)
-    optional lamss.icex.protobuf.TransmitSelection actual_selection = 20;
+    optional lamss.icex.TransmitSelection actual_selection = 20;
 
     // current change notification
-    optional lamss.icex.protobuf.TransmitChangeNotification
+    optional lamss.icex.TransmitChangeNotification
         actual_notification = 21;
 
     // selection from automatic mode (using predicted performance), whether or
     // not this is used at the moment (based on manual / automatic mode)
     message AutomaticSelection
     {
-        required lamss.icex.protobuf.OptimizeMetric metric = 1;
-        required lamss.icex.protobuf.TransmitSelection selection = 2;
+        required lamss.icex.OptimizeMetric metric = 1;
+        required lamss.icex.TransmitSelection selection = 2;
     }
     repeated AutomaticSelection automatic = 30;
 
     // latest vehicle status message
-    optional LAMSS_STATUS status = 40;
+    optional lamss.core.LAMSS_STATUS status = 40;
 
     // received data and stats from buoy modem
     message RxMessage
