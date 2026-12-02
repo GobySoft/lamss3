@@ -113,8 +113,8 @@ flowchart LR
 | `LongOrigin` | double |  | yes | global (mission file); the app exits without it **[code]** |
 | `dvl_ice_track` | number `0`/`1` | `0` | no | 1: the DVL tracks the ice above, altitude = depth − (ice roughness + `ice_thickness`) **[code]** |
 | `ice_thickness` | double (m) | `0` | no | with `dvl_ice_track = 1` **[code]** |
-| `ice_roughness_mean` | double (m) | `0` | no | meant as the mean of the random ice roughness, but has no effect (see open questions) **[code]** |
-| `ice_roughness_stdev` | double (m) | `0` | no | as `ice_roughness_mean` **[code]** |
+| `ice_roughness_mean` | double (m) | `0` | no | mean of the ice roughness, drawn each iteration from a normal distribution **[code]** |
+| `ice_roughness_stdev` | double (m) | `0` | no | its standard deviation **[code]** |
 | `simulate_dvl_range` | number `0`/`1` | `0` | no | 1: an altitude outside [`dvl_min_range`, `dvl_max_range`] is sent as 0 **[code]** |
 | `dvl_max_range` | double (m) | `200` | no | with `simulate_dvl_range = 1` **[code]** |
 | `dvl_min_range` | double (m) | `3` | no | with `simulate_dvl_range = 1` **[code]** |
@@ -226,9 +226,6 @@ Received from the backseat **[code]**:
 - `$BFNVR` carries one field more than the layout `iFrontSeat_bluefin` reads (east, north and down
   velocity, pitch rate, roll rate, yaw rate) **[code]**. The driver reads a roll rate of `1` deg/s
   and a yaw rate of `0.0`, and never sees the computed yaw rate **[code]**. Is the `1` a leftover?
-- `OnConnectToServer` declares a local `ice_roughness_dist`, so the member that `Iterate` draws from
-  keeps its default, a standard normal: `ice_roughness_mean` and `ice_roughness_stdev` have no
-  effect **[code]**. This only matters with `dvl_ice_track = 1`.
 - A latitude below 1° gets three leading zeros instead of two: both the `< 1` and the `< 10`
   padding apply, where the longitude uses `else if` **[code]**.
 - `$BPRMB`'s depth and speed modes are ignored **[code]**. With `use_rpm_table_for_speed`,
