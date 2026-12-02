@@ -122,6 +122,10 @@ Status of the checks above, all in `lamss_mit_mission_mbat_ci` unless noted:
 
 CI does not run the mbat mission tests for now: `lamss_mit_mission_mbat_ci` (with its `_bearing` and `_waypoints` checks, about 6 minutes) and `lamss_mit_mission_mbat_two_auv` (about 4), each held alone by the `lamss_mit_sonar_sim` lock, dominated every `build-all` job. `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` runs them. To do: turn them back on by default once the mission tests are faster, for example by running uSimPassiveSonar at a higher warp, shortening the settle and loiter waits, or giving them a CI job of their own.
 
+*This section written by Claude*
+
+The `build-all` jobs still leave them off; four `mission-*` CI jobs build with `-DLAMSS_MIT_MBAT_MISSION_TESTS=ON` and each runs one group of the mission tests ([`.circleci/README.md`](../../../../../.circleci/README.md)). The hybrid, hycom and irminger tests run at warp 2 in ctest, as the `ci` variant does (about 25–40% shorter); `two_auv` (two uSimPassiveSonars) and `netsim` stay at real time.
+
 ## M2: MBAT variants
 
 Each variant is a `@variant` class and a CI `generate` check (not all run in CI):

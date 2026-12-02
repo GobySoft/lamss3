@@ -24,6 +24,7 @@ Tests live in each toolbox's `src/test/` and are registered with `lamss_add_test
 - `format`: `clang-format-18 --dry-run --Werror` on every C++ and proto file.
 - `build-all-<release>-<arch>`: `./init.sh --yes`, every in-tree toolbox activated, `lamss build --test -D LAMSS_WERROR=ON`, on 22.04, 24.04 and 26.04, amd64 and arm64.
 - `build-<toolbox>-standalone`: each toolbox built alone against an installed `core`, with only its own dependencies.
+- `mission-<tests>`: the mbat and irminger mission tests (`-D LAMSS_MIT_MBAT_MISSION_TESTS=ON`), four groups in parallel jobs on 24.04 amd64.
 - `env-switch`: two checkouts and `lamss env switch`.
 - `docs`: `lamss docs build --strict`.
 

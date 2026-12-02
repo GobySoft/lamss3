@@ -44,14 +44,15 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
       PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   endif()
   if(LAMSS_MIT_MBAT_MISSION_TESTS)
+    # warp 2, as the ci variant; these check no sonar output, so uSimPassiveSonar's lost frames do not matter
     foreach(_hybrid spermwhale morpheus)
-      lamss_add_mission_test(NAME lamss_mit_mission_mbat_${_hybrid} CRUISE mbat VARIANT ${_hybrid} TIMEOUT 900
-        TEST ${CMAKE_CURRENT_SOURCE_DIR}/${_hybrid}.yml)
+      lamss_add_mission_test(NAME lamss_mit_mission_mbat_${_hybrid} CRUISE mbat VARIANT ${_hybrid} SET warp=2
+        TIMEOUT 900 TEST ${CMAKE_CURRENT_SOURCE_DIR}/${_hybrid}.yml)
       set_tests_properties(lamss_mit_mission_mbat_${_hybrid} PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
     endforeach()
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # fetches its two HYCOM files (2.8 MB) from the lamss-virtual-ocean bucket on first run
-    lamss_add_mission_test(NAME lamss_mit_mission_mbat_hycom CRUISE mbat VARIANT hycom TIMEOUT 900
+    lamss_add_mission_test(NAME lamss_mit_mission_mbat_hycom CRUISE mbat VARIANT hycom SET warp=2 TIMEOUT 900
       TEST ${CMAKE_CURRENT_SOURCE_DIR}/hycom.yml)
     set_tests_properties(lamss_mit_mission_mbat_hycom PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim
       FIXTURES_SETUP mbat_hycom_logs)
