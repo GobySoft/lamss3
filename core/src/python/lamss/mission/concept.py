@@ -225,6 +225,8 @@ class Environment(Concept):
     subsystem: ClassVar[str] = "sensor_sim"
     # simulators added to the main subsystem of every platform of a type, e.g. {"auv": [...]}
     platform_components: ClassVar[dict[str, Sequence[ComponentEntry]]] = {}
+    # simulators added to every platform subsystem of a name, e.g. {"sensor_sim": [...]}
+    subsystem_components: ClassVar[dict[str, Sequence[ComponentEntry]]] = {}
 
 
 class Fleet(Concept):
@@ -251,6 +253,9 @@ class Cruise(Concept):
     fleet: ClassVar[Union[type[Fleet], Fleet, str, None]] = None
     environment: ClassVar[Union[type[Environment], Environment, str, None]] = None
     overrides: ClassVar[dict[str, Any]] = {}
+
+    # None in run mode, which has no environment
+    resolved_environment: Opt[Environment]
 
 
 BASE_CLASSES: dict[str, type[Concept]] = {

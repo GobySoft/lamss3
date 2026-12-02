@@ -1,9 +1,10 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The LAMSS Display Center. On a topside, lamssDC_server serves the page and relays plots from
-btr_plot and tloss_display; on a vehicle, small_uVis and btr_plot (of the beamformer's BEAM_DATA)
-send their plots to the server of the vehicle's topside. The programs read MOOS through pymoos and
-run in the Display Center's Python environment (lamss_display_venv)."""
+btr_plot and tloss_display; on a vehicle, small_uVis, btr_plot (of the beamformer's BEAM_DATA) and,
+when the environment's ocean_model is an EEOF set, eeof_plot send their plots to the server of the
+vehicle's topside. The programs read MOOS through pymoos and run in the Display Center's Python
+environment (lamss_display_venv)."""
 
 from lamss.mission import Component, MissionError
 
@@ -16,7 +17,8 @@ class Displays(Component):
               "tloss": {"min_r": 0, "max_r": 1000, "delta_r": 10, "min_depth": 0, "max_depth": 300,
                         "delta_z": 5, "svp_interval": 30, "shd_interval": 30}}
     ports = {"display_center": "http", "display_center_ws": "http"}
-    plugs = ["lamssDC_server.moos.j2", "btr_plot.moos.j2", "tloss_display.moos.j2", "small_uVis.moos.j2"]
+    plugs = ["lamssDC_server.moos.j2", "btr_plot.moos.j2", "tloss_display.moos.j2", "small_uVis.moos.j2",
+             "eeof_plot.moos.j2"]
 
     def is_server(self):
         setting = self.params["server"]
@@ -32,7 +34,14 @@ class Displays(Component):
     def active_plugs(self):
         if self.is_server():
             return ["lamssDC_server.moos.j2", "btr_plot.moos.j2", "tloss_display.moos.j2"]
-        return ["small_uVis.moos.j2", "btr_plot.moos.j2"]
+        plugs = ["small_uVis.moos.j2", "btr_plot.moos.j2"]
+        return plugs + ["eeof_plot.moos.j2"] if self.eof_file() else plugs
+
+    def eof_file(self):
+        """The environment's EEOF set (a lamss-virtual-ocean bucket key), if it has one."""
+        environment = self.platform.parent.parent.resolved_environment
+        model = environment.params.get("ocean_model") if environment else None
+        return model.get("eof_file") if model and model.get("kind") == "EEOF" else None
 
     def server(self):
         """The displays component whose lamssDC_server this one's plot servers send to."""

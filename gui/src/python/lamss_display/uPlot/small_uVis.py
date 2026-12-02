@@ -59,6 +59,7 @@ class SmalluVis(uPlot):
 
                         'NODE_REPORT', # <<< NEW
                         'SOUND_SPEED', # <<< REPLACE WITH CTD_SOUND_VELOCITY?
+                        'CTD_SOUND_VELOCITY',
                         'BATHY_Z',
 
                         'AEL_HEADING',
@@ -210,7 +211,7 @@ class SmalluVis(uPlot):
           logger.info('Got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
 
 
-    elif msg.is_name('SOUND_SPEED'):
+    elif msg.is_name('SOUND_SPEED') or msg.is_name('CTD_SOUND_VELOCITY'):
       if len(self.node_reports)>0:
         self.sound_speed['c'].append(msg.double())
         self.sound_speed['depth'].append(self.node_reports[-1]['depth'])

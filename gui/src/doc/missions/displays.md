@@ -4,7 +4,7 @@
 
 `displays` ([`gui/missions/component/displays/displays.py`](../../../missions/component/displays/displays.py)) runs the LAMSS Display Center: a web page of Bokeh plots of a mission's MOOS data. It is the lamss-shared Display Center ported as it is, still reading MOOS through `pymoos`, not converted to Goby. The [`mbat` cruise's `displays` variant](../../../../mit/src/doc/missions/mbat.md#display-center) uses it.
 
-On a **topside** (`server: auto`), `lamssDC_server` serves the page and relays plots from the plot servers to it over a websocket; `btr_plot` and `tloss_display` plot the topside's bearing-time record and transmission loss. On any other platform it runs `small_uVis` (the vehicle's track, array and sound speed) and `btr_plot` of the beamformer's `BEAM_DATA`, which send their plots to the server of the platform's `topside`. The vehicle side is meant for simulation: in a real deployment the vehicle cannot reach the topside's websocket, so platforms list it in `sim_components`.
+On a **topside** (`server: auto`), `lamssDC_server` serves the page and relays plots from the plot servers to it over a websocket; `btr_plot` and `tloss_display` plot the topside's bearing-time record and transmission loss. On any other platform it runs `small_uVis` (the vehicle's track, array and sound speed), `btr_plot` of the beamformer's `BEAM_DATA` and, when the environment's `ocean_model` is an `EEOF` set, `eeof_plot`, which send their plots to the server of the platform's `topside`. The vehicle side is meant for simulation: in a real deployment the vehicle cannot reach the topside's websocket, so platforms list it in `sim_components`.
 
 ```sh
 lm tb activate mit gui
@@ -18,8 +18,8 @@ lm m sim mbat displays    # prints `displays: http://localhost:<port>/`
 The Display Center needs Bokeh and websockets, which are not packaged for Ubuntu in usable versions, and `pymoos`, which has no PyPI release for Python 3.11 or later:
 
 - `pymoos` is built by the gui toolbox from [`gui/src/thirdparty/python-moos`](../../thirdparty/python-moos/README.md) against apt's libMOOS and `pybind11-dev`, and installed with the lamss Python packages. Without `pybind11-dev` it is not built and the build says so.
-- `lamss dependencies install` creates a virtual environment, `$LAMSS_ROOT/build/gui-venv` (or `$LAMSS_DISPLAY_VENV`), on top of apt's numpy, scipy and PyYAML, and installs the versions pinned in [`requirements.txt`](../../python/lamss_display/requirements.txt): Bokeh 3.9.2 and websockets 15.0.1. pip is held to apt's numpy, which apt's scipy is built against. It is the gui toolbox's `source` dependency ([`lamss_display_venv.sh`](../../sh/lamss_display_venv.sh)); `lm dep install --apt-only` skips it, and the installed `lamss_display_venv` does the same on its own. It downloads them, so it is not part of `lamss build`; run either again when `requirements.txt` changes.
-- `lamssDC_server`, `btr_plot`, `tloss_display` and `small_uVis` are launchers that run the program in that environment. Without it they exit with a message saying to run `lamss_display_venv` (or `lm dep install`), so the mission shows them `FATAL` and everything else runs as usual.
+- `lamss dependencies install` creates a virtual environment, `$LAMSS_ROOT/build/gui-venv` (or `$LAMSS_DISPLAY_VENV`), on top of apt's numpy, scipy, PyYAML and netCDF4 (for `eeof_plot`), and installs the versions pinned in [`requirements.txt`](../../python/lamss_display/requirements.txt): Bokeh 3.9.2 and websockets 15.0.1. pip is held to apt's numpy, which apt's scipy is built against. It is the gui toolbox's `source` dependency ([`lamss_display_venv.sh`](../../sh/lamss_display_venv.sh)); `lm dep install --apt-only` skips it, and the installed `lamss_display_venv` does the same on its own. It downloads them, so it is not part of `lamss build`; run either again when `requirements.txt` changes.
+- `lamssDC_server`, `btr_plot`, `tloss_display`, `small_uVis` and `eeof_plot` are launchers that run the program in that environment. Without it they exit with a message saying to run `lamss_display_venv` (or `lm dep install`), so the mission shows them `FATAL` and everything else runs as usual.
 
 ## Parameters
 
@@ -36,6 +36,7 @@ The Display Center needs Bokeh and websockets, which are not packaged for Ubuntu
 | [`btr_plot`](../apps/btr_plot.md) | topside (`IN_BTR_DB`), vehicle (`BEAM_DATA`) | [`btr_plot.moos.j2`](../../../missions/component/displays/btr_plot.moos.j2) |
 | [`tloss_display`](../apps/tloss_display.md) | topside | [`tloss_display.moos.j2`](../../../missions/component/displays/tloss_display.moos.j2) |
 | [`small_uVis`](../apps/small_uVis.md) | vehicle | [`small_uVis.moos.j2`](../../../missions/component/displays/small_uVis.moos.j2) |
+| [`eeof_plot`](../apps/eeof_plot.md) | vehicle, when `environment.ocean_model.kind` is `EEOF` | [`eeof_plot.moos.j2`](../../../missions/component/displays/eeof_plot.moos.j2): the set is `ocean_model.eof_file`, fetched from the `lamss-virtual-ocean` bucket |
 
 Each is a plug of the subsystem's MOOS file and connects to its MOOSDB.
 
@@ -43,5 +44,5 @@ Each is a plug of the subsystem's MOOS file and connects to its MOOSDB.
 - `lm m sim` and `lm m run` print the page's address as `displays:` for the topside.
 - A vehicle's plot servers find the server through the platform's `topside` parameter; generating fails when that topside has no `displays`.
 - `small_uVis` draws the cruise's `op_box` and `gateway_buoy` when the cruise has them.
-- The page shows the topside's TLoss and BTR and the vehicle's uVis with its BTR. With several vehicles their uVis plots share one panel, the last one wins.
+- The page shows the topside's TLoss and BTR and the vehicle's uVis with its BTR, and its EEOF plot under AUV, EEOF. With several vehicles their uVis plots share one panel, the last one wins.
 - `lamss_gui_display_center` (ctest) checks that the server serves the page and relays a plot server's plots to a web client; it is skipped without the Python environment.
