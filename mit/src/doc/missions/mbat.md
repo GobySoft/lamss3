@@ -238,3 +238,7 @@ MIT's messages for the [`acomms`](../../../../core/src/doc/missions/components.m
 `glider` (off; on for the hybrid UUVs) adds `glider_slope_speed_loiter` to `bhv_deploy_loiter`: BHV_GlideSlopeSpeed, active in a `YOYO` deploy loiter, which raises `GLIDER_MODE` and is set by `glide` (2–20 m, 5 m off the bottom, four slopes from −11° to 20°, updated by `GLIDER_TRANSIT_YOYO`). `bhv_initialize` then starts `GLIDER_MODE` at `INACTIVE`.
 
 `bhv_ops_safety` reads `cruise.op_box` (a list of `[x, y]` vertices) and `bhv_avoid_obstacles` reads `cruise.gateway_buoy` (`x`, `y`), so a cruise using `auv_behaviors` must set both.
+
+*This paragraph written by Claude*
+
+`bhv_ops_safety`'s BHV_OpRegion takes `OPREGION_UPDATE`, which pLamssMissionManager posts when it follows a camp. `inverted_dvl` (off; on for [`icex20`](../../../../icex/src/doc/missions/icex20.md)'s Macrura) sets the behaviours of the same name in `min_altitude`, `deploy_yoyo` and `bottom_following_depth`: the altitude is the range up to the ice, which they keep clear, as missions-lamss's `dvl_ice_track_mode` did.

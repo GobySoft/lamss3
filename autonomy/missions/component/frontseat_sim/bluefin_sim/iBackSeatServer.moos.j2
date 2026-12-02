@@ -4,9 +4,17 @@ ProcessConfig = iBackSeatServer
   AppTick   = 4
   CommsTick = 4
   BackSeatPort = {{ subsystem.ports.backseat }}
+{%- set ice = component.frontseat_sim.ice %}
+{%- if ice.track %}
+  dvl_ice_track = 1
+  ice_thickness = {{ ice.thickness }}
+  ice_roughness_mean = {{ ice.roughness_mean }}
+  ice_roughness_stdev = {{ ice.roughness_stdev }}
+{%- else %}
   dvl_ice_track = 0
   ice_thickness = 0
   ice_roughness_mean = 0
   ice_roughness_stdev = 0
+{%- endif %}
   simulate_dvl_range = 0
 }
