@@ -9,6 +9,7 @@
 #include "goby/moos/moos_protobuf_helpers.h"
 #include "goby/util/constants.h"
 
+#include "lamss/autonomy/camp.pb.h"
 #include "lamss/hydroman/internal.pb.h"
 #include "lamss/icex/icex_tracking.pb.h"
 
@@ -39,7 +40,8 @@ lamss::icex::ICEXNav* lamss::icex::ICEXNav::get_instance()
 lamss::icex::ICEXNav::ICEXNav() : goby::moos::GobyMOOSApp(master_config.get()), cfg_(*master_config)
 {
     subscribe("ICEX20_TRACKING_VEHICLE_POS_IN", &ICEXNav::handle_tracking_result, this);
-    subscribe("HYDROMAN_NAV_DATA", &ICEXNav::handle_nav, this);
+    if (cfg_.hydroman())
+        subscribe("HYDROMAN_NAV_DATA", &ICEXNav::handle_nav, this);
 }
 
 void lamss::icex::ICEXNav::handle_nav(const CMOOSMsg& msg)
@@ -60,6 +62,26 @@ void lamss::icex::ICEXNav::handle_tracking_result(const CMOOSMsg& msg)
     if (!result.IsInitialized() || result.dest() != cfg_.modem_id())
         return;
 
+    const auto& correction = result.vehicle_pos();
+    const bool corrected = !std::isnan(correction.dx()) && !std::isnan(correction.dy()) &&
+                           !std::isnan(correction.x_stdev()) && !std::isnan(correction.y_stdev());
+
+    const auto& hydrohole = result.hydrohole_pos();
+    if (std::isfinite(hydrohole.x()) && std::isfinite(hydrohole.y()))
+    {
+        lamss::autonomy::CampFix camp;
+        camp.set_time(result.vehicle_tx_time());
+        camp.set_x(hydrohole.x());
+        camp.set_y(hydrohole.y());
+        camp.set_vehicle_position(corrected);
+        std::string serialized;
+        serialize_for_moos(&serialized, camp);
+        publish("CAMP_FIX", serialized);
+    }
+
+    if (!cfg_.hydroman())
+        return;
+
     // HydroMAN's pHM_DVLProcessor reads hydroman.internal.STATE as text, without a type prefix
     const double heading = result.hydrohole_drift().heading() * goby::util::pi<double> / 180;
     const double speed = result.hydrohole_drift().speed();
@@ -69,9 +91,7 @@ void lamss::icex::ICEXNav::handle_tracking_result(const CMOOSMsg& msg)
           << " vel_ydot: " << speed * std::cos(heading);
     publish("ICECAMP_DRIFT", drift.str());
 
-    const auto& correction = result.vehicle_pos();
-    if (std::isnan(correction.dx()) || std::isnan(correction.dy()) ||
-        std::isnan(correction.x_stdev()) || std::isnan(correction.y_stdev()))
+    if (!corrected)
         return;
 
     // the correction is to where the vehicle said it was when it transmitted, which HydroMAN put there

@@ -4,4 +4,4 @@
 lamss_add_app(pICEXNav MOOS
   SOURCES ICEXNav.cpp
   PROTOS config.proto
-  LINK_LIBRARIES lamss::icex_protobuf lamss::hydroman_protobuf)
+  LINK_LIBRARIES lamss::icex_protobuf lamss::autonomy_protobuf lamss::hydroman_protobuf)

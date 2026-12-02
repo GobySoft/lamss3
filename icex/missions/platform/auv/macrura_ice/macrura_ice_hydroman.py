@@ -4,7 +4,7 @@
 drifting ice, HydroMAN runs in ice-tracking mode with the camp's drift, and pICEXNav feeds it the
 tracking range's fixes. Needs the hydroman toolbox, which icex requires."""
 
-from lamss.mission import Subsystem, variant
+from lamss.mission import Subsystem, replace, variant
 
 from missions.component.dvl_sim import DvlSim
 from missions.component.health import Health
@@ -20,7 +20,7 @@ from missions.platform.auv.propellor.bluefin21.macrura.macrura_hydroman import M
 
 @variant("hydroman")
 class MacruraIceHydroMAN(MacruraIce):
-    components = MacruraIce.components + ["hydroman_client", IcexNav]
+    components = replace(MacruraIce.components, IcexNav, IcexNav(hydroman=True)) + ["hydroman_client"]
     subsystems = Propellor.subsystems + [
         Subsystem("frontseat_sim", FRONTSEAT_SIM + [DvlSim(ice_tracking=True)], mode="sim"),
         Subsystem("nav", [Interprocess, Health, Logging, "hydroman", MoosLink(inputs=["ICECAMP_DRIFT"])])]

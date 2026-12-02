@@ -16,6 +16,12 @@ message ICEXNavConfig
         [(goby.field).description =
              "This vehicle's modem ID: TrackingResults for others are ignored"];
 
+    optional bool hydroman = 4 [
+        default = true,
+        (goby.field).description =
+            "Pass the fixes and the camp's drift to HydroMAN; without, only the camp's position (CAMP_FIX) is posted"
+    ];
+
     optional double nav_buffer_seconds = 3 [
         default = 600,
         (goby.field).description =

@@ -159,7 +159,7 @@ flowchart LR
 
 ## icex
 
-**Contents**: ICEX simulators, the three native Goby3 topside apps (tracker, optimizer, buoy multiplexer) and the Liaison plugin, the `icex20` cruise (M3), `hydrohole` mooring, `icex_sim` topside subsystem, `BHV_OpRegion_ICEX`, `lamss.icex` protos, a vehicle app for the ICEX mission handlers that `pLamssMissionManager` no longer carries.
+**Contents**: ICEX simulators, the three native Goby3 topside apps (tracker, optimizer, buoy multiplexer) and the Liaison plugin, the `icex20` cruise (M3), `hydrohole` mooring, `icex_sim` topside subsystem, `lamss.icex` protos, a vehicle app for the ICEX mission handlers that `pLamssMissionManager` no longer carries.
 
 **Decisions** (2026-12-02, after a survey of the ICEX code):
 - In-tree, like `mit`, and it requires `hydroman`; CI's `build-icex` job reads HydroMAN with a deploy key.
