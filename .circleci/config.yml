@@ -292,6 +292,63 @@ jobs:
             done
             true
 
+  build-icex:
+    # icex requires hydroman, which builds HydroMAN from its private repository with a read-only
+    # deploy key held by this CircleCI project
+    executor: ubuntu
+    steps:
+      - install-prerequisites
+      - checkout
+      - add_ssh_keys:
+          fingerprints:
+            - "SHA256:IVPviAtdxBisYW/9qW997EHpblBbvrTXjROJmrux1J4"
+      - run:
+          name: Use the HydroMAN deploy key for git@hydroman.github.com
+          # the checkout key also authenticates to github.com, so git must offer this key alone
+          command: |
+            key=
+            for f in ~/.ssh/id_*; do
+              case "$f" in *.pub) continue ;; esac
+              if ssh-keygen -lf "$f" 2>/dev/null | grep -qF 'SHA256:IVPviAtdxBisYW/9qW997EHpblBbvrTXjROJmrux1J4'; then
+                key=$f
+              fi
+            done
+            if [ -z "$key" ]; then
+              echo "No HydroMAN deploy key (a pull request from a fork?): not building icex"
+              circleci-agent step halt
+              exit 0
+            fi
+            cat >> ~/.ssh/config <<SSH
+            Host hydroman.github.com
+              HostName github.com
+              HostKeyAlias github.com
+              User git
+              IdentityFile $key
+              IdentitiesOnly yes
+              IdentityAgent none
+            SSH
+            git ls-remote git@hydroman.github.com:GobySoft/hydroman.git HEAD
+      - init
+      - run:
+          name: Activate every in-tree toolbox, hydroman and icex
+          command: lamss toolbox activate autonomy sonar virtual_ocean gui mit hydroman icex
+      - run:
+          name: lamss dependencies install --yes
+          command: lamss dependencies install --yes
+      - run:
+          name: lamss build --jobs 4
+          no_output_timeout: 25m
+          command: |
+            lamss build --jobs 4 -D LAMSS_WERROR=ON \
+              -D LAMSS_HYDROMAN_REPOSITORY=git@hydroman.github.com:GobySoft/hydroman.git
+      - run:
+          name: ctest the icex tests and the mbat hydroman mission
+          no_output_timeout: 20m
+          command: |
+            ctest --test-dir build -R '^lamss_(icex_|mit_mission_mbat_hydroman$)' --output-on-failure --no-tests=error
+      - keep-mission-logs
+      - mission-log-tails
+
 workflows:
   ci:
     jobs:
@@ -299,6 +356,7 @@ workflows:
       - docs
       - env-switch
       - mission
+      - build-icex
       # each mission test holds the CPU alone (RESOURCE_LOCK lamss_mit_sonar_sim), so they run
       # in parallel jobs rather than one after another in build-all
       - mission-tests:
