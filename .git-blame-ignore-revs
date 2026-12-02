@@ -55,3 +55,5 @@ f03eea47cf9460504196de482cc699b61ce2b70a
 93bae34099efe6951d28b35de8c0acf7cfae08ea
 # Format the ICEX protos, groups and uSimICEXMotion with clang-format
 1a23dc9d168b58955c61f59d8ce0674ca9888332
+# Format uSimModemRange with clang-format
+1f22b98edbfe0182d39da7847a7e39b01cef265a
