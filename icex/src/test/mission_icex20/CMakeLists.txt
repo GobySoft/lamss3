@@ -12,10 +12,18 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   set_tests_properties(lamss_icex_mission_icex20 PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   if(LAMSS_GOBY_LOG_TOOL)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    # the tracker draws on goby_liaison's map where Goby has map features
+    get_target_property(_goby_include_dirs goby INTERFACE_INCLUDE_DIRECTORIES)
+    set(_map)
+    foreach(_dir IN LISTS _goby_include_dirs)
+      if(EXISTS "${_dir}/goby/middleware/protobuf/map.pb.h")
+        set(_map --map)
+      endif()
+    endforeach()
     set_tests_properties(lamss_icex_mission_icex20 PROPERTIES FIXTURES_SETUP icex20_logs)
     add_test(NAME lamss_icex_mission_icex20_tracking
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_tracking.py
-        ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20 --tolerance 10 --count 3
+        ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20 --tolerance 10 --count 3 ${_map}
         -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
     set_tests_properties(lamss_icex_mission_icex20_tracking PROPERTIES FIXTURES_REQUIRED icex20_logs)
   endif()

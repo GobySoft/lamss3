@@ -52,13 +52,14 @@ script keeps "Meaning" and "Notes", and any cell the code does not determine (a 
 <!-- BEGIN GENERATED publishes -->
 | Name | Transport | Type / format | Where | Meaning | Notes |
 |---|---|---|---|---|---|
-| `lamss::core::groups::view_geometry` | Goby interprocess | lamss::core::VIEW_SEGLIST | `icex_tracker.cpp` | Range circles per beacon and the fix's 95 % error ellipse **[code]** | drawn by pMarineViewer and Liaison |
 | `lamss::core::groups::node_report_out` | Goby interprocess |  | `icex_tracker.cpp` | Node reports for the hydrohole and for each fix (`veh<id>_track_<n>bcn`) **[code]** |  |
 | `lamss::icex::groups::icex_tracker_mm_cfg` | Goby interthread |  | `icex_tracker.cpp` |  |  |
 | `lamss::icex::groups::icex_transmit_change_notification` | Goby interprocess |  | `icex_tracker.cpp` | The transmit and receive selection now in use, with each receiver's depth **[code]** |  |
 | `lamss::icex::groups::icex_tracker_udp_tx` | Goby interthread |  | `icex_tracker.cpp` |  |  |
 | `lamss::icex::groups::icex_tracker_mm_tx` | Goby interprocess | lamss::core::NamedModemTransmission | `icex_tracker.cpp` |  |  |
 | `lamss::core::groups::pAcommsHandler_multiplex` | Goby interprocess | lamss::icex::TrackingResult | `icex_tracker.cpp` | `TrackingResult`: the vehicle's position correction, camp drift and buoy positions, for pAcommsHandler to send **[code]** | sent when the fix used more beacons than the last one for that transmission |
+| `goby::middleware::map::groups::feature` | Goby interprocess | goby.middleware.protobuf.map.Feature | `icex_tracker.cpp` | Range circles per buoy and each fix with its 95 % error ellipse, for goby_liaison's map **[code]** | with goby3's map features only; layers ICEX ranges and ICEX fixes |
+| `lamss::core::groups::view_geometry` | Goby interprocess | lamss::core::VIEW_SEGLIST | `icex_tracker.cpp` | Range circles per beacon and the fix's 95 % error ellipse **[code]** | without goby3's map features, for pMarineViewer |
 | `index_msg` (built at run time) | MOOS |  | `micromodem_thread.h` |  | name built at run time |
 <!-- END GENERATED publishes -->
 
@@ -117,6 +118,7 @@ ProcessConfig = <app>
 - When a vehicle's TDMA slot starts, its travel times are cleared; each PPS-synchronous reception from it then records a one-way travel time per buoy, plus `owtt_offset` **[code]**.
 - When the vehicle's `LAMSS_STATUS` arrives, each travel time becomes a range (times the group velocity for that path) and the fix is the least-squares position nearest the vehicle's reported one (`lamss_icex_trilateration`). Its error is the largest distance to any range circle, `two_modem_stdev` with two beacons, and at least `min_lbl_stdev` **[code]**.
 - A fix is recomputed for the same transmission only when more beacons have reported **[code]**.
+- With goby3's map features it draws on goby_liaison's map (`goby::middleware::map::feature`): a circle per buoy for each fix on the **ICEX ranges** layer, labelled with the one-way travel time and range and dashed when the range used `avg_sound_speed`, and the fix with its 95 % error ellipse on **ICEX fixes**. They belong to the vehicle (its modem ID lookup name), last 60 s, and are cleared at the start of the vehicle's next slot. Without map features the same circles and ellipses go to `view_geometry` for pMarineViewer **[code]**.
 - The transmit selection switches the buoy modems' receive channels between the 30 m and deep layers by NVRAM (not with netsim, `bypass_setting_receive_mask`) **[code]**.
 
 ## Running it
