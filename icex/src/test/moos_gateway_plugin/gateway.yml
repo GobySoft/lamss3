@@ -1,0 +1,41 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The ICEX translation of icex's gateway plugin, run by gateway.sh.
+endpoint:
+  - { name: gateway, zeromq: { platform: "${PLATFORM}", socket_name: "${SOCKET_NAME}" } }
+
+fixture:
+  - name: pAcommsHandler stand-in
+    command: >-
+      while :; do "${MOOS_PROBE}" ${MOOS_PORT} 5
+      'ACOMMS_QSIZE=@PB[goby.acomms.protobuf.QueueSize] dccl_id: 5128 size: 2'
+      'ACOMMS_MODEM_RECEIVE=@PB[goby.acomms.protobuf.ModemTransmission] src: 4 dest: 1 type: DATA';
+      sleep 0.5; done
+
+test:
+  name: icex gateway plugin
+  default_timeout: 10
+  require_app:
+    - { endpoint: gateway, name: [gobyd], timeout: 20 }
+  run:
+    - name: ACOMMS_QSIZE from MOOS to Goby
+      expect:
+        - group: '^lamss::icex::acomms_queue_size$'
+          type: goby.acomms.protobuf.QueueSize
+          match: 'dccl_id: 5128'
+    - name: ACOMMS_MODEM_RECEIVE from MOOS to Goby
+      expect:
+        - group: '^lamss::icex::acomms_modem_receive$'
+          type: goby.acomms.protobuf.ModemTransmission
+          match: 'src: 4'
+    - name: A transmit change from Goby to MOOS (gateway.sh checks the hydrophone depths)
+      publish:
+        - group: icex_transmit_change_notification
+          type: PROTOBUF/lamss.icex.TransmitChangeNotification
+          value: >-
+            mode: TRANSMIT_SELECTION_MANUAL beacon: TRANSMIT_H1 rx_layer: RECEIVE_DEEP transmit_depth: 90
+            receive { beacon: RECEIVE_HYDROHOLE depth: 20 } receive { beacon: RECEIVE_H1 depth: 90 }
+            receive { beacon: RECEIVE_H2 depth: 90 }
+          delay: 1
+      wait: 2

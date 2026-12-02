@@ -18,6 +18,7 @@ lamss_export_code(
   "find_package(NETSIM CONFIG REQUIRED)")
 
 add_subdirectory(src/lib/protobuf)
+add_subdirectory(src/lib/moos_gateway_plugin)
 add_subdirectory(src/bin/uSimICEXMotion)
 if(BUILD_TESTING)
   add_subdirectory(src/test)
