@@ -1,0 +1,4 @@
+#!/bin/bash
+
+LD_LIBRARY_PATH=@project_LIB_DIR@:${LD_LIBRARY_PATH} GOBY_LIAISON_PLUGINS=liblamss_icex_liaison.so exec goby_liaison $@
+
