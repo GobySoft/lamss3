@@ -86,13 +86,15 @@ class Process:
 
 @dataclass(frozen=True)
 class OptionalRef:
-    """A component that is left out, with a note, when no active toolbox defines it."""
+    """A component that is left out, with a note, when no active toolbox defines it. `overrides`
+    set its parameters when it is used, as `Component(param=...)` would."""
 
     ref: str
+    overrides: dict[str, Any] = field(default_factory=dict, compare=False)
 
 
-def optional(ref: str) -> OptionalRef:
-    return OptionalRef(ref)
+def optional(ref: str, **overrides: Any) -> OptionalRef:
+    return OptionalRef(ref, overrides)
 
 
 @dataclass(frozen=True)

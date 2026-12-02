@@ -5,9 +5,10 @@ ice camp and its buoys (`icex_sim`), the buoys' modems through lamss_icex_tracke
 optimizer in main, and the acoustic network (`net_sim` with iBellhop) and uSimModemRange's group
 velocities in a net_sim subsystem, as the MIT topside's netsim variant has it, so that netsim's
 reports of each modem stay out of main. pMOOSLink carries the group velocities and the optimizer's
-performance requests between the two. Its pAcommsHandler reaches the vehicles through the tracker."""
+performance requests between the two. Its pAcommsHandler reaches the vehicles through the tracker.
+With the gui toolbox active its goby_liaison has the ICEX tab."""
 
-from lamss.mission import Subsystem, replace
+from lamss.mission import Subsystem, optional, replace
 
 from missions.component.acomms.tracker import TrackerAcomms
 from missions.component.bellhop import Bellhop
@@ -23,12 +24,14 @@ from missions.component.net_sim import NetSim
 from missions.platform.topside import Topside
 
 GATEWAY_PLUGINS = ["liblamss_virtual_ocean_moos_gateway_plugin.so", "liblamss_icex_moos_gateway_plugin.so"]
+LIAISON_PLUGINS = ["liblamss_icex_liaison.so"]
 NET_SIM_LINK = MoosLink(inputs=["PERFORMANCE_REQUEST"], outputs=["TRANSMISSION_GRP_VEL", "PERFORMANCE_RESPONSE"])
 
 
 class SeaDragon(Topside):
     params = {"modem_id": 1}
-    components = replace(Topside.components, Interprocess, Interprocess(gateway_plugins=GATEWAY_PLUGINS)) + [
+    components = replace(replace(Topside.components, Interprocess, Interprocess(gateway_plugins=GATEWAY_PLUGINS)),
+                         optional("viewer"), optional("viewer", liaison_plugins=LIAISON_PLUGINS)) + [
         TrackerAcomms, IcexTracker, IcexSim, IcexOptimizer(vehicle="macrura")]
     subsystems = Topside.subsystems + [Subsystem("net_sim", [
         Interprocess, Health, Logging, NetSim, Bellhop,

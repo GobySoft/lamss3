@@ -76,6 +76,7 @@ Wherever a concept is named (a cruise's `fleet` and `environment`, a fleet's `pl
 - **a spec**: the class called with parameter overrides, `Macrura(topside="resolution")`, or with a name first, `Macrura("m2", modem_id=5)`. The overrides apply only to this use; see [Parameters](parameters.md).
 - **a name**: `"mission_manager"` or a path `"platform/auv/propellor"`, looked up in the [registry](layout.md). Names avoid importing a class from another toolbox: sonar's `Sonar` requires `[Interprocess, "mission_manager"]`.
 - **`optional("viewer")`** (components only): used when an active toolbox defines `viewer`, otherwise left out with a note on stderr. This lets a platform list a component from a toolbox, such as one with display dependencies, that is not always active. `Topside` lists the gui toolbox's `viewer` this way.
+- *This item written by Claude.* **`optional("viewer", liaison_plugins=[...])`** overrides the optional component's parameters when it is used, as a spec does; when it is left out, so are they. `SeaDragon` gives its `viewer` icex's Liaison tab this way.
 - *This item written by Claude.* **`by_mode(sim=..., run=...)`** (components only): one entry that is `sim` in simulation and `run` at run time; either may be left out. `Bluefin21` lists `by_mode(sim=UdpAcomms, run=MicromodemAcomms)`, so its acomms keep their place in the list in both modes. `replace(entries, MicromodemAcomms, MicromodemAcomms(serial_port="/dev/ttyUSB3"))` replaces only the run half, as `Macrura` does.
 
 ## Names
