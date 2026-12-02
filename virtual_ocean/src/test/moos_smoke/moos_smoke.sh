@@ -143,6 +143,12 @@ ProcessConfig = uSimModemNetwork
   base_dir_name: "$work/out/"
 }
 
+ProcessConfig = uSimModemRange
+{
+  mobile_nodes: "macrura"
+  modem_moorings: "h1"
+}
+
 ProcessConfig = iNetSimManager
 {
   netsim_manager_ip_addr: "127.0.0.1"
@@ -185,6 +191,14 @@ probe NAV_LAT=42.35 NAV_LONG=-71.10 NAV_DEPTH=0 '?CTD_SOUND_VELOCITY~1490'
 
 step "uSimGPS: a fix at the surface"
 probe NAV_DEPTH=0 TRUE_X=10 TRUE_Y=20 '?GPS_X'
+
+if [[ " ${LAMSS_VO_NETSIM_APPS:-} " == *" uSimModemRange "* ]]; then
+    # uSimModemNetwork answers the requests too, so only the first response is this one's
+    step "uSimModemRange: impulse requests out, a group velocity per response"
+    probe '?IMPULSE_REQUEST~source: "macrura"' \
+        'IMPULSE_RESPONSE=@PB[netsim.protobuf.ImpulseResponse] source: "macrura" receiver: "h1" range: 1000 raytrace { amplitude: 1 surface_bounces: 0 bottom_bounces: 0 element { delay: 0.7 } }' \
+        '?TRANSMISSION_GRP_VEL~receiver: "h1"'
+fi
 
 failed=0
 echo
