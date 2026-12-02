@@ -29,8 +29,7 @@ message ICEXOptimizerData
     optional lamss.icex.TransmitSelection actual_selection = 20;
 
     // current change notification
-    optional lamss.icex.TransmitChangeNotification
-        actual_notification = 21;
+    optional lamss.icex.TransmitChangeNotification actual_notification = 21;
 
     // selection from automatic mode (using predicted performance), whether or
     // not this is used at the moment (based on manual / automatic mode)
