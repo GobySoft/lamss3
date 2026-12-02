@@ -34,6 +34,7 @@
 #include "goby/zeromq/application/simple_thread.h"
 
 #include "lamss/core/groups.h"
+#include "lamss/core/moos_translator.h"
 #include "lamss/core/node_status.pb.h"
 #include "lamss/core/status.pb.h"
 #include "lamss/core/tagged_acomms.pb.h"
@@ -55,84 +56,7 @@ using namespace goby::util::logger;
 lamss::core::LAMSS_STATUS unused;
 
 using goby::apps::moos::protobuf::GobyMOOSGatewayConfig;
-
-// Like goby::moos::Translator, but it connects to the MOOSDB on its first loop() rather than in
-// its constructor, whose MOOS thread could register the triggers while the derived class's
-// constructor is still adding them to the map
-class Translator : public goby::zeromq::SimpleThread<GobyMOOSGatewayConfig>
-{
-  public:
-    explicit Translator(const GobyMOOSGatewayConfig& cfg)
-        : goby::zeromq::SimpleThread<GobyMOOSGatewayConfig>(cfg, 10 * boost::units::si::hertz)
-    {
-        goby::moos::protobuf::GobyMOOSAppConfig moos_cfg;
-        if (cfg.moos().has_use_binary_protobuf())
-            moos_cfg.set_use_binary_protobuf(cfg.moos().use_binary_protobuf());
-        if (cfg.moos().moos_parser_technique())
-            moos_cfg.set_moos_parser_technique(cfg.moos().moos_parser_technique());
-        goby::moos::set_moos_technique(moos_cfg);
-
-        if (cfg.app().simulation().time().use_sim_time())
-            SetMOOSTimeWarp(cfg.app().simulation().time().warp_factor());
-    }
-
-  protected:
-    goby::zeromq::SimpleThread<GobyMOOSGatewayConfig>& goby() { return *this; }
-    CMOOSCommClient& comms() { return comms_; }
-
-    // constructors only: once connected, the MOOS thread reads the map
-    void add_trigger(const std::string& moos_var, std::function<void(const CMOOSMsg&)> func)
-    {
-        triggers_.emplace(moos_var, std::move(func));
-    }
-
-  private:
-    void loop() override
-    {
-        if (!started_)
-        {
-            started_ = true;
-            std::stringstream name;
-            name << "lamss::moos_gateway_plugin::" << std::this_thread::get_id();
-            comms_.SetOnConnectCallBack(&Translator::on_connect, this);
-            comms_.Run(cfg().moos().server(), cfg().moos().port(), name.str());
-        }
-
-        auto now = goby::time::SystemClock::now();
-        if (now > next_time_publish_)
-        {
-            // older MOOSDBs disconnect on time warp without regular comms
-            std::stringstream ss;
-            ss << std::setprecision(std::numeric_limits<double>::digits10)
-               << "moostime=" << MOOSTime()
-               << ",gobytime=" << goby::time::SystemClock::now<goby::time::SITime>().value();
-            comms_.Notify("GOBY_MOOS_TRANSLATOR_TIME", ss.str());
-            next_time_publish_ += std::chrono::seconds(1);
-        }
-
-        MOOSMSG_LIST moos_msgs;
-        comms_.Fetch(moos_msgs);
-        for (const CMOOSMsg& msg : moos_msgs)
-        {
-            auto it = triggers_.find(msg.GetKey());
-            if (it != triggers_.end())
-                it->second(msg);
-        }
-    }
-
-    static bool on_connect(void* translator)
-    {
-        auto* self = static_cast<Translator*>(translator);
-        for (const auto& trigger : self->triggers_) self->comms_.Register(trigger.first);
-        return true;
-    }
-
-    std::map<std::string, std::function<void(const CMOOSMsg&)>> triggers_;
-    goby::time::SystemClock::time_point next_time_publish_{goby::time::SystemClock::now()};
-    bool started_{false};
-    // last, so it is destroyed first and its threads stop before the triggers go
-    MOOS::MOOSAsyncCommClient comms_;
-};
+using lamss::core::Translator;
 
 // LegacyNodeReport's MOOS form; goby::moos::MOOSTranslator would do the same, but each one
 // fills a process-wide algorithm table without a lock, as goby's coroner plugin does on its thread

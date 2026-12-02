@@ -3,4 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 lib_dir="$(cd "$(dirname "$(readlink -f "$0")")/@LAMSS_BIN_TO_LIB_DIR@" && pwd)"
-GOBY_MOOS_GATEWAY_PLUGINS=${lib_dir}/@LAMSS_GATEWAY_PLUGIN_SONAME@:@LAMSS_CORONER_PLUGIN_SONAME@ exec goby_moos_gateway "$@"
+plugins=${lib_dir}/@LAMSS_GATEWAY_PLUGIN_SONAME@:@LAMSS_CORONER_PLUGIN_SONAME@
+# toolboxes' plugins, colon-separated; a bare file name is one installed beside lamss's
+IFS=: read -ra extra <<<"${LAMSS_GATEWAY_PLUGINS:-}"
+for plugin in "${extra[@]}"; do
+    [ -z "$plugin" ] && continue
+    [[ "$plugin" == */* ]] || plugin=${lib_dir}/${plugin}
+    plugins+=:${plugin}
+done
+GOBY_MOOS_GATEWAY_PLUGINS=${plugins} exec goby_moos_gateway "$@"

@@ -1,7 +1,8 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
 """One gobyd per subsystem and, until the MOOS apps are rewritten, a MOOSDB bridged to it by
-lamss_goby_moos_gateway with the lamss plugin. MOOS app components add their ProcessConfig to the
+lamss_goby_moos_gateway with the lamss plugin and any in `gateway_plugins` (library file names,
+for a toolbox's own translations). MOOS app components add their ProcessConfig to the
 subsystem's MOOS file as `.moos.j2` plugs."""
 
 from pathlib import Path
@@ -11,7 +12,7 @@ from lamss.mission.render import socket_path
 
 
 class Interprocess(Component):
-    params = {"moos": True, "verbosity": "WARN"}
+    params = {"moos": True, "verbosity": "WARN", "gateway_plugins": []}
     ports = ["moosdb"]
 
     def active_ports(self):
@@ -38,7 +39,10 @@ class Interprocess(Component):
 
     def environment(self, paths):
         s = self.settings(paths)
-        return {"GOBY_INTERPROCESS": f'platform: "{s["platform"]}" socket_name: "{s["socket_name"]}"'}
+        env = {"GOBY_INTERPROCESS": f'platform: "{s["platform"]}" socket_name: "{s["socket_name"]}"'}
+        if self.params["moos"] and self.params["gateway_plugins"]:
+            env["LAMSS_GATEWAY_PLUGINS"] = ":".join(self.params["gateway_plugins"])
+        return env
 
     def test_endpoint(self, paths):
         return {"zeromq": self.settings(paths)}
