@@ -8,6 +8,13 @@ ProcessConfig = uSimModemNetwork
   acomms_frequency: {{ ns.frequency }}
   acomms_bandwidth: {{ ns.bandwidth }}
   max_number_bounces: {{ ns.max_bounces }}
+{%- if component.svp_ocean_model is defined %}
+{%- set request = component.svp_ocean_model.request %}
+  mseas_svp_updates: true
+  mseas_update_interval: {{ request.interval }}
+  svp_range_resolution: {{ request.range_resolution }}
+  svp_depth_resolution: {{ request.depth_resolution }}
+{%- endif %}
 {%- for modem in ns.modems %}
   node: "{{ modem.modem_id }}"
 {%- endfor %}

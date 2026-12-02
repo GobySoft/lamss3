@@ -48,7 +48,7 @@ class EEOFPlot(uPlot):
                         'NODE_REPORT',
                         'SOUND_SPEED',
                         # 'SOUND_SPEED_GRAM', # iBellhop
-                        # 'CTD_SOUND_VELOCITY', #iCTD
+                        'CTD_SOUND_VELOCITY', #iCTD
                         'BATHY_Z',
                         ]
 
@@ -141,7 +141,7 @@ class EEOFPlot(uPlot):
           logger.info('got '+ansi.b_yellow+'NODE_REPORT'+ansi.reset+' update for ' + s['name'])
 
 
-    elif msg.is_name('SOUND_SPEED'):
+    elif msg.is_name('SOUND_SPEED') or msg.is_name('CTD_SOUND_VELOCITY'):
       if len(self.node_reports)>0:
 
         z = self.node_reports[-1]['depth']

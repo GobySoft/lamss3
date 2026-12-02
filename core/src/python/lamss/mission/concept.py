@@ -225,6 +225,8 @@ class Environment(Concept):
     subsystem: ClassVar[str] = "sensor_sim"
     # simulators added to the main subsystem of every platform of a type, e.g. {"auv": [...]}
     platform_components: ClassVar[dict[str, Sequence[ComponentEntry]]] = {}
+    # simulators added to every platform subsystem of a name, e.g. {"sensor_sim": [...]}
+    subsystem_components: ClassVar[dict[str, Sequence[ComponentEntry]]] = {}
 
 
 class Fleet(Concept):

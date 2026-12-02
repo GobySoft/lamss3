@@ -294,6 +294,25 @@ def test_environment_platform_components_join_main_of_that_platform_type(tree):
     assert "sim_only_thing" not in [c.name for c in m.platform("glider").resolved_subsystems[0].components]
 
 
+def test_environment_subsystem_components_join_subsystems_of_that_name(tree):
+    registry = tree({"core/missions/environment/flat/flat.py": """
+        from missions.component.svp_thing import SvpThing
+        class Flat(Environment):
+            params = {"depth": 50}
+            subsystem_components = {"main": [SvpThing], "absent": [SvpThing]}
+        """, "core/missions/component/svp_thing/svp_thing.py": """
+        class SvpThing(Component):
+            sim_only = True
+        """})
+    m = resolve(registry, "trial")
+    for name in ("glider", "topside"):
+        assert "svp_thing" in [c.name for c in m.platform(name).resolved_subsystems[0].components]
+    _, layers = m.explain("platform.topside.subsystem.main.component.svp_thing")
+    assert any(e.source == "Flat.subsystem_components" for e in layers)
+    m = resolve(registry, "trial", mode="run")
+    assert "svp_thing" not in [c.name for c in m.platform("topside").resolved_subsystems[0].components]
+
+
 def test_optional_component_is_left_out_with_a_note(tree):
     m = resolve(tree(), "trial")
     assert any("optional component 'viewer' left out" in n for n in m.notes)

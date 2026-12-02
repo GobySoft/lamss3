@@ -28,8 +28,8 @@ a receiver position (`SVP_REQUEST`), it asks for the bathymetry along the line b
 model, and publishes one profile per range with the bottom depth (`SVP_RESPONSE`) **[code]**. The
 response is a list of netsim `WaterColumn`s, the range-dependent sound speed for BELLHOP ray tracing
 (netsim's `iBellhop`) **[code]**. Requesters in lamss3 are `BHV_OptAcommsDepth`,
-`uSimPassiveSonar` (`svp_updates`) and `uSimModemNetwork` (`mseas_svp_updates`) **[code]**; no
-mission turns these on yet. Models: GDEM (sound speed, or T and S), HYCOM and
+`uSimPassiveSonar` (`svp_updates`) and `uSimModemNetwork` (`mseas_svp_updates`) **[code]**; the
+`svp_ocean_model` component turns on the last two in its subsystem. Models: GDEM (sound speed, or T and S), HYCOM and
 MSEAS (T and S, Mackenzie sound speed), and an EOF representation with updatable weights and
 simulated internal waves **[code]**.
 
@@ -137,10 +137,12 @@ stateDiagram-v2
 ## Running it
 
 - Launched by the `svp_ocean_model` mission component (`virtual_ocean/missions/component/`)
-  **[code]**, which the `irminger_sea` environment puts beside `iNoaaBathy` in each platform's
-  `frontseat_sim`, with its box's EOF set from the lamss-virtual-ocean bucket
+  **[code]**, which the `irminger_sea` environment puts beside an `iNoaaBathy` in Macrura's
+  `sensor_sim` and Pelagia's `net_sim`, with its box's EOF set from the lamss-virtual-ocean bucket
   (`atlantic/irminger/eeof/`) **[code]**.
-- In `lm m sim irminger` (box 3) it published `EOF_COEFFICIENTS` at start-up; an `SVP_REQUEST`
+- In `lm m sim irminger bellhop` it answered uSimPassiveSonar's requests every 25 s, and in
+  `irminger netsim` uSimModemNetwork's (8 of 8 in two minutes) **[test]**.
+- In an earlier run (box 3) it published `EOF_COEFFICIENTS` at start-up; an `SVP_REQUEST`
   posted with `uPokeDB` from the datum to 1.4 km north-east was answered 1.5 s later through
   iNoaaBathy (4239 to 4250 m) with 5 ranges of 166 samples: 1509.4 m/s at the surface, 1487.7 m/s
   at 1000 m, 1527.2 m/s at 4000 m **[test]**. In `box1` the July 2015 set gave 1483.5 m/s at the
@@ -154,6 +156,9 @@ stateDiagram-v2
 
 ## Known issues and open questions
 
+- uSimPassiveSonar's first requests had `receiver_lat: nan` and `receiver_lon: nan` (the array's
+  position not yet known); iNoaaBathy answered with no depths and the `SVP_RESPONSE` had no water
+  columns **[test]**.
 - No timeout: if no matching `BATHY_RESPONSE` arrives, the app stays busy and drops every later
   `SVP_REQUEST` **[code]**.
 - A request with `utc_time: 0` is meant to be skipped (code comment), but `busy` and

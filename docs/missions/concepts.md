@@ -135,6 +135,10 @@ An environment exists only in simulation. Its `components` simulate it (ocean mo
 
 Simulators that belong on a vehicle's main subsystem, such as sensors sampling an ocean model at the vehicle's navigated position, go in `platform_components`, keyed by the platform's `type` parameter: `MassBayHycom` sets `platform_components = {"auv": [CtdOceanModel, AdcpOceanModel]}`, so every AUV's `main` gets a CTD and an ADCP and Resolution, a topside, gets none.
 
+*This paragraph written by Claude*
+
+Simulators that serve other programs in particular subsystems go in `subsystem_components`, keyed by subsystem name: `IrmingerSea` sets `subsystem_components = {"sensor_sim": [Bathymetry, SvpOceanModel], "net_sim": [Bathymetry, SvpOceanModel]}`, so uSVP_OceanModel answers the sound speed requests of uSimPassiveSonar in Macrura's `sensor_sim` and of uSimModemNetwork in Pelagia's `net_sim`, each in its own MOOS community.
+
 ## The mission dictionary
 
 Each resolved concept turns into a plain dictionary (`to_dict()`): its `name`, its merged parameters, values from `derived()`, and its children. Templates see nothing else. `python3 -m lamss.mission show mbat` prints it:

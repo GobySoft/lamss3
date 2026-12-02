@@ -11,19 +11,19 @@
 | [`targets`](../../../missions/component/targets/targets.py) | [uSimTargets](../apps/uSimTargets.md) | a platform's simulation subsystem | starts the cruise's `target` (`x`, `y`, `depth`, `heading`, `speed`, `freq`, `bandwidth`, `spl`, `strength`, `tones`) as `auto_target`; more arrive as `TGT_STATE_IN` |
 | [`ctd_ocean_model`](../../../missions/component/ctd_ocean_model/ctd_ocean_model.py) | [uSimCTD_OceanModel](../apps/uSimCTD_OceanModel.md) | an environment's `platform_components` (a platform's main subsystem) | see [ocean model](#ocean-model); `publish_interval` (1 s) |
 | [`adcp_ocean_model`](../../../missions/component/adcp_ocean_model/adcp_ocean_model.py) | [uSimADCP_OceanModel](../apps/uSimADCP_OceanModel.md) | an environment's `platform_components` (a platform's main subsystem) | see [ocean model](#ocean-model); `publish_interval` (2 s), `altitudes` (1), `altitude_increment` (1 m), `minimum_altitude` (0 m) |
-| [`svp_ocean_model`](../../../missions/component/svp_ocean_model/svp_ocean_model.py) | [uSVP_OceanModel](../apps/uSVP_OceanModel.md) | an environment's `components`, with `bathymetry` | sound speed profiles along a path from the environment's `ocean_model`; see [below](#svp_ocean_model) |
+| [`svp_ocean_model`](../../../missions/component/svp_ocean_model/svp_ocean_model.py) | [uSVP_OceanModel](../apps/uSVP_OceanModel.md) | an environment's `subsystem_components`, with `bathymetry`, in the subsystems of its requesters | sound speed profiles along a path from the environment's `ocean_model`; turns on the SVP requests of `passive_sonar_sim` and `net_sim` in its subsystem; see [below](#svp_ocean_model) |
 | [`bellhop`](../../../missions/component/bellhop/bellhop.py) | iBellhop (netsim-apps), which runs `bellhop.exe` and `toasc.exe` | a platform's simulation subsystem | see [below](#bellhop) |
 | [`passive_sonar_sim`](../../../missions/component/passive_sonar_sim/passive_sonar_sim.py) | [uSimTowedArray](../apps/uSimTowedArray.md), [uSimNoiseCovariance](../apps/uSimNoiseCovariance.md), [uSimPassiveSonar](../apps/uSimPassiveSonar.md), `sonar_data_cleaner` | a platform's simulation subsystem | see below |
 | [`net_sim`](../../../missions/component/net_sim/net_sim.py) | netsim_manager, netsim_udp, netsim_goby_moos_gateway (netsim-apps), [uSimModemNetwork](../apps/uSimModemNetwork.md), uTimerScript | one platform's simulation subsystem, with `bellhop` | the simulated acoustic network; see [below](#net_sim-and-acomms-netsim) |
 | [`acomms` (`netsim`)](../../../missions/component/acomms/netsim/netsim.py) | pAcommsHandler, [iNetSimManager](../apps/iNetSimManager.md) | each platform's `main`, in place of `udp` acomms | an implementation of core's [`acomms`](../../../../core/src/doc/missions/components.md#acomms) that sends through `net_sim`; resolving it in `run` mode is an error |
 
-An environment lists the components it simulates and names the subsystem they join (`subsystem`). For example, the `mit` toolbox's `mass_bay` puts `bathymetry` in each platform's `frontseat_sim`.
+An environment lists the components it simulates and names the subsystem they join (`subsystem`). For example, the `mit` toolbox's `mass_bay` puts `bathymetry` in each platform's `frontseat_sim`. `subsystem_components` places others by subsystem name, as `irminger_sea` does with `svp_ocean_model`.
 
 ## passive_sonar_sim
 
 *This section written by Claude*
 
-Simulates a towed array and the targets it hears. uSimTowedArray shapes the array behind the vehicle from `NAV_*`. uSimNoiseCovariance and uSimPassiveSonar write element time series into the subsystem's run directory, 3 MB a frame, and announce each file in `SONAR_FILENAME` for a beamformer (the `sonar` toolbox's `passive` component) to read. `sonar_data_cleaner` deletes files older than `keep_minutes` (2), so a long simulation does not fill the disk.
+Simulates a towed array and the targets it hears. uSimTowedArray shapes the array behind the vehicle from `NAV_*`. uSimNoiseCovariance and uSimPassiveSonar write element time series into the subsystem's run directory, 3 MB a frame, and announce each file in `SONAR_FILENAME` for a beamformer (the `sonar` toolbox's `passive` component) to read. `sonar_data_cleaner` deletes files older than `keep_minutes` (2), so a long simulation does not fill the disk. With [`svp_ocean_model`](#svp_ocean_model) in the same subsystem, uSimPassiveSonar asks it for sound speed profiles.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -43,7 +43,7 @@ Simulates a towed array and the targets it hears. uSimTowedArray shapes the arra
 
 *This section written by Claude*
 
-Runs uSVP_OceanModel, which answers an `SVP_REQUEST` (a source and a receiver) with one sound speed profile every `delta_range` along the path between them, down to the bottom there, in `SVP_RESPONSE`. It asks iNoaaBathy for the depths along the path (`BATHY_REQUEST`), so it requires `bathymetry` in the same subsystem; an environment lists both in its `components`. The `mit` toolbox's `irminger_sea` does, so it runs in each platform's `frontseat_sim` there.
+Runs uSVP_OceanModel, which answers an `SVP_REQUEST` (a source and a receiver) with one sound speed profile every `delta_range` along the path between them, down to the bottom there, in `SVP_RESPONSE`. It asks iNoaaBathy for the depths along the path (`BATHY_REQUEST`), so it requires `bathymetry` in the same subsystem. It answers only programs in its own MOOS community, so an environment lists both in its `subsystem_components` for the subsystems that ask: the `mit` toolbox's `irminger_sea` puts them in `sensor_sim` (uSimPassiveSonar) and `net_sim` (uSimModemNetwork), as missions-lamss ran them in the community of their requesters.
 
 The model is the environment's `ocean_model`: `kind` picks it and the key of its file in the `lamss-virtual-ocean` bucket, which the `ocean_data` filter fetches.
 
@@ -56,11 +56,14 @@ uSVP_OceanModel also reads GDEM and MSEAS; `MODEL_FILES` in the component maps a
 
 | Parameter | Default | Meaning |
 |---|---|---|
+| `request` | `interval` 25 s, `range_resolution` 250 m, `depth_resolution` 20 m | what uSimPassiveSonar (`svp_update_interval`, ...) and uSimModemNetwork (`mseas_update_interval`, ...) in the same subsystem ask for; the values of missions-lamss' Irminger cruise |
 | `profile_samples` | 11 | samples of the background profile |
 | `depth_sampling` | every 2 m to 100 m, 10 m to 500 m, 50 m to 6000 m | `max_depth` and `sampling` (m) of each band, deepest last; replaces the request's `delta_depth` |
-| `internal_wave` | `period` null (off) | `period` (s), `wavelength` (m), `heading` (deg) and `eofs` (`num`, `factor`): an internal wave modulating those EOFs' weights (`EEOF` only); missions-lamss' `internal_wave` flag used 200 s, 2000 m, 30°, EOF 1 × 2 and EOF 2 × 1, e.g. `--set 'platform.macrura.subsystem.frontseat_sim.component.svp_ocean_model.internal_wave={period: 200, wavelength: 2000, heading: 30, eofs: [{num: 1, factor: 2}, {num: 2, factor: 1}]}'` |
+| `internal_wave` | `period` null (off) | `period` (s), `wavelength` (m), `heading` (deg) and `eofs` (`num`, `factor`): an internal wave modulating those EOFs' weights (`EEOF` only); missions-lamss' `internal_wave` flag used 200 s, 2000 m, 30°, EOF 1 × 2 and EOF 2 × 1, e.g. `--set 'platform.macrura.subsystem.sensor_sim.component.svp_ocean_model.internal_wave={period: 200, wavelength: 2000, heading: 30, eofs: [{num: 1, factor: 2}, {num: 2, factor: 1}]}'` |
 
-Nothing in a lamss3 mission sends `SVP_REQUEST` yet. In missions-lamss uSimPassiveSonar (`svp_updates`) and uSimModemNetwork (`mseas_svp_updates`) asked every 25 s in the Irminger cruise, in the same MOOS community as uSVP_OceanModel; in lamss3 those run in `sensor_sim` and `net_sim`, so turning them on needs the profiles in those subsystems.
+Where a subsystem has `svp_ocean_model`, `passive_sonar_sim` turns on uSimPassiveSonar's `svp_updates` and `net_sim` uSimModemNetwork's `mseas_svp_updates`, with `request`'s values; elsewhere their configuration is unchanged. uSimPassiveSonar asks for the path from each simulated target to the array, and with `bellhop` on sends the profiles to iBellhop with its ray-trace requests (`water_column_action: OVERWRITE`). uSimModemNetwork asks for the path between each pair of modems and does the same.
+
+In `lm m sim irminger bellhop` with a target posted as `TGT_STATE_IN` and the sonar on, uSimPassiveSonar asked every 25 s and each request was answered (10 ranges over 1.6 km); its `BELLHOP_REQUEST`s carried the EEOF profile (1509.4 m/s at the surface) and iBellhop answered them. In `lm m sim irminger netsim`, uSimModemNetwork on Pelagia sent 8 requests in two minutes, all answered, and 6 of its 8 `BELLHOP_REQUEST`s carried the EEOF profile; Macrura's status still reached Pelagia through netsim.
 
 ## bellhop
 

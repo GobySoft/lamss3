@@ -17,12 +17,13 @@ INSTANCE = "irminger_generate_check"
 BUCKET_FILES = ["atlantic/irminger/etopo1/etopo1_bedrock_box1.nc",
                 "atlantic/irminger/etopo1/etopo1_bedrock_box3.nc",
                 "atlantic/irminger/eeof/eeof_irminger_jul2015.nc",
-                "atlantic/irminger/eeof/eeof-irminger-box3.nc"]
-EOF_FILES = {"box1": "eeof/eeof_irminger_jul2015.nc", "box3": "eeof/eeof-irminger-box3.nc"}
+                "atlantic/irminger/eeof/eeof-irminger-box3.nc",
+                "atlantic/irminger/eeof/ar7e-neural-net.nc"]
+EOF_FILES = {"box1": "eeof/eeof_irminger_jul2015.nc", "overflow": "eeof/ar7e-neural-net.nc"}
 
 
-@pytest.mark.parametrize("variant", [[], ["box1"], ["netsim"], ["displays"]],
-                         ids=["irminger", "box1", "netsim", "displays"])
+@pytest.mark.parametrize("variant", [[], ["box1"], ["overflow"], ["netsim"], ["displays"]],
+                         ids=["irminger", "box1", "overflow", "netsim", "displays"])
 def test_generating_irminger_twice_is_byte_identical(monkeypatch, tmp_path, variant):
     if "displays" in variant and "gui" not in active_toolboxes(ROOT):
         pytest.skip("the displays variant needs the gui toolbox")
@@ -43,16 +44,25 @@ def test_generating_irminger_twice_is_byte_identical(monkeypatch, tmp_path, vari
         moos = (build / "macrura" / "frontseat_sim" / "last.moos").read_text()
         box = "box1" if variant == ["box1"] else "box3"
         assert f"etopo1_bedrock_{box}.nc" in moos
-        assert "nc_file_type: EEOF" in moos
-        assert f'eof_file_path: "{tmp_path / "cache" / "atlantic" / "irminger" / EOF_FILES[box]}"' in moos
+        assert "uSVP_OceanModel" not in moos
+        eof_file = tmp_path / "cache" / "atlantic" / "irminger" / EOF_FILES.get(
+            variant[0] if variant else "", "eeof/eeof-irminger-box3.nc")
+        # uSVP_OceanModel answers uSimPassiveSonar in its own community, as in missions-lamss
+        sensor_sim = (build / "macrura" / "sensor_sim" / "last.moos").read_text()
+        assert f"etopo1_bedrock_{box}.nc" in sensor_sim
+        assert "nc_file_type: EEOF" in sensor_sim
+        assert f'eof_file_path: "{eof_file}"' in sensor_sim
+        assert "svp_updates: true" in sensor_sim
         main_moos = (build / "macrura" / "main" / "last.moos").read_text()
         if variant == ["displays"]:
-            assert f"eof_file = {tmp_path / 'cache' / 'atlantic' / 'irminger' / EOF_FILES[box]}" in main_moos
+            assert f"eof_file = {eof_file}" in main_moos
         else:
             assert "eeof_plot" not in main_moos
         if variant == ["netsim"]:
+            net_sim = (build / "pelagia" / "net_sim" / "last.moos").read_text()
             # pelagia holds station at irminger's gateway buoy
-            timer = (build / "pelagia" / "net_sim" / "last.moos").read_text()
-            assert "NAME=1,X=-200,Y=-200,DEPTH=5" in timer
+            assert "NAME=1,X=-200,Y=-200,DEPTH=5" in net_sim
+            assert "mseas_svp_updates: true" in net_sim
+            assert f'eof_file_path: "{eof_file}"' in net_sim
     finally:
         shutil.rmtree(build, ignore_errors=True)

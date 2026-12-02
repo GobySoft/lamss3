@@ -449,6 +449,10 @@ class _Resolver:
             if environment is not None and entry._spec_name == type(environment).subsystem:
                 component_entries += [(e, self.origin(type(environment), "components", e))
                                       for e in type(environment).components]
+            if environment is not None:
+                by_subsystem = type(environment).subsystem_components
+                component_entries += [(e, self.origin(type(environment), "subsystem_components", e))
+                                      for e in by_subsystem.get(entry._spec_name, [])]
             if environment is not None and entry._spec_name == cls.main_subsystem:
                 env_cls = type(environment)
                 component_entries += [(e, self.origin(env_cls, "platform_components", e))

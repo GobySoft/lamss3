@@ -37,7 +37,7 @@ The tables are written by hand: `lamss docs extract` reads C++ only.
 
 | Name | Transport | Type / format | Handler | Meaning | Notes |
 |---|---|---|---|---|---|
-| `SOUND_SPEED` | MOOS | double, m/s | `handle_mail` | sound speed at the vehicle **[code]** | placed at the depth of the last `NODE_REPORT` **[code]** |
+| `SOUND_SPEED`, `CTD_SOUND_VELOCITY` | MOOS | double, m/s | `handle_mail` | sound speed at the vehicle **[code]** | placed at the depth of the last `NODE_REPORT` **[code]**; `CTD_SOUND_VELOCITY` (iCTD, uSimCTD, uSimCTD_OceanModel) added in lamss3 |
 | `NODE_REPORT` | MOOS | string: `NAME=...,X=...,Y=...,DEP=...,TIME=...` | `handle_mail` | positions of the vehicle `vname`, newer than the last kept **[code]** | others are ignored **[code]** |
 | `VEHICLE_NAME` | MOOS | string | `handle_mail` | replaces `vname` **[code]** | |
 | `DB_TIME` | MOOS | double | `handle_mail` | clock for `plot_step` **[code]** | |
@@ -47,7 +47,7 @@ The tables are written by hand: `lamss docs extract` reads C++ only.
 ### Publishes
 
 None to MOOS **[code]**. To lamssDC_server, at most every `plot_step` seconds after a new
-`SOUND_SPEED`, `plot_data` for `target_id`: `ssp_measured` (the last measurements and their
+sound speed, `plot_data` for `target_id`: `ssp_measured` (the last measurements and their
 depths), `ssp_binned` (the trend and the fit on the set's depths) and `ssp_base` (the baseline),
 with `max_depth` in its options **[code]** **[test]**.
 
@@ -82,16 +82,20 @@ with `max_depth` in its options **[code]** **[test]**.
   file from the lamss-virtual-ocean bucket: `lm m sim irminger displays` (box 3) or with `box1`.
 - It needs netCDF4 in the Display Center's Python environment (apt's `python3-netcdf4`).
 - In `lm m sim irminger displays` it registered with Pelagia's lamssDC_server and sent nothing,
-  since no process publishes `SOUND_SPEED` **[test]**. After `uPokeDB` posted `SOUND_SPEED` on
-  macrura's main it sent `plot_data` every 10 s, and the page showed the measurements at 15 m and
-  box 3's 39-depth baseline under AUV, EEOF; BokehJS warned twice that it could not set initial
-  ranges **[test]**.
+  since no process there publishes a sound speed at the vehicle **[test]**. After `uPokeDB` posted
+  `SOUND_SPEED` on macrura's main it sent `plot_data` every 10 s, and the page showed the
+  measurements at 15 m and box 3's 39-depth baseline under AUV, EEOF; BokehJS warned twice that it
+  could not set initial ranges **[test]**. Posting `CTD_SOUND_VELOCITY` instead did the same
+  **[test]**.
 
 ## Known issues and open questions
 
-- Nothing in a lamss3 mission publishes `SOUND_SPEED`; uSimCTD_OceanModel publishes
-  `CTD_SOUND_VELOCITY`. Should eeof_plot (and small_uVis) read that, or should something copy it?
-- Without the file the set is not loaded, and every `SOUND_SPEED` raises an error, which the
+- In missions-lamss `SOUND_SPEED` came from iBellhop's `local_sound_speed_var`
+  (`SOUND_SPEED_GRAM`: its background profile at `NAV_DEPTH`), copied by `pEchoVar_ALL`; lamss3's
+  iBellhop runs in `sensor_sim` and `net_sim` without it. The lamss3 simulators publish
+  `CTD_SOUND_VELOCITY` (uSimCTD_OceanModel, in `mass_bay hycom`), which eeof_plot now reads too;
+  the Irminger environment has no CTD simulator, as uSimCTD_OceanModel does not read EEOF sets.
+- Without the file the set is not loaded, and every sound speed raises an error, which the
   uPlot base class logs **[code]**.
 - The fitted weights are not posted, e.g. as `LAMSS_ENVIRONMENT_UPDATE_IN` for uSVP_OceanModel
   **[code]**. Was that the intent? **[guess]**
@@ -102,5 +106,6 @@ with `max_depth` in its options **[code]** **[test]**.
   `src/web/display-center/plots/eeof.js`, last changed in `b324cd8` (2022-11-02), copied without
   their history.
 - lamss3 port: package-relative imports, `eof_file` in place of the fixed `ssp_file.nc`,
+  `CTD_SOUND_VELOCITY` (commented out in the original) read as well as `SOUND_SPEED`,
   `asyncio.run`, and `scatter` for the measurements; `eeof.js` on BokehJS 3 (`height`,
   `legend_label`, `scatter`, `xaxes`/`yaxes`, `width`), and the EEOF panel back in the page.

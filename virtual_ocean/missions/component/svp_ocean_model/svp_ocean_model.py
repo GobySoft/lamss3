@@ -4,7 +4,8 @@
 the environment's `ocean_model`, with the depth along the path from iNoaaBathy (`bathymetry`, in the
 same subsystem). `ocean_model.kind` picks the model and the key of its file in the
 lamss-virtual-ocean bucket (MODEL_FILES); below the model's depths the profile follows the
-environment's linear `sound_speed`."""
+environment's linear `sound_speed`. uSimPassiveSonar and uSimModemNetwork in the same subsystem
+ask for profiles every `request.interval` seconds."""
 
 from lamss.mission import Component, MissionError
 
@@ -19,7 +20,9 @@ class SvpOceanModel(Component):
     requires = [Interprocess, Bathymetry]
     sim_only = True
     # internal_wave (EEOF only) is off while its period is null; eofs: [{num, factor}]
-    params = {"profile_samples": 11,
+    # request: what uSimPassiveSonar and uSimModemNetwork in this subsystem ask for (s, m, m)
+    params = {"request": {"interval": 25, "range_resolution": 250, "depth_resolution": 20},
+              "profile_samples": 11,
               "depth_sampling": [{"max_depth": 100, "sampling": 2}, {"max_depth": 500, "sampling": 10},
                                  {"max_depth": 6000, "sampling": 50}],
               "internal_wave": {"period": None, "wavelength": None, "heading": None, "eofs": []}}

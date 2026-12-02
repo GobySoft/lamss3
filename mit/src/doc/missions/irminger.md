@@ -8,6 +8,7 @@
 lamss toolbox activate mit
 lm m sim irminger                 # box 3 (default)
 lm m sim irminger box1            # box 1
+lm m sim irminger overflow        # box 3 with the AR7E overflow EOF set
 lm m test irminger                # about 6 minutes
 ```
 
@@ -16,7 +17,7 @@ lm m test irminger                # about 6 minutes
 | Cruise | [`irminger`](../../../missions/cruise/irminger/irminger.py), variant [`box1`](../../../missions/cruise/irminger/irminger_box1.py) | datum 45° N, 35° W (NRL's box 3); `box1` moves it to 60° N, 38° W. `op_box` ±100 km, `gateway_buoy` at (−200, −200), the `mbat` acomms messages and slots |
 | Fleet | [`mit_irminger`](../../../missions/fleet/mit_irminger/mit_irminger.py) | `pelagia`, `macrura` (topside `pelagia`) |
 | Platform | [`pelagia`](../../../missions/platform/topside/mit_topside/pelagia/pelagia.py) | an [`MitTopside`](../../../missions/platform/topside/mit_topside/mit_topside.py), as Resolution is: `udp` acomms, modem 1 |
-| Environment | [`irminger_sea`](../../../missions/environment/atlantic/irminger_sea/irminger_sea.py), variant [`box1`](../../../missions/environment/atlantic/irminger_sea/irminger_sea_box1.py) | ETOPO1 bathymetry for the box from the `lamss-virtual-ocean` bucket (`atlantic/irminger/etopo1/etopo1_bedrock_box3.nc`, or `_box1.nc`), fetched on first use; the grid's depth at the datum for the acoustics (4239 m in box 3, 2992 m in box 1; the old configs used 2785 m for both); 1480 m/s at the surface, rising 0.016 /s with depth; `ocean_model` is the box's EOF sound speed set, which [`svp_ocean_model`](../../../../virtual_ocean/src/doc/missions/components.md#svp_ocean_model) serves (see [below](#sound-speed-from-the-eof-sets)) |
+| Environment | [`irminger_sea`](../../../missions/environment/atlantic/irminger_sea/irminger_sea.py), variants [`box1`](../../../missions/environment/atlantic/irminger_sea/irminger_sea_box1.py), [`overflow`](../../../missions/environment/atlantic/irminger_sea/irminger_sea_overflow.py) | ETOPO1 bathymetry for the box from the `lamss-virtual-ocean` bucket (`atlantic/irminger/etopo1/etopo1_bedrock_box3.nc`, or `_box1.nc`), fetched on first use; the grid's depth at the datum for the acoustics (4239 m in box 3, 2992 m in box 1; the old configs used 2785 m for both); 1480 m/s at the surface, rising 0.016 /s with depth; `ocean_model` is the box's EOF sound speed set, which [`svp_ocean_model`](../../../../virtual_ocean/src/doc/missions/components.md#svp_ocean_model) serves (see [below](#sound-speed-from-the-eof-sets)) |
 
 The environment is named `irminger_sea` because concept names are shared across kinds, and the cruise is `irminger`.
 
@@ -24,16 +25,19 @@ The environment is named `irminger_sea` because concept names are shared across 
 
 *This section written by Claude*
 
-As missions-lamss' `eeof` flag did, the environment gives uSVP_OceanModel an empirical EOF (EEOF) set: `ocean_model` is `{kind: EEOF, eof_file: <bucket key>}`, and `irminger_sea` lists `svp_ocean_model` beside `bathymetry`, so Macrura's `frontseat_sim` runs uSVP_OceanModel with iNoaaBathy. It answers `SVP_REQUEST`s with profiles along the path; nothing in the mission asks yet (see the [component](../../../../virtual_ocean/src/doc/missions/components.md#svp_ocean_model)).
+As missions-lamss' `eeof` flag did, the environment gives uSVP_OceanModel an empirical EOF (EEOF) set: `ocean_model` is `{kind: EEOF, eof_file: <bucket key>}`. missions-lamss ran uSVP_OceanModel in the MOOS community of the programs that asked it for profiles, so `irminger_sea` lists [`svp_ocean_model`](../../../../virtual_ocean/src/doc/missions/components.md#svp_ocean_model) and a `bathymetry` of its own in `subsystem_components` for `sensor_sim` and `net_sim`. There uSimPassiveSonar (Macrura) and, with `netsim`, uSimModemNetwork (Pelagia) ask for the profile between source and receiver every 25 s, with 250 m range and 20 m depth steps (the old `SVP_UPDATE_INTERVAL`, `SVP_RANGE_RESOLUTION` and `SVP_DEPTH_RESOLUTION`), and pass it to iBellhop with their ray-trace requests.
 
-| Box | `eof_file` (`atlantic/irminger/eeof/`) | Source |
+| Variant | `eof_file` (`atlantic/irminger/eeof/`) | Source |
 |---|---|---|
-| 3 (default) | `eeof-irminger-box3.nc` | 8 EOFs on 39 depths from public profiles in NRL's box 3 |
-| 1 (`box1`) | `eeof_irminger_jul2015.nc` | 8 EOFs on 85 depths from R/V Pelagia's July 2015 CTDs |
+| default (box 3) | `eeof-irminger-box3.nc` | 8 EOFs on 39 depths from public profiles in NRL's box 3 |
+| `box1` | `eeof_irminger_jul2015.nc` | 8 EOFs on 85 depths from R/V Pelagia's July 2015 CTDs |
+| `overflow` (box 3) | `ar7e-neural-net.nc` | 10 EOFs for the AR7E overflow cases |
 
-The bucket also holds `ar7e-neural-net.nc` (10 EOFs of the AR7E overflow cases) and `tfo_benchmark_sept.nc` (the September 2007 HYCOM benchmarks between boxes 1 and 2). missions-lamss' last `ssp_file.nc` link pointed at the overflow set, not box 3's. An environment variant can choose either by setting `ocean_model.eof_file`.
+missions-lamss chose the set with a link, `data/environment/ssp_file.nc`. It pointed at box 3's set from March to November 2021 and again in "original Henrik config" (December 2021); the AR7E overflow set came in with the overflow test cases of December 2021 and is what the link names at missions-lamss' HEAD. Box 3's own set matches the cruise's box 3 bathymetry and datum, so it is the default and `overflow` gives the other; the link never named the box 1 set, which `box1` uses because it is that box's. `tfo_benchmark_sept.nc` (the September 2007 HYCOM benchmarks between boxes 1 and 2) is also in the bucket: `--set environment.ocean_model.eof_file=atlantic/irminger/eeof/tfo_benchmark_sept.nc` uses it.
 
-In `lm m sim irminger` an `SVP_REQUEST` posted on Macrura's `frontseat_sim` was answered with 1509 m/s at the surface and a minimum of 1488 m/s near 1000 m in box 3, and 1484 m/s at the surface and 1476 m/s at 200 m in box 1. With `displays`, Macrura also runs [`eeof_plot`](../../../../gui/src/doc/apps/eeof_plot.md) on the box's set; it plots once something publishes `SOUND_SPEED`.
+In box 3 the set gives 1509 m/s at the surface and a minimum of 1488 m/s near 1000 m; in box 1, 1484 m/s at the surface and 1476 m/s at 200 m. `lm m sim irminger bellhop` with a simulated target and the sonar on showed uSimPassiveSonar's requests answered and their profiles in its `BELLHOP_REQUEST`s; `lm m sim irminger netsim` showed the same for uSimModemNetwork.
+
+With `displays`, Macrura also runs [`eeof_plot`](../../../../gui/src/doc/apps/eeof_plot.md) on the set. It plots a sound speed at the vehicle (`SOUND_SPEED` or `CTD_SOUND_VELOCITY`), which this environment does not simulate: missions-lamss took it from iBellhop's background profile, and lamss3's CTD simulator does not read EEOF sets.
 
 ## HydroMAN
 
@@ -49,4 +53,4 @@ In `lm m sim irminger` an `SVP_REQUEST` posted on Macrura's `frontseat_sim` was 
 
 ## Test
 
-[`irminger.yml`](../../../missions/cruise/irminger/test/irminger.yml) is the `mbat` test without the sonar target. It checks that macrura dives to 15 m and holds its loiter, that its status reaches pelagia over acomms, and that a deploy from pelagia sends it to 25 m. ctest registers it as `lamss_mit_mission_irminger` when `LAMSS_MIT_MBAT_MISSION_TESTS` is on. `lamss_mit_mission_irminger_generate` checks that both boxes generate byte-identically and pick their bathymetry and EOF files, and that only `displays` runs `eeof_plot`, serving stand-in bucket files so it needs no network.
+[`irminger.yml`](../../../missions/cruise/irminger/test/irminger.yml) is the `mbat` test without the sonar target. It checks that macrura dives to 15 m and holds its loiter, that its status reaches pelagia over acomms, and that a deploy from pelagia sends it to 25 m. ctest registers it as `lamss_mit_mission_irminger` when `LAMSS_MIT_MBAT_MISSION_TESTS` is on. `lamss_mit_mission_irminger_generate` checks that the variants generate byte-identically and pick their bathymetry and EOF files, that uSVP_OceanModel and the SVP requests are in `sensor_sim` (and `net_sim` with `netsim`), and that only `displays` runs `eeof_plot`, serving stand-in bucket files so it needs no network.

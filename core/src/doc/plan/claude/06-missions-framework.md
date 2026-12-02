@@ -345,7 +345,7 @@ lm m visualize mbat --depth subsystem         # stop at subsystems (or platform,
 What it draws:
 
 - **The tree:** cruise → fleet → platforms → subsystems → components → processes, one Graphviz cluster per platform and one per subsystem. Each node is labelled with its name and class, plus key parameters: the platform's `modem_id` and `type`, the subsystem's mode and allocated ports, and the component's non-default parameters (`--params all` for every one).
-- **The environment:** its own node, with an edge to each subsystem its `components` join and to each main subsystem its `platform_components` join.
+- **The environment:** its own node, with an edge to each subsystem its `components` or `subsystem_components` join and to each main subsystem its `platform_components` join.
 - **Relations between platforms and subsystems:** dashed edges for a platform's `topside`, MoosLinks between subsystems (labelled with the variable count), and the acomms network as edges between modem ids from the cruise's `acomms.slots`.
 - **Where things came from:** a concept replaced by a variant is highlighted and labelled `Macrura → MacruraHydroMAN (hydroman)`. Sim-only and run-only parts are drawn dashed, and an `optional()` component that was left out is shown greyed with its note. `--explain` adds the class's file to each node's tooltip in SVG output.
 
