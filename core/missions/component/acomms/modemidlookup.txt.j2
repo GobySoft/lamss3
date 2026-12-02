@@ -4,3 +4,7 @@
 {%- for p in dict(platforms, **{platform.name: platform}).values() | selectattr("modem_id") | sort(attribute="modem_id") %}
 {{ p.modem_id }}, {{ p.name }}, {{ p.type }}
 {%- endfor %}
+{#- modems that are not platforms, such as buoys a tracker drives #}
+{%- for m in cruise.acomms.network | default([]) %}
+{{ m.modem_id }}, {{ m.name }}, {{ m.type }}
+{%- endfor %}

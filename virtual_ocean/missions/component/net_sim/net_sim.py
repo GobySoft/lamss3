@@ -4,7 +4,10 @@
 delayed by the travel time and kept or dropped as netsim_manager's impulse responses say.
 netsim_manager takes the modems' positions (from each platform's iNetSimManager) and passes them and
 the impulse requests to this subsystem's MOOSDB through netsim_goby_moos_gateway, where
-uSimModemNetwork answers from iBellhop's eigenrays (the `bellhop` component)."""
+uSimModemNetwork answers from iBellhop's eigenrays (the `bellhop` component). A component whose
+modems are not its platform's (such as a tracker driving buoy modems) lists them in
+`netsim_modems()`, each as {name, modem_id, ip, port, position} with position None when an
+iNetSimManager reports it."""
 
 from lamss.mission import Component, MissionError, Process
 
@@ -39,9 +42,19 @@ class NetSim(Component):
                         out.append((platform, subsystem, c))
         return out
 
+    def other_modems(self):
+        """The modems that components drive for platforms other than their own, in fleet order."""
+        return [m for platform in self.platform.parent.resolved_platforms
+                for subsystem in platform.resolved_subsystems for c in subsystem.components
+                if hasattr(c, "netsim_modems") for m in c.netsim_modems()]
+
     def active_plugs(self):
-        stationary = any(c.stationary() for _, _, c in self.modems())
-        return [p for p in self.plugs if stationary or p != "uTimerScript.moos.j2"]
+        stationary = (any(c.stationary() for _, _, c in self.modems())
+                      or any(m["position"] for m in self.other_modems()))
+        # an acomms component in the same subsystem writes the same lookup
+        has_acomms = any(c.name == "acomms" for c in self.subsystem.components)
+        return [p for p in self.plugs if (stationary or p != "uTimerScript.moos.j2")
+                and not (has_acomms and p == "modemidlookup.txt.j2")]
 
     def derived(self):
         if self.params["packet_success"] not in PACKET_SUCCESS:
@@ -53,7 +66,7 @@ class NetSim(Component):
         modems = [{"name": p.name, "modem_id": p.params["modem_id"], "ip": c.params["ip"],
                    "port": s.allocated_ports["acomms"],
                    "position": c.position() if c.stationary() else None}
-                  for p, s, c in self.modems()]
+                  for p, s, c in self.modems()] + self.other_modems()
         if not modems:
             raise MissionError(f"{self.path}: no platform has netsim acomms")
         # netsim_goby_moos_gateway takes its environment id from the last digit of the MOOSDB port
