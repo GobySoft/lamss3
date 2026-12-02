@@ -12,6 +12,7 @@ lm m status
 lm m tail -f shore_main:daemon
 lm m stop
 lm m test pair                         # the cruise's goby test files against a fresh instance
+lm m visualize harbor                  # draw it: harbor.svg
 ```
 
 It runs `python3 -m lamss.mission` from the install prefix (`build/usr`) with that prefix's `bin`, `lib` and Python directories first on `PATH`, `LD_LIBRARY_PATH` and `PYTHONPATH`, and `LAMSS_ROOT` and `LAMSS_PREFIX` set, passing every argument through; so build first (`lm b`). The mission classes and templates are read from the checkout, not the prefix, so an edit to them needs no rebuild. The checkout is found as for the other commands, from the current directory upward.
@@ -142,6 +143,51 @@ Generates the mission as its own instance, `<cruise>[_<variant>]_test`, on a fre
 lm m test pair
 lm m test pair --test-file ~/checks/crossed.yml --instance crossed
 lm m test pair -- -o JSON --output_file report.json
+```
+
+## visualize
+
+*This section written by Claude*
+
+```
+lamss mission visualize cruise [variant] [--set KEY=VALUE]... [--mode sim|run]
+                        [--platform P]... [--subsystem S]... [-o FILE]
+                        [--depth platform|subsystem|component|process] [--params key|all|none]
+                        [--explain]
+```
+
+Draws the resolved mission, as `show` prints it, as a [Graphviz](https://graphviz.org) graph: the cruise, its fleet and environment, then one box per platform and, inside it, one per subsystem with its components and their processes.
+
+![The example cruise, with the gui toolbox active](visualize-example.svg)
+
+| Drawn | Meaning |
+|---|---|
+| a node's first lines | its name and class |
+| small grey lines | key parameters (the cruise's datum and warp, a platform's type and modem_id, a subsystem's allocated ports) and every parameter set outside the concept's own classes |
+| yellow, `A → B (v)` | class `B` of variant `v` put in place of `A` |
+| yellow, `added by v` | added by variant `v` (with what it holds) |
+| dashed | a sim-only or run-only subsystem or component |
+| grey, dashed | an `optional()` component that no active toolbox defines, left out |
+| green dashed edge | the environment's simulators joining a subsystem |
+| dashed edge `topside` | a platform's `topside` |
+| purple edge | a `moos_link` component, with its input and output variable counts |
+| blue dotted edge | the acomms slots between two modems, both ways when each sends to the other |
+
+| Option | Effect |
+|---|---|
+| `-o FILE` | the file to write, its format from the extension: `.svg` (default `<cruise>[_<variant>].svg`), `.png`, `.pdf`, or `.dot` for the DOT text alone; `-` prints the DOT text |
+| `--depth` | stop at platforms, subsystems, components or (default) processes |
+| `--params` | `key` (default) as in the table above, `all` for every parameter, `none` |
+| `--explain` | add each concept's class file and the list that names it to its tooltip (hover in an SVG viewer) |
+| `--platform`, `--subsystem` | only these; an edge to a platform left out ends at a grey stub |
+
+The graph is written as DOT and rendered with Graphviz's `dot`, which the command looks for on `PATH`. Without it, only the `.dot` file is written, with a note on installing Graphviz (`sudo apt install graphviz`). The DOT text depends only on the mission, so it can be compared between commits.
+
+```sh
+lm m visualize harbor                              # harbor.svg and harbor.dot
+lm m visualize harbor quick -o quick.png
+lm m visualize harbor --platform buoy --depth component
+lm m visualize harbor -o - | dot -Tpdf -o harbor.pdf
 ```
 
 ## status

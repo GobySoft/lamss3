@@ -1,0 +1,58 @@
+digraph "trial" {
+  graph [label="trial (sim)", labelloc=t, fontname=Helvetica, fontsize=14, rankdir=LR, nodesep=0.12, ranksep=0.35];
+  node [shape=box, style="rounded,filled", fontname=Helvetica, fontsize=11, color="#606060", margin="0.08,0.03"];
+  edge [color="#606060", arrowsize=0.6, fontname=Helvetica, fontsize=9];
+  "cruise" [label=<<b>trial</b><br/><font point-size="9">Trial</font><br/><font point-size="8" color="#505050">datum.lat: 42.5<br align="left"/>datum.lon: -70.5<br align="left"/>warp: 1<br align="left"/></font>>, fillcolor="#dbe6f4", tooltip="cruise"];
+  "fleet" [label=<<b>pair</b><br/><font point-size="9">Pair</font>>, fillcolor="#dbe6f4", tooltip="fleet"];
+  "cruise" -> "fleet";
+  "environment" [label=<<b>flat</b><br/><font point-size="9">Flat</font>>, fillcolor="#dcefdc", tooltip="environment"];
+  "cruise" -> "environment";
+  subgraph "cluster_platform.topside" {
+    style="rounded";
+    color="#7d8fae";
+    label="";
+    "platform.topside" [label=<<b>topside</b><br/><font point-size="9">Topside</font><br/><font point-size="8" color="#505050">type: topside<br align="left"/></font>>, fillcolor="#e9eef6", tooltip="platform.topside"];
+    subgraph "cluster_platform.topside.subsystem.main" {
+      style="rounded,filled";
+      fillcolor="#fafafa";
+      color="#b4b4b4";
+      label="";
+      "platform.topside.subsystem.main" [label=<<b>main</b>>, fillcolor="#f2f2f2", tooltip="platform.topside.subsystem.main"];
+      "platform.topside.subsystem.main.optional.viewer" [label=<<b>viewer</b><br/><font point-size="9">optional, left out</font><br/><font point-size="8" color="#505050">no active toolbox defines it<br align="left"/></font>>, style="rounded,filled,dashed", fillcolor="#f4f4f4", color="#8c8c8c", fontcolor="#8c8c8c", tooltip="optional('viewer') in platform.topside.subsystem.main"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.optional.viewer" [style="dashed", color="#8c8c8c"];
+      "platform.topside.subsystem.main.component.logging" [label=<<b>logging</b><br/><font point-size="9">Logging</font><br/><font point-size="8" color="#505050">level: WARN<br align="left"/></font>>, fillcolor="#ffffff", tooltip="platform.topside.subsystem.main.component.logging"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.component.logging";
+      "platform.topside.subsystem.main.component.interprocess" [label=<<b>interprocess</b><br/><font point-size="9">Interprocess</font>>, fillcolor="#ffffff", tooltip="platform.topside.subsystem.main.component.interprocess"];
+      "platform.topside.subsystem.main.component.interprocess.process.gobyd" [label="gobyd", shape="plain", style="", fontsize="10", tooltip="gobyd gobyd.pb.cfg"];
+      "platform.topside.subsystem.main.component.interprocess" -> "platform.topside.subsystem.main.component.interprocess.process.gobyd" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.component.interprocess";
+    }
+    "platform.topside" -> "platform.topside.subsystem.main";
+  }
+  "fleet" -> "platform.topside";
+  subgraph "cluster_platform.glider" {
+    style="rounded";
+    color="#7d8fae";
+    label="";
+    "platform.glider" [label=<<b>glider</b><br/><font point-size="9">Glider</font><br/><font point-size="8" color="#505050">type: auv<br align="left"/>modem_id: 2<br align="left"/>speed: 0.5<br align="left"/></font>>, fillcolor="#e9eef6", tooltip="platform.glider"];
+    subgraph "cluster_platform.glider.subsystem.main" {
+      style="rounded,filled";
+      fillcolor="#fafafa";
+      color="#b4b4b4";
+      label="";
+      "platform.glider.subsystem.main" [label=<<b>main</b>>, fillcolor="#f2f2f2", tooltip="platform.glider.subsystem.main"];
+      "platform.glider.subsystem.main.component.sim_only_thing" [label=<<b>sim_only_thing</b><br/><font point-size="9">SimOnlyThing</font><br/><font point-size="9">sim only</font>>, fillcolor="#ffffff", tooltip="platform.glider.subsystem.main.component.sim_only_thing", style="rounded,filled,dashed"];
+      "platform.glider.subsystem.main" -> "platform.glider.subsystem.main.component.sim_only_thing";
+      "platform.glider.subsystem.main.component.health" [label=<<b>health</b><br/><font point-size="9">Health</font>>, fillcolor="#ffffff", tooltip="platform.glider.subsystem.main.component.health"];
+      "platform.glider.subsystem.main" -> "platform.glider.subsystem.main.component.health";
+      "platform.glider.subsystem.main.component.logging" [label=<<b>logging</b><br/><font point-size="9">Logging</font><br/><font point-size="8" color="#505050">level: DEBUG<br align="left"/></font>>, fillcolor="#ffffff", tooltip="platform.glider.subsystem.main.component.logging"];
+      "platform.glider.subsystem.main" -> "platform.glider.subsystem.main.component.logging";
+      "platform.glider.subsystem.main.component.interprocess" [label=<<b>interprocess</b><br/><font point-size="9">Interprocess</font>>, fillcolor="#ffffff", tooltip="platform.glider.subsystem.main.component.interprocess"];
+      "platform.glider.subsystem.main.component.interprocess.process.gobyd" [label="gobyd", shape="plain", style="", fontsize="10", tooltip="gobyd gobyd.pb.cfg"];
+      "platform.glider.subsystem.main.component.interprocess" -> "platform.glider.subsystem.main.component.interprocess.process.gobyd" [arrowhead="none", color="#a0a0a0"];
+      "platform.glider.subsystem.main" -> "platform.glider.subsystem.main.component.interprocess";
+    }
+    "platform.glider" -> "platform.glider.subsystem.main";
+  }
+  "fleet" -> "platform.glider";
+}

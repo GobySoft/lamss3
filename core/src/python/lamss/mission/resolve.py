@@ -67,6 +67,8 @@ class Mission:
     nodes: dict[str, Concept] = field(default_factory=dict)
     params: dict[str, Params] = field(default_factory=dict)
     origins: dict[str, Origin] = field(default_factory=dict)
+    # (subsystem key, ref) of each optional() component no active toolbox defines
+    left_out: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def name(self) -> str:
@@ -258,6 +260,7 @@ class _Resolver:
             self.substitutions = {variant_target(c): c for c in classes}
         self.used: set[type] = set()
         self.notes: list[str] = []
+        self.left_out: list[tuple[str, str]] = []
         self.nodes: dict[str, Concept] = {}
         self.params: dict[str, Params] = {}
         self.origins: dict[str, Origin] = {}
@@ -270,6 +273,7 @@ class _Resolver:
             if cls is None:
                 self.notes.append(f"{where}: optional component '{entry.ref}' left out "
                                   f"(no active toolbox defines it)")
+                self.left_out.append((where, entry.ref))
                 return None
         elif isinstance(entry, str):
             cls = self.registry.get(entry, base)
@@ -388,7 +392,7 @@ class _Resolver:
                                    + "; ".join(problems))
 
         mission = Mission(self.registry, self.mode, self.variant, cruise, fleet, environment,
-                          platforms, self.notes, self.nodes, self.params, self.origins)
+                          platforms, self.notes, self.nodes, self.params, self.origins, self.left_out)
         for owner, node_kind in ((cruise_cls, "cruise"), (fleet_cls, "fleet")):
             for c in reversed(owner.__mro__):
                 overrides = c.__dict__.get("overrides")
