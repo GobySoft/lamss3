@@ -4,6 +4,9 @@ app {
 {%- for lib in app_libs | default([]) %}
   load_shared_library: {{ lib | pb_string }}
 {%- endfor %}
+{%- if app_geodesy is defined %}
+  geodesy { lat_origin: {{ app_geodesy.lat }} lon_origin: {{ app_geodesy.lon }} }
+{%- endif %}
 {%- if cruise.warp != 1 %}
   simulation { time { use_sim_time: true warp_factor: {{ cruise.warp }} } }
 {%- endif %}
