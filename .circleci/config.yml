@@ -318,7 +318,7 @@ jobs:
               circleci-agent step halt
               exit 0
             fi
-            cat >> ~/.ssh/config <<SSH
+            cat >> ~/.ssh/config \<<SSH
             Host hydroman.github.com
               HostName github.com
               HostKeyAlias github.com
