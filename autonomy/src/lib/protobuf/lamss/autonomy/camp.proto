@@ -5,13 +5,15 @@ syntax = "proto2";
 
 package lamss.autonomy;
 
-// Where the camp the vehicle operates from is, in local x/y: pLamssMissionManager with
-// dynamic_opregion moves the op region, abort point and deploy patterns with it.
+// Where the camp the vehicle operates from is, in local x/y:
+// pLamssMissionManager with dynamic_opregion moves the op region, abort point
+// and deploy patterns with it.
 message CampFix
 {
     required double time = 1;  // seconds since the UNIX epoch
     required double x = 2;
     required double y = 3;
-    // The same fix corrected the vehicle's own position, so it counts as a GPS fix under ice.
+    // The same fix corrected the vehicle's own position, so it counts as a GPS
+    // fix under ice.
     optional bool vehicle_position = 4 [default = false];
 }
