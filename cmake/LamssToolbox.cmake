@@ -3,7 +3,7 @@
 
 # LamssToolbox.cmake - helpers shared by every lamss3 toolbox
 #
-#   lamss_toolbox(NAME <tb> [REQUIRES <tb>...])
+#   lamss_toolbox(NAME <tb> [REQUIRES <tb>...] [OPTIONAL <tb>...])
 #   lamss_add_library(<name> SOURCES <files>... [PROTOS <files>...] [LINK_LIBRARIES <libs>...]
 #                     [NO_EXPORT])
 #   lamss_add_proto(<name> PROTOS <files>... [LINK_LIBRARIES <libs>...])
@@ -89,14 +89,36 @@ function(_lamss_check_requires tb)
   endforeach()
 endfunction()
 
+# Sets LAMSS_HAVE_<OPT> (upper case) to whether toolbox <opt> is active in the joint build, or
+# installed for a standalone one.
+function(_lamss_check_optional opt)
+  _lamss_joint_build(_joint)
+  if(_joint)
+    get_property(_active GLOBAL PROPERTY LAMSS_ACTIVE_TOOLBOXES)
+    if(opt IN_LIST _active)
+      set(_have TRUE)
+    else()
+      set(_have FALSE)
+    endif()
+  else()
+    find_package(lamss_${opt} CONFIG QUIET)
+    set(_have ${lamss_${opt}_FOUND})
+  endif()
+  string(TOUPPER "${opt}" _upper)
+  set(LAMSS_HAVE_${_upper} ${_have} PARENT_SCOPE)
+endfunction()
+
 macro(lamss_toolbox)
-  cmake_parse_arguments(_LAMSS_TB "" "NAME" "REQUIRES" ${ARGN})
+  cmake_parse_arguments(_LAMSS_TB "" "NAME" "REQUIRES;OPTIONAL" ${ARGN})
   if(NOT _LAMSS_TB_NAME)
     message(FATAL_ERROR "lamss_toolbox: NAME is required")
   endif()
   set(LAMSS_TOOLBOX ${_LAMSS_TB_NAME})
   set_property(GLOBAL PROPERTY LAMSS_${LAMSS_TOOLBOX}_REQUIRES ${_LAMSS_TB_REQUIRES})
   _lamss_check_requires(${LAMSS_TOOLBOX} ${_LAMSS_TB_REQUIRES})
+  foreach(_opt IN LISTS _LAMSS_TB_OPTIONAL)
+    _lamss_check_optional(${_opt})
+  endforeach()
 
   include(GNUInstallDirs)
   set(CMAKE_CXX_STANDARD 17)
