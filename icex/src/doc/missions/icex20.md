@@ -46,6 +46,7 @@ Sea Dragon's main subsystem runs the camp and buoys (`icex_sim`), the tracker (`
 - **Buoys:** uSimICEXMotion moves the four buoys with the camp, which drifts at 0.015 m/s towards 186°, and posts each one's position on `NODE_REPORT` as their GPS did, and on `NODE_REPORT_HYDROPHONE_<n>` for its iNetSimManager. The tracker reports the hydrohole's.
 - **Ranges:** each travel time times uSimModemRange's group velocity for that path (about 1,435 m/s here), or `avg_sound_speed` (1,430 m/s, as in 2020) without one.
 - **Map:** with goby3's map features (the `continuous` packages), the tracker draws on goby_liaison's map. The **ICEX ranges** layer has a circle per buoy for each fix, labelled with its one-way travel time and range, dashed when the range used `avg_sound_speed`; **ICEX fixes** has each fix and its 95 % error ellipse, labelled with the number of buoys and the error. Both clear at the start of the vehicle's next slot. Without map features it publishes the circles and ellipses for pMarineViewer instead.
+- *This item written by Claude.* **ICEX tab:** with the `gui` toolbox active, Sea Dragon's goby_liaison also has the [ICEXAcomms tab](../libraries/liaison.md): pAcommsHandler's queues, MAC cycle and driver, and each tracker modem's last transmission and reception.
 - **Hydrohole:** its modem was a 25 kHz one in 2020; here it is on the same 10 kHz network, and its ranges are left out (`omit_hydrohole`). The second, 25 kHz network and Macrura's listen modem are not simulated yet.
 
 ## Testing

@@ -38,6 +38,7 @@ It needs netsim (`libnetsim-dev`), and read access to HydroMAN; see the `hydroma
 | `lamss_icex_trilateration` | The tracker's least-squares fix, its error and the 95 % error ellipse |
 | [`uSimICEXMotion`](apps/uSimICEXMotion.md) | Simulated ice camp and buoys: drifts and rotates the camp, moves the buoys with it or on their own floes, and publishes their node reports |
 | `liblamss_icex_moos_gateway_plugin` | Gateway plugin: hydrophone receive depths (`ICEX_HYDROPHONE_RX_DEPTH_H<n>`) from transmit changes, and pAcommsHandler's configuration, queue and modem traffic for the Liaison ICEX tab. A platform loads it with its interprocess component's `gateway_plugins` |
+| [`liblamss_icex_liaison`](libraries/liaison.md) | goby_liaison's ICEXAcomms tab: pAcommsHandler's messages, queues, MAC cycle and driver, and the tracker's modems and selection. Built when the `gui` toolbox is active; Sea Dragon's viewer loads it |
 | `lamss.icex` protos | `TrackingResult` (the tracker's correction to the vehicle, DCCL ID 5128), `VehicleTransmitSelection` (5134), the transmit and receive selection messages, and `ICEXOptimizerData` |
 | `lamss/icex/groups.h` | Goby groups for the tracker's modem traffic, the transmit selection and the Liaison ICEX tab |
 
