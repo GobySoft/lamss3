@@ -120,7 +120,7 @@ class LiaisonICEXAcomms
     struct QueueStats
     {
         QueueStats() : last_rx_time(-1) {}
-        void info(const Wt::WMouseEvent& event); 
+        void info(const Wt::WMouseEvent& event);
 
         std::string name;
         std::shared_ptr<const google::protobuf::Message> last_rx_msg;
@@ -185,7 +185,7 @@ class LiaisonICEXAcomms
             box->clicked().connect(boost::bind(&TrackerSelection::info, this, _1));
         }
 
-        void info(const Wt::WMouseEvent& event); 
+        void info(const Wt::WMouseEvent& event);
 
         Wt::WGroupBox* box;
         Wt::WText* text;
@@ -198,14 +198,11 @@ class LiaisonICEXAcomms
             std::stringstream selection_text;
             selection_text << "Mode: "
                            << lamss::icex::protobuf::SelectionMode_Name(notification.mode())
-                           << "<br/>"
-                           << "Transmit Buoy: "
+                           << "<br/>" << "Transmit Buoy: "
                            << lamss::icex::protobuf::TransmitBeacon_Name(notification.beacon())
-                           << "<br/>"
-                           << "Receive layer: "
+                           << "<br/>" << "Receive layer: "
                            << lamss::icex::protobuf::ReceptionLayer_Name(notification.rx_layer())
-                           << "<br/>"
-                           << "Metric: "
+                           << "<br/>" << "Metric: "
                            << lamss::icex::protobuf::OptimizeMetric_Name(notification.metric())
                            << std::endl;
             text->setText(selection_text.str());
@@ -258,56 +255,48 @@ class ICEXAcommsCommsThread : public goby::zeromq::LiaisonCommsThread<LiaisonICE
 
         interprocess()
             .subscribe<lamss::groups::acomms_queue_size, goby::acomms::protobuf::QueueSize>(
-                [this](const goby::acomms::protobuf::QueueSize& size) {
-                    tab_->post_to_wt([=]() { tab_->handle_acomms_queue_size(size); });
-                });
+                [this](const goby::acomms::protobuf::QueueSize& size)
+                { tab_->post_to_wt([=]() { tab_->handle_acomms_queue_size(size); }); });
 
         interprocess()
             .subscribe_type_regex<lamss::groups::acomms_queue_receive, google::protobuf::Message>(
                 [this](std::shared_ptr<const google::protobuf::Message> msg,
-                       const std::string& type) {
-                    tab_->post_to_wt([=]() { tab_->handle_acomms_queue_receive(msg); });
-                });
+                       const std::string& type)
+                { tab_->post_to_wt([=]() { tab_->handle_acomms_queue_receive(msg); }); });
 
         interprocess()
             .subscribe<lamss::groups::acomms_mac_slot_start,
                        goby::acomms::protobuf::ModemTransmission>(
-                [this](const goby::acomms::protobuf::ModemTransmission& slot) {
-                    tab_->post_to_wt([=]() { tab_->handle_acomms_mac_slot_start(slot); });
-                });
+                [this](const goby::acomms::protobuf::ModemTransmission& slot)
+                { tab_->post_to_wt([=]() { tab_->handle_acomms_mac_slot_start(slot); }); });
 
         interprocess()
             .subscribe<lamss::groups::acomms_modem_transmit,
                        goby::acomms::protobuf::ModemTransmission>(
-                [this](const goby::acomms::protobuf::ModemTransmission& tx_msg) {
-                    tab_->post_to_wt([=]() { tab_->handle_acomms_modem_transmit(tx_msg); });
-                });
+                [this](const goby::acomms::protobuf::ModemTransmission& tx_msg)
+                { tab_->post_to_wt([=]() { tab_->handle_acomms_modem_transmit(tx_msg); }); });
 
         interprocess()
             .subscribe<lamss::groups::acomms_modem_receive,
                        goby::acomms::protobuf::ModemTransmission>(
-                [this](const goby::acomms::protobuf::ModemTransmission& rx_msg) {
-                    tab_->post_to_wt([=]() { tab_->handle_acomms_modem_receive(rx_msg); });
-                });
+                [this](const goby::acomms::protobuf::ModemTransmission& rx_msg)
+                { tab_->post_to_wt([=]() { tab_->handle_acomms_modem_receive(rx_msg); }); });
 
         interprocess()
             .subscribe<lamss::groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
-                [this](const lamss::protobuf::NamedModemTransmission& rx_msg) {
-                    tab_->post_to_wt([=]() { tab_->handle_tracker_modem_receive(rx_msg); });
-                });
+                [this](const lamss::protobuf::NamedModemTransmission& rx_msg)
+                { tab_->post_to_wt([=]() { tab_->handle_tracker_modem_receive(rx_msg); }); });
 
         interprocess()
             .subscribe<lamss::groups::icex_tracker_mm_tx, lamss::protobuf::NamedModemTransmission>(
-                [this](const lamss::protobuf::NamedModemTransmission& tx_msg) {
-                    tab_->post_to_wt([=]() { tab_->handle_tracker_modem_transmit(tx_msg); });
-                });
+                [this](const lamss::protobuf::NamedModemTransmission& tx_msg)
+                { tab_->post_to_wt([=]() { tab_->handle_tracker_modem_transmit(tx_msg); }); });
 
         interprocess()
             .subscribe<lamss::groups::icex_transmit_change_notification,
                        lamss::icex::protobuf::TransmitChangeNotification>(
-                [this](const lamss::icex::protobuf::TransmitChangeNotification& notification) {
-                    tab_->post_to_wt([=]() { tab_->handle_tracker_notification(notification); });
-                });
+                [this](const lamss::icex::protobuf::TransmitChangeNotification& notification)
+                { tab_->post_to_wt([=]() { tab_->handle_tracker_notification(notification); }); });
     }
     ~ICEXAcommsCommsThread() {}
 

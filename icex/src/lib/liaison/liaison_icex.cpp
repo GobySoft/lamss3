@@ -54,10 +54,12 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
     for (int i = 0, n = cfg.load_shared_library_size(); i < n; ++i)
         dccl_.load_library(cfg.load_shared_library(i));
 
-    post_to_comms([=]() {
-        std::string request("Request");
-        goby_thread()->interprocess().publish<lamss::groups::acomms_config_request>(request);
-    });
+    post_to_comms(
+        [=]()
+        {
+            std::string request("Request");
+            goby_thread()->interprocess().publish<lamss::groups::acomms_config_request>(request);
+        });
 
     timer_.setInterval(1 / cfg.update_freq() * 1.0e3);
     timer_.timeout().connect(this, &LiaisonICEXAcomms::loop);
@@ -465,9 +467,9 @@ void lamss::icex::LiaisonICEXAcomms::handle_modem_message(
     LiaisonICEXAcomms::DriverStats* driver_stats, bool good,
     const goby::acomms::protobuf::ModemTransmission& msg)
 {
-  if(msg.type() == goby::acomms::protobuf::ModemTransmission::ACK)
-    return;
-  
+    if (msg.type() == goby::acomms::protobuf::ModemTransmission::ACK)
+        return;
+
     driver_stats->last_time = msg.time() / 1e6;
 
     if (good)
@@ -514,10 +516,11 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
             new_stats.last_rx_time_text =
                 new WText(goby::util::as<std::string>(new_stats.last_rx_time));
             new_stats.name = q.protobuf_name();
-            
+
             queue_table_->elementAt(row, 2)->addWidget(new_stats.last_rx_time_text);
             queue_stats_[id] = new_stats;
-            queue_table_->elementAt(row, 2)->clicked().connect(boost::bind(&QueueStats::info, &queue_stats_[id], _1));
+            queue_table_->elementAt(row, 2)->clicked().connect(
+                boost::bind(&QueueStats::info, &queue_stats_[id], _1));
 
             WPushButton* info = new WPushButton("Queue Info");
             info->clicked().connect(boost::bind(&LiaisonICEXAcomms::queue_info, this, _1, id));
@@ -861,13 +864,11 @@ void lamss::icex::LiaisonICEXAcomms::QueueStats::info(const Wt::WMouseEvent& eve
     WContainerWidget* message_div = new WContainerWidget(dialog.contents());
 
     std::string msg;
-    if(last_rx_msg)
+    if (last_rx_msg)
         msg = last_rx_msg->DebugString();
-    
-    WText* txt =
-        new WText(std::string("<pre>") + Wt::Utils::htmlEncode(msg) +
-                      std::string("</pre>"),
-                  message_div);
+
+    WText* txt = new WText(
+        std::string("<pre>") + Wt::Utils::htmlEncode(msg) + std::string("</pre>"), message_div);
 
     message_div->setMaximumSize(800, 600);
     message_div->setOverflow(WContainerWidget::OverflowAuto);
@@ -879,7 +880,6 @@ void lamss::icex::LiaisonICEXAcomms::QueueStats::info(const Wt::WMouseEvent& eve
 
     if (dialog.exec() == WDialog::Accepted) {}
 }
-
 
 void lamss::icex::LiaisonICEXAcomms::queue_flush(const Wt::WMouseEvent& event, int id)
 {

@@ -17,4 +17,3 @@ extend goby.apps.zeromq.protobuf.LiaisonConfig
 {
     optional ICEXAcommsConfig acomms_config = 1013;
 }
-
