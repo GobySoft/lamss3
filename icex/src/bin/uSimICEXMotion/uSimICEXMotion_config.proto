@@ -1,0 +1,48 @@
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+
+
+message SimICEXMotionConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1 [(goby.field).description="Configuration common to all Goby MOOS applications"]; // see goby_moos_app.proto
+
+    optional string camp_name = 10 [default="camp_sargo"];
+    optional double camp_modem_depth = 11 [ default = 33 ];
+
+    optional double camp_drift_speed = 20 [(goby.field).description="Speed in m/s to simulate the camp drifting"];
+    optional double camp_drift_heading = 21 [(goby.field).description="Heading for camp drift in degrees"];
+    optional double camp_rotation_ang_vel = 22 [(goby.field).description="Rotation velocity for camp in degrees/second; clockwise positive"];
+
+    optional double camp_start_x = 23;
+    optional double camp_start_y = 24;
+
+    
+    //    optional double hydrohole_dx = 40 [(goby.field).description="Eastings from ice camp position"];
+    //    optional double hydrohole_dy = 41 [(goby.field).description="Northings from ice camp position"];
+    //    optional double hydrohole_dbearing = 42 [(goby.field).description="Relative bearing to ice camp azimuth in degrees (positive clockwise)"];
+
+    repeated Buoy beacon = 30;
+    message Buoy
+    {    
+        required double depth = 1 [(goby.field).description="Depth of Tx modem on buoy"];
+        optional string depth_updates_var  = 2 [(goby.field).description="Receive updates to this vehicle's depth on this MOOS variable"];
+        
+        required double dx = 3 [(goby.field).description="Starting eastings from ice camp position"];
+
+        required double dy = 4 [(goby.field).description="Starting northings from ice camp position"];
+
+        message BuoyMotion
+        {
+            enum BuoyMotionType
+            {
+                BUOY_COUPLED_TO_CAMP = 1;
+                BUOY_SEPARATE_FLOW = 2;
+            }
+            required BuoyMotionType type = 1;
+            optional double drift_speed = 2 [default = 0,(goby.field).description="Speed in m/s to simulate the buoy drifting"];
+            optional double drift_heading = 3 [default = 0, (goby.field).description="Heading for buoy drift in degrees"];
+        }
+        required BuoyMotion motion = 5;
+    }
+}
+
