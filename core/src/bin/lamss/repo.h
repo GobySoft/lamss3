@@ -57,7 +57,7 @@ struct ToolboxDeclaration
     std::vector<std::string> required;
 };
 
-// Parses the lamss_toolbox(NAME <tb> REQUIRES <tb>...) call from a toolbox's CMakeLists.txt.
+// Parses the lamss_toolbox(NAME <tb> REQUIRES <tb>... OPTIONAL <tb>...) call from a toolbox's CMakeLists.txt.
 std::optional<ToolboxDeclaration> parse_toolbox_declaration(const std::string& cmakelists);
 
 std::vector<std::string> parse_gitmodules_paths(const std::string& gitmodules);
