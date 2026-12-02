@@ -1,3 +1,6 @@
+// Copyright 2017-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #ifndef SIMMODEMRANGE_HEADER
 #define SIMMODEMRANGE_HEADER
 
