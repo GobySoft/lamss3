@@ -1,12 +1,17 @@
 // Copyright 2026 GobySoft, LLC
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Checks lamss_icex_trilateration on synthetic ICEX-like geometry: four buoys about 1.5 km from
-// the camp and a vehicle near it. The C++ replaced the tracker's Python (scipy least_squares); on
-// the 90 fixes in two ICEX20 topside logs it agreed with the Python's results to within 1 cm.
+// Checks lamss_icex_trilateration on synthetic ICEX-like geometry (four buoys about 1.5 km from the
+// camp and a vehicle near it), then against every fix lamss_icex_tracker made in two ICEX20 topside
+// logs when it still trilaterated in Python with scipy (icex20_fixes.txt): the C++ must reproduce
+// each fix and its error to within 1 cm.
 
+#include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iostream>
+#include <sstream>
+#include <string>
 
 #include "lamss/icex/trilateration.h"
 
@@ -69,6 +74,31 @@ int main()
     CHECK(std::abs(ellipse.major_axis - 2 * std::sqrt(5.99 * 40)) < 1e-9);
     CHECK(std::abs(ellipse.minor_axis - 2 * std::sqrt(5.99 * 10)) < 1e-9);
 
-    std::cout << "trilateration: all checks passed" << std::endl;
+    std::ifstream fixes(LAMSS_ICEX20_FIXES);
+    CHECK(fixes.is_open());
+    int count = 0;
+    for (std::string line; std::getline(fixes, line);)
+    {
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::istringstream in(line);
+        int n;
+        double start_x, start_y, fix_x, fix_y, stdev;
+        in >> n >> start_x >> start_y >> fix_x >> fix_y >> stdev;
+        std::vector<RangeCircle> circles(n);
+        for (auto& c : circles) in >> c.x >> c.y >> c.range;
+        CHECK(in);
+
+        // the tracker's two_modem_stdev and min_lbl_stdev in ICEX20
+        auto logged = lamss::icex::trilaterate(circles, start_x, start_y, 50);
+        CHECK(logged);
+        CHECK(std::hypot(logged->x - fix_x, logged->y - fix_y) < 0.01);
+        CHECK(std::abs(std::max(logged->stdev, 5.0) - stdev) < 0.01);
+        ++count;
+    }
+    CHECK(count == 90);
+
+    std::cout << "trilateration: all checks passed, " << count << " ICEX20 fixes reproduced"
+              << std::endl;
     return 0;
 }

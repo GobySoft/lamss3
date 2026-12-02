@@ -121,7 +121,7 @@ ProcessConfig = <app>
 
 ## Running it
 
-No mission component launches it yet; the `icex20` cruise will. `lamss_icex_trilateration_test` checks its trilateration **[test]**.
+No mission component launches it yet; the `icex20` cruise will. `lamss_icex_trilateration_test` checks its trilateration on synthetic geometry and reproduces, to within 1 cm, all 90 fixes it made in two ICEX20 topside logs when it still used Python **[test]**.
 
 ## Known issues and open questions
 
