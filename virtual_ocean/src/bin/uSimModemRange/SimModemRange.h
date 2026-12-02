@@ -4,15 +4,15 @@
 #ifndef SIMMODEMRANGE_HEADER
 #define SIMMODEMRANGE_HEADER
 
-#include "MBUtils.h"
 #include "MOOS/libMOOS/MOOSLib.h"
 #include "MOOS/libMOOS/Utils/MOOSUtils.h"
 #include "SimModemRange_config.pb.h"
 #include "goby/moos/goby_moos_app.h"
 #include "goby/moos/moos_protobuf_helpers.h"
-#include "lamss/lib_newmat10D/newmatap.h"
 #include "netsim/acousticstoolbox/iBellhop_messages.pb.h"
 #include "netsim/messages/netsim.pb.h"
+
+using lamss::virtual_ocean::SimModemRangeConfig;
 #include <math.h>
 #include <string>
 #include <vector>
@@ -60,7 +60,7 @@ class SimModemRange : public goby::moos::GobyMOOSApp
     void request_impulse_response(int i);
     bool travel_time(netsim::protobuf::ImpulseResponse impulse_response, double& mean_delay,
                      double& std_delay);
-    int transmit_count;
+    std::size_t transmit_count;
     std::vector<CAcousticTransmission> transmission;
 };
 

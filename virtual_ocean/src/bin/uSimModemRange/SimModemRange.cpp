@@ -5,16 +5,9 @@
 #include <cstring>
 #include <sstream>
 
-#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
+#include "lamss/virtual_ocean/modem_sim.pb.h"
 
-#include "goby/version.h"
-#if GOBY_VERSION_MAJOR >= 2
 #include "goby/moos/moos_string.h"
-using goby::moos::val_from_string;
-#else
-#include "goby/util/string.h"
-using goby::util::val_from_string;
-#endif
 
 //#include "goby/util/time.h"
 
@@ -73,7 +66,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
     netsim::protobuf::ImpulseResponse impulse_response;
     std::string serialized_impulse_response = msg.GetString();
     parse_for_moos(serialized_impulse_response, &impulse_response);
-    for (int i = 0; i < transmission.size(); i++)
+    for (std::size_t i = 0; i < transmission.size(); i++)
     {
         if (MOOSStrCmp(transmission[i].source, impulse_response.source()) &&
             MOOSStrCmp(transmission[i].receiver, impulse_response.receiver()))
@@ -121,7 +114,7 @@ void SimModemRange::handle_impulse_response(const CMOOSMsg& msg)
                          << ", receiver: " << transmission[i].receiver << ", range = " << range
                          << ", group velocity: " << transmission[i].group_velocity << endl;
 
-                TransmitGroupVelocity msg;
+                lamss::virtual_ocean::TransmitGroupVelocity msg;
                 msg.set_timestamp(goby::time::SystemClock::now<goby::time::SITime>() /
                                   boost::units::si::seconds);
                 msg.set_source(transmission[i].source);
@@ -207,6 +200,9 @@ void SimModemRange::loop()
 {
     double curr_time = MOOSTime();
 
+    if (transmission.empty())
+        return;
+
     // request new impulse response, one every Apptick
     if (transmit_count >= transmission.size())
         transmit_count = 0;
@@ -229,7 +225,7 @@ void SimModemRange::slow_loop(double curr_time)
 
 bool SimModemRange::createAcousticTransmission(std::string source, std::string receiver)
 {
-    for (int i = 0; i < transmission.size(); i++)
+    for (std::size_t i = 0; i < transmission.size(); i++)
     {
         if (MOOSStrCmp(transmission[i].source, source) &&
             MOOSStrCmp(transmission[i].receiver, receiver))
