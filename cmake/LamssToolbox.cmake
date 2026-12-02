@@ -9,6 +9,7 @@
 #   lamss_add_proto(<name> PROTOS <files>... [LINK_LIBRARIES <libs>...])
 #   lamss_add_app(<name> SOURCES <files>... [PROTOS <files>...] [LINK_LIBRARIES <libs>...] [NO_GOBY] [MOOS])
 #   lamss_find_moos()
+#   lamss_find_goby_zeromq()
 #   lamss_find_ivp(<lib>...)
 #   lamss_export_code(<cmake code>...)
 #   lamss_add_python(<package_dir>)
@@ -158,6 +159,13 @@ function(lamss_find_moos)
     _lamss_find_goby_package(GOBY 3.6 REQUIRED COMPONENTS moos)
   endif()
   lamss_export_code("lamss_find_moos()")
+endfunction()
+
+# Defines goby_zeromq (Goby3's ZeroMQ transport and MultiThreadApplication) with its libzmq link.
+function(lamss_find_goby_zeromq)
+  if(NOT TARGET goby_zeromq)
+    _lamss_find_goby_package(GOBY 3.6 REQUIRED COMPONENTS zeromq)
+  endif()
 endfunction()
 
 # MOOS-IvP installs static libraries and headers but no CMake package: each <lib> becomes IvP::<lib>.
