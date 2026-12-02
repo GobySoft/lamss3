@@ -1,3 +1,6 @@
+// Copyright 2019-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #ifndef uSimICEXMotion20190927H
 #define uSimICEXMotion20190927H
 

@@ -1,3 +1,6 @@
+// Copyright 2020-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 #pragma once
 
 #include <boost/mpl/string.hpp>
