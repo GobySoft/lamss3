@@ -9,7 +9,7 @@ the last fix as pLamssMissionManager does, with the drift averaged over the last
 its altitude, below 5 m, is within the draft's range in the median. Reads pLogger's .alog:
 
     check_camp.py <missions>/log/<instance> --op-box -5000,-5000:-5000,5000:5000,5000:5000,-5000
-                  --abort-offset 50,50 [--count 3] [--tolerance 3] [--min-shift 20] [--ice-draft 2,4.5]
+                  --abort-offset 50,50 [--count 3] [--tolerance 3] [--min-shift 20] [--ice-draft 2.5,3.5]
                   [--vehicle macrura]
 """
 

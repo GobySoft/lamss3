@@ -27,7 +27,7 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_camp.py
       ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20_camp
       --op-box=-5000,-5000:-5000,5000:5000,5000:5000,-5000 --abort-offset 50,50
-      --count 2 --tolerance 3 --min-shift 10 --ice-draft 2,4.5)
+      --count 2 --tolerance 3 --min-shift 10 --ice-draft 2.5,3.5)
   set_tests_properties(lamss_icex_mission_icex20_camp_following PROPERTIES
     FIXTURES_REQUIRED icex20_camp_logs)
   add_test(NAME lamss_icex_mission_icex20_hydroman_nav
