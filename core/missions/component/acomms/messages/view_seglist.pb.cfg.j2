@@ -1,0 +1,53 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later
+   VIEW_SEGLIST: a vehicle's helm seglist, pViewMessage's OUT_VIEW_SEGLIST (lon/lat, at most 13 points),
+   posted as IN_VIEW_SEGLIST where received, for that platform's pViewMessage to draw in local x/y
+   (VIEW_SEGLIST, OLD_VIEW_SEGLIST). -#}
+{% macro translator() %}
+  translator_entry {
+    protobuf_name: "lamss.core.VIEW_SEGLIST"
+    trigger {
+      type: TRIGGER_PUBLISH
+      moos_var: "OUT_VIEW_SEGLIST"
+    }
+    create {
+      technique: TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS
+      moos_var: "OUT_VIEW_SEGLIST"
+      algorithm {
+        name: "to_lower"
+        primary_field: 2
+      }
+      algorithm {
+        name: "name2modem_id"
+        primary_field: 2
+      }
+    }
+    publish {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "IN_VIEW_SEGLIST"
+      {% raw %}format: "vehicle_name=%100%,destination=%3%,active=%4%,mission=%5%,point_x={%6%},point_y={%7%},polytype=%11%"{% endraw %}
+      algorithm {
+        name: "modem_id2name"
+        output_virtual_field: 100
+        primary_field: 2
+      }
+      algorithm {
+        name: "to_lower"
+        output_virtual_field: 100
+        primary_field: 2
+      }
+    }
+    use_short_enum: true
+  }
+{%- endmacro %}
+{% macro queue() %}
+    message_entry {
+      protobuf_name: "lamss.core.VIEW_SEGLIST"
+      ack: false
+      max_queue: 2
+      newest_first: true
+      ttl: 600
+      value_base: 0.5
+      role { type: SOURCE_ID field: "vehicle_name" }
+      role { type: DESTINATION_ID field: "destination" }
+    }
+{%- endmacro %}

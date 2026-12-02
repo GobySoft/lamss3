@@ -1,0 +1,49 @@
+digraph "example" {
+  graph [label="example (sim)", labelloc=t, fontname=Helvetica, fontsize=14, rankdir=LR, nodesep=0.12, ranksep=0.35];
+  node [shape=box, style="rounded,filled", fontname=Helvetica, fontsize=11, color="#606060", margin="0.08,0.03"];
+  edge [color="#606060", arrowsize=0.6, fontname=Helvetica, fontsize=9];
+  "cruise" [label=<<b>example</b><br/><font point-size="9">Example</font><br/><font point-size="8" color="#505050">datum.lat: 42.358<br align="left"/>datum.lon: -71.087<br align="left"/>warp: 1<br align="left"/></font>>, fillcolor="#dbe6f4", tooltip="cruise"];
+  "fleet" [label=<<b>example_fleet</b><br/><font point-size="9">ExampleFleet</font>>, fillcolor="#dbe6f4", tooltip="fleet"];
+  "cruise" -> "fleet";
+  "environment" [label=<<b>synthetic</b><br/><font point-size="9">Synthetic</font>>, fillcolor="#dcefdc", tooltip="environment"];
+  "cruise" -> "environment";
+  subgraph "cluster_platform.topside" {
+    style="rounded";
+    color="#7d8fae";
+    label="";
+    "platform.topside" [label=<<b>topside</b><br/><font point-size="9">Topside</font><br/><font point-size="8" color="#505050">type: topside<br align="left"/></font>>, fillcolor="#e9eef6", tooltip="platform.topside"];
+    subgraph "cluster_platform.topside.subsystem.main" {
+      style="rounded,filled";
+      fillcolor="#fafafa";
+      color="#b4b4b4";
+      label="";
+      "platform.topside.subsystem.main" [label=<<b>main</b><br/><font point-size="8" color="#505050">port moosdb: 9000<br align="left"/></font>>, fillcolor="#f2f2f2", tooltip="platform.topside.subsystem.main"];
+      "platform.topside.subsystem.main.optional.viewer" [label=<<b>viewer</b><br/><font point-size="9">optional, left out</font><br/><font point-size="8" color="#505050">no active toolbox defines it<br align="left"/></font>>, style="rounded,filled,dashed", fillcolor="#f4f4f4", color="#8c8c8c", fontcolor="#8c8c8c", tooltip="optional('viewer') in platform.topside.subsystem.main"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.optional.viewer" [style="dashed", color="#8c8c8c"];
+      "platform.topside.subsystem.main.component.view_message" [label=<<b>view_message</b><br/><font point-size="9">ViewMessage</font>>, fillcolor="#ffffff", tooltip="platform.topside.subsystem.main.component.view_message"];
+      "platform.topside.subsystem.main.component.view_message.process.pViewMessage" [label="pViewMessage", shape="plain", style="", fontsize="10", tooltip="pViewMessage {{ files.moos }}"];
+      "platform.topside.subsystem.main.component.view_message" -> "platform.topside.subsystem.main.component.view_message.process.pViewMessage" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.component.view_message";
+      "platform.topside.subsystem.main.component.logging" [label=<<b>logging</b><br/><font point-size="9">Logging</font>>, fillcolor="#ffffff", tooltip="platform.topside.subsystem.main.component.logging"];
+      "platform.topside.subsystem.main.component.logging.process.pLogger" [label="pLogger", shape="plain", style="", fontsize="10", tooltip="pLogger {{ files.moos }}"];
+      "platform.topside.subsystem.main.component.logging" -> "platform.topside.subsystem.main.component.logging.process.pLogger" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main.component.logging.process.goby_logger" [label="goby_logger", shape="plain", style="", fontsize="10", tooltip="goby_logger goby_logger.pb.cfg"];
+      "platform.topside.subsystem.main.component.logging" -> "platform.topside.subsystem.main.component.logging.process.goby_logger" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.component.logging";
+      "platform.topside.subsystem.main.component.health" [label=<<b>health</b><br/><font point-size="9">Health</font>>, fillcolor="#ffffff", tooltip="platform.topside.subsystem.main.component.health"];
+      "platform.topside.subsystem.main.component.health.process.goby_coroner" [label="goby_coroner", shape="plain", style="", fontsize="10", tooltip="goby_coroner goby_coroner.pb.cfg"];
+      "platform.topside.subsystem.main.component.health" -> "platform.topside.subsystem.main.component.health.process.goby_coroner" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.component.health";
+      "platform.topside.subsystem.main.component.interprocess" [label=<<b>interprocess</b><br/><font point-size="9">Interprocess</font>>, fillcolor="#ffffff", tooltip="platform.topside.subsystem.main.component.interprocess"];
+      "platform.topside.subsystem.main.component.interprocess.process.goby_moos_gateway" [label="goby_moos_gateway", shape="plain", style="", fontsize="10", tooltip="lamss_goby_moos_gateway goby_moos_gateway.pb.cfg"];
+      "platform.topside.subsystem.main.component.interprocess" -> "platform.topside.subsystem.main.component.interprocess.process.goby_moos_gateway" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main.component.interprocess.process.MOOSDB" [label="MOOSDB", shape="plain", style="", fontsize="10", tooltip="MOOSDB {{ files.moos }}"];
+      "platform.topside.subsystem.main.component.interprocess" -> "platform.topside.subsystem.main.component.interprocess.process.MOOSDB" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main.component.interprocess.process.gobyd" [label="gobyd", shape="plain", style="", fontsize="10", tooltip="gobyd gobyd.pb.cfg"];
+      "platform.topside.subsystem.main.component.interprocess" -> "platform.topside.subsystem.main.component.interprocess.process.gobyd" [arrowhead="none", color="#a0a0a0"];
+      "platform.topside.subsystem.main" -> "platform.topside.subsystem.main.component.interprocess";
+    }
+    "platform.topside" -> "platform.topside.subsystem.main";
+  }
+  "fleet" -> "platform.topside";
+}

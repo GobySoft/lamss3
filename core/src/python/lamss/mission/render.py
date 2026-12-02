@@ -154,13 +154,18 @@ def http_endpoint(cruise: dict[str, Any]) -> tuple[str, int]:
     return str(settings.get("http_address") or "127.0.0.1"), int(port)
 
 
+def short_socket_dir() -> Path:
+    """Where socket_path puts the sockets whose own path would be too long."""
+    return Path(tempfile.gettempdir()) / f"lamss-{os.getuid()}"
+
+
 def socket_path(directory: Path, name: str) -> Path:
     """`directory/name`, or a short path derived from it when that is too long for a unix socket."""
     path = directory / name
     if len(str(path)) <= MAX_SOCKET_PATH:
         return path
     digest = hashlib.sha1(str(path).encode()).hexdigest()[:16]
-    return Path(tempfile.gettempdir()) / f"lamss-{os.getuid()}" / f"{digest}_{name}"
+    return short_socket_dir() / f"{digest}_{name}"
 
 
 def layout_for(mission: Mission, root: Path, prefix: Path, instance: str) -> Layout:

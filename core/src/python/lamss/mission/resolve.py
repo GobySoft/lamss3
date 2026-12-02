@@ -67,6 +67,8 @@ class Mission:
     nodes: dict[str, Concept] = field(default_factory=dict)
     params: dict[str, Params] = field(default_factory=dict)
     origins: dict[str, Origin] = field(default_factory=dict)
+    # (subsystem key, ref) of each optional() component no active toolbox defines
+    left_out: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def name(self) -> str:
@@ -258,6 +260,7 @@ class _Resolver:
             self.substitutions = {variant_target(c): c for c in classes}
         self.used: set[type] = set()
         self.notes: list[str] = []
+        self.left_out: list[tuple[str, str]] = []
         self.nodes: dict[str, Concept] = {}
         self.params: dict[str, Params] = {}
         self.origins: dict[str, Origin] = {}
@@ -270,6 +273,7 @@ class _Resolver:
             if cls is None:
                 self.notes.append(f"{where}: optional component '{entry.ref}' left out "
                                   f"(no active toolbox defines it)")
+                self.left_out.append((where, entry.ref))
                 return None
         elif isinstance(entry, str):
             cls = self.registry.get(entry, base)
@@ -360,6 +364,7 @@ class _Resolver:
             env_cls = self.lookup(env_entry, Environment, f"cruise {cruise.name}")
             environment = self.node(env_cls, env_entry, self.origin(cruise_cls, "environment", env_entry),
                                     "environment", self.name_of(env_cls, env_entry), cruise)
+        cruise.resolved_environment = environment
 
         platforms = []
         for entry in fleet_cls.platforms:
@@ -388,7 +393,7 @@ class _Resolver:
                                    + "; ".join(problems))
 
         mission = Mission(self.registry, self.mode, self.variant, cruise, fleet, environment,
-                          platforms, self.notes, self.nodes, self.params, self.origins)
+                          platforms, self.notes, self.nodes, self.params, self.origins, self.left_out)
         for owner, node_kind in ((cruise_cls, "cruise"), (fleet_cls, "fleet")):
             for c in reversed(owner.__mro__):
                 overrides = c.__dict__.get("overrides")
@@ -453,6 +458,10 @@ class _Resolver:
             if environment is not None and entry._spec_name == type(environment).subsystem:
                 component_entries += [(e, self.origin(type(environment), "components", e))
                                       for e in type(environment).components]
+            if environment is not None:
+                by_subsystem = type(environment).subsystem_components
+                component_entries += [(e, self.origin(type(environment), "subsystem_components", e))
+                                      for e in by_subsystem.get(entry._spec_name, [])]
             if environment is not None and entry._spec_name == cls.main_subsystem:
                 env_cls = type(environment)
                 component_entries += [(e, self.origin(env_cls, "platform_components", e))

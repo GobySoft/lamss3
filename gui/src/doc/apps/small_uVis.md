@@ -37,7 +37,7 @@ The tables are written by hand: `lamss docs extract` reads C++ only.
 |---|---|---|---|---|---|
 | `NODE_REPORT` | MOOS | string: `NAME=...,X=...,Y=...,DEP=...,TIME=...` | `handle_mail` | positions of the vehicle `vname`, newer than the last kept **[code]** | others are ignored **[code]** |
 | `VEHICLE_NAME` | MOOS | string | `handle_mail` | replaces `vname` **[code]** | |
-| `SOUND_SPEED` | MOOS | double, m/s | `handle_mail` | sound speed at the vehicle's depth **[code]** | only in `make_plots` **[code]** |
+| `SOUND_SPEED`, `CTD_SOUND_VELOCITY` | MOOS | double, m/s | `handle_mail` | sound speed at the vehicle's depth **[code]** | only in `make_plots` **[code]**; `CTD_SOUND_VELOCITY` (uSimCTD_OceanModel) added in lamss3 |
 | `BATHY_Z` | MOOS | double, m | `handle_mail` | stored, not plotted **[code]** | |
 | `AEL_HEADING` | MOOS | double | `handle_mail` | stored, not plotted **[code]** | |
 | `ARRAY_X`, `ARRAY_Y`, `ARRAY_Z` | MOOS | string: comma-separated m | `handle_mail` | hydrophone positions **[code]** | |
@@ -85,4 +85,4 @@ None to MOOS **[code]**. To lamssDC_server, every 2 s once a report came, `plot_
 - From GobySoft/lamss-shared `src/python/uPlot/small_uVis.py` (earlier
   `src/python/lib_pylamss/uPlot/`), first commit 2020-07-07 (Oscar Viquez).
 - lamss3 port: Bokeh 3, websockets 15; `NODE_REPORT`s with `DEP`/`TIME` (pNodeReporter) or `nan`
-  fields are read.
+  fields are read; `CTD_SOUND_VELOCITY` is read as `SOUND_SPEED`.

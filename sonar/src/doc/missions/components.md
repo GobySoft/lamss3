@@ -27,6 +27,10 @@ While towing, the vehicle may not turn faster than the array allows: `passive` a
 
 The `mit` toolbox's [`lamss_track`](../../../../mit/src/doc/missions/mbat.md#acomms-messages) acomms message carries `TRACK_REPORT` to the topside.
 
+*This section written by Claude*
+
+`sonar`'s [`lamss_contact`](../../../missions/component/acomms/messages/lamss_contact.pb.cfg.j2) acomms message carries pLamssTrackManager's `CONTACT_REPORT` (an absolute bearing), with the vehicle's `NAV_*`, as DCCL `lamss.sonar.LAMSS_CONTACT`. Where it is received it posts `LAMSS_CONTACT_IN`, `CONTACT_REPORT_IN` (with the vehicle's x/y), a pMarineViewer `BEARING_LINE` (500 m, 180 s) and `MAP_FEATURE`: a 500 m ray from the vehicle's reported position along the bearing, `<vehicle>_contact_<track>` in goby_liaison's Contacts layer for 180 s, which the gateway plugin publishes. It queues for 180 s, just below `lamss_status`.
+
 ## durip
 
 *This section written by Claude*

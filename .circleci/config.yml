@@ -68,16 +68,26 @@ commands:
             cmake -S << parameters.toolbox >> -B build/standalone/<< parameters.toolbox >> -G Ninja -DLAMSS_WERROR=ON
             cmake --build build/standalone/<< parameters.toolbox >> --target install
             ctest --test-dir build/standalone/<< parameters.toolbox >> --output-on-failure
+      - keep-mission-logs:
+          artifact: mission-logs-<< parameters.toolbox >>
+      - mission-log-tails
+
+  keep-mission-logs:
+    description: Store a failed mission test's logs as an artifact
+    parameters:
+      artifact:
+        type: string
+        default: mission-logs
+    steps:
       - run:
           name: Keep the mission logs
           when: on_fail
           command: |
             find . -path '*/missions/log/*' \( -name '*.out' -o -name '*.log' -o -name '*.goby' \) -print0 \
-              | tar --null -czf /tmp/mission-logs-<< parameters.toolbox >>.tar.gz -T - || true
+              | tar --null -czf /tmp/<< parameters.artifact >>.tar.gz -T - || true
       - store_artifacts:
-          path: /tmp/mission-logs-<< parameters.toolbox >>.tar.gz
-          destination: mission-logs-<< parameters.toolbox >>.tar.gz
-      - mission-log-tails
+          path: /tmp/<< parameters.artifact >>.tar.gz
+          destination: << parameters.artifact >>.tar.gz
 
   mission-log-tails:
     description: Print the end of a failed mission test's logs, for readers who cannot fetch artifacts
@@ -139,15 +149,7 @@ jobs:
           name: lamss build --jobs 4 --test -D LAMSS_WERROR=ON
           no_output_timeout: 25m
           command: lamss build --jobs 4 --test -D LAMSS_WERROR=ON
-      - run:
-          name: Keep the mission logs
-          when: on_fail
-          command: |
-            find . -path '*/missions/log/*' \( -name '*.out' -o -name '*.log' -o -name '*.goby' \) -print0 \
-              | tar --null -czf /tmp/mission-logs.tar.gz -T - || true
-      - store_artifacts:
-          path: /tmp/mission-logs.tar.gz
-          destination: mission-logs.tar.gz
+      - keep-mission-logs
       - mission-log-tails
 
   build-standalone:
@@ -249,6 +251,47 @@ jobs:
           when: on_fail
           command: tail -n 30 core/missions/log/*/*/*/*/*.out core/missions/log/*/*/supervisord.log || true
 
+  mission-tests:
+    parameters:
+      tests:
+        type: string
+        description: ctest -R regular expression of the mission tests to run
+    executor: ubuntu
+    steps:
+      - install-prerequisites:
+          extra: gdb file
+      - checkout
+      - init
+      - run:
+          name: Activate every in-tree toolbox
+          command: lamss toolbox activate autonomy sonar virtual_ocean gui mit
+      - run:
+          name: lamss dependencies install --yes
+          command: lamss dependencies install --yes
+      - run:
+          name: lamss build --jobs 4 -D LAMSS_MIT_MBAT_MISSION_TESTS=ON
+          command: lamss build --jobs 4 -D LAMSS_MIT_MBAT_MISSION_TESTS=ON
+      - run:
+          name: ctest -R '<< parameters.tests >>'
+          # ctest prints nothing while a mission test runs
+          no_output_timeout: 20m
+          command: |
+            ulimit -c unlimited
+            ctest --test-dir build -R '<< parameters.tests >>' --output-on-failure --no-tests=error
+      - keep-mission-logs
+      - mission-log-tails
+      - run:
+          name: Backtraces of core dumps
+          when: on_fail
+          command: |
+            set +e
+            for core in $(find . -path ./build -prune -o -type f -name 'core*' -print); do
+              exe=$(file -b "$core" | sed -n "s/.*execfn: '\([^']*\)'.*/\1/p")
+              echo "##### $core ($exe)"
+              [ -n "$exe" ] && gdb -q -batch -ex 'thread apply all bt 30' "$(command -v "$exe" || echo "$exe")" "$core" 2>&1 | tail -n 200
+            done
+            true
+
 workflows:
   ci:
     jobs:
@@ -256,6 +299,20 @@ workflows:
       - docs
       - env-switch
       - mission
+      # each mission test holds the CPU alone (RESOURCE_LOCK lamss_mit_sonar_sim), so they run
+      # in parallel jobs rather than one after another in build-all
+      - mission-tests:
+          name: mission-mbat-ci
+          tests: ^lamss_mit_mission_mbat_ci
+      - mission-tests:
+          name: mission-mbat-bellhop
+          tests: ^lamss_mit_mission_mbat_bellhop$
+      - mission-tests:
+          name: mission-mbat-two-auv-netsim
+          tests: ^lamss_mit_mission_mbat_(two_auv|netsim)$
+      - mission-tests:
+          name: mission-mbat-hybrids-hycom
+          tests: ^lamss_mit_mission_(mbat_(spermwhale|morpheus|hycom.*)|irminger)$
       - build-standalone:
           name: build-<< matrix.toolbox >>-standalone
           matrix:

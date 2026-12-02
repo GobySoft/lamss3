@@ -1,0 +1,33 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set svp = component.svp_ocean_model %}
+{%- set depth = environment.bathymetry.depth %}
+{%- set ssp = environment.sound_speed %}
+ProcessConfig = uSVP_OceanModel
+{
+  common { verbosity: WARN }
+  nc_file_type: {{ environment.ocean_model.kind }}
+  fixed_model_start_time: true
+  {{ svp.model_field }}: {{ svp.model_file | ocean_data | pb_string }}
+  initial_env {
+    water_column {
+{%- for i in range(svp.profile_samples) %}
+{%- set z = depth * i / (svp.profile_samples - 1) %}
+      sample { depth: {{ z | round(3) }} cp: {{ (ssp.surface + ssp.gradient * z) | round(3) }} }
+{%- endfor %}
+    }
+  }
+{%- for group in svp.depth_sampling %}
+  depth_sampling_group { max_depth: {{ group.max_depth }} sampling: {{ group.sampling }} }
+{%- endfor %}
+{%- if svp.internal_wave.period is not none %}
+{%- set wave = svp.internal_wave %}
+  eof_internal_wave {
+    period: {{ wave.period }}
+    wavelength: {{ wave.wavelength }}
+    heading: {{ wave.heading }}
+{%- for eof in wave.eofs %}
+    eof_wave { num: {{ eof.num }} factor: {{ eof.factor }} }
+{%- endfor %}
+  }
+{%- endif %}
+}

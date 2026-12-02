@@ -17,7 +17,7 @@ from typing import Optional, Sequence
 
 from .. import style
 from .errors import MissionError
-from .render import HTTP_URL, Layout, http_endpoint
+from .render import HTTP_URL, Layout, http_endpoint, short_socket_dir
 
 GOOD = "RUNNING"
 STARTING = ("STARTING", "BACKOFF")
@@ -75,7 +75,8 @@ def running(layout: Layout) -> bool:
 def prepare(layout: Layout, subsystems: Sequence[tuple[str, str]]) -> Path:
     """Creates the run directories and a new timestamped log directory, linked as run/log."""
     layout.run.mkdir(parents=True, exist_ok=True)
-    layout.socket.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # a subsystem's socket can need the short directory when supervisord's own does not
+    short_socket_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")
     log_dir = layout.logs / stamp
     log_dir.mkdir(parents=True, exist_ok=True)

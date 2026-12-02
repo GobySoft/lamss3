@@ -42,7 +42,7 @@ var navBars = {
 
   'nav-top'  : {'btn-top-tloss':'panel-top-tloss','btn-top-btr' :'panel-top-btr'},
 
-  'nav-auv'  : {'btn-auv-uvis':'panel-auv-uvis'},
+  'nav-auv'  : {'btn-auv-uvis':'panel-auv-uvis','btn-auv-eeof':'panel-auv-eeof'},
 
   'nav-auv-uvis' : {'btn-auv-uvis1':'uvis1' , 'btn-auv-uvis2':'uvis2'},
 }

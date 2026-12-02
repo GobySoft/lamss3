@@ -24,4 +24,11 @@ ProcessConfig = uSimPassiveSonar
   nonacoustic_filename_prefix: {{ (platform.name | upper ~ "_NAS") | pb_string }}
   nonacoustic_filename_suffix: ".DAT"
   replica_path: {{ paths.run | pb_string }}
+{%- if component.svp_ocean_model is defined %}
+{%- set request = component.svp_ocean_model.request %}
+  svp_updates: true
+  svp_update_interval: {{ request.interval }}
+  svp_range_resolution: {{ request.range_resolution }}
+  svp_depth_resolution: {{ request.depth_resolution }}
+{%- endif %}
 }
