@@ -56,13 +56,13 @@ It runs on vehicles and on the topside **[guess]** (missions-lamss has `pViewMes
 |---|---|---|---|---|---|
 | `OUT_VIEW_POINT` | MOOS | string: `key=value,...` (ViewPoint) | `ViewMessage.cpp` | point to send over acomms **[code]** | only when the point is active **[code]**; coordinates are lon/lat **[test]** |
 | `VIEW_POINT` | MOOS | string: XYPoint spec | `ViewMessage.cpp` | received point, for pMarineViewer **[code]** | label `<vehicle>_<TYPE>` |
-| `OLD_VIEW_POINT` | MOOS | string: `active,…:label,…:type,…:source,…:x,y` | `ViewMessage.cpp` | received point in an older drawing format **[code]** | consumer unknown, see open questions |
+| `OLD_VIEW_POINT` | MOOS | string: `active,…:label,…:type,…:source,…:x,y` | `ViewMessage.cpp` | received point in an older drawing format (GEOV's) **[code]** | drawn on goby_liaison's map by the [gateway plugin](../libraries/moos_gateway_plugin.md) **[code]** |
 | `OUT_VIEW_POLYGON` | MOOS | string: `key=value,...` (ViewSegList) | `ViewMessage.cpp` | polygon to send **[code]** | also used for seglists of more than 13 points, replaced by their convex hull **[code]** |
 | `OUT_VIEW_SEGLIST` | MOOS | string: `key=value,...` (ViewSegList) | `ViewMessage.cpp` | seglist to send **[code]** | only when active and non-empty |
 | `VIEW_POLYGON` | MOOS | string: XYPolygon spec | `ViewMessage.cpp` | received polygon **[code]** |  |
 | `VIEW_SEGLIST` | MOOS | string: XYSegList spec | `ViewMessage.cpp` | received seglist **[code]** |  |
-| `OLD_VIEW_POLYGON` | MOOS | string, same older format | `ViewMessage.cpp` | received polygon, older format **[code]** | consumer unknown |
-| `OLD_VIEW_SEGLIST` | MOOS | string, same older format | `ViewMessage.cpp` | received seglist, older format **[code]** | consumer unknown |
+| `OLD_VIEW_POLYGON` | MOOS | string, same older format | `ViewMessage.cpp` | received polygon, older format **[code]** | drawn on the map by the gateway plugin **[code]** |
+| `OLD_VIEW_SEGLIST` | MOOS | string, same older format | `ViewMessage.cpp` | received seglist, older format **[code]** | drawn on the map by the gateway plugin **[code]** |
 <!-- END GENERATED publishes -->
 
 ### Configuration
@@ -106,12 +106,22 @@ None **[code]**.
 ## Running it
 
 - Launched by core's `view_message` mission component (GobySoft/lamss3#20) **[code]**.
+
+*This section written by Claude*
+
+- Over acomms: cruises that list the `view_point`, `view_polygon` and `view_seglist` messages in
+  `acomms.messages` (`mbat`, `irminger`) send a vehicle's `OUT_VIEW_*` as DCCL `lamss.core.VIEW_POINT`,
+  `VIEW_POLYGON` and `VIEW_SEGLIST` (core's `missions/component/acomms/messages/`) **[code]**. The
+  receiving pAcommsHandler posts `IN_VIEW_*` in the `key=value` form this app parses, with the
+  modem ID turned back into the vehicle name **[code]**. The topside's pViewMessage then posts
+  `OLD_VIEW_*` in local x/y, which the gateway plugin draws on goby_liaison's map; a vehicle's next
+  waypoint reached the topside this way in an `mbat` simulation **[test]**.
 - Standalone: `MOOSDB` and `pViewMessage pViewMessage.moos` in `core/src/bin/pViewMessage/`.
 - Tested by `lamss_core_moos_smoke` (VIEW_POINT out and back) **[test]**.
 
 ## Known issues and open questions
 
-- Who reads `OLD_VIEW_*`? Nothing in lamss3 subscribes to them, yet the gateway plugin also posts `OLD_VIEW_POLYGON` (`core/src/lib/moos_gateway_plugin/moos_gateway_plugin.cpp`). Are they for GEOV or an old topside display, and can they be removed? GEOV is not supported in lamss3.
+- `OLD_VIEW_*` were GEOV's input. In lamss3 the gateway plugin reads them and publishes goby_liaison map features (`MapFeatureTranslation`), so they stay.
 - A code comment says seglists of "more than 9 points" become a polygon, but the limit is 13. Which is intended?
 - `ViewPoint_GEO` and `ViewSegList_GEO` are defined in `view_message.proto` but not used by this app. Are they used elsewhere?
 - Points whose label lacks `waypoint` are silently dropped. Is that intended for every point type (`TRAILPOINT`, `ATTRACTOR`, `STATION` exist in the proto)?

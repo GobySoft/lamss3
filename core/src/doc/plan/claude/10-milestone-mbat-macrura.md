@@ -83,6 +83,10 @@ flowchart LR
    *This section written by Claude*
 
    Status: done over UDP rather than netsim. `core`'s `acomms` component runs `pAcommsHandler` with `DRIVER_UDP` and the cruise's MAC slots and messages (`lamss_status` from `core`, `lamss_deploy` from `autonomy`, ported from `missions-lamss`), and replaces `pInitializer` with Goby initializers. The test checks macrura's status reaches resolution (and its Liaison map) and that a `LAMSS_DEPLOY` from resolution sends macrura to 25 m. The netsim implementation of `acomms` is M2's `netsim` variant; `pViewMessage` drawing the op box is not checked yet.
+
+   *This section written by Claude*
+
+   The `view_point`, `view_polygon`, `view_seglist` and `lamss_contact` messages now carry macrura's next waypoint, helm drawings and contact bearings to resolution, where the gateway plugin publishes them as map features for Liaison; in an `mbat auto_target` simulation with goby3 3.7.0+18 the waypoint, the helm polygons and the contact bearing rays reached resolution's map. No mission test checks them yet.
 4. **Passive sonar**: `uSimTargets` + `uSimPassiveSonar` produce BTR, the chain produces a track, `pLamssTrackManager` publishes a contact report to topside.
 
    *This section written by Claude*

@@ -51,6 +51,10 @@ Not found by the extractor:
 | `HYDROMAN_HEALTH_IN` | MOOS | string: Goby MOOS protobuf encoding | `add_trigger` | HydroMAN health **[guess]** | → `hydroman_health` **[code]** |
 | `LAMSS_STATUS_IN` | MOOS | string: Goby MOOS protobuf encoding | `add_trigger` | vehicle status received **[guess]** | → `lamss_status_in` **[code]** |
 | `NODE_REPORT` | MOOS | string: `NAME=…,TYPE=…,UTC_TIME=…,X=…,Y=…,…` | `add_trigger` | node report **[code]** | parsed by a `MOOSTranslator` entry, keys matched to `LegacyNodeReport` fields **[code]**; pNodeReporter's `DEP` is read as `depth` **[code]** |
+| `OLD_VIEW_POINT` | MOOS | string: `active,…:label,<veh>_<TYPE>:type,…:source,…:x,y` | `MapFeatureTranslation` | a vehicle's next waypoint, from the topside's [pViewMessage](../apps/pViewMessage.md) **[code]** | → `map::feature` (see Behaviour); with map features only **[code]** |
+| `OLD_VIEW_POLYGON`, `OLD_VIEW_SEGLIST` | MOOS | string: `active,…:label,<veh>_<MISSION>-<POLYTYPE>:edge_size,0:vertex_size,0:x,y:…` | `MapFeatureTranslation` | a vehicle's helm polygons and segment lists, from pViewMessage **[code]** | → `map::feature`; with map features only **[code]** |
+| `VIEW_CIRCLE` | MOOS | string: XYCircle spec (`x=…,y=…,radius=…,label=…[,active=…]`) | `MapFeatureTranslation` | circles from helm behaviours or from this plugin's `view_geometry` **[code]** | → `map::feature`; with map features only **[code]** |
+| `MAP_FEATURE` | MOOS | string: `@PB[goby.middleware.protobuf.map.Feature] <text format>`, or the text format alone | `MapFeatureTranslation` | any feature, e.g. from an acomms translator (`lamss_contact`) **[code]** | published as it is; strings that do not parse, or lack `id`, are logged and dropped **[code]** |
 
 ### Publishes
 
@@ -64,6 +68,7 @@ Not found by the extractor:
 | `lamss::core::groups::lamss_status_in` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `LAMSS_STATUS_IN` **[code]** | group `lamss::moos::LAMSS_STATUS_IN`; a `lamss.core.LAMSS_STATUS` received over acomms **[guess]** |
 | `lamss::core::groups::node_report` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `NODE_REPORT`, as `lamss.core.LegacyNodeReport` **[code]** | group `lamss::moos::NODE_REPORT`; `time` and `utc_time` are copied to each other when only one is set **[code]**; checked by `lamss_core_moos_smoke` **[test]** |
 | `goby::middleware::frontseat::groups::node_status` | Goby interprocess |  | `moos_gateway_plugin.cpp` | from MOOS `NODE_REPORT` when its `LAT` and `LON` are finite numbers, as `goby.middleware.frontseat.protobuf.NodeStatus` **[code]** | for Goby clients of positions such as goby_liaison's map **[code]**; `TYPE` maps to `VehicleType` when it names one **[code]** |
+| `goby::middleware::map::groups::feature` | Goby interprocess |  | `moos_gateway_plugin.cpp` | `goby.middleware.protobuf.map.Feature` drawn from MOOS `OLD_VIEW_POINT`, `OLD_VIEW_POLYGON`, `OLD_VIEW_SEGLIST`, `VIEW_CIRCLE` and `MAP_FEATURE` **[code]** | group `goby::middleware::map::feature`, which goby_liaison's map draws; only when built against a Goby with `map.proto` **[code]**; seen in an `mbat` simulation **[test]** |
 <!-- END GENERATED publishes -->
 
 Not found by the extractor (all posted with `moos().comms()`):
@@ -119,6 +124,7 @@ flowchart LR
     st[LAMSS_STATUS_IN<br/>HYDROMAN_HEALTH_IN]
     nr[NODE_REPORT]
     out[LIAISON_COMMANDER_OUT<br/>NAME_GPS_IN<br/>VIEW_CIRCLE, VIEW_SEGLIST<br/>OLD_VIEW_POLYGON]
+    view[OLD_VIEW_POINT, OLD_VIEW_POLYGON<br/>OLD_VIEW_SEGLIST, VIEW_CIRCLE<br/>MAP_FEATURE]
   end
   subgraph Goby interprocess
     gack[acomms groups]
@@ -126,16 +132,18 @@ flowchart LR
     gnr[node_report]
     gnro[node_report_out]
     gin[pAcommsHandler_multiplex<br/>acomms_raw_in<br/>view_geometry]
+    gmap["map::feature"]
   end
   ack --> gack
   st --> gst
   nr --> gnr
   gnro --> nr
   gin --> out
+  view --> gmap
 ```
 
 - Four translator threads, started by `goby3_moos_gateway_load`: pAcommsHandler multiplex and acomms,
-  nav status, node report, and view geometry **[code]**.
+  nav status, node report, and view geometry, plus map features when Goby has them **[code]**.
 - MOOS strings for the acomms, status and health variables are parsed with
   `dynamic_parse_for_moos`, so the protobuf type comes from the string, not from the code **[code]**.
   The type must be linked in or loaded with `app { load_shared_library }` **[guess]**.
@@ -147,12 +155,35 @@ flowchart LR
 - View geometry: circles keep their label and active flag; seglists are drawn active when they have
   points, and the message's `active` and `polytype` fields are not used **[code]**.
 
+*This section written by Claude*
+
+- Map features (a fifth thread, built only when Goby has `goby/middleware/protobuf/map.pb.h`, which
+  defines `LAMSS_HAS_GOBY_MAP`) **[code]**. Each feature's `id` is the drawing's label, so a newer
+  drawing with the same label replaces the older one, and `active,false` (or `active=false`) erases
+  it **[code]**. `entity` is the label up to its first `_`, the vehicle name **[code]**:
+
+  | MOOS variable | Feature | Layer | Expires |
+  |---|---|---|---|
+  | `OLD_VIEW_POINT` | a labelled point (`<veh> waypoint`) and a dashed line to it from the vehicle (`relative_to`) | Waypoints | 1 h |
+  | `OLD_VIEW_POLYGON` | a closed path, without pViewMessage's repeated first vertex | Helm | 8 h |
+  | `OLD_VIEW_SEGLIST` | an open path | Helm | 8 h |
+  | `VIEW_CIRCLE` | a circle (`id` `view_circle` when unlabelled) | Helm | 8 h |
+  | `MAP_FEATURE` | the feature as given | its own | its own |
+
+  The expiries are those GEOV applied to the same variables **[code]**. x and y are local metres,
+  which goby_liaison places with its `app.geodesy` (the [viewer](../../../../gui/src/doc/missions/viewer.md)
+  sets it) **[code]**.
+
 ## API
 
 - `goby3_moos_gateway_load(handler)` and `goby3_moos_gateway_unload(handler)`: the C entry points
-  `goby_moos_gateway` looks up after `dlopen`; they launch and join the four threads **[code]**.
+  `goby_moos_gateway` looks up after `dlopen`; they launch and join the threads **[code]**.
 - `pAcommsHandlerMultiplexTranslation`, `NavStatusTranslation`, `NodeReportTranslation`,
-  `ViewGeometryTranslation`: `goby::moos::Translator` subclasses, one per thread **[code]**.
+  `ViewGeometryTranslation` and, with map features, `MapFeatureTranslation`:
+  `goby::moos::Translator` subclasses, one per thread **[code]**.
+- `map_feature.h` (`lamss::core::map`): `from_old_view_point`, `from_old_view_seglist`,
+  `from_view_circle` and `from_text` turn one MOOS string into a `Feature`, or `std::nullopt` when
+  it cannot be drawn; `label_entity` gives the vehicle name of a label **[code]**.
 - The global `lamss::core::LAMSS_STATUS unused` forces `liblamss_core_protobuf` to be linked, so its
   types can be parsed by name **[code]**.
 
@@ -167,6 +198,8 @@ Tests:
   plugin lists `[lamss.core.goby_gateway_config]` **[test]**.
 - `lamss_core_moos_smoke`: `NODE_REPORT` from MOOS to Goby and from Goby to MOOS **[test]**. The
   acomms, status, view geometry, GPS and multiplex translations have no test.
+- `lamss_core_moos_gateway_plugin_map_feature` (with map features): the string-to-`Feature`
+  conversions, including erasing, unlabelled circles and refused `MAP_FEATURE` strings **[test]**.
 
 ## Known issues and open questions
 
@@ -178,7 +211,9 @@ Tests:
 - `ViewCircle` and `VIEW_SEGLIST` bound their coordinates to ±180/±90 with 4–5 decimals in DCCL, like
   longitude and latitude, but the plugin draws them as local X and Y metres **[code]**. Which is
   intended? (pViewMessage converts lon/lat to local coordinates before drawing.)
-- Who reads `OLD_VIEW_POLYGON`? See the same question on [pViewMessage](../apps/pViewMessage.md).
+- `OLD_VIEW_POLYGON` was for GEOV; this plugin now reads it back, with pViewMessage's, as map
+  features. The `view_geometry` translation still writes it, so a `VIEW_SEGLIST` published there
+  also reaches the map.
 - Nothing in lamss3 publishes `acomms_raw_in`, `view_geometry` or `pAcommsHandler_multiplex`, or
   subscribes to the acomms, `lamss_status_in` or `hydroman_health` groups **[code]**. Which Goby apps
   are expected to use them (ICEX, Liaison, HydroMAN)?

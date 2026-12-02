@@ -17,6 +17,9 @@ lm m sim example
 | `marine_viewer` | `auto` | run `pMarineViewer`: `auto`, `true` or `false` |
 | `map_zoom` | 12 | initial zoom of goby_liaison's Map tab, centred on the cruise datum |
 | `map_show_age`, `map_show_depth` | `true` | start the Map tab with its Show age and Show depth boxes ticked |
+| `map_overlays` | `auto` | draw the [map overlays](#map-overlays): `auto` (when the installed goby_liaison supports them), `true` or `false` |
+| `map_grid_spacing` | 500 | minimum metres between the overlay grid's lines |
+| `map_grid_extent` | 2000 | metres from the datum to the grid's edges when the cruise has no `op_box` |
 
 | Process | Command | Configuration |
 |---|---|---|
@@ -38,3 +41,24 @@ lm m sim example
 goby_liaison's Map tab (goby3 3.6.1+60 or later) shows each vehicle from the `NodeStatus` messages on `goby::middleware::frontseat::node_status`. The lamss gateway plugin publishes them from MOOS `NODE_REPORT`. Liaison sees only its own subsystem's `gobyd`, so a topside's map shows other platforms once acomms brings their status there.
 
 The commander offers the messages the cruise lists in `commands` (each a protobuf `type` and the Goby `group` to publish it on). For example, `mbat` lists `lamss.autonomy.LAMSS_DEPLOY` on `lamss::goby::pAcommsHandler_multiplex`, which the lamss gateway plugin hands to pAcommsHandler to send.
+
+## Map overlays
+
+*This section written by Claude*
+
+goby_liaison from goby3 3.8.0 (the 3.0 branch from f0a744e0, in the `continuous` packages) draws map features (`goby/middleware/protobuf/map.proto`). With `map_overlays` on, every viewer's goby_liaison draws what GEOV drew for LAMSS:
+
+| Overlay | Source | Layer |
+|---|---|---|
+| op box, light grey, width 3 | `cruise.op_box` (x/y), when the cruise has one | Op area |
+| gateway buoy | `cruise.gateway_buoy` (x/y), when the cruise has one | Op area |
+| x/y grid on the datum | `map_grid_spacing`, out to the op box's furthest coordinate (or `map_grid_extent`), rounded up to the spacing; the spacing widens to a 1, 2 or 5 step so that there are at most 20 lines either side of the datum | Grid |
+| tracks (`<vehicle>_track_<n>`) as red diamonds | `style` on the `NodeStatus` names | Vehicles |
+| a vehicle's next waypoint, with a dashed line from the vehicle; helm polygons, segment lists and circles | MOOS `OLD_VIEW_*` and `VIEW_CIRCLE`, through the [gateway plugin](../../../../core/src/doc/libraries/moos_gateway_plugin.md) | Waypoints, Helm |
+| contact bearing lines, 500 m long for 180 s | `lamss_contact` over acomms, as `MAP_FEATURE` | Contacts |
+
+The configuration sets `app.geodesy` to `cruise.datum`, which places the x/y features and adds x/y to the cursor readout.
+
+On a topside the waypoints, helm drawings and contacts arrive over acomms, so a cruise lists the `view_point`, `view_polygon`, `view_seglist` and `lamss_contact` messages in `acomms.messages` (`mbat` and `irminger` do). The gateway plugin publishes features only when it was built against a Goby with `map.proto`.
+
+`auto` runs `goby_liaison --example_config` once per binary when the mission is resolved and turns the overlays on if it lists `feature_group_regex`. With them off the configuration is exactly as before, so an older goby_liaison (which would reject the new fields) still starts.
