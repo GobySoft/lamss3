@@ -159,13 +159,21 @@ flowchart LR
 
 ## icex
 
-**Contents**: ICEX simulators, the three native Goby3 topside apps and the Liaison plugin, the `icex20` cruise (M3), `hydrohole` mooring, `icex_sim` topside subsystem, `BHV_OpRegion_ICEX`, `lamss.icex` protos, ICEX analysis tooling, `iICEXTracker` (kept in the tree but not built).
+**Contents**: ICEX simulators, the three native Goby3 topside apps (tracker, optimizer, buoy multiplexer) and the Liaison plugin, the `icex20` cruise (M3), `hydrohole` mooring, `icex_sim` topside subsystem, `BHV_OpRegion_ICEX`, `lamss.icex` protos, a vehicle app for the ICEX mission handlers that `pLamssMissionManager` no longer carries.
 
-**Decisions**: the Liaison plugin (`lib_liaison-icex`) needs `libgoby3-gui-dev` (Wt), so icex declares `OPTIONAL gui` and builds the plugin only when `gui` is active; the trackers, optimizer and simulators build without it. The native Goby3 apps have been disabled in the build since the import and use Boost.Python + OpenCV; getting them to compile against Goby3 3.6 is the first task and a good test of how far the native API has moved. `iICEXTracker` (Octave) is kept but not built.
+**Decisions** (2026-12-02, after a survey of the ICEX code):
+- In-tree, like `mit`, and it requires `hydroman`; CI's `build-icex` job reads HydroMAN with a deploy key.
+- M3 is simulation only: no Freewave, buoy modems, 25 kHz listen modem or CSAC hardware.
+- The tracker's trilateration is rewritten in C++ (no Boost.Python, no OpenCV), checked against the ICEX20 topside logs.
+- `TrackingResult` takes a two-byte DCCL ID (5128) and still fits the 64-byte Micro-Modem frame.
+- Ice drift reaches HydroMAN 3 through a bridge, as needed, not an interface change.
+- The 2020 ICEX handlers of `pLamssMissionManager` (camp tracking, moving op region and abort point, 10/25 kHz swap) come back as a separate icex app, not inside `autonomy`.
+- `pNMEASender`, `uSimHydroholeNav`, `iICEXTracker`, `uSimICEXTracker` and the ICEX16 protos come over only if needed; the MATLAB `icex_eeof_lib` goes to attic unless used.
+- The Liaison plugin needs `libgoby3-gui-dev` (Wt 4; 127 errors from the Wt 3 API), so it is built only when `gui` is active.
 
-**Order of work**: `icex20` is M3: the hydrohole mooring, `uSimICEXMotion`, `iSerialNMEA` hydrophones, `uSimModemNetwork/Range` under `netsim_udp`, HydroMAN 3 via the `hydroman` toolbox's variant, then the native Goby3 tracker/optimizer/multiplexer and the Liaison plugin. The `arctic` cruise is not ported (IRIS modem is dropped); it goes to attic.
+**Order of work**: (1) skeleton, protos and DCCL IDs, `uSimICEXMotion`; (2) gateway plugins and `uSimModemRange`; (3) buoy multiplexer, optimizer, tracker; (4) Beaufort environment, `icex20` cruise, camp, buoys and netsim extensions (a second `netsim_udp` at 25 kHz, buoy GPS); (5) vehicle side; (6) the HydroMAN bridge; (7) the Liaison tab; (8) an acceptance simulation. The `arctic` cruise is not ported (IRIS modem is dropped); it goes to attic.
 
-**Risks**: nobody has run ICEX code since 2021; the `icex20` environment files are 150 MB; the recorded icex20 scenario used the internal HydroMAN toolbox (`pHydroMAN_ICEXManager` for under-ice LBL/tracker handling), so M3 depends on HydroMAN 3 covering that role.
+**Risks**: nobody has run ICEX code since 2021; HydroMAN 3 has no camp-drift input; `TrackingResult`'s frame budget; the HYCOM files cover only 1–3 March 2020.
 
 ## attic
 

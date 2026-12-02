@@ -46,7 +46,7 @@ flowchart LR
   auton:::tb
   sonar:::tb
   vo:::tb
-  icex:::sub
+  icex:::tb
   mit:::tb
   attic:::sub
   classDef tb fill:#bfdbfe,stroke:#1d4ed8,color:#000
@@ -148,7 +148,7 @@ Blue toolboxes are in-tree; purple are submodules. Counts below are of items tha
 | `lib_henrik_util` acoustics subset | lamss | lib | | CAcousticModel, CRapRays, CEigenRays, CLamssNetcdf |
 | `lib_lamss_protobuf` (modem_sim, model_param, environment_update, adcp/ctd, targetsim) | lamss | proto | | `src/lib/protobuf/`, library `lamss_virtual_ocean_protobuf` |
 
-### icex (submodule)
+### icex
 
 | Item | From | Notes |
 |---|---|---|

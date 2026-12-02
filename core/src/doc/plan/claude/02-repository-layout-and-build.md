@@ -39,7 +39,7 @@ lamss3/
 │   ├── dependencies.yml
 │   ├── src/                  # iHydroMAN_LAMSS, lamss.hydroman protos
 │   └── missions/             # hydroman component, nav subsystem templates
-├── icex/       (submodule)
+├── icex/                     # ICEX: tracker, optimizer, ice-camp simulation, icex20 cruise; requires hydroman
 ├── attic/      (submodule)
 └── <user toolbox> (submodule)
 ```
@@ -126,6 +126,7 @@ flowchart BT
   gui --> core
   icex --> autonomy
   icex --> mit
+  icex --> hydroman
   icex -.optional.-> gui
   attic -.not built.-> core
 ```
@@ -220,5 +221,6 @@ History from the old repositories is preserved per app rather than per repo:
 ## Open questions for the human plan
 
 - `mit` is an in-tree toolbox, a regular directory of lamss3 rather than a submodule (decided).
+- `icex` is in-tree too, and requires `hydroman` (decided 2026-12-02).
 - `gui` toolbox (decided): every viewer, Liaison plugin, mission viewer component and plotting server lives in `gui`, so that Wt, FLTK, OpenGL and Bokeh are installed only where it is activated (topside and developer machines, not vehicles or most CI jobs). Other toolboxes depend on it only through `OPTIONAL`.
 - Boundary between `virtual_ocean` and `sonar` (decided): `virtual_ocean` is propagation and ocean models, including every sonar, array, noise and target simulator; `sonar` is hardware drivers, processing and tracking. `sonar` therefore depends on `virtual_ocean` only for tests.
