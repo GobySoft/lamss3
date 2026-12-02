@@ -57,6 +57,7 @@ link from the topside through pAcommsHandler **[guess]**; the app also sends com
 | `DESIRED_DEPTH` | MOOS | double (m) | `handle_desired_depth` | helm depth command **[code]** | only used for `DEPTH_MISMATCH` **[code]** |
 | `GOTO_SURFACE` | MOOS | string | `handle_goto_surface` | `TRUE` starts Surfacing; anything else ends it **[code]** | the app posts `FALSE` itself on each prosecute command **[code]** |
 | `TRACKING` | MOOS | string | `handle_tracking` | tracker state **[code]** | `TRACKING` while homing returns to Abort with `TARGET_BEARING` as the new heading **[code]** |
+| `CAMP_FIX` | MOOS | protobuf `lamss.autonomy.CampFix` | `handle_camp_fix` | the camp's local x/y at a time, e.g. from [pICEXNav](../../../../icex/src/doc/apps/pICEXNav.md) **[code]** | subscribed only with `dynamic_opregion`; resets the comms timer, and the GPS timer when `vehicle_position` is set; its drift is the average over the last 10 fixes **[code]**; tested by `lamss_icex_mission_icex20_camp_following` **[test]** |
 | `TARGET_BEARING` | MOOS | double (deg) | `handle_target_bearing` | bearing to the homing beacon **[code]** | used only by `TRACKING` **[code]** |
 | `SURVEY_COMPLETED` | MOOS | string | `handle_survey_flag` | `TRUE` re-sends the initial deploy **[code]** | the app posts `TRUE` itself when it forces a re-deploy, and `FALSE` on each deploy **[code]** |
 | `IN_TRACK` | MOOS | string | `handle_in_track` | `TRUE` while on a survey trackline **[code]** | blocks origin updates and racetrack moves **[code]** |
@@ -80,10 +81,10 @@ The state machine thread also posts, through the queue shown as `publish_queue_.
 <!-- BEGIN GENERATED publishes -->
 | Name | Transport | Type / format | Where | Meaning | Notes |
 |---|---|---|---|---|---|
-| `OPREGION_UPDATE` | MOOS | string: `polygon=<XYPolygon spec>` | `LamssMissionManager.cpp` | operation region **[code]** | only with `dynamic_opregion`, at start-up **[code]** |
+| `OPREGION_UPDATE` | MOOS | string: `polygon=<XYPolygon spec>` | `LamssMissionManager.cpp` | operation region **[code]** | only with `dynamic_opregion`: at start-up, then every `opregion_update_period_sec` shifted by the camp's movement since its first `CAMP_FIX` **[code]**; pHelmIvP's `BHV_OpRegion` takes it as `updates` **[guess]** |
 | `BEACON_UPDATE` | MOOS | string: `beacon_x=…,beacon_y=…` | `LamssMissionManager.cpp` | estimated homing beacon position = abort location **[code]** | at start-up **[code]**; read by pTetraHoming **[code]** |
 | `HOMING_X` | MOOS | double | `LamssMissionManager.cpp` | abort location x **[code]** | smoke-tested **[test]** |
-| `HOMING_Y` | MOOS | double | `LamssMissionManager.cpp` | abort location y **[code]** | posts the x value in `update_deploy_parameters` (see open questions) **[code]** |
+| `HOMING_Y` | MOOS | double | `LamssMissionManager.cpp` | abort location y **[code]** |  |
 | `HOMING_BEACON_FREQUENCY` | MOOS | double (Hz) | `LamssMissionManager.cpp` | `homing_beacon_frequency` **[code]** | at start-up if > 0, and before each homing prosecute **[code]** |
 | `LAT_ORIGIN` | MOOS | double | `LamssMissionManager.cpp` | new origin at the vehicle position **[code]** | with `dynamic_utm`, in Deploy, off-track, before the first survey waypoint, when more than `update_offset` from the origin, at most every 30 s **[code]** |
 | `LONG_ORIGIN` | MOOS | double | `LamssMissionManager.cpp` | as `LAT_ORIGIN` **[code]** |  |
@@ -179,7 +180,7 @@ The configuration is the protobuf message `lamss.autonomy.LamssMissionManagerCon
 | `min_opbox_distance` | double | `500` | no | re-deploy when `OPREG_TRAJECTORY_PERIM_DIST` drops below this (m), after the initial deploy **[code]** |
 | `operation_radius` | double | `10000` | no | in Prosecute, re-deploy when farther than `operation_radius_percent` % of this from the deploy point (m); 0 disables **[code]** |
 | `operation_radius_percent` | double | `95` | no | see `operation_radius` **[code]** |
-| `dynamic_opregion` | bool | `false` | no | build and post the OpRegion from `opbox_vertex`; enables camp following, which needs ICEX tracking messages that no longer arrive **[code]** |
+| `dynamic_opregion` | bool | `false` | no | build and post the OpRegion from `opbox_vertex`, and follow the camp from `CAMP_FIX`: the OpRegion, the abort location (the camp plus `abort_x/y_offset`) and the deploy patterns move with it **[code]** |
 | `dynamic_utm` | bool | `false` | no | move the local-grid origin with the vehicle, and follow `LAT_ORIGIN`/`LONG_ORIGIN` **[code]** |
 | `update_offset` | double | `1000` | no | distance from the origin before a new origin is posted (m) **[code]** |
 | `opregion_update_period_sec` | int32 | `600` | no | period of OpRegion updates when following the camp (s) **[code]** |
@@ -370,8 +371,7 @@ Altitude drives the landing states **[code]**.
 
 - **Landing can hang the state machine.** `~Descent` clears `descent_state_active_` and then waits for `touchdown_altitude_reached_` and `touchdown_location_reached_` **[code]**. Only the slow loop sets those flags, and only while `descent_state_active_` is true **[code]**. Any exit from Descent other than `EvTouchdown` therefore blocks the state machine thread for good. Examples: a new deploy, `GOTO_SURFACE` or a timeout abort.
 - The touchdown flags are never reset, so a second landing in the same run can skip the altitude check **[code]**.
-- `update_deploy_parameters` posts `HOMING_Y` with the abort **x** value (`LamssMissionManager.cpp`, `publish("HOMING_Y", abort_x)`) **[code]**. The start-up post uses `abort_y`.
-- `last_tracking_msg` is never assigned since the ICEX tracking handler was removed **[code]**. It is read in `handle_deploy`, `update_stovepipes` and `update_deploy_parameters`. `camp_x_last`/`camp_y_last` are read uninitialised unless `dynamic_opregion` is set and GPS has arrived **[code]**. `got_first_tracking_msg` can no longer become true, so the camp-following code in `update_deploy_parameters` is unreachable **[code]**. Should camp following be removed from autonomy, or move to the icex toolbox with the tracking handler?
+- `last_tracking_msg` and `camp_x_last`/`camp_y_last` are read uninitialised in `handle_deploy` and `update_stovepipes` until the first `CAMP_FIX`, unless `dynamic_opregion` is set and GPS has arrived **[code]**.
 - `lat_origin_`/`lon_origin_` are not initialised **[code]**. `handle_lat_origin` compares against them, and a `LAT_ORIGIN` without a `LONG_ORIGIN` re-initialises the grid with an indeterminate longitude.
 - `initial_transit()` sends `cfg.initial_transit` but fills `initial_transit_x/y/lat/lon` from the member `initial_transit_cmd_`, which is never set; those vectors are never read either **[code]**.
 - The glider yoyo period is `(2 * lower - lower) / cos(15°)`, i.e. `lower / cos(15°)` **[code]**. Was `2 * lower - upper` (or `lower - upper`) intended? `SMART_YOYO` is posted twice per deploy, and this second value overrides the first (`…#period=survey_period`) **[code]**.

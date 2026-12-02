@@ -12,6 +12,7 @@
 #include "goby/util/debug_logger.h"
 
 #include "LamssMissionManager.h"
+#include "lamss/autonomy/camp.pb.h"
 
 #include "goby/moos/moos_protobuf_helpers.h"
 
@@ -106,6 +107,8 @@ LamssMissionManager::LamssMissionManager(LamssMissionManagerConfig& cfg)
     subscribe("DESIRED_DEPTH", &LamssMissionManager::handle_desired_depth, this);
     subscribe("GOTO_SURFACE", &LamssMissionManager::handle_goto_surface, this);
     subscribe("TRACKING", &LamssMissionManager::handle_tracking, this);
+    if (cfg_.dynamic_opregion())
+        subscribe("CAMP_FIX", &LamssMissionManager::handle_camp_fix, this);
     subscribe("TARGET_BEARING", &LamssMissionManager::handle_target_bearing, this);
     subscribe("SURVEY_COMPLETED", &LamssMissionManager::handle_survey_flag, this);
     //    subscribe("GPS_UPDATE_RECEIVED", &LamssMissionManager::handle_gps_update, this);
@@ -1642,6 +1645,37 @@ void LamssMissionManager::handle_goto_surface(const CMOOSMsg& msg)
         queue_event<EvEnableDiving>();
 }
 
+void LamssMissionManager::handle_camp_fix(const CMOOSMsg& msg)
+{
+    lamss::autonomy::CampFix fix;
+    parse_for_moos(msg.GetString(), &fix);
+
+    if (!got_first_tracking_msg)
+    {
+        camp_x_init = fix.x();
+        camp_y_init = fix.y();
+        m_Geodesy.UTM2LatLong(camp_x_init, camp_y_init, camp_lat_init, camp_lon_init);
+    }
+    else if (fix.time() > last_tracking_msg)
+    {
+        double dt = fix.time() - last_tracking_msg;
+        camp_x_spd_filt.setVal((fix.x() - camp_x_last) / dt);
+        camp_y_spd_filt.setVal((fix.y() - camp_y_last) / dt);
+    }
+    camp_x_last = fix.x();
+    camp_y_last = fix.y();
+    m_Geodesy.UTM2LatLong(camp_x_last, camp_y_last, camp_lat_last, camp_lon_last);
+
+    last_acomms_ = MOOSTime();
+    if (fix.vehicle_position())
+        last_gps_ = MOOSTime();
+
+    glog.is(VERBOSE) && glog << "Camp fix: " << fix.ShortDebugString() << std::endl;
+
+    got_first_tracking_msg = true;
+    last_tracking_msg = fix.time();
+}
+
 void LamssMissionManager::handle_tracking(const CMOOSMsg& msg)
 {
     tracking_ = MOOSStrCmp(toupper(msg.GetString()), "TRACKING");
@@ -1893,7 +1927,7 @@ void LamssMissionManager::update_deploy_parameters()
         bc << "beacon_x=" << abort_x << ",beacon_y=" << abort_y;
         publish("BEACON_UPDATE", bc.str());
         publish("HOMING_X", abort_x);
-        publish("HOMING_Y", abort_x);
+        publish("HOMING_Y", abort_y);
     }
 }
 

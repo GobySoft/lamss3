@@ -23,6 +23,13 @@ ProcessConfig = pLamssMissionManager
   abort_y_offset: {{ mm.abort.y_offset }}
   abort_depth: {{ mm.abort.depth }}
   navigating_with_hydroman: {{ mm.navigating_with_hydroman | lower }}
+{%- if mm.follow_camp.enabled %}
+  dynamic_opregion: true
+  opregion_update_period_sec: {{ mm.follow_camp.period }}
+{%- for x, y in cruise.op_box %}
+  opbox_vertex { x: {{ x }} y: {{ y }} }
+{%- endfor %}
+{%- endif %}
   initial_deploy {
     Deploy_Mode: DEPLOY_MODE_{{ deploy.mode }}
     Depth_Mode: DEPTH_MODE_{{ deploy.depth_mode }}

@@ -98,6 +98,7 @@ class LamssMissionManager : public goby::moos::GobyMOOSApp
     void handle_desired_depth(const CMOOSMsg& msg);
     void handle_goto_surface(const CMOOSMsg& msg);
     void handle_tracking(const CMOOSMsg& msg);
+    void handle_camp_fix(const CMOOSMsg& msg);
     void handle_target_bearing(const CMOOSMsg& msg);
     void handle_survey_flag(const CMOOSMsg& msg);
     void handle_gps_update(const CMOOSMsg& msg);
