@@ -1,0 +1,30 @@
+import "dccl/option_extensions.proto";
+import "goby/middleware/protobuf/app_config.proto";
+import "goby/middleware/protobuf/serial_config.proto";
+import "goby/zeromq/protobuf/interprocess_config.proto";
+import "icex_tracking_20.proto";
+
+package lamss.protobuf;
+
+message ICEXOptimizerConfig
+{
+    option (dccl.msg).unit_system = "si";
+
+    optional goby.middleware.protobuf.AppConfig app = 1;
+    optional goby.zeromq.protobuf.InterProcessPortalConfig interprocess = 2;
+
+    required lamss.icex.protobuf.TransmitSelection initial_selection = 4;
+    
+    required int32 optimize_for_modem_id = 5;
+    required string optimize_for_name = 6;
+
+    repeated lamss.icex.protobuf.BeaconDepth beacon_depth = 10;
+
+    // delay after receiving status before sending request
+    optional double request_delay = 11
+        [default = 5, (dccl.field).units = {base_dimensions: "T"}];
+    
+    
+    optional double request_timeout = 15
+        [default = 5, (dccl.field).units = {base_dimensions: "T"}];
+}
