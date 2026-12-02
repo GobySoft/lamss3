@@ -11,6 +11,7 @@
 | [`targets`](../../../missions/component/targets/targets.py) | [uSimTargets](../apps/uSimTargets.md) | a platform's simulation subsystem | starts the cruise's `target` (`x`, `y`, `depth`, `heading`, `speed`, `freq`, `bandwidth`, `spl`, `strength`, `tones`) as `auto_target`; more arrive as `TGT_STATE_IN` |
 | [`ctd_ocean_model`](../../../missions/component/ctd_ocean_model/ctd_ocean_model.py) | [uSimCTD_OceanModel](../apps/uSimCTD_OceanModel.md) | an environment's `platform_components` (a platform's main subsystem) | see [ocean model](#ocean-model); `publish_interval` (1 s) |
 | [`adcp_ocean_model`](../../../missions/component/adcp_ocean_model/adcp_ocean_model.py) | [uSimADCP_OceanModel](../apps/uSimADCP_OceanModel.md) | an environment's `platform_components` (a platform's main subsystem) | see [ocean model](#ocean-model); `publish_interval` (2 s), `altitudes` (1), `altitude_increment` (1 m), `minimum_altitude` (0 m) |
+| [`svp_ocean_model`](../../../missions/component/svp_ocean_model/svp_ocean_model.py) | [uSVP_OceanModel](../apps/uSVP_OceanModel.md) | an environment's `components`, with `bathymetry` | sound speed profiles along a path from the environment's `ocean_model`; see [below](#svp_ocean_model) |
 | [`bellhop`](../../../missions/component/bellhop/bellhop.py) | iBellhop (netsim-apps), which runs `bellhop.exe` and `toasc.exe` | a platform's simulation subsystem | see [below](#bellhop) |
 | [`passive_sonar_sim`](../../../missions/component/passive_sonar_sim/passive_sonar_sim.py) | [uSimTowedArray](../apps/uSimTowedArray.md), [uSimNoiseCovariance](../apps/uSimNoiseCovariance.md), [uSimPassiveSonar](../apps/uSimPassiveSonar.md), `sonar_data_cleaner` | a platform's simulation subsystem | see below |
 | [`net_sim`](../../../missions/component/net_sim/net_sim.py) | netsim_manager, netsim_udp, netsim_goby_moos_gateway (netsim-apps), [uSimModemNetwork](../apps/uSimModemNetwork.md), uTimerScript | one platform's simulation subsystem, with `bellhop` | the simulated acoustic network; see [below](#net_sim-and-acomms-netsim) |
@@ -36,7 +37,30 @@ Simulates a towed array and the targets it hears. uSimTowedArray shapes the arra
 
 *This section written by Claude*
 
-`ctd_ocean_model` and `adcp_ocean_model` sample the environment's `ocean_model` at the vehicle's position (`NAV_DATA` from pLamssMissionManager), so they join the platform's main subsystem, through the environment's `platform_components`. `ocean_model` names the model's `kind` (`HYCOM`; the apps also read `GDEM`, `MSEAS`, `SIO` and `EEOF`) and its files in the `lamss-virtual-ocean` bucket, which the `ocean_data` template filter fetches into the cache: `ts_file` (temperature and salinity) for the CTD and `uv_file` (currents) for the ADCP. Both start at the model's first time step (`fixed_model_start_time`). The `mit` toolbox's `mass_bay` has a `hycom` variant with three days of HYCOM, which gives every AUV in it both components.
+`ctd_ocean_model` and `adcp_ocean_model` sample the environment's `ocean_model` at the vehicle's position (`NAV_DATA` from pLamssMissionManager), so they join the platform's main subsystem, through the environment's `platform_components`. `ocean_model` names the model's `kind` (`HYCOM`; the apps also read `GDEM`, `MSEAS`, `SIO` and `EEOF`) and its files in the `lamss-virtual-ocean` bucket, which the `ocean_data` template filter fetches into the cache: `ts_file` (temperature and salinity) for the CTD and `uv_file` (currents) for the ADCP. Both start at the model's first time step (`fixed_model_start_time`). The `mit` toolbox's `mass_bay` has a `hycom` variant with three days of HYCOM, which gives every AUV in it both components. [`svp_ocean_model`](#svp_ocean_model) reads `ocean_model` too, for whole profiles.
+
+## svp_ocean_model
+
+*This section written by Claude*
+
+Runs uSVP_OceanModel, which answers an `SVP_REQUEST` (a source and a receiver) with one sound speed profile every `delta_range` along the path between them, down to the bottom there, in `SVP_RESPONSE`. It asks iNoaaBathy for the depths along the path (`BATHY_REQUEST`), so it requires `bathymetry` in the same subsystem; an environment lists both in its `components`. The `mit` toolbox's `irminger_sea` does, so it runs in each platform's `frontseat_sim` there.
+
+The model is the environment's `ocean_model`: `kind` picks it and the key of its file in the `lamss-virtual-ocean` bucket, which the `ocean_data` filter fetches.
+
+| `kind` | File | Notes |
+|---|---|---|
+| `EEOF` | `eof_file` | an empirical EOF set: depths, a baseline profile, EOFs and their weights; `EOF_COEFFICIENTS` at start-up, new weights from `LAMSS_ENVIRONMENT_UPDATE_IN` |
+| `HYCOM` | `ts_file` | the CTD's temperature and salinity file; configuration checked, not run in a mission |
+
+uSVP_OceanModel also reads GDEM and MSEAS; `MODEL_FILES` in the component maps a kind to its file. Below the model's depths the profile follows `environment.sound_speed`, sampled `profile_samples` times down to `environment.bathymetry.depth` (the app uses only the first sample; see its [known issues](../apps/uSVP_OceanModel.md#known-issues-and-open-questions)).
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `profile_samples` | 11 | samples of the background profile |
+| `depth_sampling` | every 2 m to 100 m, 10 m to 500 m, 50 m to 6000 m | `max_depth` and `sampling` (m) of each band, deepest last; replaces the request's `delta_depth` |
+| `internal_wave` | `period` null (off) | `period` (s), `wavelength` (m), `heading` (deg) and `eofs` (`num`, `factor`): an internal wave modulating those EOFs' weights (`EEOF` only); missions-lamss' `internal_wave` flag used 200 s, 2000 m, 30°, EOF 1 × 2 and EOF 2 × 1, e.g. `--set 'platform.macrura.subsystem.frontseat_sim.component.svp_ocean_model.internal_wave={period: 200, wavelength: 2000, heading: 30, eofs: [{num: 1, factor: 2}, {num: 2, factor: 1}]}'` |
+
+Nothing in a lamss3 mission sends `SVP_REQUEST` yet. In missions-lamss uSimPassiveSonar (`svp_updates`) and uSimModemNetwork (`mseas_svp_updates`) asked every 25 s in the Irminger cruise, in the same MOOS community as uSVP_OceanModel; in lamss3 those run in `sensor_sim` and `net_sim`, so turning them on needs the profiles in those subsystems.
 
 ## bellhop
 

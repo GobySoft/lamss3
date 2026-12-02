@@ -252,6 +252,9 @@ class Cruise(Concept):
     environment: ClassVar[Union[type[Environment], Environment, str, None]] = None
     overrides: ClassVar[dict[str, Any]] = {}
 
+    # None in run mode, which has no environment
+    resolved_environment: Opt[Environment]
+
 
 BASE_CLASSES: dict[str, type[Concept]] = {
     "cruise": Cruise,

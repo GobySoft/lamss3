@@ -1,8 +1,8 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Generating the irminger cruise (and its variants) twice gives byte-identical output. The
-bathymetry comes from the lamss-virtual-ocean bucket, so the test serves stand-in files from a
-temporary directory instead of downloading them."""
+"""Generating the irminger cruise (and its variants) twice gives byte-identical output, and each box
+picks its own bathymetry and EOF set. Both come from the lamss-virtual-ocean bucket, so the test
+serves stand-in files from a temporary directory instead of downloading them."""
 
 import shutil
 from pathlib import Path
@@ -15,7 +15,10 @@ from lamss.mission.workspace import active_toolboxes
 ROOT = Path(__file__).resolve().parents[4]
 INSTANCE = "irminger_generate_check"
 BUCKET_FILES = ["atlantic/irminger/etopo1/etopo1_bedrock_box1.nc",
-                "atlantic/irminger/etopo1/etopo1_bedrock_box3.nc"]
+                "atlantic/irminger/etopo1/etopo1_bedrock_box3.nc",
+                "atlantic/irminger/eeof/eeof_irminger_jul2015.nc",
+                "atlantic/irminger/eeof/eeof-irminger-box3.nc"]
+EOF_FILES = {"box1": "eeof/eeof_irminger_jul2015.nc", "box3": "eeof/eeof-irminger-box3.nc"}
 
 
 @pytest.mark.parametrize("variant", [[], ["box1"], ["netsim"], ["displays"]],
@@ -40,6 +43,13 @@ def test_generating_irminger_twice_is_byte_identical(monkeypatch, tmp_path, vari
         moos = (build / "macrura" / "frontseat_sim" / "last.moos").read_text()
         box = "box1" if variant == ["box1"] else "box3"
         assert f"etopo1_bedrock_{box}.nc" in moos
+        assert "nc_file_type: EEOF" in moos
+        assert f'eof_file_path: "{tmp_path / "cache" / "atlantic" / "irminger" / EOF_FILES[box]}"' in moos
+        main_moos = (build / "macrura" / "main" / "last.moos").read_text()
+        if variant == ["displays"]:
+            assert f"eof_file = {tmp_path / 'cache' / 'atlantic' / 'irminger' / EOF_FILES[box]}" in main_moos
+        else:
+            assert "eeof_plot" not in main_moos
         if variant == ["netsim"]:
             # pelagia holds station at irminger's gateway buoy
             timer = (build / "pelagia" / "net_sim" / "last.moos").read_text()

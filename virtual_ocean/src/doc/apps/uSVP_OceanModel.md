@@ -8,7 +8,7 @@ inferred_from: 42b1259
 status: inferred
 reviewed_by:
 reviewed_on:
-launched_by: []
+launched_by: [virtual_ocean svp_ocean_model component]
 ---
 
 # uSVP_OceanModel
@@ -27,8 +27,9 @@ a receiver position (`SVP_REQUEST`), it asks for the bathymetry along the line b
 (`BATHY_REQUEST`, answered by `iNoaaBathy`), samples the water column at each range from an ocean
 model, and publishes one profile per range with the bottom depth (`SVP_RESPONSE`) **[code]**. The
 response is a list of netsim `WaterColumn`s, the range-dependent sound speed for BELLHOP ray tracing
-(netsim's `iBellhop`) **[code]**. Requesters in lamss3 are `BHV_OptAcommsDepth` and
-`uSimPassiveSonar` (`svp_updates`) **[code]**. Models: GDEM (sound speed, or T and S), HYCOM and
+(netsim's `iBellhop`) **[code]**. Requesters in lamss3 are `BHV_OptAcommsDepth`,
+`uSimPassiveSonar` (`svp_updates`) and `uSimModemNetwork` (`mseas_svp_updates`) **[code]**; no
+mission turns these on yet. Models: GDEM (sound speed, or T and S), HYCOM and
 MSEAS (T and S, Mackenzie sound speed), and an EOF representation with updatable weights and
 simulated internal waves **[code]**.
 
@@ -135,14 +136,21 @@ stateDiagram-v2
 
 ## Running it
 
-- No mission component launches it yet. It answers SVP requests for BELLHOP ray tracing and is to
-  be wired up with the bellhop variant.
+- Launched by the `svp_ocean_model` mission component (`virtual_ocean/missions/component/`)
+  **[code]**, which the `irminger_sea` environment puts beside `iNoaaBathy` in each platform's
+  `frontseat_sim`, with its box's EOF set from the lamss-virtual-ocean bucket
+  (`atlantic/irminger/eeof/`) **[code]**.
+- In `lm m sim irminger` (box 3) it published `EOF_COEFFICIENTS` at start-up; an `SVP_REQUEST`
+  posted with `uPokeDB` from the datum to 1.4 km north-east was answered 1.5 s later through
+  iNoaaBathy (4239 to 4250 m) with 5 ranges of 166 samples: 1509.4 m/s at the surface, 1487.7 m/s
+  at 1000 m, 1527.2 m/s at 4000 m **[test]**. In `box1` the July 2015 set gave 1483.5 m/s at the
+  surface and 1475.7 m/s at 200 m over 2992 m of water **[test]**.
 - Standalone (as run for this page): `MOOSDB` and `uSVP_OceanModel <file>.moos` with the HYCOM block
   above, then post an `SVP_REQUEST` (`request_id`, `utc_time` non-zero, positions inside the model
   grid) and, after its `BATHY_REQUEST`, a `BATHY_RESPONSE` with the same `request_id` and one
   negative elevation per point **[test]**. Without `iNoaaBathy` or a posted response it waits
   forever.
-- No automated test.
+- No automated test of its output; `lamss_mit_mission_irminger_generate` checks its configuration.
 
 ## Known issues and open questions
 

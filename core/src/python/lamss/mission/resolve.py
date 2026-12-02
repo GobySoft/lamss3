@@ -360,6 +360,7 @@ class _Resolver:
             env_cls = self.lookup(env_entry, Environment, f"cruise {cruise.name}")
             environment = self.node(env_cls, env_entry, self.origin(cruise_cls, "environment", env_entry),
                                     "environment", self.name_of(env_cls, env_entry), cruise)
+        cruise.resolved_environment = environment
 
         platforms = []
         for entry in fleet_cls.platforms:
