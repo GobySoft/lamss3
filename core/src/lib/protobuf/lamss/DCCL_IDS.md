@@ -25,9 +25,10 @@ IDs below 128 cost one byte on the wire instead of two, so 20–23 are kept for 
 | 5125 | `lamss.autonomy.LAMSS_TRANSIT` | autonomy |
 | 5126 | `lamss.autonomy.LAMSS_PROSECUTE` | autonomy |
 | 5127 | `lamss.autonomy.LAMSS_STOVEPIPE` | autonomy |
-| 5128 | *free* | |
+| 5128 | `lamss.icex.TrackingResult` | icex |
 | 5129 | `lamss.sonar.LAMSS_TRACK` | sonar |
 | 5130 | `lamss.sonar.BTR` | sonar |
 | 5131 | `lamss.sonar.LAMSS_PROCESSING` | sonar |
 | 5132 | `lamss.virtual_ocean.LAMSS_PINGER_COMMAND` | virtual_ocean |
 | 5133 | `lamss.virtual_ocean.LAMSS_SIMULATE_TARGET` | virtual_ocean |
+| 5134 | `lamss.icex.VehicleTransmitSelection` | icex |
