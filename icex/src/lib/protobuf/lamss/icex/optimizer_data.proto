@@ -13,8 +13,8 @@ message ICEXOptimizerData
 
     // time this message was published
     required uint64 time = 1
-        [(dccl.field).units = {prefix: "micro" base_dimensions: "T"}];
-    
+        [(dccl.field).units = { prefix: "micro" base_dimensions: "T" }];
+
     optional netsim.protobuf.ObjFuncRequest performance_request = 10;
 
     // predicted performance from Virtual Ocean
@@ -24,7 +24,8 @@ message ICEXOptimizerData
     optional lamss.icex.protobuf.TransmitSelection actual_selection = 20;
 
     // current change notification
-    optional lamss.icex.protobuf.TransmitChangeNotification actual_notification = 21;
+    optional lamss.icex.protobuf.TransmitChangeNotification
+        actual_notification = 21;
 
     // selection from automatic mode (using predicted performance), whether or
     // not this is used at the moment (based on manual / automatic mode)
@@ -44,6 +45,6 @@ message ICEXOptimizerData
         required int32 beacon_id = 1;
         optional goby.acomms.protobuf.ModemTransmission msg = 2;
     }
-    
+
     repeated RxMessage actual_rx = 50;
 }

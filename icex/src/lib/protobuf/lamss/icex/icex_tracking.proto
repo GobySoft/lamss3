@@ -12,40 +12,58 @@ message TrackingResult
     };
 
     // time of the LAMSS_STATUS message used to calculate this position
-    required double vehicle_tx_time = 1
-        [(dccl.field) = {units {unit: "si::second"} codec: "dccl.time2"}];
+    required double vehicle_tx_time = 1 [(dccl.field) = {
+        units { unit: "si::second" }
+        codec: "dccl.time2"
+    }];
 
-    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31}];
+    required int32 dest = 2 [(dccl.field) = { min: 0 max: 31 }];
 
     message VehicleCorrection
     {
         optional double dx = 1 [
             default = nan,
-            (dccl.field) =
-                {units {unit: "si::meter"} min: -819 max: 819 precision: 1}
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: -819
+                max: 819
+                precision: 1
+            }
         ];
         optional double x_stdev = 2 [
             default = nan,
-            (dccl.field) =
-                {units {unit: "si::meter"} min: 0 max: 250 precision: 1}
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: 0
+                max: 250
+                precision: 1
+            }
         ];
 
         optional double dy = 3 [
             default = nan,
-            (dccl.field) =
-                {units {unit: "si::meter"} min: -819 max: 819 precision: 1}
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: -819
+                max: 819
+                precision: 1
+            }
         ];
 
         optional double y_stdev = 4 [
             default = nan,
-            (dccl.field) =
-                {units {unit: "si::meter"} min: 0 max: 250 precision: 1}
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: 0
+                max: 250
+                precision: 1
+            }
         ];
 
         optional double corr_xy = 5 [
             default = nan,
             (dccl.field) = {
-                units {system: "si" base_dimensions: "-"}
+                units { system: "si" base_dimensions: "-" }
                 min: -1
                 max: 1
                 precision: 4
@@ -59,13 +77,13 @@ message TrackingResult
     message XYPoint
     {
         required double x = 1 [(dccl.field) = {
-            units {unit: "si::meter"}
+            units { unit: "si::meter" }
             min: -16383
             max: 16383
             precision: 0
         }];
         required double y = 2 [(dccl.field) = {
-            units {unit: "si::meter"}
+            units { unit: "si::meter" }
             min: -16383
             max: 16383
             precision: 0
@@ -77,13 +95,17 @@ message TrackingResult
     {
         required double heading = 1 [
             default = 0,
-            (dccl.field) =
-                {units {unit: "angle::degree"} min: 0 max: 360 precision: 1}
+            (dccl.field) = {
+                units { unit: "angle::degree" }
+                min: 0
+                max: 360
+                precision: 1
+            }
         ];
         required double speed = 2 [
             default = 0,
             (dccl.field) = {
-                units {system: "si" base_dimensions: "LT^-1"}
+                units { system: "si" base_dimensions: "LT^-1" }
                 min: 0
                 max: 1
                 precision: 2
@@ -94,16 +116,22 @@ message TrackingResult
 
     message ModemRelativePos
     {
-        required double dx = 1
-            [(dccl.field) =
-                 {units {unit: "si::meter"} min: -4095 max: 4095 precision: 0}];
-        required double dy = 2
-            [(dccl.field) =
-                 {units {unit: "si::meter"} min: -4095 max: 4095 precision: 0}];
+        required double dx = 1 [(dccl.field) = {
+            units { unit: "si::meter" }
+            min: -4095
+            max: 4095
+            precision: 0
+        }];
+        required double dy = 2 [(dccl.field) = {
+            units { unit: "si::meter" }
+            min: -4095
+            max: 4095
+            precision: 0
+        }];
         optional double z = 3 [default = -100, (dccl.field).omit = true];
     }
     // hydrophone positions: z is that of the tx hydrophone
-    repeated ModemRelativePos modem_pos = 30 [(dccl.field) = {max_repeat: 4}];
+    repeated ModemRelativePos modem_pos = 30 [(dccl.field) = { max_repeat: 4 }];
 
     // current buoy rx_layer
     required ReceptionLayer rx_layer = 40;
@@ -170,11 +198,12 @@ message TransmitChangeNotification
     optional OptimizeMetric metric = 4;
 
     required double transmit_depth = 10
-        [(dccl.field).units = {base_dimensions: "L"}];
+        [(dccl.field).units = { base_dimensions: "L" }];
     message ReceiveDepth
     {
         required ReceiveBeacon beacon = 1;
-        required double depth = 2 [(dccl.field).units = {base_dimensions: "L"}];
+        required double depth = 2
+            [(dccl.field).units = { base_dimensions: "L" }];
     }
 
     repeated ReceiveDepth receive = 11;
@@ -194,11 +223,13 @@ message VehicleTransmitSelection
         TRANSMIT_25KHZ = 1;
     }
 
-    required double time = 1
-        [(dccl.field) =
-             {units {unit: "si::second"} codec: "dccl.time2" in_head: true}];
+    required double time = 1 [(dccl.field) = {
+        units { unit: "si::second" }
+        codec: "dccl.time2"
+        in_head: true
+    }];
 
-    required int32 dest = 2 [(dccl.field) = {min: 0 max: 31 in_head: true}];
+    required int32 dest = 2 [(dccl.field) = { min: 0 max: 31 in_head: true }];
     optional TransmitModem modem = 10 [default = TRANSMIT_10KHZ];
 }
 
@@ -206,9 +237,10 @@ message BeaconDepth
 {
     option (dccl.msg).unit_system = "si";
 
-    required double transmit = 1 [(dccl.field).units = {base_dimensions: "L"}];
+    required double transmit = 1
+        [(dccl.field).units = { base_dimensions: "L" }];
     optional double receive_shallow = 2
-        [default = 30, (dccl.field).units = {base_dimensions: "L"}];
+        [default = 30, (dccl.field).units = { base_dimensions: "L" }];
     optional double receive_deep = 3
-        [default = 100, (dccl.field).units = {base_dimensions: "L"}];
+        [default = 100, (dccl.field).units = { base_dimensions: "L" }];
 }

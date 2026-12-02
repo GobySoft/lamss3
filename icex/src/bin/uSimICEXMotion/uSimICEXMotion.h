@@ -26,24 +26,23 @@ class SimICEXMotion : public goby::moos::GobyMOOSApp
                xy,
            boost::units::quantity<boost::units::si::plane_angle> th);
 
-
   private:
     SimICEXMotionConfig& cfg_;
     static SimICEXMotion* inst_;
 
     goby::moos::CMOOSGeodesy geodesy_;
 
-    
     // on the MOOS XY grid
     double camp_x_, camp_y_, camp_azimuth_;
     double camp_lat_, camp_lon_;
 
     std::vector<double> hp_x_, hp_y_;
-    
-    
-    double last_camp_line_t_;
-    enum { CAMP_LINE_PERIOD = 10 };
 
+    double last_camp_line_t_;
+    enum
+    {
+        CAMP_LINE_PERIOD = 10
+    };
 };
 
 #endif

@@ -45,7 +45,8 @@ SimICEXMotion::SimICEXMotion(SimICEXMotionConfig& cfg)
       hp_x_(cfg_.beacon_size(), 0),
       hp_y_(cfg_.beacon_size(), 0),
       // send node report 100 ms after start of second
-      last_camp_line_t_(std::round(goby::time::SystemClock::now<goby::time::SITime>().value()) + 0.1)
+      last_camp_line_t_(std::round(goby::time::SystemClock::now<goby::time::SITime>().value()) +
+                        0.1)
 {
     if (!geodesy_.Initialise(cfg_.common().lat_origin(), cfg_.common().lon_origin()))
         glog.is(DIE) && glog << "could not initialize MOOS geodesy" << std::endl;
@@ -56,9 +57,8 @@ SimICEXMotion::SimICEXMotion(SimICEXMotionConfig& cfg)
         hp_y_[i] = camp_y_ + cfg_.beacon(i).dy();
 
         if (cfg_.beacon(i).has_depth_updates_var())
-            subscribe(cfg_.beacon(i).depth_updates_var(), [this, i](const CMOOSMsg& msg) {
-                cfg_.mutable_beacon(i)->set_depth(msg.GetDouble());
-            });
+            subscribe(cfg_.beacon(i).depth_updates_var(), [this, i](const CMOOSMsg& msg)
+                      { cfg_.mutable_beacon(i)->set_depth(msg.GetDouble()); });
     }
 }
 
