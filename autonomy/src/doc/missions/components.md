@@ -62,7 +62,9 @@ flowchart LR
 
 ### frontseat
 
-[`frontseat/bluefin/bluefin.py`](../../../missions/component/frontseat/bluefin/bluefin.py): `iFrontSeat_bluefin` connects to the Huxley server at `huxley_address`:`huxley_port`. When `huxley_port` is unset, it uses the `backseat` port of the platform's `frontseat_sim` subsystem. It turns the helm's `DESIRED_*` into commands and publishes `NAV_*` (`legacy_cfg.publish_nav`) and `IFS_DATA_IN` for the mission manager.
+[`frontseat/bluefin/bluefin.py`](../../../missions/component/frontseat/bluefin/bluefin.py): `iFrontSeat_bluefin` connects to the Huxley server at `huxley_address`:`huxley_port`. When `huxley_port` is unset, it uses the `backseat` port of the platform's `frontseat_sim` subsystem.
+
+*This paragraph written by Claude.* At run time `huxley_address`, the vehicle computer's address, has no default: it is site-specific and stays out of the repository, so give it with `--set` (generating that platform without it is an error that says so). `huxley_port` defaults to 29500 and `accepting_commands_hook` to `BFCTL_TRIGGER` (`BFMSC_TRIGGER` in simulation). It turns the helm's `DESIRED_*` into commands and publishes `NAV_*` (`legacy_cfg.publish_nav`) and `IFS_DATA_IN` for the mission manager.
 
 ### frontseat_sim
 

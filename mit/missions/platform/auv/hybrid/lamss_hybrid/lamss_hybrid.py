@@ -7,8 +7,9 @@ param holds its hull, actuators and control gains (files beside it)."""
 
 from pathlib import Path
 
-from lamss.mission import Subsystem, optional
+from lamss.mission import Subsystem, by_mode, optional
 
+from missions.component.acomms.micromodem import MicromodemAcomms
 from missions.component.acomms.udp import UdpAcomms
 from missions.component.auv_behaviors import AuvBehaviors
 from missions.component.frontseat.lamss_frontseat import HybridFrontseat
@@ -49,5 +50,6 @@ def vehicle(directory: Path) -> dict:
 
 class LamssHybrid(Hybrid):
     params = {"hybrid": None}
-    components = Hybrid.components + [HybridFrontseat, UdpAcomms, AuvBehaviors(glider=True), PassiveSonar]
+    components = Hybrid.components + [HybridFrontseat, by_mode(sim=UdpAcomms, run=MicromodemAcomms),
+                                       AuvBehaviors(glider=True), PassiveSonar]
     subsystems = Hybrid.subsystems + [Subsystem("frontseat_sim", FRONTSEAT_SIM, mode="sim"), SENSOR_SIM]

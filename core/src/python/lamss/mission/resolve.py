@@ -17,7 +17,7 @@ from typing import Any, Iterable, Optional, Sequence
 
 import yaml
 
-from .concept import (MODES, Component, Concept, Cruise, Environment, Fleet, OptionalRef, Platform,
+from .concept import (MODES, Component, Concept, Cruise, Environment, Fleet, ModeChoice, OptionalRef, Platform,
                       Subsystem, spec_class)
 from .errors import MissionError
 from .location import Location, Ref, class_location, locate, method_location
@@ -405,15 +405,20 @@ class _Resolver:
         return mission
 
     def left_out_by_mode(self, cls: type, key: str) -> bool:
-        """A platform override for a subsystem that this mode leaves out applies to nothing."""
+        """An override (relative to the platform) for a subsystem that this mode leaves out applies to nothing."""
         parts = key.split(".")
         if parts[0] != "subsystem" or len(parts) < 2:
             return False
         return any(s._spec_name == parts[1] and s._spec_mode not in (None, self.mode) for s in cls.subsystems)
 
     def route_layer(self, mission: Mission, kind: str, owner: type, overrides: dict[str, Any]) -> None:
+        platforms = {p.name: p for p in mission.platforms}
         for key, value in overrides.items():
-            if key.split(".")[0] == "environment" and mission.environment is None:
+            parts = key.split(".")
+            if parts[0] == "environment" and mission.environment is None:
+                continue
+            if (parts[0] == "platform" and len(parts) > 2 and parts[1] in platforms
+                    and self.left_out_by_mode(type(platforms[parts[1]]), ".".join(parts[2:]))):
                 continue
             node, param = mission.route(key)
             self.params[node].add(kind, f"{owner.__name__}.overrides", {param: value}, dotted=True,
@@ -460,6 +465,10 @@ class _Resolver:
         where = subsystem.path
         out: list[Component] = []
         for entry, origin in entries:
+            if isinstance(entry, ModeChoice):
+                entry = entry.for_mode(self.mode)
+                if entry is None:
+                    continue
             cls = self.lookup(entry, Component, where)
             if cls is None or (cls.sim_only and self.mode != "sim") or (cls.run_only and self.mode != "run"):
                 continue

@@ -85,8 +85,15 @@ def _socket_path_filter(directory: str, name: str) -> str:
     return str(socket_path(Path(directory), name))
 
 
+def _required_filter(value: Any, message: str) -> Any:
+    """`value`, or an error at render time, so that only the platforms being generated need it."""
+    if value is None:
+        raise MissionError(message)
+    return value
+
+
 FILTERS = {"pb_string": pb_string, "latlon": latlon, "utm": utm, "socket_path": _socket_path_filter,
-           "ocean_data": ocean_data_filter}
+           "ocean_data": ocean_data_filter, "required": _required_filter}
 
 
 def instance_name(cruise: str, variant: Optional[str], suffix: Optional[str] = None) -> str:

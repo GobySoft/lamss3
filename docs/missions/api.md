@@ -9,6 +9,7 @@ Mission trees use a handful of names from `lamss.mission`:
 | `Cruise`, `Fleet`, `Platform`, `Subsystem`, `Component`, `Environment` | base classes of the [concepts](concepts.md) |
 | `Process` | one program a component launches |
 | `optional(name)` | a component left out, with a note, when no active toolbox defines it |
+| `by_mode(sim=..., run=...)` | a component entry that differs between simulation and run time |
 | `variant(name)` | the decorator that makes a class a [variant](variants.md) |
 | `replace(entries, old, new)`, `remove(entries, old)` | edit an inherited list |
 | `MissionError`, `VariantConflict` | errors whose message says what is wrong |

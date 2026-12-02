@@ -95,6 +95,25 @@ def optional(ref: str) -> OptionalRef:
     return OptionalRef(ref)
 
 
+@dataclass(frozen=True)
+class ModeChoice:
+    """One entry of a component list that is `sim` in simulation and `run` at run time (None: left out)."""
+
+    sim: Any = None
+    run: Any = None
+
+    def __post_init__(self) -> None:
+        if self.sim is None and self.run is None:
+            raise MissionError("by_mode needs sim, run or both")
+
+    def for_mode(self, mode: str) -> Any:
+        return self.sim if mode == "sim" else self.run
+
+
+def by_mode(sim: Any = None, run: Any = None) -> ModeChoice:
+    return ModeChoice(sim, run)
+
+
 # a plug with one of these suffixes configures the program it is named after
 PROCESS_PLUGS: dict[str, Callable[[str], Process]] = {
     ".moos.j2": lambda name: Process(name, f"{name} {{{{ files.moos }}}}"),
@@ -111,7 +130,7 @@ def plug_process(plug: str) -> Opt[Process]:
     return None
 
 
-ComponentEntry = Union[type["Component"], "Component", str, OptionalRef]
+ComponentEntry = Union[type["Component"], "Component", str, OptionalRef, ModeChoice]
 
 
 class Component(Concept):
@@ -281,27 +300,36 @@ def entry_key(entry: Any) -> Any:
         return (entry, None)
     if isinstance(entry, OptionalRef):
         return ("optional", entry.ref)
+    if isinstance(entry, ModeChoice):
+        return ("by_mode", entry_key(entry.sim), entry_key(entry.run))
     if isinstance(entry, Process):
         return ("process", entry.name)
     return ("value", entry)
 
 
+def _matches(entry: Any, old: Any) -> bool:
+    return entry_key(entry) == entry_key(old) or (isinstance(old, type) and spec_class(entry) is old)
+
+
 def replace(entries: Sequence[Any], old: Any, new: Any) -> list[Any]:
-    """`entries` with `new` in the place of `old` (a class, spec or name)."""
-    old_key = entry_key(old)
+    """`entries` with `new` in the place of `old` (a class, spec or name). Inside a `by_mode` entry
+    only the mode whose entry matches is replaced."""
     out = list(entries)
     for i, entry in enumerate(out):
-        if entry_key(entry) == old_key or (isinstance(old, type) and spec_class(entry) is old):
+        if _matches(entry, old):
             out[i] = new
             return out
+        if isinstance(entry, ModeChoice) and not isinstance(old, ModeChoice):
+            sim, run = (new if e is not None and _matches(e, old) else e for e in (entry.sim, entry.run))
+            if (sim, run) != (entry.sim, entry.run):
+                out[i] = ModeChoice(sim, run)
+                return out
     raise MissionError(f"replace: {old!r} is not in {out!r}")
 
 
 def remove(entries: Sequence[Any], old: Any) -> list[Any]:
     """`entries` without `old` (a class, spec or name)."""
-    old_key = entry_key(old)
-    out = [e for e in entries
-           if not (entry_key(e) == old_key or (isinstance(old, type) and spec_class(e) is old))]
+    out = [e for e in entries if not _matches(e, old)]
     if len(out) == len(entries):
         raise MissionError(f"remove: {old!r} is not in {list(entries)!r}")
     return out
