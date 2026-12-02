@@ -65,6 +65,7 @@ GetConfigurationParam / m_MissionReader calls. -->
 | `camp_rotation_ang_vel` | double |  | no | Rotation velocity for camp in degrees/second; clockwise positive |
 | `camp_start_x` | double |  | no |  |
 | `camp_start_y` | double |  | no |  |
+| `beacons_on_node_report` | bool | `false` | no | Also publish each buoy's report on NODE_REPORT |
 | `beacon` | repeated Buoy |  | no |  |
 <!-- END GENERATED config -->
 

@@ -38,6 +38,14 @@ message SimICEXMotionConfig
     //    [(goby.field).description="Relative bearing to ice camp azimuth in
     //    degrees (positive clockwise)"];
 
+    // what the buoys' GPS reported in the field, for apps that read buoy
+    // positions from NODE_REPORT
+    optional bool beacons_on_node_report = 25 [
+        default = false,
+        (goby.field).description =
+            "Also publish each buoy's report on NODE_REPORT"
+    ];
+
     repeated Buoy beacon = 30;
     message Buoy
     {

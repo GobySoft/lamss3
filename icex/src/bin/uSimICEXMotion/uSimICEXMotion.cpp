@@ -141,6 +141,8 @@ void SimICEXMotion::write_camp_line()
             node_report_hydrophone.setHeading(cfg_.camp_drift_heading());
             publish("NODE_REPORT_HYDROPHONE_" + goby::util::as<std::string>(hydrophone_i + 1),
                     node_report_hydrophone.getSpec());
+            if (cfg_.beacons_on_node_report())
+                publish("NODE_REPORT", node_report_hydrophone.getSpec());
         }
     }
 
