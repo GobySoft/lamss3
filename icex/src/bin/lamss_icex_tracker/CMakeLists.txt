@@ -10,3 +10,12 @@ lamss_add_app(lamss_icex_tracker MOOS
     lamss::icex_protobuf
     lamss::icex_trilateration
     lamss::virtual_ocean_protobuf)
+
+# goby3 3.7.0+18 (3.0 branch from f0a744e0) draws goby.middleware.protobuf.map.Feature in goby_liaison
+get_target_property(_goby_include_dirs goby INTERFACE_INCLUDE_DIRECTORIES)
+foreach(_dir IN LISTS _goby_include_dirs)
+  if(EXISTS "${_dir}/goby/middleware/protobuf/map.pb.h")
+    target_compile_definitions(lamss_icex_tracker PRIVATE LAMSS_ICEX_HAS_GOBY_MAP)
+    message(STATUS "lamss_icex_tracker: drawing on goby_liaison's map")
+  endif()
+endforeach()

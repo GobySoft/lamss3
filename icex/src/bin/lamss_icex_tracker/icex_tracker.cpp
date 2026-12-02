@@ -1,7 +1,9 @@
 // Copyright 2019-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <iomanip>
 #include <numeric>
+#include <sstream>
 
 #include "goby/middleware/marshalling/protobuf.h"
 #include "goby/util/constants.h"
@@ -25,6 +27,11 @@
 #include <boost/circular_buffer.hpp>
 #include <boost/units/io.hpp>
 
+#ifdef LAMSS_ICEX_HAS_GOBY_MAP
+#include "goby/middleware/map/groups.h"
+#include "goby/middleware/protobuf/map.pb.h"
+#endif
+
 #include "config.pb.h"
 #include "micromodem_thread.h"
 
@@ -33,6 +40,18 @@ using goby::acomms::protobuf::ModemTransmission;
 
 namespace si = boost::units::si;
 using boost::units::quantity;
+
+namespace
+{
+#ifdef LAMSS_ICEX_HAS_GOBY_MAP
+const std::string ranges_layer{"ICEX ranges"};
+const std::string fixes_layer{"ICEX fixes"};
+const std::string range_colour{"#e67e22"};
+const std::string fix_colour{"#c0392b"};
+// two of the vehicle's 15 s slots, in case a slot start is missed
+constexpr double drawing_duration{60};
+#endif
+} // namespace
 
 namespace lamss
 {
@@ -111,6 +130,16 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<lamss::icex::ICE
     std::string beacon_name_from_modem_id(int beacon_id)
     {
         return beacon_name_from_driver_index(modem_id_to_driver_.left.at(beacon_id));
+    }
+
+    void publish_range(int vehicle_id, int beacon_id, double x, double y, double range, double owtt,
+                       bool from_group_velocity);
+    void clear_drawings(int vehicle_id);
+    // the vehicle's node name, as Liaison's map knows it, when the modem ID lookup has it
+    std::string vehicle_name(int vehicle_id)
+    {
+        std::string name = modem_lookup_.get_name_from_id(vehicle_id);
+        return name == std::to_string(vehicle_id) ? "veh" + name : name;
     }
 
     void
@@ -229,27 +258,7 @@ lamss::ICEXTracker::ICEXTracker()
                 latest_travel_times_.erase(msg.src());
                 last_beacon_count_.erase(msg.src());
 
-                // clear view circles and error ellipse
-                for (auto it = modem_id_to_driver_.right.begin(),
-                          end = modem_id_to_driver_.right.end();
-                     it != end; ++it)
-                {
-                    lamss::core::ViewCircle circle;
-                    circle.set_label(beacon_name_from_driver_index(it->first) + "_veh" +
-                                     std::to_string(msg.src()));
-                    circle.set_active(false);
-                    interprocess().publish<lamss::core::groups::view_geometry>(circle);
-                }
-
-                for (int num_beacons = 2; num_beacons <= 4; ++num_beacons)
-                {
-                    lamss::core::VIEW_SEGLIST seglist;
-                    seglist.set_label("veh" + std::to_string(msg.src()) + "_track_" +
-                                      std::to_string(num_beacons) + "bcn_error");
-                    interprocess()
-                        .publish<lamss::core::groups::view_geometry, lamss::core::VIEW_SEGLIST,
-                                 goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
-                }
+                clear_drawings(msg.src());
 
                 // actual transmit will occur on next PPS following MAC slot start
                 last_tx_time_[msg.src()] =
@@ -847,7 +856,9 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
 
         double temp_range = 0;
         // using uSimModemRange values
-        if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
+        bool from_group_velocity =
+            group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id);
+        if (from_group_velocity)
         {
             glog.is_debug2() &&
                 glog << group(glog_tracker_group_)
@@ -865,13 +876,9 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                                    << std::endl;
             temp_range = beacon_details.owtt / si::seconds * cfg().avg_sound_speed();
         }
-        lamss::core::ViewCircle circle;
-        circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
-                         std::to_string(vehicle_id));
-        circle.set_center_x(beacon_details.pos.x / si::meters);
-        circle.set_center_y(beacon_details.pos.y / si::meters);
-        circle.set_radius(temp_range);
-        interprocess().publish<lamss::core::groups::view_geometry>(circle);
+        publish_range(vehicle_id, beacon_id, beacon_details.pos.x / si::meters,
+                      beacon_details.pos.y / si::meters, temp_range,
+                      beacon_details.owtt / si::seconds, from_group_velocity);
         circles.push_back(
             {beacon_details.pos.x / si::meters, beacon_details.pos.y / si::meters, temp_range});
     }
@@ -926,6 +933,37 @@ void lamss::ICEXTracker::publish_error_ellipse(
                              << ", minor axis: " << minor_axis
                              << ", rotation angle: " << rot_angle * 180 / pi << " deg" << std::endl;
 
+#ifdef LAMSS_ICEX_HAS_GOBY_MAP
+    using namespace goby::middleware::protobuf::map;
+    std::string vehicle = "veh" + std::to_string(vehicle_id);
+    Feature feature;
+    feature.set_id(vehicle + "_track_" + std::to_string(num_beacons) + "bcn");
+    feature.set_layer(fixes_layer);
+    feature.set_entity(vehicle_name(vehicle_id));
+    feature.set_duration(drawing_duration);
+    std::stringstream label;
+    label << vehicle_name(vehicle_id) << ": " << num_beacons << " buoys, " << std::fixed
+          << std::setprecision(1) << auv_pos_error.x_stdev.value() << " m";
+    feature.set_label(label.str());
+    feature.mutable_style()->set_stroke(fix_colour);
+    feature.mutable_style()->set_stroke_width(2);
+    feature.mutable_style()->set_fill_opacity(0);
+
+    auto& fix = *feature.add_part();
+    fix.mutable_point()->set_x(auv_pos.x / si::meters);
+    fix.mutable_point()->set_y(auv_pos.y / si::meters);
+    fix.mutable_style()->set_fill(fix_colour);
+    fix.mutable_style()->set_vertex_size(5);
+
+    // Goby's ellipse orientation is clockwise from north, of the semi-major axis
+    auto& error = *feature.add_part()->mutable_ellipse();
+    error.mutable_center()->set_x(auv_pos.x / si::meters);
+    error.mutable_center()->set_y(auv_pos.y / si::meters);
+    error.set_semi_major(major_axis / 2);
+    error.set_semi_minor(minor_axis / 2);
+    error.set_orientation(90 - rot_angle * 180 / pi);
+    interprocess().publish<goby::middleware::map::groups::feature>(feature);
+#else
     std::vector<std::pair<double, double>> ellipse_points;
 
     for (double sweep_angle = 0; sweep_angle < 2 * pi;
@@ -953,4 +991,88 @@ void lamss::ICEXTracker::publish_error_ellipse(
     interprocess()
         .publish<lamss::core::groups::view_geometry, lamss::core::VIEW_SEGLIST,
                  goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
+#endif
+}
+
+void lamss::ICEXTracker::publish_range(int vehicle_id, int beacon_id, double x, double y,
+                                       double range, [[maybe_unused]] double owtt,
+                                       [[maybe_unused]] bool from_group_velocity)
+{
+    std::string beacon = beacon_name_from_modem_id(beacon_id);
+    std::string id = beacon + "_veh" + std::to_string(vehicle_id);
+#ifdef LAMSS_ICEX_HAS_GOBY_MAP
+    using namespace goby::middleware::protobuf::map;
+    Feature feature;
+    feature.set_id(id);
+    feature.set_layer(ranges_layer);
+    feature.set_entity(vehicle_name(vehicle_id));
+    feature.set_duration(drawing_duration);
+    std::stringstream label;
+    label << beacon << ": " << std::fixed << std::setprecision(3) << owtt << " s, "
+          << std::setprecision(0) << range << " m";
+    feature.set_label(label.str());
+    feature.mutable_style()->set_stroke(range_colour);
+    feature.mutable_style()->set_stroke_width(1);
+    feature.mutable_style()->set_fill_opacity(0);
+    // a range from the fallback sound speed, not the virtual ocean's group velocity
+    feature.mutable_style()->set_dashed(!from_group_velocity);
+    auto& circle = *feature.add_part()->mutable_circle();
+    circle.mutable_center()->set_x(x);
+    circle.mutable_center()->set_y(y);
+    circle.set_radius(range);
+    interprocess().publish<goby::middleware::map::groups::feature>(feature);
+#else
+    lamss::core::ViewCircle circle;
+    circle.set_label(id);
+    circle.set_center_x(x);
+    circle.set_center_y(y);
+    circle.set_radius(range);
+    interprocess().publish<lamss::core::groups::view_geometry>(circle);
+#endif
+}
+
+void lamss::ICEXTracker::clear_drawings(int vehicle_id)
+{
+    std::vector<std::string> ids;
+    for (auto it = modem_id_to_driver_.right.begin(), end = modem_id_to_driver_.right.end();
+         it != end; ++it)
+        ids.push_back(beacon_name_from_driver_index(it->first) + "_veh" +
+                      std::to_string(vehicle_id));
+    std::vector<std::string> fixes;
+    for (int num_beacons = 2; num_beacons <= max_beacon_count; ++num_beacons)
+        fixes.push_back("veh" + std::to_string(vehicle_id) + "_track_" +
+                        std::to_string(num_beacons) + "bcn");
+
+#ifdef LAMSS_ICEX_HAS_GOBY_MAP
+    for (const auto& id : ids)
+    {
+        goby::middleware::protobuf::map::Feature feature;
+        feature.set_id(id);
+        feature.set_active(false);
+        interprocess().publish<goby::middleware::map::groups::feature>(feature);
+    }
+    for (const auto& id : fixes)
+    {
+        goby::middleware::protobuf::map::Feature feature;
+        feature.set_id(id);
+        feature.set_active(false);
+        interprocess().publish<goby::middleware::map::groups::feature>(feature);
+    }
+#else
+    for (const auto& id : ids)
+    {
+        lamss::core::ViewCircle circle;
+        circle.set_label(id);
+        circle.set_active(false);
+        interprocess().publish<lamss::core::groups::view_geometry>(circle);
+    }
+    for (const auto& id : fixes)
+    {
+        lamss::core::VIEW_SEGLIST seglist;
+        seglist.set_label(id + "_error");
+        interprocess()
+            .publish<lamss::core::groups::view_geometry, lamss::core::VIEW_SEGLIST,
+                     goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
+    }
+#endif
 }
