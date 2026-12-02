@@ -42,6 +42,12 @@
 
 #include "moos_gateway_plugin_config.pb.h"
 
+#ifdef LAMSS_HAS_GOBY_MAP
+#include "goby/middleware/map/groups.h"
+
+#include "map_feature.h"
+#endif
+
 using goby::glog;
 using namespace goby::util::logger;
 
@@ -384,6 +390,44 @@ class ViewGeometryTranslation : public Translator
     }
 };
 
+#ifdef LAMSS_HAS_GOBY_MAP
+// Drawing variables to goby.middleware.protobuf.map.Feature, for goby_liaison's map
+class MapFeatureTranslation : public Translator
+{
+  public:
+    explicit MapFeatureTranslation(const GobyMOOSGatewayConfig& cfg) : Translator(cfg)
+    {
+        using namespace lamss::core::map;
+        add("OLD_VIEW_POINT", from_old_view_point);
+        add("OLD_VIEW_POLYGON",
+            [](const std::string& s) { return from_old_view_seglist(s, true); });
+        add("OLD_VIEW_SEGLIST",
+            [](const std::string& s) { return from_old_view_seglist(s, false); });
+        add("VIEW_CIRCLE", from_view_circle);
+        add("MAP_FEATURE", from_text);
+    }
+
+  private:
+    template <typename Convert> void add(const std::string& moos_var, Convert convert)
+    {
+        add_trigger(moos_var,
+                    [this, moos_var, convert](const CMOOSMsg& msg)
+                    {
+                        auto feature = convert(msg.GetString());
+                        if (!feature)
+                        {
+                            goby::glog.is_warn() && goby::glog << "No map feature from " << moos_var
+                                                               << ": " << msg.GetString()
+                                                               << std::endl;
+                            return;
+                        }
+                        this->goby().interprocess().publish<goby::middleware::map::groups::feature>(
+                            *feature);
+                    });
+    }
+};
+#endif
+
 extern "C"
 {
     void goby3_moos_gateway_load(
@@ -394,6 +438,9 @@ extern "C"
         handler->launch_thread<NavStatusTranslation>();
         handler->launch_thread<NodeReportTranslation>();
         handler->launch_thread<ViewGeometryTranslation>();
+#ifdef LAMSS_HAS_GOBY_MAP
+        handler->launch_thread<MapFeatureTranslation>();
+#endif
     }
 
     void goby3_moos_gateway_unload(
@@ -404,5 +451,8 @@ extern "C"
         handler->join_thread<NavStatusTranslation>();
         handler->join_thread<NodeReportTranslation>();
         handler->join_thread<ViewGeometryTranslation>();
+#ifdef LAMSS_HAS_GOBY_MAP
+        handler->join_thread<MapFeatureTranslation>();
+#endif
     }
 }

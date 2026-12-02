@@ -19,5 +19,6 @@ class Irminger(Cruise):
               "commands": [{"type": "lamss.autonomy.LAMSS_DEPLOY", "group": "lamss::goby::pAcommsHandler_multiplex"},
                            {"type": "lamss.virtual_ocean.LAMSS_SIMULATE_TARGET",
                             "group": "lamss::goby::pAcommsHandler_multiplex"}],
-              "acomms": {"messages": ["lamss_status", "lamss_deploy", "lamss_track", "lamss_simulate_target"],
+              "acomms": {"messages": ["lamss_status", "lamss_deploy", "lamss_track", "lamss_simulate_target",
+                                      "lamss_contact", "view_point", "view_polygon", "view_seglist"],
                          "slot": {"seconds": 12, "rate": {"topside": 0, "auv": 1}}}}

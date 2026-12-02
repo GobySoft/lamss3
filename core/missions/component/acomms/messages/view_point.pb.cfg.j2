@@ -1,0 +1,52 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later
+   VIEW_POINT: a vehicle's next waypoint, pViewMessage's OUT_VIEW_POINT (lon/lat), posted as IN_VIEW_POINT
+   where received, for that platform's pViewMessage to draw in local x/y (VIEW_POINT, OLD_VIEW_POINT). -#}
+{% macro translator() %}
+  translator_entry {
+    protobuf_name: "lamss.core.VIEW_POINT"
+    trigger {
+      type: TRIGGER_PUBLISH
+      moos_var: "OUT_VIEW_POINT"
+    }
+    create {
+      technique: TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS
+      moos_var: "OUT_VIEW_POINT"
+      algorithm {
+        name: "to_lower"
+        primary_field: 2
+      }
+      algorithm {
+        name: "name2modem_id"
+        primary_field: 2
+      }
+    }
+    publish {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "IN_VIEW_POINT"
+      format: "vehicle_name=%100%,destination=%3%,active=%4%,type=%5%,point_x=%6%,point_y=%7%"
+      algorithm {
+        name: "modem_id2name"
+        output_virtual_field: 100
+        primary_field: 2
+      }
+      algorithm {
+        name: "to_lower"
+        output_virtual_field: 100
+        primary_field: 2
+      }
+    }
+    use_short_enum: true
+  }
+{%- endmacro %}
+{% macro queue() %}
+    message_entry {
+      protobuf_name: "lamss.core.VIEW_POINT"
+      ack: false
+      max_queue: 1
+      newest_first: true
+      ttl: 300
+      value_base: 1
+      role { type: SOURCE_ID field: "vehicle_name" }
+      role { type: DESTINATION_ID field: "destination" }
+    }
+{%- endmacro %}

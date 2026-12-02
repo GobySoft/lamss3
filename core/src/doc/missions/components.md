@@ -158,6 +158,10 @@ The `moosdb` port is allocated whether or not MOOS runs.
 
 The `mit` toolbox provides `lamss_status`, `lamss_deploy` and `lamss_track` ([MBAT cruise](../../../../mit/src/doc/missions/mbat.md#acomms-messages)).
 
+*This section written by Claude*
+
+`core` provides [`view_point`](../../../missions/component/acomms/messages/view_point.pb.cfg.j2), [`view_polygon`](../../../missions/component/acomms/messages/view_polygon.pb.cfg.j2) and [`view_seglist`](../../../missions/component/acomms/messages/view_seglist.pb.cfg.j2): [pViewMessage](../apps/pViewMessage.md)'s `OUT_VIEW_*` (a vehicle's next waypoint and helm drawings, in lon/lat) as DCCL `lamss.core.VIEW_*`, posted as `IN_VIEW_*` where received, with the modem ID turned back into the vehicle name. The receiving pViewMessage draws them in local x/y, for pMarineViewer and, through the gateway plugin, goby_liaison's map ([viewer](../../../../gui/src/doc/missions/viewer.md#map-overlays)). They are sent to pViewMessage's `destination` (modem 1 by default) and queue below the status and tracks.
+
 ## moos_link
 
 *This section written by Claude*

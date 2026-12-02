@@ -132,6 +132,10 @@ flowchart LR
 
 - Liaison plugins for lamss3: a `lamss.core` group viewer and `lamss_appcast_viewer` for the shim's AppCast group ([05](05-middleware-moos-to-goby3.md#cmoosapp-shim-population-b)).
 - The `viewer` mission component: `goby_liaison`, pMarineViewer while it is still used, and configuration for `goby_opencpn_interface` (headless, from `goby3-apps` in `core`).
+
+  *This section written by Claude*
+
+  Liaison's map draws what GEOV drew for LAMSS (op box, x/y grid, next waypoint, helm polygons and seglists, view circles, contact bearing lines, tracks) when goby_liaison supports map features (goby3 3.8.0): the viewer configures the static overlays from the cruise, the gateway plugin turns `OLD_VIEW_*`, `VIEW_CIRCLE` and `MAP_FEATURE` into features, and the `view_point`, `view_polygon`, `view_seglist` and `lamss_contact` acomms messages bring the vehicles' drawings to the topside ([viewer](../../../../../gui/src/doc/missions/viewer.md#map-overlays)). MSEAS, CTD and CP overlays, active-sonar contacts and NaFCon are not covered.
 - The LAMSS Display Center and its plot servers (`btr_plot`, `tloss_display`, `eeof_plot`, `small_uVis`, `tda_plot`, `lamssDC_server`), ported as they are, reading MOOS through pymoos; moving them to Goby3 groups is Phase 4 work (decided 2026-12-01).
 - Any future desktop GUI (FLTK, Qt).
 

@@ -1,6 +1,10 @@
 {# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
 {#- loaded by goby before any thread starts: a dlopen once threads run races their descriptor lookups #}
 {%- set app_libs = paths.proto_libs %}
+{%- set overlays = component.viewer.overlays %}
+{%- if overlays %}
+{%- set app_geodesy = cruise.datum %}
+{%- endif -%}
 {% include "app.pb.cfg.j2" %}
 http_address: {{ component.viewer.http_address | pb_string }}
 http_port: {{ subsystem.ports.liaison }}
@@ -32,4 +36,34 @@ pb_map_config {
   show_age: {{ component.viewer.map_show_age | lower }}
   show_depth: {{ component.viewer.map_show_depth | lower }}
   source { kind: NODE_STATUS }
+{%- if overlays %}
+  # <vehicle>_track_<n>: tracks reported over acomms, as NODE_REPORTs without a vehicle type
+  style { name_regex: "_track_" colour: "#ff1e1e" symbol: DIAMOND }
+{%- if cruise.op_box is defined %}
+  feature {
+    id: "op_box"
+    label: "Op box"
+    layer: "Op area"
+    style { stroke: "#cccccc" stroke_width: 3 opacity: 0.67 }
+    part {
+      path {
+        closed: true
+{%- for x, y in cruise.op_box %}
+        point { x: {{ x }} y: {{ y }} }
+{%- endfor %}
+      }
+    }
+  }
+{%- endif %}
+{%- if cruise.gateway_buoy is defined %}
+  feature {
+    id: "gateway_buoy"
+    label: "Gateway buoy"
+    layer: "Op area"
+    style { stroke: "#2f8f4e" fill: "#2f8f4e" vertex_size: 5 }
+    part { point { x: {{ cruise.gateway_buoy.x }} y: {{ cruise.gateway_buoy.y }} } }
+  }
+{%- endif %}
+  grid { spacing: {{ component.viewer.grid.spacing }} extent: {{ component.viewer.grid.extent }} }
+{%- endif %}
 }
