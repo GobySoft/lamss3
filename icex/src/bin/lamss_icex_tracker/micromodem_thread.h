@@ -11,7 +11,9 @@
 #include "goby/time/io.h"
 #include "goby/zeromq/application/multi_thread.h"
 
-#include "lamss/lib_lamss_protobuf/tagged_acomms.pb.h"
+#include "lamss/core/groups.h"
+#include "lamss/core/tagged_acomms.pb.h"
+#include "lamss/icex/groups.h"
 
 namespace lamss
 {
@@ -27,7 +29,7 @@ inline std::string beacon_name_from_driver_index(int index)
 
 template <int mm_index>
 class ICEXTrackerMicroModemThread
-    : public goby::middleware::SimpleThread<goby::acomms::protobuf::DriverConfig>
+    : public goby::zeromq::SimpleThread<goby::acomms::protobuf::DriverConfig>
 {
   public:
     ICEXTrackerMicroModemThread(const goby::acomms::protobuf::DriverConfig& cfg);
@@ -62,8 +64,8 @@ class ICEXTrackerMicroModemThread
 template <int mm_index>
 lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
     const goby::acomms::protobuf::DriverConfig& config)
-    : goby::middleware::SimpleThread<goby::acomms::protobuf::DriverConfig>(
-          config, 10 * boost::units::si::hertz)
+    : goby::zeromq::SimpleThread<goby::acomms::protobuf::DriverConfig>(config,
+                                                                       10 * boost::units::si::hertz)
 
 {
     goby::glog.add_group(glog_thread_group_, goby::util::Colors::yellow);
@@ -80,7 +82,7 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
     driver_->signal_receive.connect(
         [this](const goby::acomms::protobuf::ModemTransmission& message)
         {
-            auto index_msg = std::make_shared<lamss::protobuf::NamedModemTransmission>();
+            auto index_msg = std::make_shared<lamss::core::NamedModemTransmission>();
             index_msg->set_index(mm_index);
             index_msg->set_name(beacon_name());
             *index_msg->mutable_msg() = message;
@@ -91,27 +93,28 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
                                                                  last_udp_frame_start_ -
                                                                  last_micromodem_frame_start_);
 
-            this->interprocess().template publish<groups::icex_tracker_mm_rx>(index_msg);
+            this->interprocess().template publish<lamss::icex::groups::icex_tracker_mm_rx>(
+                index_msg);
         });
 
     driver_->signal_raw_outgoing.connect(
         [this](const goby::acomms::protobuf::ModemRaw& message)
         {
-            auto index_msg = std::make_shared<lamss::protobuf::NamedModemRaw>();
+            auto index_msg = std::make_shared<lamss::core::NamedModemRaw>();
             index_msg->set_index(mm_index);
             index_msg->set_name(beacon_name());
             *index_msg->mutable_msg() = message;
-            this->interprocess().template publish<groups::acomms_raw_out>(index_msg);
+            this->interprocess().template publish<lamss::core::groups::acomms_raw_out>(index_msg);
         });
 
     driver_->signal_raw_incoming.connect(
         [this](const goby::acomms::protobuf::ModemRaw& message)
         {
-            auto index_msg = std::make_shared<lamss::protobuf::NamedModemRaw>();
+            auto index_msg = std::make_shared<lamss::core::NamedModemRaw>();
             index_msg->set_index(mm_index);
             index_msg->set_name(beacon_name());
             *index_msg->mutable_msg() = message;
-            this->interprocess().template publish<groups::acomms_raw_in>(index_msg);
+            this->interprocess().template publish<lamss::core::groups::acomms_raw_in>(index_msg);
         });
 
     driver_->signal_data_request.connect(
@@ -163,8 +166,9 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
         });
 
     this->interthread()
-        .template subscribe<groups::icex_tracker_mm_tx, lamss::protobuf::NamedModemTransmission>(
-            [this](const lamss::protobuf::NamedModemTransmission& indexed_message)
+        .template subscribe<lamss::icex::groups::icex_tracker_mm_tx,
+                            lamss::core::NamedModemTransmission>(
+            [this](const lamss::core::NamedModemTransmission& indexed_message)
             {
                 if (indexed_message.index() == mm_index)
                 {
@@ -246,7 +250,8 @@ lamss::ICEXTrackerMicroModemThread<mm_index>::ICEXTrackerMicroModemThread(
     if (mm_index != hydrohole_index) // no dynamic configuration for hydrohole modem
     {
         this->interthread()
-            .template subscribe<groups::icex_tracker_mm_cfg, goby::acomms::protobuf::DriverConfig>(
+            .template subscribe<lamss::icex::groups::icex_tracker_mm_cfg,
+                                goby::acomms::protobuf::DriverConfig>(
                 [this](const goby::acomms::protobuf::DriverConfig& cfg)
                 {
                     if (driver_running())

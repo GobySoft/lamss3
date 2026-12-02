@@ -10,14 +10,16 @@
 #include "goby/moos/modem_id_convert.h"
 #include "goby/zeromq/application/multi_thread.h"
 
-#include "lamss/lib_goby3_lamss_gateway/groups.h"
-#include "lamss/lib_lamss_protobuf/icex_groups.h"
-#include "lamss/lib_lamss_protobuf/icex_tracking_20.pb.h"
-#include "lamss/lib_lamss_protobuf/lamss_status.pb.h"
-#include "lamss/lib_lamss_protobuf/modem_sim.pb.h"
-#include "lamss/lib_lamss_protobuf/node_status.pb.h"
-#include "lamss/lib_lamss_protobuf/view_circle.pb.h"
-#include "lamss/lib_lamss_protobuf/view_seglist.pb.h"
+#include "lamss/core/groups.h"
+#include "lamss/core/node_status.pb.h"
+#include "lamss/core/status.pb.h"
+#include "lamss/core/view_circle.pb.h"
+#include "lamss/core/view_seglist.pb.h"
+#include "lamss/icex/groups.h"
+#include "lamss/icex/icex_tracking.pb.h"
+#include "lamss/icex/trilateration.h"
+#include "lamss/virtual_ocean/groups.h"
+#include "lamss/virtual_ocean/modem_sim.pb.h"
 
 #include <boost/bimap.hpp>
 #include <boost/circular_buffer.hpp>
@@ -26,27 +28,22 @@
 #include "config.pb.h"
 #include "micromodem_thread.h"
 
-#include <boost/python.hpp>
-
-#include <opencv2/core/core.hpp>
-
 using goby::glog;
 using goby::acomms::protobuf::ModemTransmission;
 
-namespace py = boost::python;
 namespace si = boost::units::si;
 using boost::units::quantity;
 
 namespace lamss
 {
 class ICEXTrackerConfigurator
-    : public goby::middleware::ProtobufConfigurator<protobuf::ICEXTrackerConfig>
+    : public goby::middleware::ProtobufConfigurator<lamss::icex::ICEXTrackerConfig>
 {
   public:
     ICEXTrackerConfigurator(int argc, char* argv[])
-        : goby::middleware::ProtobufConfigurator<protobuf::ICEXTrackerConfig>(argc, argv)
+        : goby::middleware::ProtobufConfigurator<lamss::icex::ICEXTrackerConfig>(argc, argv)
     {
-        protobuf::ICEXTrackerConfig& cfg = mutable_cfg();
+        lamss::icex::ICEXTrackerConfig& cfg = mutable_cfg();
 
         if (cfg.driver_cfg_size() < 4 || cfg.driver_cfg_size() > 5)
         {
@@ -74,7 +71,7 @@ class ICEXTrackerConfigurator
     }
 };
 
-class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTrackerConfig>
+class ICEXTracker : public goby::zeromq::MultiThreadApplication<lamss::icex::ICEXTrackerConfig>
 {
   public:
     ICEXTracker();
@@ -101,13 +98,13 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     };
 
   private:
-    void set_tx_rx_config(const lamss::icex::protobuf::TransmitSelection& selection);
+    void set_tx_rx_config(const lamss::icex::TransmitSelection& selection);
 
-    void data_to_udp(const lamss::protobuf::NamedModemTransmission& indexed_message);
+    void data_to_udp(const lamss::core::NamedModemTransmission& indexed_message);
     void data_to_micromodem(const goby::middleware::protobuf::IOData& io_msg);
 
     void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
-    void do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status);
+    void do_lbl_computation(int vehicle_id, const lamss::core::LAMSS_STATUS& status);
     std::tuple<XYZ, XYError> compute_lbl_position(int vehicle_id,
                                                   std::map<int, BeaconPosTime> beacons,
                                                   XYZ estimated_auv_pos);
@@ -139,9 +136,9 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     boost::bimap<int, int> modem_id_to_driver_;
 
     // map of modem id to last node report
-    std::map<int, lamss::protobuf::LegacyNodeReport> beacon_node_reports_;
+    std::map<int, lamss::core::LegacyNodeReport> beacon_node_reports_;
 
-    boost::circular_buffer<lamss::protobuf::LegacyNodeReport> camp_node_reports_;
+    boost::circular_buffer<lamss::core::LegacyNodeReport> camp_node_reports_;
 
     std::string glog_tracker_group_{"tracker"};
     bool is_micromodem_{true};
@@ -158,7 +155,7 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<protobuf::ICEXTr
     quantity<boost::units::si::velocity> drift_speed_{0 * boost::units::si::meters_per_second};
     quantity<boost::units::degree::plane_angle> drift_heading_{0 * boost::units::degree::degrees};
 
-    lamss::icex::protobuf::TransmitSelection current_selection_;
+    lamss::icex::TransmitSelection current_selection_;
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ICEXTracker::XYZ& xyz)
@@ -208,16 +205,19 @@ lamss::ICEXTracker::ICEXTracker()
     }
 
     // forward incoming data from Micro-Modems to the UDP Driver
-    interthread().subscribe<groups::icex_tracker_mm_rx, lamss::protobuf::NamedModemTransmission>(
-        [this](const lamss::protobuf::NamedModemTransmission& indexed_message)
-        { data_to_udp(indexed_message); });
+    interthread()
+        .subscribe<lamss::icex::groups::icex_tracker_mm_rx, lamss::core::NamedModemTransmission>(
+            [this](const lamss::core::NamedModemTransmission& indexed_message)
+            { data_to_udp(indexed_message); });
 
     // forward incoming data from the UDP Driver to the appropriate Tx Micro-Modem
-    interthread().subscribe<groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
-        [this](const goby::middleware::protobuf::IOData& io_msg) { data_to_micromodem(io_msg); });
+    interthread()
+        .subscribe<lamss::icex::groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
+            [this](const goby::middleware::protobuf::IOData& io_msg)
+            { data_to_micromodem(io_msg); });
 
     // record expect start of vehicle transmit
-    interprocess().subscribe<lamss::groups::acomms_mac_slot_start, ModemTransmission>(
+    interprocess().subscribe<lamss::core::groups::acomms_mac_slot_start, ModemTransmission>(
         [this](const ModemTransmission& msg)
         {
             if (vehicle_modem_ids_.count(msg.src()))
@@ -234,20 +234,20 @@ lamss::ICEXTracker::ICEXTracker()
                           end = modem_id_to_driver_.right.end();
                      it != end; ++it)
                 {
-                    lamss::protobuf::ViewCircle circle;
+                    lamss::core::ViewCircle circle;
                     circle.set_label(beacon_name_from_driver_index(it->first) + "_veh" +
                                      std::to_string(msg.src()));
                     circle.set_active(false);
-                    interprocess().publish<lamss::groups::view_geometry>(circle);
+                    interprocess().publish<lamss::core::groups::view_geometry>(circle);
                 }
 
                 for (int num_beacons = 2; num_beacons <= 4; ++num_beacons)
                 {
-                    VIEW_SEGLIST seglist;
+                    lamss::core::VIEW_SEGLIST seglist;
                     seglist.set_label("veh" + std::to_string(msg.src()) + "_track_" +
                                       std::to_string(num_beacons) + "bcn_error");
                     interprocess()
-                        .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
+                        .publish<lamss::core::groups::view_geometry, lamss::core::VIEW_SEGLIST,
                                  goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
                 }
 
@@ -258,25 +258,25 @@ lamss::ICEXTracker::ICEXTracker()
         });
 
     interprocess()
-        .subscribe<lamss::groups::lamss_status_in, LAMSS_STATUS,
+        .subscribe<lamss::core::groups::lamss_status_in, lamss::core::LAMSS_STATUS,
                    goby::middleware::MarshallingScheme::PROTOBUF>(
-            [this](const LAMSS_STATUS& status)
+            [this](const lamss::core::LAMSS_STATUS& status)
             {
                 if (vehicle_modem_ids_.count(status.node()) &&
                     latest_travel_times_.count(status.node()))
                 {
-                    glog.is_debug3() &&
-                        glog << group(glog_tracker_group_)
-                             << "Received LAMSS_STATUS: " << status.ShortDebugString() << std::endl;
+                    glog.is_debug3() && glog << group(glog_tracker_group_)
+                                             << "Received lamss::core::LAMSS_STATUS: "
+                                             << status.ShortDebugString() << std::endl;
 
                     do_lbl_computation(status.node(), status);
                 }
             });
 
     interprocess()
-        .subscribe<lamss::groups::node_report, lamss::protobuf::LegacyNodeReport,
+        .subscribe<lamss::core::groups::node_report, lamss::core::LegacyNodeReport,
                    goby::middleware::MarshallingScheme::PROTOBUF>(
-            [this](const lamss::protobuf::LegacyNodeReport& nr)
+            [this](const lamss::core::LegacyNodeReport& nr)
             {
                 for (int i = 0; i < max_beacon_count; ++i)
                 {
@@ -294,7 +294,7 @@ lamss::ICEXTracker::ICEXTracker()
                     camp_node_reports_.push_back(nr);
 
                     // provide a node report for the hydrohole
-                    lamss::protobuf::LegacyNodeReport hydrohole_nr;
+                    lamss::core::LegacyNodeReport hydrohole_nr;
                     hydrohole_nr.set_name("hydrohole");
                     hydrohole_nr.set_type("icehole");
                     hydrohole_nr.set_x_with_units(nr.x_with_units() +
@@ -314,55 +314,57 @@ lamss::ICEXTracker::ICEXTracker()
                         {hydrohole_nr.x_with_units(), hydrohole_nr.y_with_units()});
                     hydrohole_nr.set_lat_with_units(hh_latlon.lat);
                     hydrohole_nr.set_lon_with_units(hh_latlon.lon);
-                    interprocess().publish<lamss::groups::node_report_out>(hydrohole_nr);
+                    interprocess().publish<lamss::core::groups::node_report_out>(hydrohole_nr);
 
                     return;
                 }
             });
 
     interprocess()
-        .subscribe<lamss::groups::icex_selection_request, lamss::icex::protobuf::TransmitSelection>(
-            [this](const lamss::icex::protobuf::TransmitSelection& selection)
+        .subscribe<lamss::icex::groups::icex_selection_request, lamss::icex::TransmitSelection>(
+            [this](const lamss::icex::TransmitSelection& selection)
             { set_tx_rx_config(selection); });
 
-    interprocess().subscribe<lamss::groups::transmission_grp_vel, TransmitGroupVelocity>(
-        [this](const TransmitGroupVelocity& msg)
-        {
-            glog.is_debug3() && glog << "Received group velocity update: " << msg.ShortDebugString()
-                                     << std::endl;
-            int id1 = modem_lookup_.get_id_from_name(msg.source());
-            int id2 = modem_lookup_.get_id_from_name(msg.receiver());
-
-            if (std::isnan(msg.group_velocity()) || std::isnan(msg.group_velocity_std()))
+    interprocess()
+        .subscribe<lamss::virtual_ocean::groups::transmission_grp_vel,
+                   lamss::virtual_ocean::TransmitGroupVelocity>(
+            [this](const lamss::virtual_ocean::TransmitGroupVelocity& msg)
             {
-                glog.is_warn() && glog << "Received NaN update for group velocity (not using): "
-                                       << msg.ShortDebugString() << std::endl;
-                return;
-            }
-            else if (msg.group_velocity() < cfg().min_group_velocity() ||
-                     msg.group_velocity() > cfg().max_group_velocity())
-            {
-                glog.is_warn() &&
-                    glog << "Received out-of-range update for group velocity (not using): "
-                         << msg.ShortDebugString() << std::endl;
-                return;
-            }
+                glog.is_debug3() && glog << "Received group velocity update: "
+                                         << msg.ShortDebugString() << std::endl;
+                int id1 = modem_lookup_.get_id_from_name(msg.source());
+                int id2 = modem_lookup_.get_id_from_name(msg.receiver());
 
-            group_velocities_[id1][id2] =
-                msg.group_velocity() * boost::units::si::meters_per_second;
-            group_velocities_stdev_[id1][id2] =
-                msg.group_velocity_std() * boost::units::si::meters_per_second;
-            // reciprocal
-            group_velocities_[id2][id1] =
-                msg.group_velocity() * boost::units::si::meters_per_second;
-            group_velocities_stdev_[id2][id1] =
-                msg.group_velocity_std() * boost::units::si::meters_per_second;
+                if (std::isnan(msg.group_velocity()) || std::isnan(msg.group_velocity_std()))
+                {
+                    glog.is_warn() && glog << "Received NaN update for group velocity (not using): "
+                                           << msg.ShortDebugString() << std::endl;
+                    return;
+                }
+                else if (msg.group_velocity() < cfg().min_group_velocity() ||
+                         msg.group_velocity() > cfg().max_group_velocity())
+                {
+                    glog.is_warn() &&
+                        glog << "Received out-of-range update for group velocity (not using): "
+                             << msg.ShortDebugString() << std::endl;
+                    return;
+                }
 
-            glog.is_debug3() && glog << "Updated table for " << id1 << "-" << id2
-                                     << ", group vel: " << msg.group_velocity()
-                                     << ", group vel stdev: " << msg.group_velocity_std()
-                                     << std::endl;
-        });
+                group_velocities_[id1][id2] =
+                    msg.group_velocity() * boost::units::si::meters_per_second;
+                group_velocities_stdev_[id1][id2] =
+                    msg.group_velocity_std() * boost::units::si::meters_per_second;
+                // reciprocal
+                group_velocities_[id2][id1] =
+                    msg.group_velocity() * boost::units::si::meters_per_second;
+                group_velocities_stdev_[id2][id1] =
+                    msg.group_velocity_std() * boost::units::si::meters_per_second;
+
+                glog.is_debug3() && glog << "Updated table for " << id1 << "-" << id2
+                                         << ", group vel: " << msg.group_velocity()
+                                         << ", group vel stdev: " << msg.group_velocity_std()
+                                         << std::endl;
+            });
 
     int driver_index = 0;
     launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(driver_index++));
@@ -381,20 +383,20 @@ lamss::ICEXTracker::ICEXTracker()
 
     usleep(100000);
     launch_thread<goby::middleware::io::UDPPointToPointThread<
-        groups::icex_tracker_udp_rx, groups::icex_tracker_udp_tx,
+        lamss::icex::groups::icex_tracker_udp_rx, lamss::icex::groups::icex_tracker_udp_tx,
         goby::middleware::io::PubSubLayer::INTERTHREAD,
         goby::middleware::io::PubSubLayer::INTERTHREAD>>(cfg().udp());
 
     set_tx_rx_config(cfg().initial_tx_rx());
 }
 
-void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitSelection& selection)
+void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::TransmitSelection& selection)
 {
-    lamss::icex::protobuf::TransmitChangeNotification change_notification;
+    lamss::icex::TransmitChangeNotification change_notification;
 
     switch (selection.mode())
     {
-        case lamss::icex::protobuf::TRANSMIT_SELECTION_AUTOMATIC:
+        case lamss::icex::TRANSMIT_SELECTION_AUTOMATIC:
             if (!(selection.has_beacon() &&
                   selection
                       .has_rx_layer())) // don't process automatic enable message without beacon/rx_layer
@@ -402,26 +404,27 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
 
             change_notification.set_metric(selection.metric());
 
-            // otherwise fall through and treat same as manual
-        case lamss::icex::protobuf::TRANSMIT_SELECTION_MANUAL:
+            // otherwise treat same as manual
+            [[fallthrough]];
+        case lamss::icex::TRANSMIT_SELECTION_MANUAL:
             if (modem_id_to_driver_.right.count(selection.beacon()))
             {
                 current_tx_mm_index_ = selection.beacon();
                 change_notification.set_mode(selection.mode());
                 change_notification.set_beacon(
-                    static_cast<lamss::icex::protobuf::TransmitBeacon>(current_tx_mm_index_));
+                    static_cast<lamss::icex::TransmitBeacon>(current_tx_mm_index_));
 
                 goby::acomms::protobuf::DriverConfig driver_cfg;
                 auto& mm_cfg =
                     *driver_cfg.MutableExtension(goby::acomms::micromodem::protobuf::config);
 
                 auto& hydrohole_rx_depth = *change_notification.add_receive();
-                hydrohole_rx_depth.set_beacon(lamss::icex::protobuf::RECEIVE_HYDROHOLE);
+                hydrohole_rx_depth.set_beacon(lamss::icex::RECEIVE_HYDROHOLE);
                 hydrohole_rx_depth.set_depth_with_units(cfg().hydrohole_depth_with_units());
 
                 switch (selection.rx_layer())
                 {
-                    case lamss::icex::protobuf::RECEIVE_SHALLOW:
+                    case lamss::icex::RECEIVE_SHALLOW:
                         // RX1 and RX2 will be 100m
                         // RX3 and RX4 will be at 30m
 
@@ -433,15 +436,14 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                         for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
                         {
                             auto& rx_depth = *change_notification.add_receive();
-                            rx_depth.set_beacon(
-                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            rx_depth.set_beacon(static_cast<lamss::icex::ReceiveBeacon>(i + 1));
                             rx_depth.set_depth_with_units(
                                 cfg().beacon_depth(i).receive_shallow_with_units());
                         }
 
                         break;
 
-                    case lamss::icex::protobuf::RECEIVE_DEEP:
+                    case lamss::icex::RECEIVE_DEEP:
                         // RX1 detector
                         mm_cfg.add_nvram_cfg("detector2.channel_mask,2");
                         // RX1 and RX2 receive
@@ -450,15 +452,14 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                         for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
                         {
                             auto& rx_depth = *change_notification.add_receive();
-                            rx_depth.set_beacon(
-                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            rx_depth.set_beacon(static_cast<lamss::icex::ReceiveBeacon>(i + 1));
                             rx_depth.set_depth_with_units(
                                 cfg().beacon_depth(i).receive_deep_with_units());
                         }
 
                         break;
 
-                    case lamss::icex::protobuf::RECEIVE_ALL_ARRAY:
+                    case lamss::icex::RECEIVE_ALL_ARRAY:
                         // TX detector
                         mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
                         // all RX
@@ -467,8 +468,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                         for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
                         {
                             auto& rx_depth = *change_notification.add_receive();
-                            rx_depth.set_beacon(
-                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            rx_depth.set_beacon(static_cast<lamss::icex::ReceiveBeacon>(i + 1));
                             // average
                             rx_depth.set_depth_with_units(
                                 (cfg().beacon_depth(i).receive_shallow_with_units() +
@@ -478,7 +478,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
 
                         break;
 
-                    case lamss::icex::protobuf::RECEIVE_MAIN_CHANNEL:
+                    case lamss::icex::RECEIVE_MAIN_CHANNEL:
                         // TX detector
                         mm_cfg.add_nvram_cfg("detector2.channel_mask,1");
                         // all RX
@@ -487,8 +487,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                         for (int i = 0, n = cfg().beacon_depth_size(); i < n; ++i)
                         {
                             auto& rx_depth = *change_notification.add_receive();
-                            rx_depth.set_beacon(
-                                static_cast<lamss::icex::protobuf::ReceiveBeacon>(i + 1));
+                            rx_depth.set_beacon(static_cast<lamss::icex::ReceiveBeacon>(i + 1));
                             // rx modem is tx modem
                             rx_depth.set_depth_with_units(
                                 cfg().beacon_depth(i).transmit_with_units());
@@ -498,7 +497,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
                 }
 
                 if (!cfg().bypass_setting_receive_mask())
-                    interthread().publish<groups::icex_tracker_mm_cfg>(driver_cfg);
+                    interthread().publish<lamss::icex::groups::icex_tracker_mm_cfg>(driver_cfg);
 
                 change_notification.set_rx_layer(selection.rx_layer());
 
@@ -511,7 +510,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
 
                 current_selection_ = selection;
 
-                interprocess().publish<groups::icex_transmit_change_notification>(
+                interprocess().publish<lamss::icex::groups::icex_transmit_change_notification>(
                     change_notification);
             }
             else
@@ -524,7 +523,7 @@ void lamss::ICEXTracker::set_tx_rx_config(const lamss::icex::protobuf::TransmitS
     }
 }
 
-void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmission& indexed_message)
+void lamss::ICEXTracker::data_to_udp(const lamss::core::NamedModemTransmission& indexed_message)
 {
     std::string type = (indexed_message.msg().type() == ModemTransmission::DRIVER_SPECIFIC)
                            ? goby::acomms::micromodem::protobuf::TransmissionType_Name(
@@ -599,7 +598,7 @@ void lamss::ICEXTracker::data_to_udp(const lamss::protobuf::NamedModemTransmissi
 
         auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
         msg.SerializeToString(io_msg->mutable_data());
-        interthread().publish<groups::icex_tracker_udp_tx>(io_msg);
+        interthread().publish<lamss::icex::groups::icex_tracker_udp_tx>(io_msg);
     }
 }
 
@@ -617,7 +616,7 @@ void lamss::ICEXTracker::data_to_micromodem(const goby::middleware::protobuf::IO
         goby::glog << "Received data from UDP, transmitting from Micro-Modem index: "
                    << current_tx_mm_index_ << std::endl;
 
-    lamss::protobuf::NamedModemTransmission named_tx;
+    lamss::core::NamedModemTransmission named_tx;
     ModemTransmission& msg = *named_tx.mutable_msg();
     msg.ParseFromString(io_msg.data());
     //    last_udp_frame_start_ = msg.frame_start();
@@ -625,11 +624,12 @@ void lamss::ICEXTracker::data_to_micromodem(const goby::middleware::protobuf::IO
     named_tx.set_index(current_tx_mm_index_);
     named_tx.set_name(beacon_name_from_driver_index(named_tx.index()));
 
-    interprocess().publish<groups::icex_tracker_mm_tx, lamss::protobuf::NamedModemTransmission>(
-        named_tx);
+    interprocess()
+        .publish<lamss::icex::groups::icex_tracker_mm_tx, lamss::core::NamedModemTransmission>(
+            named_tx);
 }
 
-void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& status)
+void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const lamss::core::LAMSS_STATUS& status)
 {
     // gather beacon information
     std::map<int, goby::time::MicroTime>& owtts = latest_travel_times_[vehicle_id];
@@ -671,13 +671,13 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                           decltype(BeaconPosTime::owtt)(owtt) +
                               decltype(BeaconPosTime::owtt)(cfg().owtt_offset_with_units())}));
 
-        // lamss::protobuf::ViewCircle circle;
+        // lamss::core::ViewCircle circle;
         // circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
         //                  std::to_string(vehicle_id));
         // circle.set_center_x_with_units(nr.x_with_units());
         // circle.set_center_y_with_units(nr.y_with_units());
         // circle.set_radius_with_units(owtt * cfg().avg_sound_speed_with_units());
-        // interprocess().publish<lamss::groups::view_geometry>(circle);
+        // interprocess().publish<lamss::core::groups::view_geometry>(circle);
     }
 
     bool perform_calculation = true;
@@ -698,14 +698,15 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                  << std::endl;
         perform_calculation = false;
     }
-    quantity<si::length> est_nav_x(status.nav_x_with_units());
-    quantity<si::length> est_nav_y(status.nav_y_with_units());
+    auto status_xy = geodesy().convert({status.nav_lat_with_units(), status.nav_long_with_units()});
+    quantity<si::length> est_nav_x(status_xy.x);
+    quantity<si::length> est_nav_y(status_xy.y);
     quantity<si::length> est_nav_z(-status.depth_with_units());
     XYZ estimated_auv_pos({est_nav_x, est_nav_y, est_nav_z});
 
     // check if we already computed this result for this number of beacons
     if (last_beacon_count_.count(vehicle_id) == 0 ||
-        beacons.size() > last_beacon_count_[vehicle_id])
+        static_cast<int>(beacons.size()) > last_beacon_count_[vehicle_id])
     {
         std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError> result;
 
@@ -723,12 +724,12 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
 
         publish_error_ellipse(vehicle_id, beacons.size(), result);
 
-        lamss::icex::protobuf::TrackingResult dccl_result;
+        lamss::icex::TrackingResult dccl_result;
         dccl_result.set_vehicle_tx_time_with_units(status.timestamp_with_units());
         dccl_result.set_dest(vehicle_id);
         auto& vehicle_correction = *dccl_result.mutable_vehicle_pos();
 
-        auto dx = auv_pos.x - status.nav_x_with_units(), dy = auv_pos.y - status.nav_y_with_units();
+        auto dx = auv_pos.x - est_nav_x, dy = auv_pos.y - est_nav_y;
 
         // leave fields unset if they are NaN, as the default is NaN in the .proto message
         if (!std::isnan(dx.value()))
@@ -777,10 +778,6 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                       quantity<si::length>(dccl_result.hydrohole_pos().y_with_units());
             xyz_modem_pos.set_dx_with_units(dx);
             xyz_modem_pos.set_dy_with_units(dy);
-
-            int current_tx_modem_id = modem_id_to_driver_.right.at(current_tx_mm_index_);
-            //            if (beacon_p.first == current_tx_modem_id)
-            // dccl_result.set_tx_modem_index(dccl_result.modem_pos_size() - 1);
         }
 
         dccl_result.set_rx_layer(current_selection_.rx_layer());
@@ -793,8 +790,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         {
             // publish to pAcommsHandler
             interprocess()
-                .publish<lamss::groups::pAcommsHandler_multiplex,
-                         lamss::icex::protobuf::TrackingResult,
+                .publish<lamss::core::groups::pAcommsHandler_multiplex, lamss::icex::TrackingResult,
                          goby::middleware::MarshallingScheme::PROTOBUF>(dccl_result);
         }
         else
@@ -806,7 +802,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         }
 
         // provide a node report for the track solution
-        lamss::protobuf::LegacyNodeReport track_nr;
+        lamss::core::LegacyNodeReport track_nr;
         track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" +
                           std::to_string(beacons.size()) + "bcn");
         track_nr.set_type("auv");
@@ -820,7 +816,7 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
         auto latlon = this->geodesy().convert({auv_pos.x, auv_pos.y});
         track_nr.set_lat_with_units(latlon.lat);
         track_nr.set_lon_with_units(latlon.lon);
-        interprocess().publish<lamss::groups::node_report_out>(track_nr);
+        interprocess().publish<lamss::core::groups::node_report_out>(track_nr);
     }
     else
     {
@@ -828,8 +824,6 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const LAMSS_STATUS& 
                                  << beacons.size() << " beacons" << std::endl;
     }
 }
-
-std::string parse_python_exception();
 
 std::tuple<lamss::ICEXTracker::XYZ, lamss::ICEXTracker::XYError>
 lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPosTime> beacons,
@@ -845,72 +839,13 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                              << "\tinitial estimated auv position: " << estimated_auv_pos
                              << std::endl;
 
-    XYZ auv_pos;
-    XYError auv_pos_error;
-    double auv_pos_x{std::numeric_limits<double>::quiet_NaN()};
-    double auv_pos_y{std::numeric_limits<double>::quiet_NaN()};
-    double auv_pos_stdev_x{std::numeric_limits<double>::quiet_NaN()};
-    double auv_pos_stdev_y{std::numeric_limits<double>::quiet_NaN()};
-    double auv_pos_corr_xy{std::numeric_limits<double>::quiet_NaN()};
-
-    double to_py_visualize_trilateration;
-    if (cfg().visualize_trilateration() == true)
-        to_py_visualize_trilateration = 1;
-    else
-        to_py_visualize_trilateration = 0;
-    double to_py_log_trilateration;
-    if (cfg().log_trilateration() == true)
-        to_py_log_trilateration = 1;
-    else
-        to_py_log_trilateration = 0;
-
-    double to_py_two_modem_stdev = cfg().two_modem_stdev();
-
-    // Initializing the python environment
-    Py_Initialize();
-    py::object trilaterate_module = py::import("__main__");
-    py::dict trilaterate_namespace = py::extract<py::dict>(trilaterate_module.attr("__dict__"));
-
-    //converting the "estimated_auv_pos" and "beacons" to strings in order to pass to python
-    std::string to_py_estimated_auv_pos =
-        "x=" + std::to_string(estimated_auv_pos.x / si::meters) +
-        ",y=" + std::to_string(estimated_auv_pos.y / si::meters) +
-        ",depth=" + std::to_string(-estimated_auv_pos.z / si::meters);
-    double to_py_number_of_beacons = beacons.size();
-    //converting "beacons" to seperate strings in order to pass to python
-    std::string to_py_beacons;
-    int i = 0;
+    std::vector<lamss::icex::RangeCircle> circles;
     for (const auto& beacon_p : beacons)
     {
-        // to_py_beacons = std::to_string(beacon_p.first)
-        i += 1;
         int beacon_id = beacon_p.first;
-        BeaconPosTime beacon_details = beacon_p.second;
-        to_py_beacons = ("beacon_id=");
-        to_py_beacons.append(std::to_string(beacon_id));
-        to_py_beacons.append(", x=");
-        to_py_beacons.append(std::to_string(beacon_details.pos.x / si::meters));
-        to_py_beacons.append(", y=");
-        to_py_beacons.append(std::to_string(beacon_details.pos.y / si::meters));
-        //----------------------------------------------------------------------------------
-        to_py_beacons.append(", beacon_depth="); // TO DO - ADD BEACON DEPTH (i.e. -Z)
-        to_py_beacons.append(std::to_string(-beacon_details.pos.z /
-                                            si::meters)); // TO DO - ADD BEACON DEPTH (i.e. -Z)
-        //----------------------------------------------------------------------------------
-        to_py_beacons.append(", auv_depth=");
-        to_py_beacons.append(std::to_string(-estimated_auv_pos.z / si::meters));
-        to_py_beacons.append(", stdev_x=");
-        to_py_beacons.append(std::to_string(beacon_details.pos_err.x_stdev / si::meters));
-        to_py_beacons.append(", stdev_y=");
-        to_py_beacons.append(std::to_string(beacon_details.pos_err.y_stdev / si::meters));
-        to_py_beacons.append(", corr_xy=");
-        to_py_beacons.append(std::to_string(beacon_details.pos_err.xy_corr));
-        to_py_beacons.append(", owtt=");
-        to_py_beacons.append(std::to_string(beacon_details.owtt / si::seconds));
+        const BeaconPosTime& beacon_details = beacon_p.second;
 
-        // TO DO - BELOW LINES ARE TO BE REPLACED WITH EESH'S CODE
         double temp_range = 0;
-        double temp_stdev_range = 200;
         // using uSimModemRange values
         if (group_velocities_.count(vehicle_id) && group_velocities_[vehicle_id].count(beacon_id))
         {
@@ -921,8 +856,6 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                      << vehicle_id << "->" << beacon_id << std::endl;
             temp_range =
                 (beacon_details.owtt * group_velocities_[vehicle_id][beacon_id]) / si::meters;
-            temp_stdev_range =
-                (beacon_details.owtt * group_velocities_stdev_[vehicle_id][beacon_id]) / si::meters;
         }
         else
         {
@@ -930,80 +863,44 @@ lamss::ICEXTracker::compute_lbl_position(int vehicle_id, std::map<int, BeaconPos
                                    << vehicle_id << "->" << beacon_id
                                    << ", using default of: " << cfg().avg_sound_speed()
                                    << std::endl;
-            temp_range =
-                beacon_details.owtt / si::seconds *
-                cfg()
-                    .avg_sound_speed(); // assuming straight-line propagation (maybe be changed with Eesh's code)
-            temp_stdev_range = temp_range * 1 / 100; // assuming stdev is 1% of the range
+            temp_range = beacon_details.owtt / si::seconds * cfg().avg_sound_speed();
         }
-        lamss::protobuf::ViewCircle circle;
+        lamss::core::ViewCircle circle;
         circle.set_label(beacon_name_from_modem_id(beacon_id) + "_veh" +
                          std::to_string(vehicle_id));
-        circle.set_center_x_with_units(beacon_details.pos.x);
-        circle.set_center_y_with_units(beacon_details.pos.y);
+        circle.set_center_x(beacon_details.pos.x / si::meters);
+        circle.set_center_y(beacon_details.pos.y / si::meters);
         circle.set_radius(temp_range);
-        interprocess().publish<lamss::groups::view_geometry>(circle);
-        // -----------------------------------------------------------
-
-        to_py_beacons.append(", range=");
-        to_py_beacons.append(std::to_string(temp_range));
-        to_py_beacons.append(", stdev_range=");
-        to_py_beacons.append(std::to_string(temp_stdev_range));
-        trilaterate_namespace["beacon_" + std::to_string(i)] = to_py_beacons;
-        glog.is_debug1() && glog << group(glog_tracker_group_)
-                                 << "Trilateration code is running: " << to_py_beacons << std::endl;
+        interprocess().publish<lamss::core::groups::view_geometry>(circle);
+        circles.push_back(
+            {beacon_details.pos.x / si::meters, beacon_details.pos.y / si::meters, temp_range});
     }
-    try
+
+    XYZ auv_pos;
+    XYError auv_pos_error;
+    auto fix = lamss::icex::trilaterate(circles, estimated_auv_pos.x / si::meters,
+                                        estimated_auv_pos.y / si::meters, cfg().two_modem_stdev());
+    if (!fix)
     {
-        trilaterate_namespace["estimated_auv_pos"] = to_py_estimated_auv_pos;
-        trilaterate_namespace["number_of_beacons"] = to_py_number_of_beacons;
-        trilaterate_namespace["visualize_trilateration"] = to_py_visualize_trilateration;
-        trilaterate_namespace["log_trilateration"] = to_py_log_trilateration;
-        trilaterate_namespace["two_modem_stdev"] = to_py_two_modem_stdev;
-        // Below file should be located at the launching directory (i.e. missions-lamss/topside). CMakeLists.txt will move it. This is not perfect.
-        py::exec_file("icex_tracker_trilateration.py", trilaterate_namespace,
-                      trilaterate_namespace);
-        auv_pos_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_x"]);
-        auv_pos_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_y"]);
-        auv_pos_stdev_x = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
-        auv_pos_stdev_y = py::extract<double>(trilaterate_namespace["lsq_auv_pos_stdev"]);
-        auv_pos_corr_xy = py::extract<double>(trilaterate_namespace["lsq_auv_pos_corr_xy"]);
-
-        if (auv_pos_stdev_x < cfg().min_lbl_stdev() || auv_pos_stdev_y < cfg().min_lbl_stdev())
-        {
-            glog.is_debug1() && glog << group(glog_tracker_group_)
-                                     << "LBL pos stdev: " << auv_pos_stdev_x << ", "
-                                     << auv_pos_stdev_y << ". Pre-config min stdev of "
-                                     << cfg().min_lbl_stdev() << " is used." << std::endl;
-
-            auv_pos_stdev_x = cfg().min_lbl_stdev();
-            auv_pos_stdev_y = cfg().min_lbl_stdev();
-        }
-
-        auv_pos.x = (auv_pos_x * si::meters);
-        auv_pos.y = (auv_pos_y * si::meters);
-        auv_pos.z = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-        auv_pos_error.x_stdev = (auv_pos_stdev_x * si::meters);
-        auv_pos_error.y_stdev = (auv_pos_stdev_y * si::meters);
-        auv_pos_error.xy_corr = (auv_pos_corr_xy);
+        glog.is_warn() && glog << group(glog_tracker_group_) << "No trilateration solution"
+                               << std::endl;
+        return std::make_tuple(auv_pos, auv_pos_error);
     }
-    catch (py::error_already_set& e)
+
+    double stdev = fix->stdev;
+    if (stdev < cfg().min_lbl_stdev())
     {
-        std::string perror_str = parse_python_exception();
-        glog.is_warn() && glog << group(glog_tracker_group_)
-                               << "Error occured! Trilaterating python script aborted!"
-                               << perror_str << std::endl;
-
-        auv_pos.x = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-        auv_pos.y = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-        auv_pos.z = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-        auv_pos_error.x_stdev = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-        auv_pos_error.y_stdev = (std::numeric_limits<double>::quiet_NaN() * si::meters);
-        auv_pos_error.xy_corr = std::numeric_limits<double>::quiet_NaN();
+        glog.is_debug1() && glog << group(glog_tracker_group_) << "LBL pos stdev: " << stdev
+                                 << ". Pre-config min stdev of " << cfg().min_lbl_stdev()
+                                 << " is used." << std::endl;
+        stdev = cfg().min_lbl_stdev();
     }
 
-    // INSERT LBL calculation here! - END -------------------------------------------------------
-
+    auv_pos.x = fix->x * si::meters;
+    auv_pos.y = fix->y * si::meters;
+    auv_pos_error.x_stdev = stdev * si::meters;
+    auv_pos_error.y_stdev = stdev * si::meters;
+    auv_pos_error.xy_corr = 0;
     return std::make_tuple(auv_pos, auv_pos_error);
 }
 
@@ -1019,19 +916,10 @@ void lamss::ICEXTracker::publish_error_ellipse(
     double y_stdev = auv_pos_error.y_stdev / si::meters;
     double cov_xy = auv_pos_error.xy_corr * x_stdev * y_stdev;
 
-    cv::Mat covmat =
-        (cv::Mat_<double>(2, 2) << x_stdev * x_stdev, cov_xy, cov_xy, y_stdev * y_stdev);
-    cv::Mat eigenvalues, eigenvectors;
-    cv::eigen(covmat, eigenvalues, eigenvectors);
-
-    // 95% confidence interval chisquare for 2 degrees of freedom
-    const double chisquare_val = 5.99;
-
-    double major_axis = 2 * sqrt(chisquare_val * eigenvalues.at<double>(0));
-    double minor_axis = 2 * sqrt(chisquare_val * eigenvalues.at<double>(1));
-
-    // rot_angle between the largest eigenvector and the x axis
-    double rot_angle = atan2(eigenvectors.at<double>(0, 1), eigenvectors.at<double>(0, 0));
+    auto ellipse = lamss::icex::error_ellipse(x_stdev * x_stdev, y_stdev * y_stdev, cov_xy);
+    double major_axis = ellipse.major_axis;
+    double minor_axis = ellipse.minor_axis;
+    double rot_angle = ellipse.rotation;
 
     auto pi = goby::util::pi<double>;
     glog.is_debug2() && glog << "Error ellipse (95% confidence): major axis: " << major_axis
@@ -1054,7 +942,7 @@ void lamss::ICEXTracker::publish_error_ellipse(
         ellipse_points.push_back(std::make_pair(x, y));
     }
 
-    VIEW_SEGLIST seglist;
+    lamss::core::VIEW_SEGLIST seglist;
     seglist.set_label("veh" + std::to_string(vehicle_id) + "_track_" + std::to_string(num_beacons) +
                       "bcn_error");
     for (auto xy : ellipse_points)
@@ -1063,62 +951,6 @@ void lamss::ICEXTracker::publish_error_ellipse(
         seglist.add_point_y(xy.second);
     }
     interprocess()
-        .publish<lamss::groups::view_geometry, VIEW_SEGLIST,
+        .publish<lamss::core::groups::view_geometry, lamss::core::VIEW_SEGLIST,
                  goby::middleware::MarshallingScheme::PROTOBUF>(seglist);
-}
-
-// Parses the value of the active python exception
-// NOTE SHOULD NOT BE CALLED IF NO EXCEPTION
-std::string parse_python_exception()
-{
-    PyObject *type_ptr = NULL, *value_ptr = NULL, *traceback_ptr = NULL;
-    // Fetch the exception info from the Python C API
-    PyErr_Fetch(&type_ptr, &value_ptr, &traceback_ptr);
-
-    // Fallback error
-    std::string ret("Unfetchable Python error");
-    // If the fetch got a type pointer, parse the type into the exception string
-    if (type_ptr != NULL)
-    {
-        py::handle<> h_type(type_ptr);
-        py::str type_pstr(h_type);
-        // Extract the string from the boost::python object
-        py::extract<std::string> e_type_pstr(type_pstr);
-        // If a valid string extraction is available, use it
-        //  otherwise use fallback
-        if (e_type_pstr.check())
-            ret = e_type_pstr();
-        else
-            ret = "Unknown exception type";
-    }
-    // Do the same for the exception value (the stringification of the exception)
-    if (value_ptr != NULL)
-    {
-        py::handle<> h_val(value_ptr);
-        py::str a(h_val);
-        py::extract<std::string> returned(a);
-        if (returned.check())
-            ret += ": " + returned();
-        else
-            ret += std::string(": Unparseable Python error: ");
-    }
-    // Parse lines from the traceback using the Python traceback module
-    if (traceback_ptr != NULL)
-    {
-        py::handle<> h_tb(traceback_ptr);
-        // Load the traceback module and the format_tb function
-        py::object tb(py::import("traceback"));
-        py::object fmt_tb(tb.attr("format_tb"));
-        // Call format_tb to get a list of traceback strings
-        py::object tb_list(fmt_tb(h_tb));
-        // Join the traceback strings into a single string
-        py::object tb_str(py::str("\n").join(tb_list));
-        // Extract the string, check the extraction, and fallback in necessary
-        py::extract<std::string> returned(tb_str);
-        if (returned.check())
-            ret += ": " + returned();
-        else
-            ret += std::string(": Unparseable Python traceback");
-    }
-    return ret;
 }

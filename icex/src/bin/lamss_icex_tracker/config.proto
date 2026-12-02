@@ -1,14 +1,16 @@
 // Copyright 2019-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+syntax = "proto2";
+
 import "dccl/option_extensions.proto";
 import "goby/middleware/protobuf/app_config.proto";
 import "goby/zeromq/protobuf/interprocess_config.proto";
 import "goby/acomms/protobuf/driver_base.proto";
 import "goby/middleware/protobuf/udp_config.proto";
-import "icex_tracking_20.proto";
+import "lamss/icex/icex_tracking.proto";
 
-package lamss.protobuf;
+package lamss.icex;
 
 message ICEXTrackerConfig
 {
@@ -28,7 +30,7 @@ message ICEXTrackerConfig
     // Micro-Modem driver configuration
     repeated goby.acomms.protobuf.DriverConfig driver_cfg = 11;
 
-    optional lamss.icex.protobuf.TransmitSelection initial_tx_rx = 12;
+    optional lamss.icex.TransmitSelection initial_tx_rx = 12;
 
     repeated uint32 omit_range_index = 13;
 
@@ -54,18 +56,13 @@ message ICEXTrackerConfig
     optional double hydrohole_depth = 44
         [(dccl.field).units = { base_dimensions: "L" }];
 
-    repeated lamss.icex.protobuf.BeaconDepth beacon_depth = 45;
+    repeated lamss.icex.BeaconDepth beacon_depth = 45;
 
     // for NETSIM, set true to avoid setting the array mask since we can only Rx
     // on the main channel
     optional bool bypass_setting_receive_mask = 46 [default = false];
 
-    // plotting the beacon positions, AUV positions, ranges, particles etc. to
-    // troubleshoot trilateration
-    optional bool visualize_trilateration = 50 [default = true];
-    // logging the lsq and particle based AUV position, stdev etc. to
-    // troubleshoot trilateration
-    optional bool log_trilateration = 51 [default = false];
+    reserved 50, 51;
 
     optional int32 ellipse_num_points = 60 [default = 60];
 
