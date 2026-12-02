@@ -26,6 +26,7 @@ It needs netsim (`libnetsim-dev`), and read access to HydroMAN; see the `hydroma
 | `icex_tracker` | `lamss_icex_tracker`, with a UDP driver to netsim_udp per buoy and the hydrohole |
 | `icex_optimizer` | `lamss_icex_optimizer` for one `vehicle` |
 | `icex_sim` | `uSimICEXMotion` and an iNetSimManager per modem |
+| `icex_nav` | [`pICEXNav`](apps/pICEXNav.md) on the vehicle, with `hydroman_client` |
 | `acomms` (`tracker`) | pAcommsHandler, through the tracker |
 | `tracking_result` (acomms message) | `TrackingResult`, posted as `ICEX20_TRACKING_VEHICLE_POS_IN` on the vehicle |
 
@@ -36,6 +37,7 @@ It needs netsim (`libnetsim-dev`), and read access to HydroMAN; see the `hydroma
 | [`lamss_icex_tracker`](apps/lamss_icex_tracker.md) | Topside tracking range: relays acomms through the buoy modems, times the vehicle's transmissions, trilaterates it and sends `TrackingResult` |
 | [`lamss_icex_optimizer`](apps/lamss_icex_optimizer.md) | Chooses the transmit buoy and the receive layer from the virtual ocean's predicted performance |
 | `lamss_icex_trilateration` | The tracker's least-squares fix, its error and the 95 % error ellipse |
+| [`pICEXNav`](apps/pICEXNav.md) | The vehicle's side: the tracking range's fixes and the camp's drift into HydroMAN 3 |
 | [`uSimICEXMotion`](apps/uSimICEXMotion.md) | Simulated ice camp and buoys: drifts and rotates the camp, moves the buoys with it or on their own floes, and publishes their node reports |
 | `liblamss_icex_moos_gateway_plugin` | Gateway plugin: hydrophone receive depths (`ICEX_HYDROPHONE_RX_DEPTH_H<n>`) from transmit changes, and pAcommsHandler's configuration, queue and modem traffic for the Liaison ICEX tab. A platform loads it with its interprocess component's `gateway_plugins` |
 | `lamss.icex` protos | `TrackingResult` (the tracker's correction to the vehicle, DCCL ID 5128), `VehicleTransmitSelection` (5134), the transmit and receive selection messages, and `ICEXOptimizerData` |

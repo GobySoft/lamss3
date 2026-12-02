@@ -8,6 +8,7 @@
 lamss toolbox activate icex       # needs hydroman, mit, virtual_ocean, sonar, autonomy
 lm m sim icex20
 lm m test icex20                  # about 2 minutes
+lm m sim icex20 hydroman          # Macrura navigating with HydroMAN 3, corrected by the tracking range
 ```
 
 | Concept | Class | Notes |
@@ -48,8 +49,18 @@ Sea Dragon's main subsystem runs the camp and buoys (`icex_sim`), the tracker (`
 - **Map:** with goby3's map features (the `continuous` packages), the tracker draws on goby_liaison's map. The **ICEX ranges** layer has a circle per buoy for each fix, labelled with its one-way travel time and range, dashed when the range used `avg_sound_speed`; **ICEX fixes** has each fix and its 95 % error ellipse, labelled with the number of buoys and the error. Both clear at the start of the vehicle's next slot. Without map features it publishes the circles and ellipses for pMarineViewer instead.
 - **Hydrohole:** its modem was a 25 kHz one in 2020; here it is on the same 10 kHz network, and its ranges are left out (`omit_hydrohole`). The second, 25 kHz network and Macrura's listen modem are not simulated yet.
 
+## HydroMAN under the ice
+
+*This section written by Claude*
+
+`icex20 hydroman` gives Macrura ([`macrura_ice_hydroman`](../../../missions/platform/auv/macrura_ice/macrura_ice_hydroman.py), which replaces the mbat `hydroman` variant it would otherwise inherit) a `nav` subsystem with HydroMAN 3, as in ICEX20:
+
+- **Ice-tracking DVL:** the simulated DVL (`dvl_sim` with `ice_tracking`) looks up and measures Macrura's velocity relative to the ice, which drifts as the environment's `ice` says (0.015 m/s towards 186°); HydroMAN runs with `ice_tracking`.
+- **Tracking fixes:** [pICEXNav](../apps/pICEXNav.md) (`icex_nav`) turns each `TrackingResult` into `HYDROMAN_ICEX_TRACK_UPDATE`: the correction added to HydroMAN's solution at the transmit time. iHydroMAN_LAMSS passes it to HydroMAN, which logs it as `TRACK_UPDATE` and how far its solution was from it as `HYDROMAN_VS_TRACKER`.
+- **Camp drift:** pICEXNav also posts the camp's drift from the same message as `ICECAMP_DRIFT`, in the form HydroMAN 3's pHM_DVLProcessor reads; a pMOOSLink takes it into the `nav` subsystem. `TrackingResult` carries the drift to 0.01 m/s, so 0.015 m/s arrives as 0.01.
+
 ## Testing
 
 *This section written by Claude*
 
-[`icex20.yml`](../../../missions/cruise/icex20/test/icex20.yml) checks that the buoys report, that uSimModemRange's group velocities are between 1,400 and 1,480 m/s, that the tracker sends Macrura a `TrackingResult` from three or more buoys, and that the optimizer reports. `lamss_icex_mission_icex20` runs it, and `lamss_icex_mission_icex20_tracking` then checks that the median distance from those fixes to where Macrura reported itself is under 10 m (about 1 m in practice) and, with map features, that the tracker drew its ranges and fixes.
+[`icex20.yml`](../../../missions/cruise/icex20/test/icex20.yml) checks that the buoys report, that uSimModemRange's group velocities are between 1,400 and 1,480 m/s, that the tracker sends Macrura a `TrackingResult` from three or more buoys, and that the optimizer reports. `lamss_icex_mission_icex20` runs it, and `lamss_icex_mission_icex20_tracking` then checks that the median distance from those fixes to where Macrura reported itself is under 10 m (about 1 m in practice) and, with map features, that the tracker drew its ranges and fixes. `lamss_icex_mission_icex20_hydroman` runs the same test on `icex20 hydroman`, and `lamss_icex_mission_icex20_hydroman_nav` then checks from the `nav` subsystem's log that HydroMAN took at least three fixes, stayed within 10 m of them in the median (about 1 m in practice) and received the camp's drift.

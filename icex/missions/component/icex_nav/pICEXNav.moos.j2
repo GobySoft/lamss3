@@ -1,0 +1,7 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+ProcessConfig = pICEXNav
+{
+  common { verbosity: WARN }
+  modem_id: {{ platform.modem_id }}
+  nav_buffer_seconds: {{ component.icex_nav.nav_buffer_seconds }}
+}
