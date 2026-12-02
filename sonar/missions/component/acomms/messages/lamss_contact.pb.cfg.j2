@@ -1,0 +1,128 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later
+   LAMSS_CONTACT: pLamssTrackManager's CONTACT_REPORT (an absolute bearing track) with the vehicle's
+   NAV_*; received copies are posted as LAMSS_CONTACT_IN, CONTACT_REPORT_IN, a pMarineViewer
+   BEARING_LINE and a goby_liaison map ray (MAP_FEATURE, drawn by the gateway). -#}
+{% macro translator() %}
+  translator_entry {
+    protobuf_name: "lamss.sonar.LAMSS_CONTACT"
+    trigger {
+      type: TRIGGER_PUBLISH
+      moos_var: "CONTACT_REPORT"
+    }
+    create {
+      technique: TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS
+      moos_var: "CONTACT_REPORT"
+      algorithm {
+        name: "angle_0_360"
+        primary_field: 17
+      }
+    }
+    create {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "VEHICLE_NAME"
+      format: "%2%"
+      algorithm {
+        name: "to_lower"
+        primary_field: 2
+      }
+      algorithm {
+        name: "name2modem_id"
+        primary_field: 2
+      }
+    }
+    create {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "NAV_LONG"
+      format: "%5%"
+    }
+    create {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "NAV_LAT"
+      format: "%6%"
+    }
+    create {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "NAV_HEADING"
+      format: "%7%"
+      algorithm {
+        name: "angle_0_360"
+        primary_field: 7
+      }
+    }
+    create {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "NAV_SPEED"
+      format: "%8%"
+    }
+    create {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "NAV_DEPTH"
+      format: "%9%"
+    }
+    publish {
+      technique: TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT
+      moos_var: "LAMSS_CONTACT_IN"
+    }
+    publish {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "CONTACT_REPORT_IN"
+      format: "time=%1%,node=%2%,MessageType=%4%,nav_x=%103%,nav_y=%102%,nav_hdg=%7%,nav_spd=%8%,nav_dep=%9%,track=%12%,priority=%13%,template=%14%,ael_x=%15%,ael_y=%16%,bearing=%17%,bearing_error=%18%,rate=%19%,rate_error=%20%,snr=%21%"
+      algorithm {
+        name: "lat2utm_y"
+        output_virtual_field: 102
+        primary_field: 6
+        reference_field: 5
+      }
+      algorithm {
+        name: "lon2utm_x"
+        output_virtual_field: 103
+        primary_field: 5
+        reference_field: 6
+      }
+    }
+    publish {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "BEARING_LINE"
+      format: "vname=%104%,bearing=%17%,range=500,time_limit=180,vector_color=red,vector_width=2"
+      algorithm {
+        name: "modem_id2name"
+        output_virtual_field: 104
+        primary_field: 2
+      }
+      algorithm {
+        name: "to_lower"
+        output_virtual_field: 104
+        primary_field: 2
+      }
+    }
+    publish {
+      technique: TECHNIQUE_FORMAT
+      moos_var: "MAP_FEATURE"
+      format: "@PB[goby.middleware.protobuf.map.Feature] id: \"%105%_contact_%12%\" layer: \"Contacts\" entity: \"%105%\" duration: 180 style { stroke: \"rgb(255,150,150)\" stroke_width: 2 } part { ray { origin { lat: %6$.6f lon: %5$.6f } bearing: %17% length: 500 } }"
+      algorithm {
+        name: "modem_id2name"
+        output_virtual_field: 105
+        primary_field: 2
+      }
+      algorithm {
+        name: "to_lower"
+        output_virtual_field: 105
+        primary_field: 2
+      }
+    }
+    use_short_enum: true
+  }
+{%- endmacro %}
+{% macro queue() %}
+    message_entry {
+      protobuf_name: "lamss.sonar.LAMSS_CONTACT"
+      ack: false
+      max_queue: 2
+      newest_first: true
+      ttl: 180
+      value_base: 1.4
+      role { type: SOURCE_ID field: "node" }
+      role { type: DESTINATION_ID field: "_dest_id" }
+      role { type: TIMESTAMP field: "time" }
+    }
+{%- endmacro %}
