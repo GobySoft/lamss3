@@ -1,3 +1,6 @@
+// Copyright 2020-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #ifndef MOOSLIAISONLOAD20200303H
 #define MOOSLIAISONLOAD20200303H
 

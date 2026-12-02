@@ -1,3 +1,5 @@
+// Copyright 2020-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef LIAISONICEXACOMMS20200303H
 #define LIAISONICEXACOMMS20200303H
