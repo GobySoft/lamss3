@@ -105,4 +105,27 @@ def test_node_yml_must_use_sim_and_run(tmp_path, monkeypatch, capsys):
     write_tree(tmp_path, BASIC)
     (tmp_path / ".lamss" / "node.yml").write_text("warp: 4\n")
     status, _, err = run(tmp_path, monkeypatch, capsys, "show", "trial")
-    assert status != 0 and "give the settings under sim: and run:" in err
+    assert status != 0 and "the settings under sim: and run:" in err
+
+
+def test_node_yml_platform_is_the_default_platform_at_run_time(tmp_path, monkeypatch, capsys):
+    write_tree(tmp_path, BASIC)
+    (tmp_path / ".lamss" / "node.yml").write_text(
+        "platform: glider\nrun:\n  platform_settings:\n    speed: 0.9\n    subsystem.main.component.logging.level: TRACE\n")
+    status, out, _ = run(tmp_path, monkeypatch, capsys, "show", "trial", "--mode", "run")
+    glider = yaml.safe_load(out)["platform"]["glider"]
+    assert glider["speed"] == 0.9 and glider["subsystem"]["main"]["component"]["logging"]["level"] == "TRACE"
+    generated = []
+    monkeypatch.setattr("lamss.mission.render.generate",
+                        lambda mission, layout, platforms=(), subsystems=(): generated.append(list(platforms)))
+    assert run(tmp_path, monkeypatch, capsys, "generate", "trial", "--mode", "run")[0] == 0
+    assert run(tmp_path, monkeypatch, capsys, "generate", "trial", "--mode", "run", "--platform", "topside")[0] == 0
+    assert run(tmp_path, monkeypatch, capsys, "generate", "trial")[0] == 0
+    assert generated == [["glider"], ["topside"], []]
+
+
+def test_node_yml_platform_settings_need_a_platform(tmp_path, monkeypatch, capsys):
+    write_tree(tmp_path, BASIC)
+    (tmp_path / ".lamss" / "node.yml").write_text("run:\n  platform_settings: {speed: 0.9}\n")
+    status, _, err = run(tmp_path, monkeypatch, capsys, "show", "trial", "--mode", "run")
+    assert status != 0 and "platform_settings needs platform:" in err

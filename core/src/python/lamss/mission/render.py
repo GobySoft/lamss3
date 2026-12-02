@@ -514,5 +514,6 @@ def _write(path: Path, text: str) -> Path:
 def generate(mission: Mission, layout: Layout, platforms: Sequence[str] = (),
              subsystems: Sequence[str] = ()) -> list[Path]:
     if mission.mode == "run" and not platforms:
-        raise MissionError("run needs --platform: a machine runs one platform's subsystems")
+        raise MissionError("run needs --platform (or platform: in .lamss/node.yml): "
+                           "a machine runs one platform's subsystems")
     return Renderer(mission, layout, select(mission, platforms, subsystems)).write()

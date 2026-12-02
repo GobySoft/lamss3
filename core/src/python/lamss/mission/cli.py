@@ -168,6 +168,8 @@ def _layout(args: argparse.Namespace, mission: Mission, suffix: Optional[str] = 
 
 def _generate(args: argparse.Namespace, mode: str, suffix: Optional[str] = None,
               sets: Sequence[str] = ()) -> tuple[Mission, render.Layout]:
+    if mode == "run" and not args.platform:
+        args.platform = [p for p in [workspace.node_platform(workspace.find_root())] if p]
     mission = resolve(load_registry(), args.cruise, args.variant, mode, list(args.sets) + list(sets),
                       _node(mode))
     for note in mission.notes:
@@ -217,8 +219,8 @@ def cmd_sim(args: argparse.Namespace) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    if not args.platform:
-        raise MissionError("run needs --platform")
+    if not args.platform and not workspace.node_platform(workspace.find_root()):
+        raise MissionError("run needs --platform, or platform: in .lamss/node.yml")
     mission, layout = _generate(args, "run")
     return 0 if args.generate else launch(args, mission, layout)
 
