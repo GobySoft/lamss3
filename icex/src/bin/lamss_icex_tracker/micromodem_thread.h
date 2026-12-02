@@ -1,3 +1,6 @@
+// Copyright 2019-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 #include "goby/middleware/marshalling/protobuf.h"
