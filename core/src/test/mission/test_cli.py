@@ -71,3 +71,38 @@ def test_missions_compile_into_build(tmp_path, monkeypatch, capsys):
     assert run(tmp_path, monkeypatch, capsys, "list")[0] == 0
     assert not list(tmp_path.rglob("__pycache__"))
     assert list((tmp_path / "build" / "pycache").rglob("glider*.pyc"))
+
+
+NODE_YML = """
+run:
+  platform.glider.speed: 0.7
+  platform:
+    rover: {speed: 9}
+  warp: 4
+sim:
+  warp: 5
+"""
+
+
+def test_node_yml_sets_this_machines_values_under_set(tmp_path, monkeypatch, capsys):
+    write_tree(tmp_path, BASIC)
+    (tmp_path / ".lamss" / "node.yml").write_text(NODE_YML)
+    status, out, _ = run(tmp_path, monkeypatch, capsys, "show", "trial", "--mode", "run")
+    assert status == 0
+    shown = yaml.safe_load(out)
+    # rover is in no fleet here, so its setting is skipped
+    assert shown["platform"]["glider"]["speed"] == 0.7 and shown["cruise"]["warp"] == 4
+    status, out, _ = run(tmp_path, monkeypatch, capsys, "show", "trial")
+    assert yaml.safe_load(out)["cruise"]["warp"] == 5
+    status, out, _ = run(tmp_path, monkeypatch, capsys, "show", "trial", "--mode", "run",
+                         "--set", "warp=6", "--explain", "warp")
+    assert status == 0
+    assert [l.split()[0] for l in out.splitlines()[1:]][-2:] == ["node", "set"]
+    assert "<- wins" in out.splitlines()[-1]
+
+
+def test_node_yml_must_use_sim_and_run(tmp_path, monkeypatch, capsys):
+    write_tree(tmp_path, BASIC)
+    (tmp_path / ".lamss" / "node.yml").write_text("warp: 4\n")
+    status, _, err = run(tmp_path, monkeypatch, capsys, "show", "trial")
+    assert status != 0 and "give the settings under sim: and run:" in err

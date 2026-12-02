@@ -25,6 +25,10 @@ def load_registry() -> Registry:
     return Registry(workspace.toolboxes(workspace.find_root())).load()
 
 
+def _node(mode: str) -> dict:
+    return workspace.node_settings(workspace.find_root(), mode)
+
+
 def _yaml(data: Any) -> str:
     return yaml.safe_dump(data, sort_keys=False, default_flow_style=False, allow_unicode=True)
 
@@ -37,7 +41,7 @@ def _mission_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _resolve(args: argparse.Namespace, mode: str) -> Mission:
-    mission = resolve(load_registry(), args.cruise, args.variant, mode, args.sets)
+    mission = resolve(load_registry(), args.cruise, args.variant, mode, args.sets, _node(mode))
     for note in mission.notes:
         style.print_note(note)
     return mission
@@ -105,7 +109,7 @@ def cmd_list(args: argparse.Namespace) -> int:
     registry = load_registry()
     cruises = registry.cruises()
     if args.cruise:
-        mission = resolve(registry, args.cruise, None, "sim")
+        mission = resolve(registry, args.cruise, None, "sim", node=_node("sim"))
         for note in mission.notes:
             style.print_note(note)
         print(style.heading(mission.name)
@@ -125,7 +129,7 @@ def cmd_list(args: argparse.Namespace) -> int:
     width = max(len(n) for n in cruises)
     for name, cls in sorted(cruises.items()):
         try:
-            variants = ", ".join(_applicable_variants(registry, resolve(registry, name, None, "sim")))
+            variants = ", ".join(_applicable_variants(registry, resolve(registry, name, None, "sim", node=_node("sim"))))
         except MissionError as e:
             variants = f"(cannot resolve: {e})"
         print(f"{style.heading(f'{name:<{width}}')}  "
@@ -140,7 +144,7 @@ def _applicable_variants(registry: Registry, mission: Mission) -> list[str]:
         if not any(issubclass(u, variant_target(c)) for c in classes for u in used):
             continue
         try:
-            resolve(registry, mission.name, name, mission.mode)
+            resolve(registry, mission.name, name, mission.mode, node=_node(mission.mode))
         except MissionError:
             continue
         names.append(name)
@@ -164,7 +168,8 @@ def _layout(args: argparse.Namespace, mission: Mission, suffix: Optional[str] = 
 
 def _generate(args: argparse.Namespace, mode: str, suffix: Optional[str] = None,
               sets: Sequence[str] = ()) -> tuple[Mission, render.Layout]:
-    mission = resolve(load_registry(), args.cruise, args.variant, mode, list(args.sets) + list(sets))
+    mission = resolve(load_registry(), args.cruise, args.variant, mode, list(args.sets) + list(sets),
+                      _node(mode))
     for note in mission.notes:
         style.print_note(note)
     layout = _layout(args, mission, suffix)
@@ -284,7 +289,7 @@ def cmd_tail(args: argparse.Namespace) -> int:
 def cmd_test(args: argparse.Namespace) -> int:
     sets = list(args.sets)
     given = {s.split("=", 1)[0].strip().removeprefix("cruise.") for s in sets}
-    probe = resolve(load_registry(), args.cruise, args.variant, "sim", sets)
+    probe = resolve(load_registry(), args.cruise, args.variant, "sim", sets, _node("sim"))
     # every range moves to free ports, so tests never meet other missions on this machine
     for port_range, count in missiontest.ports_needed(probe).items():
         key = "port_base" if port_range is None else f"port_ranges.{port_range}"
@@ -313,7 +318,7 @@ def cmd_visualize(args: argparse.Namespace) -> int:
     baseline = None
     if mission.variant:
         try:
-            baseline = resolve(mission.registry, args.cruise, None, args.mode, args.sets)
+            baseline = resolve(mission.registry, args.cruise, None, args.mode, args.sets, _node(args.mode))
         except MissionError:
             pass
     text = graph.to_dot(mission, args.platform, args.subsystem, args.depth, args.params, args.explain,

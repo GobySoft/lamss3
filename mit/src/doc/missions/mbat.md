@@ -42,6 +42,8 @@ lm m run mbat --platform macrura \
   --set platform.macrura.subsystem.main.component.frontseat.huxley_address=<vehicle computer>
 ```
 
+On a vehicle's own computer, put that setting in `.lamss/node.yml` under `run:` instead ([This machine's settings](../../../../docs/missions/parameters.md#this-machines-settings)), and `lm m run mbat --platform macrura` needs nothing more.
+
 - **acomms**: each platform's WHOI Micro-Modem (`micromodem`): resolution's on `/dev/ttyUSB0`, with the modem's GPS clock, macrura's on `/dev/ttyUSB3` and unicorn's on `/dev/tty.modem`, the ports of the old configurations. `--set platform.<name>.subsystem.main.component.acomms.serial_port=...` changes one.
 - **frontseat**: iFrontSeat_bluefin connects to the Huxley server at the address you give, port 29500.
 - **sonar**: iDurip records the array ([`durip`](../../../../sonar/src/doc/missions/components.md#durip)).

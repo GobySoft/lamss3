@@ -6,9 +6,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+
+import yaml
 
 from .errors import MissionError
+from .params import flatten
 from .registry import Toolbox
 
 
@@ -36,6 +39,24 @@ def active_toolboxes(root: Path) -> list[str]:
             if line and not line.startswith("#") and line not in names:
                 names.append(line)
     return names
+
+
+def node_settings(root: Path, mode: str) -> dict[str, Any]:
+    """This machine's settings for `mode` from `.lamss/node.yml`: the keys `--set` takes, under
+    `sim:` and `run:`, either dotted or nested."""
+    path = root / ".lamss" / "node.yml"
+    if not path.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError as e:
+        raise MissionError(f"{path}: {e}") from None
+    if not isinstance(data, dict) or set(data) - {"sim", "run"}:
+        raise MissionError(f"{path}: give the settings under sim: and run:")
+    section = data.get(mode) or {}
+    if not isinstance(section, dict):
+        raise MissionError(f"{path}: {mode}: must be a mapping of keys to values")
+    return dict(flatten(section, dotted=True))
 
 
 def toolboxes(root: Path) -> list[Toolbox]:

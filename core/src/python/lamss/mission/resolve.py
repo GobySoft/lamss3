@@ -554,10 +554,24 @@ def _allocate_ports(mission: Mission) -> None:
 
 
 def resolve(registry: Registry, cruise: str, variant: Optional[str] = None, mode: str = "sim",
-            sets: Iterable[str | tuple[str, Any]] = ()) -> Mission:
-    """The resolved mission for `cruise` with `variant` applied and `sets` (key=value) on top."""
+            sets: Iterable[str | tuple[str, Any]] = (), node: Optional[dict[str, Any]] = None) -> Mission:
+    """The resolved mission for `cruise` with `variant` applied, this machine's `node` settings
+    (dotted keys, from `.lamss/node.yml`) and then `sets` (key=value) on top."""
     resolver = _Resolver(registry, mode, variant)
     mission = resolver.resolve(cruise)
+    platforms = {p.name: p for p in mission.platforms}
+    for key, value in (node or {}).items():
+        parts = key.split(".")
+        # one machine's file may name platforms of other cruises, and subsystems of the other mode
+        if parts[0] == "platform" and len(parts) > 1 and (
+                parts[1] not in platforms
+                or resolver.left_out_by_mode(type(platforms[parts[1]]), ".".join(parts[2:]))):
+            continue
+        if parts[0] == "environment" and mission.environment is None:
+            continue
+        where, param = mission.route(key)
+        mission.params[where].add("node", f".lamss/node.yml {key}", {param: value}, dotted=True,
+                                  strict=True)
     overrides: dict[str, Any] = {}
     for s in sets:
         key, value = parse_set(s) if isinstance(s, str) else s
