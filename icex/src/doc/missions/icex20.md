@@ -71,6 +71,27 @@ The 2020 cruise used `BHV_OpRegion_ICEX`, a copy of MOOS-IvP's `BHV_OpRegion` th
 - **Tracking fixes:** [pICEXNav](../apps/pICEXNav.md) (`icex_nav`) turns each `TrackingResult` into `HYDROMAN_ICEX_TRACK_UPDATE`: the correction added to HydroMAN's solution at the transmit time. iHydroMAN_LAMSS passes it to HydroMAN, which logs it as `TRACK_UPDATE` and how far its solution was from it as `HYDROMAN_VS_TRACKER`.
 - **Camp drift:** pICEXNav also posts the camp's drift from the same message as `ICECAMP_DRIFT`, in the form HydroMAN 3's pHM_DVLProcessor reads; a pMOOSLink takes it into the `nav` subsystem. `TrackingResult` carries the drift to 0.01 m/s, so 0.015 m/s arrives as 0.01.
 
+## Acceptance
+*This section written by Claude*
+
+M3's acceptance run puts Macrura under the ice in `icex20 hydroman` for eight minutes, with the ice drifting at 0.1 m/s, and runs it twice:
+
+| | Corrected | Uncorrected |
+|---|---|---|
+| Test | `lamss_icex_mission_icex20_acceptance` | `lamss_icex_mission_icex20_acceptance_uncorrected` |
+| HydroMAN gets | the tracking range's fixes and the camp's drift | neither (`icex_nav.hydroman=false`) |
+| HydroMAN's error, under the ice | median 1–2 m, at most 9–15 m | the ice's drift: about 50 m at the end |
+
+In both, [`acceptance.yml`](../../test/mission_icex20/acceptance.yml) switches the optimizer to automatic mode, as the operator would from Liaison, and expects it to move the transmitter off `h1` as Macrura goes round its loiter (to `h2` and then `h4`, after two to three minutes), and Macrura not to come above 5 m. `lamss_icex_mission_icex20_acceptance_nav` (`check_acceptance.py`) then compares HydroMAN's solution (`HYDROMAN_NAV_DATA`) with where Macrura was (the frontseat simulator's `TRUE_X`/`TRUE_Y`) while deeper than 5 m: with the corrections the error must stay under 25 m once the first fix has arrived, and without them it must end over 30 m. The tracker's fixes are within about 7 m of the truth.
+
+HydroMAN rates its own position (about 2.5 m) far better than a fix's (6 to 11 m), so it takes only about a seventh of each fix. After some turns its solution runs about 0.1 m/s off the DVL's velocity, which is itself within 0.02 m/s of the truth; with a fix every 30 s that error grows to about 15 m before the fixes hold it (it would settle near 18 m), hence the 25 m bound. Whether HydroMAN should weight the fixes more, or why its velocity leaves the DVL's, is HydroMAN's tuning, not the tracker's.
+
+The ice drifts much faster than ICEX20's 0.015 m/s so that the uncorrected error shows within a run of a few minutes.
+
+```sh
+ctest --test-dir build -R icex20_acceptance   # about 20 minutes
+```
+
 ## Testing
 
 *This section written by Claude*

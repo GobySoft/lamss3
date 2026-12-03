@@ -1,0 +1,46 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# M3's acceptance run on `icex20 hydroman`: macrura under the ice for eight minutes, navigating with
+# HydroMAN, while the camp's optimizer picks the transmitting buoy. check_acceptance.py then compares
+# HydroMAN's solution with where macrura was.
+test:
+  name: icex20 acceptance
+  default_timeout: 10
+  require_app:
+    - { endpoint: sea_dragon_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway, lamss_icex_tracker, lamss_icex_optimizer], require_ok: true, timeout: 30 }
+    - { endpoint: macrura_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+    - { endpoint: macrura_nav, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+  run:
+    - name: macrura dives under the ice
+      expect:
+        - endpoint: macrura_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "macrura"'
+          condition: [{ field: depth, op: GT, value: 10 }]
+          timeout: 240
+    # the operator's command, as from Liaison; at the loiter the optimizer first keeps h1, then moves
+    # off it after two to three minutes as macrura goes round
+    - name: macrura stays under the ice while the optimizer, in automatic mode, moves the transmitter off h1
+      publish:
+        - endpoint: sea_dragon_main
+          group: icex_selection_request
+          type: PROTOBUF/lamss.icex.TransmitSelection
+          value: 'mode: TRANSMIT_SELECTION_AUTOMATIC'
+          delay: 1
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^icex_selection_request$'
+          type: lamss.icex.TransmitSelection
+          condition: [{ field: mode, op: EQ, value: TRANSMIT_SELECTION_AUTOMATIC },
+                      { field: beacon, op: NE, value: TRANSMIT_H1 }]
+          timeout: 480
+        # count 0 holds the run for its whole timeout
+        - endpoint: macrura_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "macrura"'
+          condition: [{ field: depth, op: LT, value: 5 }]
+          count: 0
+          timeout: 480

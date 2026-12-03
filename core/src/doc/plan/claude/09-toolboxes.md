@@ -173,7 +173,7 @@ flowchart LR
 
 **Order of work**: (1) skeleton, protos and DCCL IDs, `uSimICEXMotion`; (2) gateway plugins and `uSimModemRange`; (3) buoy multiplexer, optimizer, tracker; (4) Beaufort environment, `icex20` cruise, camp, buoys and netsim extensions (a second `netsim_udp` at 25 kHz, buoy GPS); (5) vehicle side; (6) the HydroMAN bridge; (7) the Liaison tab; (8) an acceptance simulation. The `arctic` cruise is not ported (IRIS modem is dropped); it goes to attic.
 
-**Status** (2026-12-02): steps 1–4 are done. The `icex20` simulation tracks Macrura from the four buoys to about 1 m; the hydrohole's 25 kHz network and the vehicle's listen modem are not simulated yet.
+**Status** (2026-12-03): steps 1–8 are done except step 5's 25 kHz part (the hydrohole's network, the vehicle's listen modem and the transmit-selection swap), deferred by the owner. The `icex20` simulation tracks Macrura from the four buoys to about 1 m, Macrura follows the camp, and in the acceptance run HydroMAN corrected by the tracking range stays within 15 m of the truth (median 1–2 m) under drifting ice, against about 50 m uncorrected, while the optimizer, in automatic mode, moves the transmitter between buoys ([icex20](../../../../icex/src/doc/missions/icex20.md#acceptance)).
 
 **Risks**: nobody has run ICEX code since 2021; HydroMAN 3 has no camp-drift input; `TrackingResult`'s frame budget; the HYCOM files cover only 1–3 March 2020.
 
