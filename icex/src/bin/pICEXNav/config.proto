@@ -38,7 +38,8 @@ message ICEXNavConfig
             [(goby.field).description =
                  "MAC cycle while transmitting on the 25 kHz (listen) modem"];
     }
-    optional TransmitSwap transmit_swap = 5
-        [(goby.field).description =
-             "Swap pAcommsHandler's 10 and 25 kHz modems on a VehicleTransmitSelection; without, those are ignored"];
+    optional TransmitSwap transmit_swap = 5 [
+        (goby.field).description =
+            "Swap pAcommsHandler's 10 and 25 kHz modems on a VehicleTransmitSelection; without, those are ignored"
+    ];
 }
