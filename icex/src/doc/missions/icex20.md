@@ -16,7 +16,7 @@ lm m sim icex20 hydroman          # Macrura navigating with HydroMAN 3, correcte
 | Cruise | [`icex20`](../../../missions/cruise/icex20/icex20.py) | datum 71.17911 N, 142.40474 W (the camp's on 2020-03-10, from its pAcommsHandler configuration); op box ±5 km; 15 s slots, Macrura then the camp; `icex.buoys` and `icex.hydrohole`, the 2020 simulation's buoy positions and depths; `acomms.network`, the modems the tracker drives |
 | Fleet | [`icex_camp`](../../../missions/fleet/icex_camp/icex_camp.py) | `sea_dragon`, `macrura` (topside `sea_dragon`) |
 | Platform | [`sea_dragon`](../../../missions/platform/topside/sea_dragon/sea_dragon.py) | the camp: modem 1, and the whole tracking range in simulation (below) |
-| Platform | [`macrura_ice`](../../../missions/platform/auv/macrura_ice/macrura_ice.py), named `macrura` | `mit`'s Macrura with `netsim` acomms, without the towed array, with [pICEXNav](../apps/pICEXNav.md) and pLamssMissionManager's `follow_camp` (below), and its altitude up to the ice: the frontseat simulator's `ice.track` and `auv_behaviors`' `inverted_dvl` keep it at least 6 m below 2 m of rough ice |
+| Platform | [`macrura_ice`](../../../missions/platform/auv/macrura_ice/macrura_ice.py), named `macrura` | `mit`'s Macrura with `netsim` acomms, without the towed array, with [pICEXNav](../apps/pICEXNav.md) following the camp (below), and its altitude up to the ice: the frontseat simulator's `ice.track` and `auv_behaviors`' `inverted_dvl` keep it at least 6 m below 2 m of rough ice |
 | Environment | [`beaufort_sea`](../../../missions/environment/arctic/beaufort_sea/beaufort_sea.py) | ETOPO1 bathymetry (`arctic/beaufort_sea/etopo1/etopo1_bedrock.nc`; 2,700 m at the camp) and the ICEX ITP EEOF set of March 2013 (`arctic/beaufort_sea/eeof/eeof_itp_Mar2013.nc`) from the `lamss-virtual-ocean` bucket; the topside gets `bathymetry` and `svp_ocean_model` for the acoustic network |
 
 ## The tracking range
@@ -53,10 +53,10 @@ Sea Dragon's main subsystem runs the camp and buoys (`icex_sim`), the tracker (`
 
 *This section written by Claude*
 
-The op box (±5 km) is about the camp, which drifts. As in 2020, Macrura's pLamssMissionManager moves its op region, abort point and deploy patterns with the camp (`follow_camp`, its `dynamic_opregion`):
+The op box (±5 km) is about the camp, which drifts. As in 2020, Macrura moves its op region, abort point and deploy patterns with the camp. The camp is icex's: autonomy's pLamssMissionManager only follows a generic moving point (`follow_reference`, its `dynamic_opregion`):
 
-- [pICEXNav](../apps/pICEXNav.md) posts the hydrohole's position from each `TrackingResult` for Macrura as `CAMP_FIX`.
-- pLamssMissionManager estimates the camp's drift from the last ten fixes and, every `follow_camp.period` (600 s), posts the op box shifted by the camp's movement since its first fix as `OPREGION_UPDATE`, which pHelmIvP's `BHV_OpRegion` takes as `updates`. The abort and homing point is the camp plus the abort offset (50, 50 m).
+- [pICEXNav](../apps/pICEXNav.md) posts the hydrohole's position and the camp's drift (the tracker's `hydrohole_drift`) from each `TrackingResult` for Macrura as `OPERATION_REFERENCE`.
+- pLamssMissionManager carries the camp forward by that drift and, every `follow_reference.period` (600 s), posts the op box shifted by the camp's movement since its first fix as `OPREGION_UPDATE`, which pHelmIvP's `BHV_OpRegion` takes as `updates`. The abort and homing point is the camp plus the abort offset (50, 50 m).
 - A fix that also corrected Macrura's position counts as a GPS fix, so Macrura under the ice does not abort for want of GPS while the tracking range reaches it.
 
 The 2020 cruise used `BHV_OpRegion_ICEX`, a copy of MOOS-IvP's `BHV_OpRegion` that replaced the polygon on each update rather than adding to it; MOOS-IvP's own behaviour now does the same, so it is not ported.

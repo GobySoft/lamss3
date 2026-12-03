@@ -167,7 +167,7 @@ flowchart LR
 - The tracker's trilateration is rewritten in C++ (no Boost.Python, no OpenCV), checked against the ICEX20 topside logs.
 - `TrackingResult` takes a two-byte DCCL ID (5128) and still fits the 64-byte Micro-Modem frame.
 - Ice drift reaches HydroMAN 3 through a bridge, as needed, not an interface change.
-- The 2020 ICEX handlers of `pLamssMissionManager` (camp tracking, moving op region and abort point, 10/25 kHz swap) come back as a separate icex app, not inside `autonomy`.
+- The 2020 ICEX handlers of `pLamssMissionManager` (camp tracking, moving op region and abort point, 10/25 kHz swap) come back as a separate icex app, not inside `autonomy`. Camp following (2026-12-03, by the owner) lives in `pICEXNav`, which posts the camp and its drift as a generic `OPERATION_REFERENCE`; `pLamssMissionManager` only moves its op region, abort point and deploy patterns with that point.
 - `pNMEASender`, `uSimHydroholeNav`, `iICEXTracker`, `uSimICEXTracker` and the ICEX16 protos come over only if needed; the MATLAB `icex_eeof_lib` goes to attic unless used.
 - The Liaison plugin needs `libgoby3-gui-dev` (Wt 4; 127 errors from the Wt 3 API), so it is built only when `gui` is active.
 
