@@ -38,8 +38,7 @@ bool HydroMAN_LAMSS::OnNewMail(MOOSMSG_LIST& NewMail)
         {
             double& origin = key == "LAT_ORIGIN" ? m_lat_origin : m_lon_origin;
             const double value = msg.GetDouble();
-            // HydroMAN starts on the mission's origin, and pHM_SensorFusion aborts on a datum
-            // update that arrives before its EKF is initialised, so only a change is sent
+            // pHM_SensorFusion aborts on a datum update before its EKF is initialised
             if (!std::isnan(value) && std::abs(value - origin) > 1e-6)
             {
                 origin = value;
