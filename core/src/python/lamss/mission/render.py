@@ -28,7 +28,7 @@ import jinja2
 import yaml
 
 from .. import style
-from .concept import Component, Platform, Process, Subsystem
+from .concept import Component, Platform, Plug, Process, Subsystem
 from .errors import MissionError
 from .oceandata import ocean_data_filter
 from .resolve import Mission
@@ -350,9 +350,14 @@ class Renderer:
         programs: list[tuple[Component, Process, int]] = []
         for index, component in enumerate(subsystem.components):
             processes = component.active_processes()
-            for name in component.active_plugs():
-                target = _output_name(name)
-                text = self.render_template(name, context, component)
+            for plug in component.active_plugs():
+                if isinstance(plug, Plug):
+                    name, target = plug.template, plug.output
+                    values = {"name": plug.name, **plug.values}
+                    text = self.render_template(name, {**context, "plug": values}, component)
+                else:
+                    name, target = plug, _output_name(plug)
+                    text = self.render_template(name, context, component)
                 kind = Path(target).suffix.lstrip(".")
                 if kind in assembled:
                     assembled[kind].append(text)

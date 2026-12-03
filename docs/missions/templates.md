@@ -162,6 +162,24 @@ class App(Component):
 
 Here `last.moos` holds `moosdb.moos.j2` (the community's `ServerHost`, `ServerPort` and origin, from `Moos`, listed first) followed by `app.moos.j2`, and `shore__main.bhv` holds `app.bhv.j2`. A subsystem without plugs of a type has no such file. A process that is given rather than inferred names the files through the context, e.g. `Process("pHelmIvP", "pHelmIvP {{ files.moos }}")`.
 
+### One template, several programs
+
+*This section written by Claude*
+
+To run a program more than once from one template, `active_plugs()` returns a `Plug(template, name, values)` beside the plain names. It renders `template` as the program `name`: to `name` plus the template's type (`netsim_udp_25khz.pb.cfg` from `netsim_udp.pb.cfg.j2`), or, for a `.moos` plug, into `last.moos` like any other, and its process is `name`, started with that file and `name` as its alias. The template sees `plug.name` and the entries of `values` as `plug.<key>`, and `plug` is undefined when it renders as itself:
+
+```python
+def active_plugs(self):
+    return self.plugs + [Plug("netsim_udp.pb.cfg.j2", f"netsim_udp_{n}", {"network": n})
+                         for n in self.params["networks"]]
+```
+
+```jinja
+ProcessConfig = {{ plug.name if plug is defined else "iNetSimManager" }}
+```
+
+virtual_ocean's `net_sim` runs a netsim_udp for each further network this way, and its `netsim` acomms an iNetSimManager for each listen modem.
+
 ## Ports
 
 A component lists the names of the TCP or UDP ports it needs (`ports = ["moosdb"]`), or maps names to a named range (`ports = {"liaison": "http"}`), and templates find the numbers in `subsystem.ports.<name>`. Ports are allocated when the cruise is resolved:
