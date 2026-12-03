@@ -13,10 +13,10 @@ lm m sim icex20 hydroman          # Macrura navigating with HydroMAN 3, correcte
 
 | Concept | Class | Notes |
 |---|---|---|
-| Cruise | [`icex20`](../../../missions/cruise/icex20/icex20.py) | datum 71.17911 N, 142.40474 W (the camp's on 2020-03-10, from its pAcommsHandler configuration); op box ±5 km; 15 s slots, Macrura then the camp; `icex.buoys` and `icex.hydrohole`, the 2020 simulation's buoy positions and depths; `acomms.network`, the modems the tracker drives |
+| Cruise | [`icex20`](../../../missions/cruise/icex20/icex20.py) | datum 71.17911 N, 142.40474 W (the camp's on 2020-03-10, from its pAcommsHandler configuration); op box ±5 km; 15 s slots, the camp then Macrura (`icex.slots_25khz` when Macrura transmits at 25 kHz); `icex.buoys` and `icex.hydrohole`, the 2020 simulation's buoy positions and depths; `acomms.network`, the modems the tracker drives |
 | Fleet | [`icex_camp`](../../../missions/fleet/icex_camp/icex_camp.py) | `sea_dragon`, `macrura` (topside `sea_dragon`) |
-| Platform | [`sea_dragon`](../../../missions/platform/topside/sea_dragon/sea_dragon.py) | the camp: modem 1, and the whole tracking range in simulation (below) |
-| Platform | [`macrura_ice`](../../../missions/platform/auv/macrura_ice/macrura_ice.py), named `macrura` | `mit`'s Macrura with `netsim` acomms, without the towed array, with [pICEXNav](../apps/pICEXNav.md) following the camp (below), and its altitude up to the ice: the frontseat simulator's `ice.track` and `auv_behaviors`' `inverted_dvl` keep it at least 6 m below 2 m of rough ice |
+| Platform | [`sea_dragon`](../../../missions/platform/topside/sea_dragon/sea_dragon.py) | the camp: modem 1, and the whole tracking range in simulation, with a second, 25 kHz acoustic network (below) |
+| Platform | [`macrura_ice`](../../../missions/platform/auv/macrura_ice/macrura_ice.py), named `macrura` | `mit`'s Macrura with `netsim` acomms, without the towed array, with [pICEXNav](../apps/pICEXNav.md) following the camp and swapping its modems (below), a 25 kHz listen modem (14), and its altitude up to the ice: the frontseat simulator's `ice.track` and `auv_behaviors`' `inverted_dvl` keep it at least 6 m below 2 m of rough ice |
 | Environment | [`beaufort_sea`](../../../missions/environment/arctic/beaufort_sea/beaufort_sea.py) | ETOPO1 bathymetry (`arctic/beaufort_sea/etopo1/etopo1_bedrock.nc`; 2,700 m at the camp) and the ICEX ITP EEOF set of March 2013 (`arctic/beaufort_sea/eeof/eeof_itp_Mar2013.nc`) from the `lamss-virtual-ocean` bucket; the topside gets `bathymetry` and `svp_ocean_model` for the acoustic network |
 
 ## The tracking range
@@ -26,8 +26,10 @@ lm m sim icex20 hydroman          # Macrura navigating with HydroMAN 3, correcte
 ```mermaid
 flowchart LR
   pa[pAcommsHandler<br/>sea_dragon] -- UDP --> tr[lamss_icex_tracker]
-  tr -- UDP drivers<br/>h1..h4, hydrohole --> ns[netsim_udp]
-  ns <--> mac[macrura<br/>pAcommsHandler]
+  tr -- UDP drivers<br/>h1..h4 --> ns[netsim_udp]
+  tr -- UDP driver<br/>hydrohole --> ns25[netsim_udp_25khz]
+  ns <-- 10 kHz --> mac[macrura<br/>pAcommsHandler]
+  ns25 <-- 25 kHz --> mac
   sim[uSimICEXMotion] -- buoy and camp<br/>NODE_REPORTs --> tr
   sim --> nm[iNetSimManager x5] --> man[netsim_manager]
   rng[uSimModemRange] -- group velocities<br/>pMOOSLink --> tr
@@ -36,6 +38,7 @@ flowchart LR
   tr -- ranges and fixes --> map[goby_liaison map]
   subgraph net_sim [sea_dragon net_sim]
     ns
+    ns25
     man
     rng
     net
@@ -47,7 +50,20 @@ Sea Dragon's main subsystem runs the camp and buoys (`icex_sim`), the tracker (`
 - **Buoys:** uSimICEXMotion moves the four buoys with the camp, which drifts at 0.015 m/s towards 186°, and posts each one's position on `NODE_REPORT` as their GPS did, and on `NODE_REPORT_HYDROPHONE_<n>` for its iNetSimManager. The tracker reports the hydrohole's.
 - **Ranges:** each travel time times uSimModemRange's group velocity for that path (about 1,435 m/s here), or `avg_sound_speed` (1,430 m/s, as in 2020) without one.
 - **Map:** with goby3's map features (the `continuous` packages), the tracker draws on goby_liaison's map. The **ICEX ranges** layer has a circle per buoy for each fix, labelled with its one-way travel time and range, dashed when the range used `avg_sound_speed`; **ICEX fixes** has each fix and its 95 % error ellipse, labelled with the number of buoys and the error. Both clear at the start of the vehicle's next slot. Without map features it publishes the circles and ellipses for pMarineViewer instead.
-- **Hydrohole:** its modem was a 25 kHz one in 2020; here it is on the same 10 kHz network, and its ranges are left out (`omit_hydrohole`). The second, 25 kHz network and Macrura's listen modem are not simulated yet.
+- **Hydrohole:** its modem is a 25 kHz one, as in 2020, on a network of its own (below). It hears Macrura only when Macrura transmits on its 25 kHz modem, so its ranges are kept (`omit_hydrohole` false): they cannot mix with the buoys' 10 kHz ones.
+
+## Transmitting at 25 kHz
+
+*This section written by Claude*
+
+In 2020 the camp could move Macrura's transmissions from its 10 kHz modem, which the buoys hear, to its 25 kHz one, which only the hydrohole's modem hears, and back. `icex20` simulates both bands:
+
+- **Two networks:** Sea Dragon's `net_sim` has a second network, `25khz` (`networks`), relayed by `netsim_udp_25khz`. The hydrohole's modem is on it (its `acomms.network` entry's `netsim_network`), as is Macrura's listen modem, ID 14 (its modem ID plus 10, as in 2020), which the `netsim` acomms' `listen` adds as a UDP listen driver of Macrura's pAcommsHandler. The 25 kHz modem also takes packets for ID 4, Macrura's own, which it uses once it is the primary. Both networks share netsim_manager and uSimModemNetwork's 10 kHz propagation; only who hears whom differs.
+- **The selection:** the operator sends `lamss.icex.VehicleTransmitSelection` (DCCL 5134) from Liaison's Commander on the camp, to the vehicle's modem ID (`dest`), with `TRANSMIT_25KHZ` or `TRANSMIT_10KHZ`. It goes over acomms with an ack, like `LAMSS_DEPLOY`, and arrives on Macrura as `ICEX_VEHICLE_TRANSMIT_SELECTION_IN`.
+- **The swap:** [pICEXNav](../apps/pICEXNav.md) (`transmit_swap`) posts `ACOMMS_DRIVER_RESET`, on which pAcommsHandler (`swap_on_reset`: `MOVE_LISTEN_DRIVER_TO_PRIMARY`) makes the 25 kHz driver its primary, with modem ID 4, and the 10 kHz one its listen driver, with ID 14. It posts the cycle for the new modem as `ACOMMS_MAC_CYCLE_UPDATE`: the cruise's `acomms.slots` at 10 kHz, and `icex.slots_25khz` at 25 kHz, in which Macrura's slot is addressed to the hydrohole (16) instead of the camp (1). The 10 kHz driver keeps listening, so the camp's slots still reach Macrura and the camp can move it back.
+- **The tracker at 25 kHz:** only the hydrohole hears Macrura, so there are no fixes, but the tracker still sends Macrura a `TrackingResult` with the camp's position and no correction, which keeps the op region following the camp. `LAMSS_STATUS` is broadcast, so the hydrohole's modem passes it to the camp in Macrura's 25 kHz slots.
+
+The tracker's own `TransmitSelection`, which it confirms as `TransmitChangeNotification` at startup and on each change, is the buoys' choice of transmitting buoy and receive depths, and is unrelated to this. 2020's pViewMessage could also send view messages to the hydrohole while Macrura was at 25 kHz; `icex20` sends none over acomms, so that switch is not ported.
 
 ## Following the camp
 
@@ -96,4 +112,4 @@ ctest --test-dir build -R icex20_acceptance   # about 20 minutes
 
 *This section written by Claude*
 
-[`icex20.yml`](../../../missions/cruise/icex20/test/icex20.yml) checks that the buoys report, that uSimModemRange's group velocities are between 1,400 and 1,480 m/s, that the tracker sends Macrura a `TrackingResult` from three or more buoys, and that the optimizer reports. `lamss_icex_mission_icex20` runs it, and `lamss_icex_mission_icex20_tracking` then checks that the median distance from those fixes to where Macrura reported itself is under 10 m (about 1 m in practice) and, with map features, that the tracker drew its ranges and fixes. `lamss_icex_mission_icex20_camp` runs it with the ice drifting at 0.5 m/s and the op region posted every 30 s, and `lamss_icex_mission_icex20_camp_following` then checks from Macrura's main log that the last op region is the op box moved by the camp's movement (over 10 m), and the homing point the camp plus the abort offset, to within 3 m, and that Macrura's altitude below 5 m is to the ice (its depth less its altitude 2.5–3.5 m in the median: 2 m of ice and 1 m of roughness). `lamss_icex_mission_icex20_hydroman` runs the same test on `icex20 hydroman`, and `lamss_icex_mission_icex20_hydroman_nav` then checks from the `nav` subsystem's log that HydroMAN took at least three fixes, stayed within 10 m of them in the median (about 1 m in practice) and received the camp's drift.
+[`icex20.yml`](../../../missions/cruise/icex20/test/icex20.yml) checks that the buoys report, that uSimModemRange's group velocities are between 1,400 and 1,480 m/s, that the tracker sends Macrura a `TrackingResult` from three or more buoys, and that the optimizer reports. `lamss_icex_mission_icex20` runs it, and `lamss_icex_mission_icex20_tracking` then checks that the median distance from those fixes to where Macrura reported itself is under 10 m (about 1 m in practice) and, with map features, that the tracker drew its ranges and fixes. `lamss_icex_mission_icex20_camp` runs it with the ice drifting at 0.5 m/s and the op region posted every 30 s, and `lamss_icex_mission_icex20_camp_following` then checks from Macrura's main log that the last op region is the op box moved by the camp's movement (over 10 m), and the homing point the camp plus the abort offset, to within 3 m, and that Macrura's altitude below 5 m is to the ice (its depth less its altitude 2.5–3.5 m in the median: 2 m of ice and 1 m of roughness). `lamss_icex_mission_icex20_transmit_25khz` runs [`transmit_25khz.yml`](../../test/mission_icex20/transmit_25khz.yml): the camp moves Macrura to 25 kHz, the test checks that pAcommsHandler swapped its drivers' modem IDs and that Macrura's slot is addressed to the hydrohole, that the hydrohole hears Macrura, the camp gets its `LAMSS_STATUS` and the tracker sends it the camp's position without a fix, then moves it back and expects a fix from the buoys again (about 2 minutes). `lamss_icex_mission_icex20_hydroman` runs the same test as `lamss_icex_mission_icex20` on `icex20 hydroman`, and `lamss_icex_mission_icex20_hydroman_nav` then checks from the `nav` subsystem's log that HydroMAN took at least three fixes, stayed within 10 m of them in the median (about 1 m in practice) and received the camp's drift.

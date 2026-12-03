@@ -19,16 +19,17 @@ It needs netsim (`libnetsim-dev`), and read access to HydroMAN; see the `hydroma
 
 *This section written by Claude*
 
-[`icex20`](missions/icex20.md) simulates the ICEX20 tracking range: the camp, its four buoys and Macrura under the ice.
+[`icex20`](missions/icex20.md) simulates the ICEX20 tracking range: the camp, its four buoys, the hydrohole on a 25 kHz network of its own, and Macrura under the ice, which the camp can move to its 25 kHz modem.
 
 | Component | Runs |
 |---|---|
-| `icex_tracker` | `lamss_icex_tracker`, with a UDP driver to netsim_udp per buoy and the hydrohole |
+| `icex_tracker` | `lamss_icex_tracker`, with a UDP driver to netsim_udp per buoy and the hydrohole (to the netsim_udp of its `acomms.network` entry's `netsim_network`, if it has one) |
 | `icex_optimizer` | `lamss_icex_optimizer` for one `vehicle` |
 | `icex_sim` | `uSimICEXMotion` and an iNetSimManager per modem |
-| `icex_nav` | [`pICEXNav`](apps/pICEXNav.md) on the vehicle: camp following (the camp's position and drift, which pLamssMissionManager's `follow_reference` follows), and with `hydroman` the fixes and drift for HydroMAN |
+| `icex_nav` | [`pICEXNav`](apps/pICEXNav.md) on the vehicle: camp following (the camp's position and drift, which pLamssMissionManager's `follow_reference` follows), and with `hydroman` the fixes and drift for HydroMAN; with `transmit_swap`, the 10/25 kHz modem swap |
 | `acomms` (`tracker`) | pAcommsHandler, through the tracker |
 | `tracking_result` (acomms message) | `TrackingResult`, posted as `ICEX20_TRACKING_VEHICLE_POS_IN` on the vehicle |
+| `vehicle_transmit_selection` (acomms message) | `VehicleTransmitSelection` from the topside (`ICEX_VEHICLE_TRANSMIT_SELECTION_OUT` or Liaison's Commander), posted as `ICEX_VEHICLE_TRANSMIT_SELECTION_IN` on the vehicle |
 
 ## Contents
 
