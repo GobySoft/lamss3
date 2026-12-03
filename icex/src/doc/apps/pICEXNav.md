@@ -45,7 +45,7 @@ script keeps "Meaning" and "Notes", and any cell the code does not determine (a 
 <!-- BEGIN GENERATED publishes -->
 | Name | Transport | Type / format | Where | Meaning | Notes |
 |---|---|---|---|---|---|
-| `CAMP_FIX` | MOOS | string: Goby MOOS protobuf, `lamss.autonomy.CampFix` | `ICEXNav.cpp` | The camp's (hydrohole's) local x/y at the vehicle's transmit time; `vehicle_position` when the same result corrected the vehicle **[code]** | for pLamssMissionManager's `dynamic_opregion` |
+| `OPERATION_REFERENCE` | MOOS | string: Goby MOOS protobuf, `lamss.autonomy.OperationReference` | `ICEXNav.cpp` | The camp's (hydrohole's) local x/y at the vehicle's transmit time and its drift velocity; `acomms_contact`, and `vehicle_fix` when the same result corrected the vehicle **[code]** | for pLamssMissionManager's `dynamic_opregion`, which moves the operation with the camp |
 | `ICECAMP_DRIFT` | MOOS | string: protobuf text of HydroMAN's `hydroman.internal.STATE` (`time`, `vel_xdot`, `vel_ydot`), no type prefix | `ICEXNav.cpp` | The ice camp's drift velocity (m/s, east and north) **[code]** | for pHM_DVLProcessor in the `nav` subsystem, where pMOOSLink takes it |
 | `HYDROMAN_ICEX_TRACK_UPDATE` | MOOS | string: Goby MOOS protobuf, `lamss.hydroman.HydromanInternal` with `track_update` | `ICEXNav.cpp` | The vehicle's position at its transmit time, corrected by the tracking range, with the fix's error **[code]** | iHydroMAN_LAMSS passes it to HydroMAN as a track fix |
 <!-- END GENERATED publishes -->
@@ -61,7 +61,7 @@ GetConfigurationParam / m_MissionReader calls. -->
 |---|---|---|---|---|
 | `common` | GobyMOOSAppConfig |  | no | Configuration common to all Goby MOOS applications |
 | `modem_id` | int32 |  | yes | This vehicle's modem ID: TrackingResults for others are ignored |
-| `hydroman` | bool | `true` | no | Pass the fixes and the camp's drift to HydroMAN; without, only the camp's position (CAMP_FIX) is posted |
+| `hydroman` | bool | `true` | no | Pass the fixes and the camp's drift to HydroMAN; without, only the camp's position (OPERATION_REFERENCE) is posted |
 | `nav_buffer_seconds` | double | `600` | no | How much of HydroMAN's solution to keep, to find where it put the vehicle when it transmitted |
 <!-- END GENERATED config -->
 
@@ -83,14 +83,14 @@ None **[code]**.
 
 ## Behaviour
 
-- For each `TrackingResult` addressed to `modem_id`, it posts the hydrohole's position as `CAMP_FIX`, timed at `vehicle_tx_time`, unless the position is not finite **[code]**. The rest needs `hydroman` **[code]**.
+- Camp following: for each `TrackingResult` addressed to `modem_id`, it posts the hydrohole's position, timed at `vehicle_tx_time`, and the camp's drift from `hydrohole_drift` as `OPERATION_REFERENCE`, unless the position is not finite **[code]**. pLamssMissionManager carries the camp forward by that drift, and moves its op region, abort point and deploy patterns with it. The rest needs `hydroman` **[code]**.
 - It keeps HydroMAN's solutions (`HYDROMAN_NAV_DATA`) for `nav_buffer_seconds` **[code]**.
 - For each `TrackingResult` addressed to `modem_id`, it posts the camp's drift from `hydrohole_drift` (speed towards heading, as east and north velocities) as `ICECAMP_DRIFT` **[code]**.
 - The tracker's `vehicle_pos` is a correction to where the vehicle said it was when it transmitted (its `LAMSS_STATUS`, which HydroMAN's solution set). So it adds the correction to the first buffered solution at or after `vehicle_tx_time` and posts the result, with the fix's standard deviations and correlation, as `HYDROMAN_ICEX_TRACK_UPDATE` **[code]**. Without a buffered solution that late, or with a NaN correction (a fix from too few buoys), it posts no track update **[code]**.
 
 ## Running it
 
-The `icex_nav` component runs it on the vehicle's main subsystem; `icex20` gives it to Macrura, with pLamssMissionManager's `follow_camp`. `lamss_icex_mission_icex20_camp_following` checks that the op region and homing point follow the camp, with the ice drifting at 0.5 m/s **[test]**. With its `hydroman` parameter it runs beside `hydroman_client`: `icex20 hydroman` gives Macrura both, a `nav` subsystem with HydroMAN in ice-tracking mode and a pMOOSLink that brings `ICECAMP_DRIFT` into it. `lamss_icex_mission_icex20_hydroman_nav` checks that HydroMAN takes the fixes (`TRACK_UPDATE`), stays within 10 m of them in the median (`HYDROMAN_VS_TRACKER`) and gets a non-zero camp drift **[test]**.
+The `icex_nav` component runs it on the vehicle's main subsystem; `icex20` gives it to Macrura, with pLamssMissionManager's `follow_reference`. `lamss_icex_mission_icex20_camp_following` checks that the op region and homing point follow the camp, with the ice drifting at 0.5 m/s **[test]**. With its `hydroman` parameter it runs beside `hydroman_client`: `icex20 hydroman` gives Macrura both, a `nav` subsystem with HydroMAN in ice-tracking mode and a pMOOSLink that brings `ICECAMP_DRIFT` into it. `lamss_icex_mission_icex20_hydroman_nav` checks that HydroMAN takes the fixes (`TRACK_UPDATE`), stays within 10 m of them in the median (`HYDROMAN_VS_TRACKER`) and gets a non-zero camp drift **[test]**.
 
 ## Known issues and open questions
 

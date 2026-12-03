@@ -17,6 +17,6 @@ from missions.platform.auv.propellor.bluefin21.macrura import Macrura
 class MacruraIce(Macrura):
     components = remove(replace(Macrura.components, UdpAcomms, NetsimAcomms), PassiveSonar) + [IcexNav]
     subsystems = remove(Macrura.subsystems, SENSOR_SIM)
-    overrides = {"subsystem.main.component.mission_manager.follow_camp.enabled": True,
+    overrides = {"subsystem.main.component.mission_manager.follow_reference.enabled": True,
                  "subsystem.main.component.auv_behaviors.inverted_dvl": True,
                  "subsystem.frontseat_sim.component.frontseat_sim.ice.track": True}

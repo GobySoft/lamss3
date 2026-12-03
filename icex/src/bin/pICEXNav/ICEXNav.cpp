@@ -9,7 +9,7 @@
 #include "goby/moos/moos_protobuf_helpers.h"
 #include "goby/util/constants.h"
 
-#include "lamss/autonomy/camp.pb.h"
+#include "lamss/autonomy/operation_reference.pb.h"
 #include "lamss/hydroman/internal.pb.h"
 #include "lamss/icex/icex_tracking.pb.h"
 
@@ -66,25 +66,34 @@ void lamss::icex::ICEXNav::handle_tracking_result(const CMOOSMsg& msg)
     const bool corrected = !std::isnan(correction.dx()) && !std::isnan(correction.dy()) &&
                            !std::isnan(correction.x_stdev()) && !std::isnan(correction.y_stdev());
 
+    const double heading = result.hydrohole_drift().heading() * goby::util::pi<double> / 180;
+    const double speed = result.hydrohole_drift().speed();
+    const bool drift_known = std::isfinite(heading) && std::isfinite(speed);
+
     const auto& hydrohole = result.hydrohole_pos();
     if (std::isfinite(hydrohole.x()) && std::isfinite(hydrohole.y()))
     {
-        lamss::autonomy::CampFix camp;
+        // the operation (op region, abort point, deploy patterns) moves with the camp
+        lamss::autonomy::OperationReference camp;
         camp.set_time(result.vehicle_tx_time());
         camp.set_x(hydrohole.x());
         camp.set_y(hydrohole.y());
-        camp.set_vehicle_position(corrected);
+        if (drift_known)
+        {
+            camp.set_x_velocity(speed * std::sin(heading));
+            camp.set_y_velocity(speed * std::cos(heading));
+        }
+        camp.set_acomms_contact(true);
+        camp.set_vehicle_fix(corrected);
         std::string serialized;
         serialize_for_moos(&serialized, camp);
-        publish("CAMP_FIX", serialized);
+        publish("OPERATION_REFERENCE", serialized);
     }
 
     if (!cfg_.hydroman())
         return;
 
     // HydroMAN's pHM_DVLProcessor reads hydroman.internal.STATE as text, without a type prefix
-    const double heading = result.hydrohole_drift().heading() * goby::util::pi<double> / 180;
-    const double speed = result.hydrohole_drift().speed();
     std::stringstream drift;
     drift << std::setprecision(std::numeric_limits<double>::digits10) << "time: " << MOOSTime()
           << " vel_xdot: " << speed * std::sin(heading)

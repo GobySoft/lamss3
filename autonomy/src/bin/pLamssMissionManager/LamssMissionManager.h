@@ -10,8 +10,6 @@
 #include "LamssMissionManager_fsm.h"
 #include "goby/moos/goby_moos_app.h"
 
-#include "lamss/core/henrik_util/CMeasAvg.h"
-
 #include "XYPolygon.h"
 #include "goby/moos/moos_geodesy.h"
 
@@ -30,8 +28,8 @@ class CStovepipe
     double y;
     double lat;
     double lon;
-    double camp_x;
-    double camp_y;
+    double ref_x;
+    double ref_y;
     double depth;
     double heading;
     double major_axis;
@@ -98,7 +96,9 @@ class LamssMissionManager : public goby::moos::GobyMOOSApp
     void handle_desired_depth(const CMOOSMsg& msg);
     void handle_goto_surface(const CMOOSMsg& msg);
     void handle_tracking(const CMOOSMsg& msg);
-    void handle_camp_fix(const CMOOSMsg& msg);
+    void handle_operation_reference(const CMOOSMsg& msg);
+    double reference_x(double time) const;
+    double reference_y(double time) const;
     void handle_target_bearing(const CMOOSMsg& msg);
     void handle_survey_flag(const CMOOSMsg& msg);
     void handle_gps_update(const CMOOSMsg& msg);
@@ -114,7 +114,7 @@ class LamssMissionManager : public goby::moos::GobyMOOSApp
     void prosecute_behavior_updates(bool new_prosecute);
     void post_transit_route();
     // Stovepipe manager
-    void publish_stovepipe(int i, double camp_x, double camp_y);
+    void publish_stovepipe(int i, double ref_x, double ref_y);
 
     // queue_event for FSM
     template <typename Event> void queue_event()
@@ -172,28 +172,18 @@ class LamssMissionManager : public goby::moos::GobyMOOSApp
     int collaborator_id_;
     std::string collaborator_name;
 
-    //
-    // Initial camp location
-    //
-    bool got_first_tracking_msg;
-    double camp_x_init;
-    double camp_y_init;
-    double camp_x_last;
-    double camp_y_last;
-    double camp_x_deploy;
-    double camp_y_deploy;
-    double camp_lat_init;
-    double camp_lon_init;
-    double camp_lat_last;
-    double camp_lon_last;
-    double camp_lat_deploy;
-    double camp_lon_deploy;
+    // the OperationReference: where it was first, at the last deploy, and last reported
+    bool got_reference_{false};
+    double ref_x_init{0}, ref_y_init{0};
+    double ref_x_deploy{0}, ref_y_deploy{0};
+    double ref_x_last{0}, ref_y_last{0};
+    double ref_lat_init{0}, ref_lon_init{0};
+    double ref_lat_deploy{0}, ref_lon_deploy{0};
+    double ref_lat_last{0}, ref_lon_last{0};
+    double ref_x_velocity_{0}, ref_y_velocity_{0};
+    double last_reference_time_{0};
 
-    double last_tracking_msg;
     bool got_gps_nav;
-    lamss::core::CMeasAvg camp_x_spd_filt;
-    lamss::core::CMeasAvg camp_y_spd_filt;
-    int filter_length;
     //
     // Abort location
     //
@@ -201,7 +191,7 @@ class LamssMissionManager : public goby::moos::GobyMOOSApp
     double abort_y;
     double abort_lat;
     double abort_lon;
-    // Offset of abort point (hydrohole) from origin (camp)
+    // Offset of abort point from the operation reference (e.g. a hydrohole from its camp)
     double abort_x_offset;
     double abort_y_offset;
     bool homing_lock;

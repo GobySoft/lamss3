@@ -241,4 +241,4 @@ MIT's messages for the [`acomms`](../../../../core/src/doc/missions/components.m
 
 *This paragraph written by Claude*
 
-`bhv_ops_safety`'s BHV_OpRegion takes `OPREGION_UPDATE`, which pLamssMissionManager posts when it follows a camp. `inverted_dvl` (off; on for [`icex20`](../../../../icex/src/doc/missions/icex20.md)'s Macrura) sets the behaviours of the same name in `min_altitude`, `deploy_yoyo` and `bottom_following_depth`: the altitude is the range up to the ice, which they keep clear, as missions-lamss's `dvl_ice_track_mode` did.
+`bhv_ops_safety`'s BHV_OpRegion takes `OPREGION_UPDATE`, which pLamssMissionManager posts when it follows an `OPERATION_REFERENCE` (`follow_reference`), such as icex20's camp. `inverted_dvl` (off; on for [`icex20`](../../../../icex/src/doc/missions/icex20.md)'s Macrura) sets the behaviours of the same name in `min_altitude`, `deploy_yoyo` and `bottom_following_depth`: the altitude is the range up to the ice, which they keep clear, as missions-lamss's `dvl_ice_track_mode` did.

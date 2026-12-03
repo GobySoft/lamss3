@@ -19,7 +19,7 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   # the ice drifting fast enough, and the op region re-posted often enough, to see it followed
   lamss_add_mission_test(NAME lamss_icex_mission_icex20_camp CRUISE icex20 TIMEOUT 600
     SET environment.ice.drift_speed=0.5
-        platform.macrura.subsystem.main.component.mission_manager.follow_camp.period=30
+        platform.macrura.subsystem.main.component.mission_manager.follow_reference.period=30
     TEST ${PROJECT_SOURCE_DIR}/missions/cruise/icex20/test/icex20.yml)
   set_tests_properties(lamss_icex_mission_icex20_camp PROPERTIES
     RESOURCE_LOCK lamss_mit_sonar_sim FIXTURES_SETUP icex20_camp_logs)
