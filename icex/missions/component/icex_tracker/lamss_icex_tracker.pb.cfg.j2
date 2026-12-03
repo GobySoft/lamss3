@@ -14,7 +14,7 @@ driver_cfg {
   modem_id: {{ modem.modem_id }}
   [goby.acomms.udp.protobuf.config] {
     local { port: {{ subsystem.ports[modem.port_name] }} }
-    remote { ip: {{ tracker.netsim.ip | pb_string }} port: {{ tracker.netsim.udp_port }} }
+    remote { ip: {{ tracker.netsim.ip | pb_string }} port: {{ modem.netsim_port }} }
     max_frame_size: 1400
     additional_application_ack_modem_id: {{ platform.modem_id }}
   }

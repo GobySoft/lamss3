@@ -5,9 +5,10 @@
 at each buoy and sends each vehicle its trilaterated position as a TrackingResult. The buoys and
 the hydrohole are the cruise's `icex.buoys` and `icex.hydrohole`, which must also be in
 `acomms.network`. In simulation each modem is a UDP driver to netsim_udp (`net_sim`), whose
-one-way travel times the tracker reads, and the hydrohole's ranges are left out (`omit_hydrohole`),
-as its modem was a 25 kHz one in the field. Its Goby side needs icex's and virtual_ocean's gateway
-plugins in the interprocess component's `gateway_plugins`."""
+one-way travel times the tracker reads; a modem whose `acomms.network` entry has a `netsim_network`
+is on that network of net_sim's instead (the hydrohole's 25 kHz modem). `omit_hydrohole` leaves out
+the hydrohole's ranges. Its Goby side needs icex's and virtual_ocean's gateway plugins in the
+interprocess component's `gateway_plugins`."""
 
 from lamss.mission import Component, MissionError
 
@@ -29,19 +30,21 @@ class IcexTracker(Component):
         icex = cruise.params.get("icex")
         if not icex or len(icex.get("buoys", [])) != 4 or "hydrohole" not in icex:
             raise MissionError(f"{self.path}: cruise {cruise.name} needs icex.hydrohole and four icex.buoys")
-        network = {m["name"]: m["modem_id"] for m in cruise.params.get("acomms", {}).get("network", [])}
+        network = {m["name"]: m for m in cruise.params.get("acomms", {}).get("network", [])}
         modems = [icex["hydrohole"]] + icex["buoys"]
         for m in modems:
             if m["name"] not in network:
                 raise MissionError(f"{self.path}: {m['name']} is not in cruise {cruise.name}'s acomms.network")
-        return [dict(m, modem_id=network[m["name"]], port_name=f"icex_{m['name']}") for m in modems]
+        return [dict(m, modem_id=network[m["name"]]["modem_id"], port_name=f"icex_{m['name']}",
+                     network=network[m["name"]].get("netsim_network")) for m in modems]
 
     def netsim_modems(self):
         net_sims = [c for p in self.platform.parent.resolved_platforms for s in p.resolved_subsystems
                     for c in s.components if c.name == "net_sim"]
         ip = net_sims[0].params["ip"] if net_sims else "127.0.0.1"
         return [{"name": m["name"], "modem_id": m["modem_id"], "ip": ip,
-                 "port": self.subsystem.allocated_ports[m["port_name"]], "position": None}
+                 "port": self.subsystem.allocated_ports[m["port_name"]], "position": None,
+                 **({"network": m["network"]} if m["network"] else {})}
                 for m in self.icex()]
 
     def derived(self):
@@ -52,5 +55,11 @@ class IcexTracker(Component):
         net_sim = net_sims[0]
         vehicles = [p.params["modem_id"] for p in self.platform.parent.resolved_platforms
                     if p.params.get("topside") == self.platform.name and p.params.get("modem_id")]
-        return {"modems": self.icex(), "vehicle_modem_ids": vehicles,
-                "netsim": {"ip": net_sim.params["ip"], "udp_port": net_sim.subsystem.allocated_ports["netsim_udp"]}}
+        ports = net_sim.subsystem.allocated_ports
+        for m in self.icex():
+            if m["network"] and m["network"] not in net_sim.params["networks"]:
+                raise MissionError(f"{self.path}: {m['name']}'s netsim_network {m['network']!r} is not one of "
+                                   f"{net_sim.path}'s networks {net_sim.params['networks']}")
+        modems = [dict(m, netsim_port=ports[f"netsim_udp_{m['network']}" if m["network"] else "netsim_udp"])
+                  for m in self.icex()]
+        return {"modems": modems, "vehicle_modem_ids": vehicles, "netsim": {"ip": net_sim.params["ip"]}}

@@ -1,0 +1,39 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later
+   VehicleTransmitSelection: the topside's choice of the modem a vehicle transmits on, from
+   ICEX_VEHICLE_TRANSMIT_SELECTION_OUT or Liaison's Commander; the vehicle posts it as
+   ICEX_VEHICLE_TRANSMIT_SELECTION_IN. Its ttl runs from when the topside queues it, as a scripted
+   selection may leave `time` unset. -#}
+{% macro translator() %}
+  translator_entry {
+    protobuf_name: "lamss.icex.VehicleTransmitSelection"
+    trigger {
+      type: TRIGGER_PUBLISH
+      moos_var: "ICEX_VEHICLE_TRANSMIT_SELECTION_OUT"
+    }
+    create {
+      technique: TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT
+      moos_var: "ICEX_VEHICLE_TRANSMIT_SELECTION_OUT"
+    }
+    publish {
+      technique: TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT
+      moos_var: "ICEX_VEHICLE_TRANSMIT_SELECTION_IN"
+    }
+  }
+{%- endmacro %}
+{% macro queue() %}
+{%- set topside = platform if platform.type == "topside" else platforms[platform.topside] %}
+    message_entry {
+      protobuf_name: "lamss.icex.VehicleTransmitSelection"
+      ttl: 300
+      max_queue: 1
+      newest_first: true
+      value_base: 1000
+      role { type: SOURCE_ID setting: STATIC static_value: {{ topside.modem_id }} }
+      role { type: DESTINATION_ID field: "dest" }
+{%- if platform.type == "topside" %}
+      manipulator: LOOPBACK
+{%- else %}
+      manipulator: NO_QUEUE
+{%- endif %}
+    }
+{%- endmacro %}

@@ -15,6 +15,10 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     TIMEOUT 600 TEST ${PROJECT_SOURCE_DIR}/missions/cruise/icex20/test/icex20.yml)
   set_tests_properties(lamss_icex_mission_icex20_hydroman PROPERTIES
     RESOURCE_LOCK lamss_mit_sonar_sim FIXTURES_SETUP icex20_hydroman_logs)
+  # Macrura's transmissions moved to its 25 kHz modem, heard by the hydrohole, and back
+  lamss_add_mission_test(NAME lamss_icex_mission_icex20_transmit_25khz CRUISE icex20 TIMEOUT 600
+    TEST ${CMAKE_CURRENT_SOURCE_DIR}/transmit_25khz.yml)
+  set_tests_properties(lamss_icex_mission_icex20_transmit_25khz PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   # the ice drifting fast enough, and the op region re-posted often enough, to see it followed
   lamss_add_mission_test(NAME lamss_icex_mission_icex20_camp CRUISE icex20 TIMEOUT 600
