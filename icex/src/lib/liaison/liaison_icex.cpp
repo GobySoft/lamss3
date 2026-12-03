@@ -49,7 +49,9 @@ lamss::icex::LiaisonICEXAcomms::LiaisonICEXAcomms(
       have_acomms_config_(false),
       driver_rx_(RX),
       driver_tx_(TX),
-      mm_rx_stats_box_(0),
+      mm_rx_stats_box_(nullptr),
+      mm_rx_stats_note_(nullptr),
+      mm_rx_stats_graph_(nullptr),
       mm_rx_stats_range_(600)
 {
     for (int i = 0, n = cfg.load_shared_library_size(); i < n; ++i)
@@ -198,18 +200,7 @@ void lamss::icex::LiaisonICEXAcomms::loop()
         update_driver_stats(now, &tracker_beacon.tx_);
     }
 
-    if (mm_rx_stats_box_)
-    {
-        for (int i = mm_rx_stats_model_->rowCount() - 1, n = 0; i >= n; --i)
-        {
-            int time = asNumber(mm_rx_stats_model_->data(i, TIME_COLUMN, ItemDataRole::Display));
-            int elapsed = time - goby::time::SystemClock::now<goby::time::SITime>().value();
-            if (elapsed < -mm_rx_stats_range_ - 10)
-                break;
-            else
-                mm_rx_stats_model_->setData(i, ELAPSED_COLUMN, elapsed, ItemDataRole::Display);
-        }
-    }
+    update_mm_rx_stats(now);
 }
 
 void lamss::icex::LiaisonICEXAcomms::update_driver_stats(
@@ -370,49 +361,7 @@ void lamss::icex::LiaisonICEXAcomms::handle_acomms_modem_receive(
                                   .mode() == goby::acomms::micromodem::protobuf::RECEIVE_GOOD);
 
     handle_modem_message(&driver_rx_, rx_good, rx_msg);
-
-    // for (int i = 0, n = rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission)
-    //                         .receive_stat_size();
-    //      i < n; ++i)
-    // {
-    //     const auto& rx_stats =
-    //         rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission).receive_stat(i);
-
-    //     if (rx_stats.packet_type() != goby::acomms::micromodem::protobuf::PSK)
-    //         continue;
-
-    //     std::vector<WStandardItem*> row;
-    //     WStandardItem* time = new WStandardItem;
-    //     time->setData(rx_stats.time() / 1e6, DisplayRole);
-    //     row.push_back(time);
-
-    //     WStandardItem* elapsed = new WStandardItem;
-    //     elapsed->setData(0, DisplayRole);
-    //     row.push_back(elapsed);
-
-    //     WStandardItem* mse = new WStandardItem;
-    //     mse->setData(rx_stats.mse_equalizer(), DisplayRole);
-    //     row.push_back(mse);
-
-    //     WStandardItem* snr_in = new WStandardItem;
-    //     snr_in->setData(rx_stats.snr_in(), DisplayRole);
-    //     row.push_back(snr_in);
-
-    //     WStandardItem* snr_out = new WStandardItem;
-    //     snr_out->setData(rx_stats.snr_out(), DisplayRole);
-    //     row.push_back(snr_out);
-
-    //     WStandardItem* doppler = new WStandardItem;
-    //     doppler->setData(rx_stats.doppler(), DisplayRole);
-    //     row.push_back(doppler);
-
-    //     WStandardItem* bad_frames = new WStandardItem;
-    //     bad_frames->setData(double(rx_stats.number_bad_frames()) / rx_stats.number_frames() * 100.0,
-    //                         DisplayRole);
-    //     row.push_back(bad_frames);
-
-    //     mm_rx_stats_model_->appendRow(row);
-    // }
+    add_mm_rx_stats(rx_msg);
 }
 
 void lamss::icex::LiaisonICEXAcomms::handle_tracker_modem_transmit(
@@ -625,9 +574,16 @@ void lamss::icex::LiaisonICEXAcomms::process_acomms_config()
     driver_panel_->setTitle("Driver: " + goby::acomms::protobuf::DriverType_Name(
                                              acomms_config_.driver_cfg().driver_type()));
 
-    if (acomms_config_.driver_cfg().driver_type() == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM)
+    const auto driver_type = acomms_config_.driver_cfg().driver_type();
+    // lamss_icex_tracker relays its buoys' Micro-Modem receptions to a UDP driver
+    if (driver_type == goby::acomms::protobuf::DRIVER_WHOI_MICROMODEM ||
+        driver_type == goby::acomms::protobuf::DRIVER_UDP)
     {
         mm_rx_stats_box_ = driver_box_->addNew<WGroupBox>("WHOI Micro-Modem Receive Statistics");
+        mm_rx_stats_note_ = mm_rx_stats_box_->addNew<WText>(
+            "No Micro-Modem receive statistics (PSK or FDP receptions) in this range. Simulated "
+            "(netsim) receptions carry none.");
+        mm_rx_stats_box_->addNew<WBreak>();
         mm_rx_stats_model_ = std::make_shared<WStandardItemModel>(0, MAX_COLUMN + 1);
 
         mm_rx_stats_graph_ =
@@ -745,6 +701,73 @@ void lamss::icex::LiaisonICEXAcomms::mm_range(double range)
     mm_rx_stats_range_ = range;
     mm_rx_stats_graph_->axis(Chart::Axis::X).setRange(-mm_rx_stats_range_, 0);
     mm_rx_stats_graph_->axis(Chart::Axis::X).setLabelInterval(mm_rx_stats_range_ / 5);
+}
+
+void lamss::icex::LiaisonICEXAcomms::add_mm_rx_stats(
+    const goby::acomms::protobuf::ModemTransmission& rx_msg)
+{
+    if (!mm_rx_stats_model_)
+        return;
+
+    auto item = [](cpp17::any value)
+    {
+        auto i = std::make_unique<WStandardItem>();
+        i->setData(value, ItemDataRole::Display);
+        return i;
+    };
+
+    const int now = goby::time::SystemClock::now<goby::time::SITime>().value();
+    for (const auto& rx_stats :
+         rx_msg.GetExtension(goby::acomms::micromodem::protobuf::transmission).receive_stat())
+    {
+        if (rx_stats.packet_type() != goby::acomms::micromodem::protobuf::PSK &&
+            rx_stats.packet_type() != goby::acomms::micromodem::protobuf::FLEXIBLE_DATA_PACKET)
+            continue;
+
+        const int time = rx_stats.time() / 1e6;
+        std::vector<std::unique_ptr<WStandardItem>> row;
+        row.push_back(item(time));
+        row.push_back(item(time - now));
+        row.push_back(item(rx_stats.mse_equalizer()));
+        row.push_back(item(rx_stats.snr_in()));
+        row.push_back(item(rx_stats.snr_out()));
+        row.push_back(item(rx_stats.doppler()));
+        row.push_back(rx_stats.number_frames() > 0
+                          ? item(100.0 * rx_stats.number_bad_frames() / rx_stats.number_frames())
+                          : std::make_unique<WStandardItem>());
+        mm_rx_stats_model_->appendRow(std::move(row));
+    }
+
+    const int excess = mm_rx_stats_model_->rowCount() - mm_rx_stats_max_rows_;
+    if (excess > 0)
+        mm_rx_stats_model_->removeRows(0, excess);
+    mm_rx_stats_note_->setHidden(mm_rx_stats_model_->rowCount() > 0);
+}
+
+void lamss::icex::LiaisonICEXAcomms::update_mm_rx_stats(int now)
+{
+    if (!mm_rx_stats_model_)
+        return;
+
+    auto row_time = [this](int row)
+    { return asNumber(mm_rx_stats_model_->data(row, TIME_COLUMN, ItemDataRole::Display)); };
+
+    int expired = 0;
+    while (expired < mm_rx_stats_model_->rowCount() &&
+           row_time(expired) < now - mm_rx_stats_range_ - 10)
+        ++expired;
+    if (expired > 0)
+        mm_rx_stats_model_->removeRows(0, expired);
+
+    // each setData repaints the chart, so only write elapsed times that changed
+    for (int i = 0, n = mm_rx_stats_model_->rowCount(); i < n; ++i)
+    {
+        const int elapsed = static_cast<int>(row_time(i)) - now;
+        if (asNumber(mm_rx_stats_model_->data(i, ELAPSED_COLUMN, ItemDataRole::Display)) != elapsed)
+            mm_rx_stats_model_->setData(i, ELAPSED_COLUMN, elapsed, ItemDataRole::Display);
+    }
+
+    mm_rx_stats_note_->setHidden(mm_rx_stats_model_->rowCount() > 0);
 }
 
 WString lamss::icex::QueueBar::text() const

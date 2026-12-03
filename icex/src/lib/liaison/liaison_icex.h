@@ -94,6 +94,8 @@ class LiaisonICEXAcomms
     void driver_info(DriverStats* driver_stats);
     void mm_check(int axis, int column, bool checked);
     void mm_range(double range);
+    void add_mm_rx_stats(const goby::acomms::protobuf::ModemTransmission& rx_msg);
+    void update_mm_rx_stats(int now);
 
     void focus() override { timer_.start(); }
 
@@ -217,8 +219,10 @@ class LiaisonICEXAcomms
     std::unique_ptr<TrackerSelection> tracker_selection_;
 
     Wt::WGroupBox* mm_rx_stats_box_;
+    Wt::WText* mm_rx_stats_note_;
     std::shared_ptr<Wt::WStandardItemModel> mm_rx_stats_model_;
     Wt::Chart::WCartesianChart* mm_rx_stats_graph_;
+    static constexpr int mm_rx_stats_max_rows_{1000};
 
     enum
     {

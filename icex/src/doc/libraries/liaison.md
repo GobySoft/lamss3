@@ -119,11 +119,18 @@ None **[code]**.
 - **Driver**: the last transmission and reception of pAcommsHandler's driver: time since, source,
   destination and bytes, blue when every Micro-Modem status in it is good, orange otherwise, plain
   after 10 s; acknowledgements are skipped **[code]**. Clicking shows the whole `ModemTransmission`
-  **[code]**. With a WHOI Micro-Modem driver it also draws a receive-statistics chart, which nothing
-  fills: the code that added its rows is commented out **[code]**.
+  **[code]**. With a WHOI Micro-Modem or UDP driver (the camp's, to which lamss_icex_tracker relays
+  its buoys' Micro-Modem receptions) it also draws a receive-statistics chart: each PSK or FDP
+  `receive_stat` in a reception's `micromodem.protobuf.transmission` extension (the modem's
+  `$CACST`) adds a point of MSE, SNR in, SNR out, Doppler and percentage of bad frames at its time,
+  against seconds ago **[code]**. Each browser session keeps its own points, those older than the
+  X range (and beyond 1,000) are dropped, and a note says when there are none **[code]**. The
+  `icex20` simulation has none: netsim_udp writes only the one-way travel time into receptions
+  **[test]**; points from test receptions posted on `ACOMMS_MODEM_RECEIVE` were drawn **[test]**.
 - **lamss_icex_tracker**: the same for each of the tracker's modems, from `icex_tracker_mm_tx` and
   `icex_tracker_mm_rx`, by the message's `index` **[code]** **[test]**; and the last
-  `TransmitChangeNotification` (mode, transmit buoy, receive layer, metric) **[code]**.
+  `TransmitChangeNotification` (mode, transmit buoy, receive layer, metric), "Current selection
+  not known" until the tracker sends one **[code]** **[test]**.
 - The panels refresh at `update_freq` while the tab is shown **[code]**.
 
 ## Running it
@@ -147,11 +154,6 @@ and `lamss_icex_liaison_example_config` checks that goby_liaison lists the exten
 
 ## Known issues and open questions
 
-- The Tx/Rx Selection box reads "Current selection not known" until the tracker publishes a
-  `TransmitChangeNotification`; in a short simulation it stayed so **[test]**. Should the tab ask the
-  tracker for its current selection? **[guess]**
-- The Micro-Modem receive-statistics chart has no data (see Behaviour) **[code]**: remove it, or
-  restore its rows?
 - Each new browser session asks pAcommsHandler for its configuration again, and goby_liaison's Scope
   tab logs a warning each time that it is larger than its `max_message_size_bytes` **[test]**.
 
@@ -168,3 +170,9 @@ From `lamss-shared` `src/lib/lib_liaison-icex/` (seven commits by Toby Schneider
   `liaison_icex_config.proto`.
 - The `goby_liaison_icex` wrapper script, which set `GOBY_LIAISON_PLUGINS`, is replaced by the
   viewer's `liaison_plugins`.
+
+The last 2020 commit ("Disable performance graph", `95e7d66`) commented out the chart's rows, without
+a reason **[code]**. As they were, they appended to a model that exists only with a Micro-Modem
+driver, so a reception with statistics on the camp's UDP driver dereferenced an unset pointer, and
+the rows were never removed **[code]**; that this is why it was disabled is a **[guess]**. They are
+restored with the model checked, bounded and drawn for FDP as well as PSK receptions.
