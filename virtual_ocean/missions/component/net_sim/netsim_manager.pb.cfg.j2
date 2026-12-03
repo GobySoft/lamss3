@@ -2,7 +2,7 @@
 {%- set ns = component.net_sim %}
 {% include "app.pb.cfg.j2" %}
 manager_tcp_port: {{ subsystem.ports.netsim_manager }}
-{%- for modem in ns.modems %}
+{%- for modem in ns.all_modems %}
 sim_env_pair { modem_tcp_port: {{ modem.modem_id }} endpoint_ip_address: {{ modem.ip | pb_string }} environment_id: {{ ns.environment_id }} }
 {%- endfor %}
 env_bounds {

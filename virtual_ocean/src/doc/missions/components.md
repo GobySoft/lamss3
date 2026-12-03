@@ -128,11 +128,13 @@ flowchart LR
 | `frequency`, `bandwidth` | 10000, 2000 | the modem's band (Hz), for the ray traces |
 | `max_bounces` | 1 | the most boundary bounces a ray may have |
 | `extent` | 1.0 | degrees around the cruise's datum inside which netsim_manager accepts positions |
+| `networks` | `[]` | names of further networks, each relayed by a netsim_udp of its own (below) |
 
 | Port | Use |
 |---|---|
 | `netsim_udp` | netsim_udp's UDP port |
 | `netsim_manager` | netsim_manager's TCP port for iNetSimManager |
+| `netsim_udp_<network>` | the UDP port of each further network's netsim_udp |
 
 `acomms` (`netsim`):
 
@@ -141,3 +143,16 @@ flowchart LR
 | `ip` | `127.0.0.1` | where netsim_udp reaches this platform's `acomms` port |
 | `position` | `x`, `y`, `depth` null | a fixed position (local metres) for a platform without `node_report`; otherwise its `main` subsystem needs `node_report` |
 | `station` | null | a cruise parameter with `x` and `y` (such as `gateway_buoy`) that sets `position`'s `x` and `y` |
+| `listen` | `[]` | listen modems on `net_sim`'s further networks, each `network` and `modem_id` (below) |
+| `swap_on_reset` | false | pAcommsHandler swaps its primary driver with the (single) listen modem on `ACOMMS_DRIVER_RESET` (`MOVE_LISTEN_DRIVER_TO_PRIMARY`) |
+
+### Further networks
+
+*This section written by Claude*
+
+A modem hears only the modems on its own network, which is how two frequency bands are simulated (icex's [`icex20`](../../../../icex/src/doc/missions/icex20.md) has a 25 kHz network for the hydrohole and Macrura's second modem). Each name in `net_sim`'s `networks` gets a netsim_udp of its own, `netsim_udp_<network>`, with its own port; the modems without a network stay on the first, `netsim_udp`.
+
+- **Joining one:** a `netsim` platform's `listen` adds a UDP listen driver to its pAcommsHandler, with its own `acomms_<network>` port, sending to that network's netsim_udp, and an iNetSimManager (`iNetSimManager_<network>`) for its position under that modem ID. A component's `netsim_modems()` puts a modem on a network with a `network` key.
+- **Swapping:** with `swap_on_reset`, the listen modem also takes packets for the platform's own modem ID (an `aliases` entry in netsim_udp), since pAcommsHandler gives the listen driver that ID when it becomes the primary.
+- **Shared propagation:** all networks share netsim_manager and uSimModemNetwork, at `frequency`. netsim_udp asks for every impulse response it sees and must know both modems of each, so a modem ID may be on one network only, and modem IDs are unique within a network; `net_sim` checks both.
+- **A plug per network:** the extra netsim_udps and iNetSimManagers come from the same templates as the first, as core's [`Plug`](../../../../docs/missions/templates.md#one-template-several-programs).
