@@ -5,6 +5,8 @@
 #include <iomanip>
 #include <sstream>
 
+#include <dccl/binary.h>
+
 #include "goby/middleware/protobuf/frontseat_data.pb.h"
 #include "goby/moos/moos_protobuf_helpers.h"
 #include "goby/util/constants.h"
@@ -14,6 +16,7 @@
 #include "lamss/icex/icex_tracking.pb.h"
 
 #include "ICEXNav.h"
+#include "transmit_swap.h"
 
 using goby::glog;
 using namespace goby::util::logger;
@@ -21,7 +24,10 @@ using namespace goby::util::logger;
 namespace
 {
 std::unique_ptr<lamss::icex::ICEXNavConfig> master_config;
-}
+// long enough for pAcommsHandler to have swapped its drivers, or to have started
+constexpr double config_retry_seconds = 5;
+constexpr int driver_resets_per_swap = 3;
+} // namespace
 
 lamss::icex::ICEXNav* lamss::icex::ICEXNav::inst_ = nullptr;
 
@@ -42,6 +48,65 @@ lamss::icex::ICEXNav::ICEXNav() : goby::moos::GobyMOOSApp(master_config.get()), 
     subscribe("ICEX20_TRACKING_VEHICLE_POS_IN", &ICEXNav::handle_tracking_result, this);
     if (cfg_.hydroman())
         subscribe("HYDROMAN_NAV_DATA", &ICEXNav::handle_nav, this);
+    if (cfg_.has_transmit_swap())
+    {
+        subscribe("ICEX_VEHICLE_TRANSMIT_SELECTION_IN", &ICEXNav::handle_transmit_selection, this);
+        subscribe("ACOMMS_CONFIG", &ICEXNav::handle_acomms_config, this);
+        config_request_time_ = 0;
+    }
+}
+
+void lamss::icex::ICEXNav::loop()
+{
+    if (config_request_time_ && MOOSTime() >= *config_request_time_)
+    {
+        publish("ACOMMS_CONFIG_REQUEST", "pICEXNav");
+        config_request_time_ = MOOSTime() + config_retry_seconds;
+    }
+}
+
+void lamss::icex::ICEXNav::handle_acomms_config(const CMOOSMsg& msg)
+{
+    goby::apps::moos::protobuf::pAcommsHandlerConfig acomms;
+    if (!acomms.ParseFromString(dccl::b64_decode(msg.GetString())))
+        return;
+    auto modem = transmit_modem(acomms, cfg_.modem_id());
+    if (!modem)
+        return;
+    config_request_time_.reset();
+    if (*modem != transmit_modem_)
+        glog.is_warn() && glog << "pAcommsHandler transmits on "
+                               << VehicleTransmitSelection::TransmitModem_Name(*modem) << ", not "
+                               << VehicleTransmitSelection::TransmitModem_Name(transmit_modem_)
+                               << std::endl;
+    transmit_modem_ = *modem;
+    publish("ICEX_VEHICLE_TRANSMIT_MODEM", VehicleTransmitSelection::TransmitModem_Name(*modem));
+}
+
+void lamss::icex::ICEXNav::handle_transmit_selection(const CMOOSMsg& msg)
+{
+    VehicleTransmitSelection selection;
+    parse_for_moos(msg.GetString(), &selection);
+    if (!selection.IsInitialized() || selection.dest() != cfg_.modem_id())
+        return;
+
+    auto cycle =
+        transmit_swap_cycle(transmit_modem_, selection.modem(), cfg_.transmit_swap().cycle_10khz(),
+                            cfg_.transmit_swap().cycle_25khz(), cfg_.modem_id());
+    if (!cycle)
+        return;
+
+    glog.is_verbose() && glog << "Transmitting on "
+                              << VehicleTransmitSelection::TransmitModem_Name(selection.modem())
+                              << std::endl;
+    // each reset swaps the primary and listen drivers, but pAcommsHandler only restarts the old
+    // primary when a further reset arrives within its backoff, so an odd number above one swaps once
+    for (int i = 0; i < driver_resets_per_swap; ++i) publish("ACOMMS_DRIVER_RESET", "Reset");
+    std::string serialized;
+    serialize_for_moos(&serialized, *cycle);
+    publish("ACOMMS_MAC_CYCLE_UPDATE", serialized);
+    transmit_modem_ = selection.modem();
+    config_request_time_ = MOOSTime() + config_retry_seconds;
 }
 
 void lamss::icex::ICEXNav::handle_nav(const CMOOSMsg& msg)

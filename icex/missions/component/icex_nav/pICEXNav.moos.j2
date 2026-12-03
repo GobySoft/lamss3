@@ -1,8 +1,23 @@
 {# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set nav = component.icex_nav %}
 ProcessConfig = pICEXNav
 {
   common { verbosity: WARN }
   modem_id: {{ platform.modem_id }}
-  hydroman: {{ component.icex_nav.hydroman | lower }}
-  nav_buffer_seconds: {{ component.icex_nav.nav_buffer_seconds }}
+  hydroman: {{ nav.hydroman | lower }}
+  nav_buffer_seconds: {{ nav.nav_buffer_seconds }}
+{%- if nav.transmit_swap %}
+  transmit_swap {
+{%- for name, slots in nav.cycles | dictsort %}
+    {{ name }} {
+      src: {{ platform.modem_id }}
+      dest: {{ platform.modem_id }}
+      update_type: ASSIGN
+{%- for slot in slots %}
+      slot { type: DATA src: {{ slot.src }} dest: {{ slot.get("dest", -1) }} rate: {{ slot.get("rate", 0) }} slot_seconds: {{ slot.seconds }} }
+{%- endfor %}
+    }
+{%- endfor %}
+  }
+{%- endif %}
 }
