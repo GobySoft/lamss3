@@ -99,8 +99,8 @@ void lamss::icex::ICEXNav::handle_transmit_selection(const CMOOSMsg& msg)
     glog.is_verbose() && glog << "Transmitting on "
                               << VehicleTransmitSelection::TransmitModem_Name(selection.modem())
                               << std::endl;
-    // each reset swaps the primary and listen drivers, but pAcommsHandler only restarts the old
-    // primary when a further reset arrives within its backoff, so an odd number above one swaps once
+    // goby3's pAcommsHandler (3.7) never restarts the old primary after a swap; an odd number of
+    // resets within its backoff swaps once and restarts both
     for (int i = 0; i < driver_resets_per_swap; ++i) publish("ACOMMS_DRIVER_RESET", "Reset");
     std::string serialized;
     serialize_for_moos(&serialized, *cycle);
