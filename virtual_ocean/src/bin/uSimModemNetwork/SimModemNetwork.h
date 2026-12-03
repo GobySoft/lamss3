@@ -135,6 +135,7 @@ class SimModemNetwork : public goby::moos::GobyMOOSApp
     // Multi target expansion
 
     bool getAcousticContact(std::string os, std::string cn, CEigenRayTable& eig_table);
+    std::string configured_node_name(const std::string& name);
     int findAcousticContact(std::string os, std::string cn);
     bool readyAcousticContact(std::string os, std::string cn);
     bool requestRayTrace(std::string os, std::string cn, double r_min, double r_max, int num_r,

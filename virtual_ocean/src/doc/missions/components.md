@@ -92,7 +92,7 @@ Together they put acomms through netsim's software acoustic network instead of s
 flowchart LR
   subgraph vehicle [each platform, main]
     pah[pAcommsHandler<br/>DRIVER_UDP] 
-    nr[NODE_REPORT] --> ins[iNetSimManager]
+    nr[IFS_DATA_IN or NODE_REPORT] --> ins[iNetSimManager]
   end
   subgraph ns [net_sim]
     udp[netsim_udp]
@@ -113,7 +113,7 @@ flowchart LR
 ```
 
 - **Packets:** each platform's `pAcommsHandler` sends every frame from its `acomms` port to the `netsim_udp` port. For each other modem (or only the destination, for an acknowledgement) netsim_udp asks for an impulse response; when it comes back with rays it holds the frame for the strongest ray's travel time and sends it to that modem's `acomms` port, unless the packet success method drops it. An impulse response without rays drops the frame.
-- **Positions:** iNetSimManager sends the platform's own `NODE_REPORT` to netsim_manager over TCP. netsim_manager passes it on as `NETSIM_NAV_UPDATE`, which uSimModemNetwork turns into a `NODE_REPORT` named after the modem. A platform that sets `position` (a ship holding station) runs no iNetSimManager: `net_sim`'s uTimerScript posts its `NODE_REPORT` every 5 s instead.
+- **Positions:** iNetSimManager sends the platform's position to netsim_manager over TCP: its frontseat's (`IFS_DATA_IN`), on a platform with a `frontseat` component, which in simulation is where the vehicle really is, or else its own `NODE_REPORT`. A vehicle navigating with HydroMAN reports HydroMAN's estimate in its `NODE_REPORT`, which would move the simulated acoustics with the estimate. netsim_manager passes it on as `NETSIM_NAV_UPDATE`, which uSimModemNetwork turns into a `NODE_REPORT` named after the modem. A platform that sets `position` (a ship holding station) runs no iNetSimManager: `net_sim`'s uTimerScript posts its `NODE_REPORT` every 5 s instead.
 - **Propagation:** uSimModemNetwork keeps an eigenray table for each pair of modems, refreshed from the `bellhop` component's iBellhop, and answers each `IMPULSE_REQUEST` from it.
 - **Names:** netsim calls a modem by its "modem TCP port", a port on netsim's audio server. netsim_udp opens no such port, so the platform's `modem_id` serves.
 - **Environment id:** netsim_goby_moos_gateway takes its environment id from the last digit of its MOOSDB port, so `net_sim` gives netsim_manager the same one.

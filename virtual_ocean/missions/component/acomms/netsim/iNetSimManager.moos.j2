@@ -6,6 +6,12 @@ ProcessConfig = iNetSimManager
   netsim_manager_ip_addr: {{ netsim.ip | pb_string }}
   netsim_manager_tcp_port: {{ netsim.manager_port }}
   modem_tcp_port: {{ platform.modem_id }}
+{#- the frontseat (in simulation, where the vehicle really is), not NODE_REPORT, which may be the
+    backseat's own navigation, such as HydroMAN's #}
+{%- if component.frontseat is defined %}
+  nav_source: IFRONTSEAT
+{%- else %}
   nav_source: NODE_REPORT
   node_report_name: {{ platform.name | pb_string }}
+{%- endif %}
 }

@@ -3,7 +3,8 @@
 """Acomms through netsim's simulated acoustic network (the `net_sim` component, on one platform of
 the fleet): pAcommsHandler's UDP driver sends every packet to netsim_udp, which delivers it to the
 other modems after the travel time, if it arrives. iNetSimManager reports the platform's position
-(its NODE_REPORT) to netsim_manager; a platform without one, such as a ship holding station, sets
+to netsim_manager: its frontseat's, where the vehicle really is, or else its NODE_REPORT; a platform
+without either, such as a ship holding station, sets
 its `position` (x, y, depth) instead, or takes x and y from the cruise parameter `station` names
 (such as `gateway_buoy`). Simulation only."""
 
