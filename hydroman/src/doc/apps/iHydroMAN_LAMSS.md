@@ -41,7 +41,7 @@ script keeps "Meaning" and "Notes", and any cell the code does not determine (a 
 <!-- BEGIN GENERATED subscribes -->
 | Name | Transport | Type / format | Handler | Meaning | Notes |
 |---|---|---|---|---|---|
-| `LAT_ORIGIN` | MOOS |  | `HydroMAN_LAMSS.cpp` | New UTM origin latitude; resets the geodesy and sends HydroMAN a UTM datum update **[code]** |  |
+| `LAT_ORIGIN` | MOOS |  | `HydroMAN_LAMSS.cpp` | New UTM origin latitude; resets the geodesy and sends HydroMAN a UTM datum update **[code]** | Ignored unless it differs from the current origin, which starts as the mission's `LatOrigin` **[code]** |
 | `LONG_ORIGIN` | MOOS |  | `HydroMAN_LAMSS.cpp` | New UTM origin longitude, as `LAT_ORIGIN` **[code]** |  |
 | `IFS_DATA_IN` | MOOS |  | `HydroMAN_LAMSS.cpp` | iFrontSeat's `InterfaceData`: attitude, depth, altitude and position (sent as IMU, depth, altitude and GPS data), and the Bluefin thruster RPM (sent as the main propeller's actuator value) **[code]** |  |
 | `IFS_RAW_IN` | MOOS |  | `HydroMAN_LAMSS.cpp` | Raw Huxley sentences: `$BFNVG` sets whether GPS is locked (quality 1), `$BFDVL` is sent as DVL data **[code]** |  |
@@ -127,6 +127,11 @@ and ctest runs that as `lamss_mit_mission_mbat_hydroman` when the hydroman toolb
 - The altitude it puts in the solution is the frontseat's latest, not HydroMAN's **[code]**.
 - A hybrid UUV's mode is sent only when `GLIDER_MODE` changes while the gateway is connected, so
   HydroMAN keeps its default mode until the helm first posts it **[code]**.
+- HydroMAN's pHM_SensorFusion (at the commit lamss3 builds) aborts with newmat's `IndexException`
+  when a `UTM_UPDATE` reaches it before its EKF is initialised, and a restart by supervisord can
+  receive the `UTM_UPDATE` stored in the MOOSDB that early too **[test]**. pLamssMissionManager
+  posts the mission's origin at start-up, which is why an unchanged origin is not sent; an origin
+  that does change still exposes it if pHM_SensorFusion restarts later **[code]**.
 
 ## History
 
