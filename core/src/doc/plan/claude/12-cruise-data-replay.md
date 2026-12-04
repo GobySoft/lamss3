@@ -82,7 +82,7 @@ flowchart LR
 
 | Missing | Consequence |
 |---|---|
-| Raw array recordings (`ACO*.DAT`) for December 2019 and for the sanitized 2020 sessions | The beamformer cannot be re-run. The sonar parity check starts at its logged output (`BEAM_DATA`) |
+| Raw array recordings (`ACO*.DAT`) for December 2019 and for the sanitized 2020 sessions; the December 2019 ones no longer exist (confirmed 2026-12-04) | The beamformer is not re-run. The sonar parity check starts at its logged output (`BEAM_DATA`) |
 | Sonar data in February 2016 (no beam data, bearing tracks all zero) | 2016 is a map and state-machine replay only |
 | Vehicle logs behind the four 10 March sessions | By design: the "vehicle" was a buoy. HydroMAN parity is possible only for the two 11 March sessions and the unsanitized runs of 9–10 March |
 | Bluefin-side frontseat data for `230306` | INS and DVL for that session come from the backseat log only |
@@ -98,7 +98,7 @@ flowchart LR
   raw[("raw archive<br/>S3: scrubbed originals")] --> conv["lamss_log_convert<br/>era rules + session manifest"]
   conv --> cur[("converted log<br/>current .goby, timed,<br/>today's types and groups")]
   own[("lamss3's own logs")] --> player
-  cur --> player["lamss_log_player<br/>pace, time shift, profile"]
+  cur --> player["goby_playback<br/>pace, time shift, group map"]
   player --> gobyd((gobyd))
   gobyd --> liaison["goby_liaison map<br/>+ ICEX tabs"]
   gobyd --> gw["goby_moos_gateway"] --> moos[("MOOSDB<br/>(until M4)")]
@@ -114,7 +114,7 @@ flowchart LR
 
 1. **Convert once, play many times.** Translating an old session is slow and era-specific; playing is generic. The converted log is an ordinary current-format `.goby` file, so a log that lamss3 recorded yesterday needs no conversion and takes the same path.
 2. **Convert to today's interfaces, not to yesterday's.** The converted log holds what today's subscribers consume: today's type names on today's groups. Recorded MOOS variables are carried only for consumers that are still MOOS apps. When an app becomes native Goby, its entry in the rules moves from the MOOS list to a typed group and the logs are regenerated; nothing is re-recorded and the archive is untouched. This is what makes replay survive the transition.
-3. **Recorded time is shifted to now, at play time.** Goby's simulated time cannot be set to a past date (the reference cancels at warp 1), the tracker drops a buoy position more than 60 s old by the wall clock, and Liaison shows ages against the wall clock. The player therefore adds one offset to every entry time and to every time field inside the messages, so the session starts "now". The original time is shown from a replay status message.
+3. **Recorded time is shifted to now, at play time.** Goby's simulated time cannot be set to a past date (the reference cancels at warp 1), the tracker drops a buoy position more than 60 s old by the wall clock, and Liaison shows ages against the wall clock. Playback therefore adds one offset to every entry time and to every time field inside the messages, so the session starts "now". The original time is shown from a playback status message.
 4. **Nothing that transmits or commands may start.** Replay is a third mission mode with an allow-list, not a variant of `sim`: a component is absent in replay unless it says how it behaves there.
 5. **One publisher per group.** When an app is re-run, the recorded copy of its output moves to a reference group, so the map can show both and the comparison has both.
 
@@ -148,15 +148,27 @@ Rules, by message family (verified against the March 2020 schema):
 
 A rule set is data (YAML beside the protos of the toolbox that owns the messages), one per era: `2016-moos`, `2019-2020-hybrid`. The descriptor set of each era is built once from the `lamss` repositories' history and stored in the archive, so converting needs no old source tree. The unbuilt MOOS variable → Goby group catalogue of [05-middleware-moos-to-goby3](05-middleware-moos-to-goby3.md) is the same table read the other way; the rule sets and that catalogue are generated from one source.
 
-### Player: `lamss_log_player`
+### Player: `goby_playback`, extended in Goby
 
-A Goby app in `core`, launched by the `replay` component. Stock `goby_playback` is not enough: it republishes bytes unchanged, so times inside the messages would stay in 2020, and it has no pause or seek.
+Decided 2026-12-04: the player is not a lamss3 app. What replay needs beyond today's `goby_playback` is added to Goby first, in `GobySoft/goby3`, and lamss3 launches the stock tool. Nothing in the list below is specific to LAMSS, and every Goby user with a log gains it.
 
-- Paces entries by their time, at `--rate`, from `--from` to `--to` (mission time), and can pause, seek and loop on a control group. A Liaison control (play, pause, rate, a time slider and the original UTC time) comes after the first replay works.
-- Shifts time: the entry time and every time field, found from the protos (fields with time units) plus a short override list.
-- Applies a **profile**: `display` publishes everything recorded on its live group; `rerun:<apps>` withholds the named apps' outputs from the live groups and publishes them on `lamss::replay::reference::<group>` instead.
-- Publishes `lamss.core.ReplayStatus` (cruise, session, original time, rate, state) once a second.
-- A small gateway plugin posts the generic MOOS-variable messages to the MOOSDB of the subsystem they were recorded in. It is removed with the MOOSDB at M4.
+Today `goby_playback` paces entries by their time at `rate`, can start from an offset and filters by one group regex and by type. It republishes bytes unchanged, so times inside the messages stay in 2020; it has no end offset, pause, seek or loop; and it has no test. Added in Goby, in the order replay needs them:
+
+| Addition to `goby_playback` | Needed for |
+|---|---|
+| A test: record with `goby_logger`, play back, compare | Everything after it; there is none today |
+| Time shift: one offset added to the entry time and to every time field inside the messages. Fields are found from the embedded descriptors (fields with time units) plus a configured list, so the tool still needs no message libraries | R1: the tracker's 60 s limit, ages in Liaison |
+| Group map: a recorded group is published on another group, or withheld | R1: the reference groups for re-run apps |
+| Default exclusion of the groups a live system acts on (health and terminate requests) | R1: a replay must not stop or query the apps it feeds |
+| No second publication of the entry before a truncated final entry | R1: found in the survey |
+| End offset, and pause, seek, step, loop and rate change on a control group; a status message (file, original time, rate, state) once a second | R2: watching a dive |
+| A playback control in `goby_liaison` (play, pause, rate, a time slider and the original UTC time) | After R2 |
+
+What stays in lamss3:
+
+- The `replay` component, which writes the `goby_playback` configuration for each recorded node. A **profile** becomes a group map: `display` publishes everything recorded on its live group; `rerun:<apps>` maps the named apps' outputs to `lamss::replay::reference::<group>`.
+- A small gateway plugin that posts the generic MOOS-variable messages to the MOOSDB of the subsystem they were recorded in. It is removed with the MOOSDB at M4.
+- A configure-time check for the Goby version that carries these additions (`core/dependencies.yml` names no versions). lamss3 installs from the `continuous` channel, so each addition is usable as soon as it is merged.
 
 Faster than real time is for watching. Parity runs use rate 1, or the offline harness below.
 
@@ -167,7 +179,7 @@ Faster than real time is for watching. Parity runs use rate 1, or the offline ha
 | In replay | Components |
 |---|---|
 | Kept | `interprocess` (gobyd, and MOOSDB + gateway until M4), `health`, `logging` (to a new instance directory), `viewer` with its Liaison plugins, `displays` |
-| Added | `replay` (player, gateway plugin), one per recorded node |
+| Added | `replay` (`goby_playback`, gateway plugin), one per recorded node |
 | Kept on request (`--rerun`) | `icex_tracker`, `icex_optimizer`, the sonar chain from the bearing tracker on, `hydroman_client` and the `nav` subsystem |
 | Absent | every `acomms` implementation, `mission_manager`, `ivp` and behaviors, frontseat drivers, `frontseat_sim`, `sensor_sim`, `icex_sim`, `net_sim`, `gps_sim`, `dvl_sim`, `durip`; the Liaison Commander is read-only |
 
@@ -193,13 +205,11 @@ Two levels, the same comparison code.
 | Array element locator | `IFS_DATA_IN` | `AEL_NAV`, `AEL_X`, `AEL_Y` | 2016 (15,330 samples), 2019 |
 | Navigation (HydroMAN 3) | `IFS_DATA_IN`, `IFS_RAW_IN`, tracker fixes | recorded `HYDROMAN_FUSED`, `HYDROMAN_VS_TRACKER`, GPS at surfacing | `20200311T184943`, `20200311T230306`; MBAT 12 Dec 2019, 16:47 |
 
-The vehicles ran HydroMAN 1.x; lamss3 wraps HydroMAN 3. Navigation "parity" therefore means the error against the tracker and against GPS at surfacing is no worse, not that the numbers are equal. The paper's recipes are ported from Octave to Python in `icex/src/python`, so the figures can be regenerated from either the 2020 log or the re-run.
+The vehicles ran HydroMAN 1.x; lamss3 wraps HydroMAN 3. Navigation "parity" therefore means the error against the tracker and against GPS at surfacing is no worse, not that the numbers are equal (decided 2026-12-04; no HydroMAN 1.x build is made as a baseline). The paper's recipes are ported from Octave to Python in `icex/src/python` (decided: they may be public), so the figures can be regenerated from either the 2020 log or the re-run.
 
 ## Hosting the data
 
-*Suggested; the bucket and its name are a decision for the human plan.*
-
-A second public bucket, `lamss-cruise-data`, beside `lamss-virtual-ocean`: same region, same access model (public read by bucket policy, no ACLs, anonymous HTTPS), separate because its contents are reviewed differently (scrubbed logs, not environment files) and grow per cruise.
+Decided 2026-12-04: a second public bucket, `lamss-cruise-data`, beside `lamss-virtual-ocean`: same region, same access model (public read by bucket policy, no ACLs, anonymous HTTPS), separate because its contents are reviewed differently (scrubbed logs, not environment files) and grow per cruise.
 
 ```
 <cruise>/                         2019-12-mbat-sea-test, 2020-03-icex20, 2016-02-icex16-mbat, ...
@@ -227,7 +237,7 @@ What the survey found that must not be uploaded (kinds only):
 | `._moos`, frontseat and acomms logs, `pNMEASender` logs | private IP addresses | replace with a placeholder |
 | `*_latest.txt` links, Liaison logs, XCTD headers | account and directory names | drop the links; replace the names |
 | Bluefin `misc/` logs, `vehicle.cfg`, an editor lock file | user names, a host name, addresses | drop |
-| Cruise report, operator notes, a screenshot | people's names, an address in the picture | decide per file; default is not to upload |
+| Cruise report, operator notes, a screenshot | people's names, an address in the picture | not uploaded (decided 2026-12-04) |
 
 Only samples of the alogs were pattern-scanned, so `verify` runs over the whole upload set, with patterns (addresses, e-mail, home paths, key and password keywords) plus a local list of literal strings that must be absent. That list is never committed. The documentation site follows the same rule as the bucket: no passwords, keys, addresses, host names or e-mail addresses in any page.
 
@@ -249,14 +259,14 @@ flowchart LR
 | Gate | Deliverable | Exit criterion |
 |---|---|---|
 | R0 | Scrub rules and report, `lamss-cruise-data` bucket, manifests, `lamss data` | The MBAT 2019 dives and the six ICEX sessions are in the bucket; `lamss data verify` passes on a fresh download; a scan of the upload set finds nothing |
-| R1 | `replay` mode, `Recording`, `replay` component, `lamss_log_player`, gateway plugin | `lm m sim example`, then `lm m replay` of the log it wrote, shows the same track on the map; a ctest asserts the replayed positions equal the recorded ones; no absent component starts |
-| R2 | `lamss_log_convert` with the `2019-2020-hybrid` rules for alogs; `mbat sea_test_2019` | The 12 December 19:29 dive plays on both Liaison maps with its contacts, deploys and abort; the Display Center BTR shows the recorded bearing-time record |
+| R1 | In Goby: `goby_playback` test, time shift, group map, default exclusions. In lamss3: `replay` mode, `Recording`, `replay` component, gateway plugin | The Goby additions are merged and in the `continuous` packages; `lm m sim example`, then `lm m replay` of the log it wrote, shows the same track on the map; a ctest asserts the replayed positions equal the recorded ones; no absent component starts |
+| R2 | `lamss_log_convert` with the `2019-2020-hybrid` rules for alogs; `mbat sea_test_2019`; in Goby, pause, seek, loop and status in `goby_playback` | The 12 December 19:29 dive plays on both Liaison maps with its contacts, deploys and abort; the Display Center BTR shows the recorded bearing-time record |
 | R3 | `--rerun` for the bearing tracker and track manager; comparison and report | Bearing tracks and contact reports from today's apps are compared with the recorded ones, and the report is in CI for a five-minute excerpt |
 | R4 | `.goby` version 2 input with timing from the text index; ICEX rules; `icex20` recordings | Each of the six sessions plays: buoys, camp, vehicle or stand-in buoy, tracker fixes and range circles, with the ICEX Liaison tabs live |
 | R5 | Tracker replay input, optimizer re-run, offline harness, paper recipes in Python, HydroMAN 3 on recorded sensors | The table under "The paper's sessions" is regenerated from the re-run, and each number matches or its difference is explained in `icex/src/doc` |
 | R6 | Rules regenerated for native Goby apps; `2016-moos` rule set and `mbat` with `sikuliak` | With the MOOSDB gone, R2 and R4 still pass from the same archive; the 15 February 2016 dive plays on the map |
 
-R1 needs no external data, so the mechanism is tested in CI from the first step. R2 comes before R4 because the MBAT sea test is the mission lamss3 already has, with the same node names and modem ids, and needs neither ice nor the tracker.
+R1 needs no external data, so the mechanism is tested in CI from the first step. It is the one gate that waits on another repository: the Goby changes are small, separate pull requests, merged in the order of the table under "Player". R2 comes before R4 because the MBAT sea test is the mission lamss3 already has, with the same node names and modem ids, and needs neither ice nor the tracker.
 
 ## Changes to other chapters
 
@@ -264,10 +274,11 @@ R1 needs no external data, so the mechanism is tested in CI from the first step.
 |---|---|
 | [00-overview](00-overview.md) | M5 in the document map, phases figure and dependency graph |
 | [03-lamss-tool](03-lamss-tool.md) | `lamss data`, `lamss mission replay` |
+| [04-dependencies-ci-packaging](04-dependencies-ci-packaging.md) | Minimum Goby version for `goby_playback`'s additions; `zstd` |
 | [05-middleware-moos-to-goby3](05-middleware-moos-to-goby3.md) | The replay harness under "Testing the migration" is this chapter's offline level; the variable catalogue and the era rules share a source |
 | [06-missions-framework](06-missions-framework.md) | `replay` mode, `by_mode`, `Recording`, `freeze` |
 | [07-protobuf-split](07-protobuf-split.md) | "No wire compatibility with the old names" now has a consumer: the era rules |
-| [09-toolboxes](09-toolboxes.md) | `core` (converter, player, `lamss data`), `icex` (tracker replay input, recordings, recipes), `hydroman`, `mit` (`sea_test_2019`) |
+| [09-toolboxes](09-toolboxes.md) | `core` (converter, `replay` component, gateway plugin, `lamss data`), `icex` (tracker replay input, recordings, recipes), `hydroman`, `mit` (`sea_test_2019`) |
 | [11-documentation](11-documentation.md) | `docs/missions/replay.md`, and a page per recording |
 
 Found while reading, to correct in those chapters: [09-toolboxes](09-toolboxes.md) lists a buoy multiplexer among the native `icex` apps, and there is none in the tree (in 2020 it existed; the tracker's replay input replaces what it would feed); the status paragraph of [06-missions-framework](06-missions-framework.md) says `pLogger` is not built, and it is.
@@ -279,17 +290,22 @@ Found while reading, to correct in those chapters: [09-toolboxes](09-toolboxes.m
 | A credential or address reaches a public bucket | Scrub writes a new tree; `verify` gates the upload; literal-string list; the SQL dump is excluded outright |
 | The text index does not pair with a `.goby` file for some session (checked on two of 99) | The converter fails loudly; the topside alog holds the same gateway traffic with times and is the fallback for everything but `icex_tracker_mm_rx` |
 | Schema of February 2020 files differs from March | Rule sets are keyed by date range; only the March sessions are in scope |
+| R1 waits on Goby changes being reviewed and packaged | Small pull requests in the order replay needs them; the `continuous` channel carries each one on merge; the converter (R2) and the archive (R0) do not depend on them |
 | Time fields missed by the shift | The offline harness needs no shift; a test replays a lamss3 log and checks that no published time is older than the session start |
 | HydroMAN 3 against HydroMAN 1.x is not a like-for-like comparison | Stated as "no worse against the tracker and GPS", not equality |
 | Replay drifts out of date as apps migrate | Converted logs are regenerated from rules in CI; R1's round trip and R3's excerpt run on every change |
 
-## Open questions for the human plan
+## Decisions
 
-1. A second bucket `lamss-cruise-data`, or a `cruise/` prefix in `lamss-virtual-ocean`?
-2. Replay as a third mode (proposed) or as cruise variants of `sim`? A variant is less work; a mode is what guarantees that nothing transmits.
-3. MBAT December 2019 before ICEX 2020 (proposed), or the paper's sessions first?
-4. Do the raw array recordings of December 2019 exist elsewhere? With them the beamformer joins the parity chain.
-5. People's names (cruise report, operator notes, file headers): publish, redact or leave out?
-6. May the paper's Octave recipes, now in the private `lamss-shared`, be ported into the public `icex` toolbox?
-7. Should `lamss_log_player`'s pause, seek and time shift be offered to Goby as `goby_playback` features instead of living in `core`?
-8. Is "no worse against the tracker and GPS" the right acceptance for HydroMAN 3, or is a HydroMAN 1.x build wanted as a baseline?
+Made by the repository owner on 2026-12-04, from the eight questions this chapter first left open.
+
+| Question | Decision |
+|---|---|
+| Where the cruise data lives | A second public bucket, `lamss-cruise-data`; not a prefix in `lamss-virtual-ocean` |
+| How replay enters the mission framework | A third mode, `lm m replay`, with an allow-list of components; not cruise variants of `sim` |
+| Which cruise first | MBAT December 2019, then ICEX 2020 |
+| Raw array recordings of December 2019 | They no longer exist. Sonar parity starts at the beam data; the beamformer is outside the parity chain |
+| People's names (cruise report, operator notes, file headers) | Those files are left out of the bucket |
+| The paper's figure recipes | Ported from Octave to Python in the public `icex` toolbox |
+| Pause, seek and time shift | Added to `goby_playback` in Goby first; lamss3 has no player app of its own |
+| Navigation parity | No worse against the tracker and against GPS at surfacing; no HydroMAN 1.x baseline build |

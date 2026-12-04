@@ -180,7 +180,7 @@ flowchart LR
 
 *This section written by Claude*
 
-**Replay** ([12-cruise-data-replay](12-cruise-data-replay.md)): the six ICEX 2020 topside sessions behind the UComms 2020 paper become `icex20` recordings. The tracker gains a configuration that starts no modem drivers and takes `icex_tracker_mm_rx` on interprocess (also its missing run-mode configuration), the paper's figure recipes are ported to Python here, and the converter and player themselves live in `core`. There is no buoy multiplexer in the tree; in replay the recorded receptions feed the tracker directly.
+**Replay** ([12-cruise-data-replay](12-cruise-data-replay.md)): the six ICEX 2020 topside sessions behind the UComms 2020 paper become `icex20` recordings. The tracker gains a configuration that starts no modem drivers and takes `icex_tracker_mm_rx` on interprocess (also its missing run-mode configuration), the paper's figure recipes are ported to Python here, and the converter lives in `core`; the player is `goby_playback`, extended in Goby. There is no buoy multiplexer in the tree; in replay the recorded receptions feed the tracker directly.
 
 ## attic
 
