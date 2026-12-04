@@ -295,7 +295,13 @@ jobs:
   build-icex:
     # icex requires hydroman, which builds HydroMAN from its private repository with a read-only
     # deploy key held by this CircleCI project
-    executor: ubuntu
+    parameters:
+      codename:
+        type: enum
+        enum: [jammy, noble, resolute]
+    executor:
+      name: ubuntu
+      codename: << parameters.codename >>
     steps:
       - install-prerequisites
       - checkout
@@ -356,7 +362,11 @@ workflows:
       - docs
       - env-switch
       - mission
-      - build-icex
+      - build-icex:
+          name: build-icex-<< matrix.codename >>
+          matrix:
+            parameters:
+              codename: [noble, resolute]
       # each mission test holds the CPU alone (RESOURCE_LOCK lamss_mit_sonar_sim), so they run
       # in parallel jobs rather than one after another in build-all
       - mission-tests:
