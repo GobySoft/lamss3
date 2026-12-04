@@ -126,7 +126,7 @@ Exit criterion (**M1**): `lm m sim mbat` launches a Macrura + topside simulation
 
 *This section written by Claude*
 
-Recorded cruises (the December 2019 MBAT sea test, the ICEX 2020 sessions of the UComms 2020 paper) replayed on the Liaison map as if live, with chosen processing apps re-run on the recorded inputs and compared with what ran at sea. It starts once M2 and M3 exist and runs beside Phase 4; its last gate is that the same sessions still replay after M4. See [12-cruise-data-replay](12-cruise-data-replay.md).
+Recorded cruises (first the February 2016 MBAT test, then the December 2019 MBAT sea test and the ICEX 2020 sessions of the UComms 2020 paper) replayed on the Liaison map as if live, with chosen processing apps re-run on the recorded inputs and compared with what ran at sea. It starts once M2 and M3 exist and runs beside Phase 4; its last gate is that the same sessions still replay after M4. See [12-cruise-data-replay](12-cruise-data-replay.md).
 
 ## Dependency graph between work items
 

@@ -176,4 +176,4 @@ Status:
 
 *This section written by Claude*
 
-`lm m replay mbat sea_test_2019` plays Macrura's dives of 12 December 2019 (same vehicle, same `resolution` topside, same modem ids as this cruise) onto the Liaison maps, and re-runs the bearing tracker and track manager on the recorded beam data. `lm m replay icex20 <session>` does the same for the ICEX 2020 sessions, with the tracker and optimizer. Defined in [12-cruise-data-replay](12-cruise-data-replay.md).
+`lm m replay mbat test_2016` plays Macrura's dive of 15 February 2016 from its all-MOOS logs, with `sikuliak` as the topside: map and mission states only, as no sonar data was logged. `lm m replay mbat sea_test_2019` plays Macrura's dives of 12 December 2019 (same vehicle, same `resolution` topside, same modem ids as this cruise) onto the Liaison maps, and re-runs the bearing tracker and track manager on the recorded beam data. `lm m replay icex20 <session>` does the same for the ICEX 2020 sessions, with the tracker and optimizer. Defined in [12-cruise-data-replay](12-cruise-data-replay.md).
