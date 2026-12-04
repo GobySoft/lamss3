@@ -34,15 +34,16 @@ bool HydroMAN_LAMSS::OnNewMail(MOOSMSG_LIST& NewMail)
             handle_glider_mode(MOOSToUpper(msg.GetString()) == "ACTIVE");
         else if (key == "ACTUATOR_DATA")
             handle_actuator_data(msg);
-        else if (key == "LAT_ORIGIN")
+        else if (key == "LAT_ORIGIN" || key == "LONG_ORIGIN")
         {
-            m_lat_origin = msg.GetDouble();
-            new_origin = true;
-        }
-        else if (key == "LONG_ORIGIN")
-        {
-            m_lon_origin = msg.GetDouble();
-            new_origin = true;
+            double& origin = key == "LAT_ORIGIN" ? m_lat_origin : m_lon_origin;
+            const double value = msg.GetDouble();
+            // pHM_SensorFusion aborts on a datum update before its EKF is initialised
+            if (!std::isnan(value) && std::abs(value - origin) > 1e-6)
+            {
+                origin = value;
+                new_origin = true;
+            }
         }
     }
     if (new_origin)
@@ -125,14 +126,13 @@ bool HydroMAN_LAMSS::OnStartUp()
                const boost::asio::ip::tcp::endpoint& ep)
         { handle_DataFromHydroMAN_interfaceMsges(msg, ep); });
 
-    double lat_origin, lon_origin;
-    if (!m_MissionReader.GetValue("LatOrigin", lat_origin) ||
-        !m_MissionReader.GetValue("LongOrigin", lon_origin))
+    if (!m_MissionReader.GetValue("LatOrigin", m_lat_origin) ||
+        !m_MissionReader.GetValue("LongOrigin", m_lon_origin))
     {
         std::cout << "LatOrigin and LongOrigin must be set in the mission file" << std::endl;
         return false;
     }
-    if (!m_Geodesy.Initialise(lat_origin, lon_origin))
+    if (!m_Geodesy.Initialise(m_lat_origin, m_lon_origin))
     {
         std::cout << "Cannot initialise the geodesy" << std::endl;
         return false;
