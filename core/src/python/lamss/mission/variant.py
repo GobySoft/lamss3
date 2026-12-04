@@ -235,6 +235,9 @@ def merge_lists(base: list[Any], changed: Sequence[tuple[str, list[Any]]]) -> li
 
 
 def _describe(key: Any) -> str:
+    if key[0] == "by_mode":
+        modes = (f"{mode}={_describe(k)}" for mode, k in zip(("sim", "run"), key[1:]) if k != ("value", None))
+        return f"by_mode({', '.join(modes)})"
     kind, name = key
     if isinstance(kind, type):
         return kind.__name__ + (f"({name!r})" if name else "")
