@@ -22,6 +22,11 @@ void test_parse()
     CHECK(decl->name == "sonar");
     CHECK((decl->required == Names{"core", "virtual_ocean"}));
 
+    decl =
+        parse_toolbox_declaration("lamss_toolbox(NAME icex REQUIRES core hydroman OPTIONAL gui)\n");
+    CHECK(decl && decl->name == "icex");
+    CHECK((decl->required == Names{"core", "hydroman"}));
+
     decl = parse_toolbox_declaration("lamss_toolbox(NAME core)\n");
     CHECK(decl && decl->name == "core" && decl->required.empty());
 

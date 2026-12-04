@@ -34,7 +34,7 @@ flowchart LR
 
 | Helper | Does |
 |---|---|
-| `lamss_toolbox(NAME <tb> [REQUIRES <tb>...])` | declares the toolbox and finds the toolboxes it requires (in the joint build, or installed) |
+| `lamss_toolbox(NAME <tb> [REQUIRES <tb>...] [OPTIONAL <tb>...])` | declares the toolbox and finds the toolboxes it requires (in the joint build, or installed); for each `OPTIONAL` one, sets `LAMSS_HAVE_<TB>` to whether it is there, so the parts that need it build only then (icex's Liaison tab and `gui`) |
 | `lamss_add_library(<name> SOURCES … [PROTOS …] [LINK_LIBRARIES …] [NO_EXPORT])` | a library, exported in the toolbox's CMake package unless `NO_EXPORT` |
 | `lamss_add_proto(<name> PROTOS …)` | a protobuf library; runs `protoc` and the DCCL plugin |
 | `lamss_add_app(<name> SOURCES … [PROTOS …] [LINK_LIBRARIES …] [NO_GOBY] [MOOS])` | an application, installed into `bin` |
