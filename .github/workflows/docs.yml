@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: ./init.sh --yes
         run: ./init.sh --yes
+      - name: Install netsim's protos, which some message and configuration protos import
+        run: sudo apt-get install -y --no-install-recommends libnetsim-dev
       - name: lamss docs build --strict
         run: |
           . "$HOME/.config/lamss/env.sh"
