@@ -172,6 +172,8 @@ IvPico-related work that lamss3 should contribute upstream rather than fork: the
 ## Testing the migration
 
 - **Replay harness.** `goby_logger` `.goby` logs from a MOOS-era simulation (recorded through the gateway) are replayed with `goby_playback` into a migrated app; outputs are diffed against the recorded ones. This catches semantic drift without needing the whole simulation.
+
+  *This item written by Claude.* `goby_playback` republishes a log unchanged, so times inside the messages stay in the past; the player, the converter for MOOS-era and pre-timestamp logs, and the comparison are planned in [12-cruise-data-replay](12-cruise-data-replay.md), which extends this harness to real cruise data.
 - **Mission-level test.** `lm m sim mbat --variant smoke` runs for N simulated minutes in CI with `warp`; pass criterion is the mission manager reaching a given state and no app exiting.
 - **Shim unit tests.** Message ordering, `Register` before connect, string/double round trips, `OnNewMail` batching.
 

@@ -28,6 +28,7 @@ This is the top-level plan for turning `lamss`, `lamss-shared`, `lamss-internal`
 | [09-toolboxes](09-toolboxes.md) | Per-toolbox plans: core, autonomy, sonar, virtual_ocean, gui, mit, icex, attic |
 | [10-milestone-mbat-macrura](10-milestone-mbat-macrura.md) | The first end-to-end target: Macrura in MBAT simulation |
 | [11-documentation](11-documentation.md) | Documentation site, generated reference, inferred pages for ported code |
+| [12-cruise-data-replay](12-cruise-data-replay.md) | Replaying recorded cruise data: on the map as if live, and through today's processing for parity |
 
 ## Guiding decisions
 
@@ -58,10 +59,13 @@ flowchart LR
   M2(("M2: MBAT<br/>variants")):::ms
   M3(("M3: ICEX20<br/>ice camp")):::ms
   M4(("M4: no<br/>MOOSDB")):::ms
+  M5(("M5: cruise<br/>data replay")):::ms
   P2 -.-> M1
   P3 -.-> M2
   P3 -.-> M3
   P4 -.-> M4
+  P3 -.-> M5
+  P4 -.-> M5
   classDef ms fill:#fde68a,stroke:#b45309,color:#000
 ```
 
@@ -118,6 +122,12 @@ Exit criterion (**M1**): `lm m sim mbat` launches a Macrura + topside simulation
 - Debian packages per toolbox, release CI, documentation site, training topics (acomms sim, sonar sim, autonomy missions).
 - `attic` submodule populated; old repositories archived with a pointer to `lamss3`.
 
+### Cruise data replay (M5)
+
+*This section written by Claude*
+
+Recorded cruises (the December 2019 MBAT sea test, the ICEX 2020 sessions of the UComms 2020 paper) replayed on the Liaison map as if live, with chosen processing apps re-run on the recorded inputs and compared with what ran at sea. It starts once M2 and M3 exist and runs beside Phase 4; its last gate is that the same sessions still replay after M4. See [12-cruise-data-replay](12-cruise-data-replay.md).
+
 ## Dependency graph between work items
 
 ```mermaid
@@ -145,6 +155,9 @@ flowchart TB
   shim --> mw[Per-app Goby3 rewrite]
   ivpico[IvPico Goby app] --> mw
   mw --> m4[M4 MOOSDB removed]
+  m2 --> m5[M5 cruise data replay]
+  m3 --> m5
+  m4 -. last gate .-> m5
   m1 --> pkg[Debian packaging]
   m4 --> archive[Archive old repos]
 ```
