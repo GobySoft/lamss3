@@ -10,6 +10,51 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
   lamss_add_mission_test(NAME lamss_icex_mission_icex20 CRUISE icex20 TIMEOUT 600
     TEST ${PROJECT_SOURCE_DIR}/missions/cruise/icex20/test/icex20.yml)
   set_tests_properties(lamss_icex_mission_icex20 PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+  # Macrura navigating with HydroMAN under the ice, corrected by the tracking range
+  lamss_add_mission_test(NAME lamss_icex_mission_icex20_hydroman CRUISE icex20 VARIANT hydroman
+    TIMEOUT 600 TEST ${PROJECT_SOURCE_DIR}/missions/cruise/icex20/test/icex20.yml)
+  set_tests_properties(lamss_icex_mission_icex20_hydroman PROPERTIES
+    RESOURCE_LOCK lamss_mit_sonar_sim FIXTURES_SETUP icex20_hydroman_logs)
+  # Macrura's transmissions moved to its 25 kHz modem, heard by the hydrohole, and back
+  lamss_add_mission_test(NAME lamss_icex_mission_icex20_transmit_25khz CRUISE icex20 TIMEOUT 600
+    TEST ${CMAKE_CURRENT_SOURCE_DIR}/transmit_25khz.yml)
+  set_tests_properties(lamss_icex_mission_icex20_transmit_25khz PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim)
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  # the ice drifting fast enough, and the op region re-posted often enough, to see it followed
+  lamss_add_mission_test(NAME lamss_icex_mission_icex20_camp CRUISE icex20 TIMEOUT 600
+    SET environment.ice.drift_speed=0.5
+        platform.macrura.subsystem.main.component.mission_manager.follow_reference.period=30
+    TEST ${PROJECT_SOURCE_DIR}/missions/cruise/icex20/test/icex20.yml)
+  set_tests_properties(lamss_icex_mission_icex20_camp PROPERTIES
+    RESOURCE_LOCK lamss_mit_sonar_sim FIXTURES_SETUP icex20_camp_logs)
+  add_test(NAME lamss_icex_mission_icex20_camp_following
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_camp.py
+      ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20_camp
+      --op-box=-5000,-5000:-5000,5000:5000,5000:5000,-5000 --abort-offset 50,50
+      --count 2 --tolerance 3 --min-shift 10 --ice-draft 2.5,3.5)
+  set_tests_properties(lamss_icex_mission_icex20_camp_following PROPERTIES
+    FIXTURES_REQUIRED icex20_camp_logs)
+  add_test(NAME lamss_icex_mission_icex20_hydroman_nav
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_hydroman.py
+      ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20_hydroman --count 3 --tolerance 10)
+  set_tests_properties(lamss_icex_mission_icex20_hydroman_nav PROPERTIES FIXTURES_REQUIRED icex20_hydroman_logs)
+  # M3's acceptance, with and without the tracking range's corrections reaching HydroMAN; the ice
+  # drifts fast enough for the uncorrected error to show within the run. HydroMAN takes about a
+  # seventh of each fix, so a 0.1 m/s velocity error settles near 18 m: hence the 25 m bound.
+  lamss_add_mission_test(NAME lamss_icex_mission_icex20_acceptance CRUISE icex20 VARIANT hydroman
+    TIMEOUT 900 SET environment.ice.drift_speed=0.1
+    TEST ${CMAKE_CURRENT_SOURCE_DIR}/acceptance.yml)
+  lamss_add_mission_test(NAME lamss_icex_mission_icex20_acceptance_uncorrected CRUISE icex20 VARIANT hydroman
+    TIMEOUT 900 SET environment.ice.drift_speed=0.1 platform.macrura.subsystem.main.component.icex_nav.hydroman=false
+    TEST ${CMAKE_CURRENT_SOURCE_DIR}/acceptance.yml)
+  set_tests_properties(lamss_icex_mission_icex20_acceptance lamss_icex_mission_icex20_acceptance_uncorrected
+    PROPERTIES RESOURCE_LOCK lamss_mit_sonar_sim FIXTURES_SETUP icex20_acceptance_logs)
+  add_test(NAME lamss_icex_mission_icex20_acceptance_nav
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_acceptance.py
+      --corrected ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20_acceptance
+      --uncorrected ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20_acceptance_uncorrected
+      --bound 25 --growth 30)
+  set_tests_properties(lamss_icex_mission_icex20_acceptance_nav PROPERTIES FIXTURES_REQUIRED icex20_acceptance_logs)
   if(LAMSS_GOBY_LOG_TOOL)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # the tracker draws on goby_liaison's map where Goby has map features

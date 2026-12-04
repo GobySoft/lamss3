@@ -31,7 +31,9 @@ test:
         - endpoint: sea_dragon_main
           group: '^lamss::goby::pAcommsHandler_multiplex$'
           type: lamss.icex.TrackingResult
-          condition: [{ field: dest, op: EQ, value: 4 }, { field: vehicle_pos.x_stdev, op: LT, value: 50 }]
+          # the hydrohole at the camp, not the DCCL minimum a NaN position encodes as
+          condition: [{ field: dest, op: EQ, value: 4 }, { field: vehicle_pos.x_stdev, op: LT, value: 50 },
+                      { field: hydrohole_pos.x, op: GT, value: -100 }, { field: hydrohole_pos.x, op: LT, value: 100 }]
           min_count: 3
           timeout: 240
     - name: the optimizer reports on each of macrura's slots

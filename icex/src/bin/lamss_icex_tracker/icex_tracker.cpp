@@ -287,6 +287,10 @@ lamss::ICEXTracker::ICEXTracker()
                    goby::middleware::MarshallingScheme::PROTOBUF>(
             [this](const lamss::core::LegacyNodeReport& nr)
             {
+                // such as the camp's own LAMSS_STATUS, looped back by pAcommsHandler with no nav
+                if (!std::isfinite(nr.x()) || !std::isfinite(nr.y()))
+                    return;
+
                 for (int i = 0; i < max_beacon_count; ++i)
                 {
                     if (nr.name() == beacon_name_from_driver_index(i))

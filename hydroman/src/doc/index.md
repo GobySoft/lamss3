@@ -2,7 +2,7 @@
 
 *This section written by Claude*
 
-The `hydroman` toolbox connects lamss3 to HydroMAN 3, the hydrodynamic model-aided navigation engine. HydroMAN is in a private repository, so lamss3 builds and runs without it: the toolbox is inactive by default, nothing outside `hydroman/` imports, links or includes from it (`lamss_core_mission_optional_toolboxes` checks this), and other toolboxes use it only by component name, as `mit`'s `mbat hydroman` variant does. It requires `core` and `autonomy`, whose hybrid UUV proto carries the actuator data it forwards.
+The `hydroman` toolbox connects lamss3 to HydroMAN 3, the hydrodynamic model-aided navigation engine. HydroMAN is in a private repository, so lamss3 builds and runs without it: the toolbox is inactive by default, nothing outside `hydroman/` imports, links or includes from it except a toolbox that itself requires `hydroman` (`icex`), so is inactive without it too (`lamss_core_mission_optional_toolboxes` checks this), and other toolboxes use it only by component name, as `mit`'s `mbat hydroman` variant does. It requires `core` and `autonomy`, whose hybrid UUV proto carries the actuator data it forwards.
 
 ## Building
 

@@ -93,7 +93,7 @@ None **[code]**.
 
 ## Running it
 
-No mission component launches it yet; the `icex20` cruise will, with uSimModemNetwork answering its requests.
+The `icex_optimizer` component, on the camp in the `icex20` cruise, with uSimModemNetwork in `net_sim` answering its requests. `lamss_icex_mission_icex20_acceptance` switches it to automatic mode and expects it to move the transmitter as the vehicle goes round its loiter **[test]**.
 
 ## Known issues and open questions
 

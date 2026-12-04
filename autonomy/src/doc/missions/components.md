@@ -71,7 +71,7 @@ flowchart LR
 [`frontseat_sim/bluefin_sim/bluefin_sim.py`](../../../missions/component/frontseat_sim/bluefin_sim/bluefin_sim.py): stands in for the Bluefin's own computer.
 - [uMVS_Bluefin](../apps/uMVS_Bluefin.md) simulates the vehicle dynamics, starting at `launch` (`x`, `y`, `depth`, `heading`).
 - `pMarinePID` is the vehicle's autopilot.
-- [iBackSeatServer](../apps/iBackSeatServer.md) serves the Huxley protocol on the subsystem's `backseat` port.
+- [iBackSeatServer](../apps/iBackSeatServer.md) serves the Huxley protocol on the subsystem's `backseat` port. With `ice.track` (off), its altitude is the range up to ice of `ice.thickness` (2 m) with a roughness of `ice.roughness_mean` (1 m) and `ice.roughness_stdev` (0.25 m), its `dvl_ice_track` mode.
 
 ### frontseat (hybrid UUV)
 

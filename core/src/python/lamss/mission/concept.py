@@ -123,8 +123,33 @@ PROCESS_PLUGS: dict[str, Callable[[str], Process]] = {
 }
 
 
-def plug_process(plug: str) -> Opt[Process]:
-    """The process a plug configures, if any: pHelmIvP.moos.j2 runs pHelmIvP, gobyd.pb.cfg.j2 gobyd."""
+@dataclass(frozen=True)
+class Plug:
+    """A template rendered as `name` (the file `<name>.pb.cfg`, or a `<name>` block of a .moos plug)
+    with `name` and `values` in its context as `plug`: one template for several instances of its
+    program."""
+
+    template: str
+    name: str
+    values: dict[str, Any] = field(default_factory=dict, hash=False)
+
+    @property
+    def output(self) -> str:
+        suffix = next((s for s in PROCESS_PLUGS if self.template.endswith(s)), None)
+        if suffix is None:
+            raise MissionError(f"Plug {self.name}: {self.template} configures no program")
+        return self.name + suffix[:-len(".j2")]
+
+
+def plug_process(plug: Union[str, Plug]) -> Opt[Process]:
+    """The process a plug configures, if any: pHelmIvP.moos.j2 runs pHelmIvP, gobyd.pb.cfg.j2 gobyd,
+    and Plug("netsim_udp.pb.cfg.j2", "netsim_udp_b") netsim_udp as netsim_udp_b."""
+    if isinstance(plug, Plug):
+        program = plug_process(plug.template)
+        if program is None:
+            raise MissionError(f"Plug {plug.name}: {plug.template} configures no program")
+        config = "{{ files.moos }}" if plug.output.endswith(".moos") else plug.output
+        return Process(plug.name, f"{program.name} {config} {plug.name}", health=program.health)
     name = Path(plug).name
     for suffix, process in PROCESS_PLUGS.items():
         if name.endswith(suffix):
@@ -178,7 +203,7 @@ class Component(Concept):
         named = {p.name for p in configured} | {p.name for p in map(plug_process, self.plugs) if p}
         return configured + [p for p in self.processes if p.name not in named]
 
-    def active_plugs(self) -> list[str]:
+    def active_plugs(self) -> list[Union[str, Plug]]:
         """`plugs`; override to make them depend on the parameters or mode."""
         return list(self.plugs)
 

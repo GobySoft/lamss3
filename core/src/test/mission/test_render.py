@@ -149,6 +149,22 @@ def test_a_plug_may_not_overwrite_an_assembled_file(checkout, capsys):
     assert "would overwrite env.sh" in capsys.readouterr().err
 
 
+def test_a_plug_renders_one_template_as_several_programs(checkout):
+    app = checkout / "core" / "missions" / "component" / "app"
+    (app / "relay.pb.cfg.j2").write_text("{{ plug.name ~ ': ' ~ plug.network if plug is defined else 'main' }}\n")
+    (app / "app.py").write_text((app / "app.py").read_text().replace(
+        "import Component,", "import Component, Plug,").replace(
+        '"app.bhv.j2"]', '"app.bhv.j2", "relay.pb.cfg.j2",\n'
+        '             Plug("relay.pb.cfg.j2", "relay_b", {"network": "b"}), Plug("app.moos.j2", "app_b")]'))
+    out = generate(checkout, "harbor") / "harbor" / "shore" / "main"
+    assert (out / "relay.pb.cfg").read_text() == "main\n"
+    assert (out / "relay_b.pb.cfg").read_text() == "relay_b: b\n"
+    assert (out / "last.moos").read_text().count("ProcessConfig = app") == 2
+    supervisord = (out / "supervisord.conf").read_text()
+    assert "command=relay relay_b.pb.cfg relay_b" in supervisord
+    assert "command=app last.moos app_b" in supervisord
+
+
 def test_filters():
     assert render.pb_string('a "b"\\\n') == '"a \\"b\\"\\\\\\n"'
     assert render.latlon({"lat": 1.5, "lon": -2}) == "lat: 1.5 lon: -2"

@@ -4,7 +4,7 @@
 one slot per platform with acomms, in fleet order, `cruise.acomms.slot.seconds` long at the rate
 `cruise.acomms.slot.rate` gives its platform type. A platform with a `topside` sends to it, any other
 broadcasts. `cruise.acomms.slots` lists the slots instead. Each implementation provides its driver in
-`acomms_driver.pb.cfg.j2`."""
+`acomms_driver.pb.cfg.j2`, and any listen-only drivers in `acomms_listen_drivers.pb.cfg.j2`."""
 
 from lamss.mission import Component, MissionError
 

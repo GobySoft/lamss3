@@ -1,0 +1,16 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set acomms = component.acomms %}
+{%- for listen in acomms.listen_drivers %}
+  listen_driver_cfg {
+    driver_type: DRIVER_UDP
+    modem_id: {{ listen.modem_id }}
+    [goby.acomms.udp.protobuf.config] {
+      local { port: {{ listen.port }} }
+      remote { ip: {{ acomms.netsim.ip | pb_string }} port: {{ listen.udp_port }} }
+      max_frame_size: 1500
+    }
+  }
+{%- endfor %}
+{%- if acomms.swap_on_reset %}
+  driver_failure_approach { technique: MOVE_LISTEN_DRIVER_TO_PRIMARY driver_backoff_sec: 5 }
+{%- endif -%}

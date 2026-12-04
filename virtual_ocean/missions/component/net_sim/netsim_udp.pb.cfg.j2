@@ -1,9 +1,18 @@
 {# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
 {%- set ns = component.net_sim %}
+{%- if plug is defined %}
+{%- set modems = ns.networks[plug.network].modems %}
+{%- set udp_port = ns.networks[plug.network].udp_port %}
+{%- else %}
+{%- set modems = ns.modems %}
+{%- set udp_port = subsystem.ports.netsim_udp %}
+{%- endif %}
 {% include "app.pb.cfg.j2" %}
-udp { bind_port: {{ subsystem.ports.netsim_udp }} }
-{%- for modem in ns.modems %}
-modem { modem_tcp_port: {{ modem.modem_id }} modem_id: {{ modem.modem_id }} endpoint { addr: {{ modem.ip | pb_string }} port: {{ modem.port }} } }
+udp { bind_port: {{ udp_port }} }
+{%- for modem in modems %}
+{%- for modem_id in [modem.modem_id] + modem.aliases | default([]) %}
+modem { modem_tcp_port: {{ modem.modem_id }} modem_id: {{ modem_id }} endpoint { addr: {{ modem.ip | pb_string }} port: {{ modem.port }} } }
+{%- endfor %}
 {%- endfor %}
 packet_success_method: {{ ns.packet_success }}
 {%- for row in ns.range_table %}

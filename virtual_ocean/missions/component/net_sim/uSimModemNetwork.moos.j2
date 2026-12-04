@@ -15,7 +15,7 @@ ProcessConfig = uSimModemNetwork
   svp_range_resolution: {{ request.range_resolution }}
   svp_depth_resolution: {{ request.depth_resolution }}
 {%- endif %}
-{%- for modem in ns.modems %}
+{%- for modem in ns.all_modems %}
   node: "{{ modem.modem_id }}"
 {%- endfor %}
 }

@@ -71,6 +71,8 @@ navigation filter in simulation (commit of 2019-07-18) **[code]**; HydroMAN is n
 | `dvl_bias_err` | double, m/s | none (uninitialised) | not checked | constant bias added to each axis **[code]** |
 | `ice_tracking_mode` | int (0 or 1) | none (uninitialised) | not checked | 1: subtract the ice camp drift from `NODE_REPORT` **[code]** |
 | `ice_sheet_name` | string | empty | with `ice_tracking_mode = 1` | `NAME` of the ice camp's `NODE_REPORT` **[code]** |
+| `ice_drift_speed` | double | `0` | no | The ice's drift speed (m/s) when no `ice_sheet_name` NODE_REPORT reaches this community **[code]** |
+| `ice_drift_heading` | double | `0` | no | The ice's drift heading (degrees), as `ice_drift_speed` **[code]** |
 | `inverted_dvl` | double (0 or 1) | none (uninitialised) | not checked | 1: negate v and w, for an upward-looking DVL **[code]** |
 | `dvl_max_range` | double, m | `200` | no | lock is lost at or above this altitude **[code]** |
 | `dvl_min_range` | double, m | `5` | no | lock is lost at or below this altitude **[code]** |

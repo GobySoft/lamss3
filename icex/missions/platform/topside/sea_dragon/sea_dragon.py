@@ -4,9 +4,11 @@
 ice camp and its buoys (`icex_sim`), the buoys' modems through lamss_icex_tracker and the transmit
 optimizer in main, and the acoustic network (`net_sim` with iBellhop) and uSimModemRange's group
 velocities in a net_sim subsystem, as the MIT topside's netsim variant has it, so that netsim's
-reports of each modem stay out of main. pMOOSLink carries the group velocities and the optimizer's
-performance requests between the two. Its pAcommsHandler reaches the vehicles through the tracker.
-With the gui toolbox active its goby_liaison has the ICEX tab."""
+reports of each modem stay out of main. The hydrohole's modem is on a second, 25 kHz network with
+Macrura's listen modem, and its ranges are kept: it hears Macrura only on that modem, when its range
+alone still sends Macrura the camp's position, without a fix. pMOOSLink carries the group
+velocities and the optimizer's performance requests between the two. Its pAcommsHandler reaches the
+vehicles through the tracker. With the gui toolbox active its goby_liaison has the ICEX tab."""
 
 from lamss.mission import Subsystem, optional, replace
 
@@ -32,7 +34,7 @@ class SeaDragon(Topside):
     params = {"modem_id": 1}
     components = replace(replace(Topside.components, Interprocess, Interprocess(gateway_plugins=GATEWAY_PLUGINS)),
                          optional("viewer"), optional("viewer", liaison_plugins=LIAISON_PLUGINS)) + [
-        TrackerAcomms, IcexTracker, IcexSim, IcexOptimizer(vehicle="macrura")]
+        TrackerAcomms, IcexTracker(omit_hydrohole=False), IcexSim, IcexOptimizer(vehicle="macrura")]
     subsystems = Topside.subsystems + [Subsystem("net_sim", [
-        Interprocess, Health, Logging, NetSim, Bellhop,
+        Interprocess, Health, Logging, NetSim(networks=["25khz"]), Bellhop,
         ModemRange(mobile_nodes=["macrura"], modem_moorings=["h1", "h2", "h3", "h4"]), NET_SIM_LINK], mode="sim")]

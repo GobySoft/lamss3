@@ -12,6 +12,7 @@
 #include "goby/util/debug_logger.h"
 
 #include "LamssMissionManager.h"
+#include "lamss/autonomy/operation_reference.pb.h"
 
 #include "goby/moos/moos_protobuf_helpers.h"
 
@@ -59,9 +60,7 @@ LamssMissionManager::LamssMissionManager(LamssMissionManagerConfig& cfg)
       homing_beacon(cfg_.homing_array() != LamssMissionManagerConfig::NONE),
       collaborator_id_(-1),
       collaborator_name(""),
-      got_first_tracking_msg(false),
       got_gps_nav(false),
-      filter_length(10),
       abort_x(cfg_.abort_x_offset()),
       abort_y(cfg_.abort_y_offset()),
       abort_x_offset(cfg_.abort_x_offset()),
@@ -106,6 +105,8 @@ LamssMissionManager::LamssMissionManager(LamssMissionManagerConfig& cfg)
     subscribe("DESIRED_DEPTH", &LamssMissionManager::handle_desired_depth, this);
     subscribe("GOTO_SURFACE", &LamssMissionManager::handle_goto_surface, this);
     subscribe("TRACKING", &LamssMissionManager::handle_tracking, this);
+    if (cfg_.dynamic_opregion())
+        subscribe("OPERATION_REFERENCE", &LamssMissionManager::handle_operation_reference, this);
     subscribe("TARGET_BEARING", &LamssMissionManager::handle_target_bearing, this);
     subscribe("SURVEY_COMPLETED", &LamssMissionManager::handle_survey_flag, this);
     //    subscribe("GPS_UPDATE_RECEIVED", &LamssMissionManager::handle_gps_update, this);
@@ -136,8 +137,6 @@ LamssMissionManager::LamssMissionManager(LamssMissionManagerConfig& cfg)
         opregion_init.set_label("OpRegionInit");
     }
 
-    camp_x_spd_filt.configAvg(filter_length);
-    camp_y_spd_filt.configAvg(filter_length);
     transit_wpt_index = 0;
     survey_wpt_index = 0;
     new_wpt_index = false;
@@ -217,7 +216,7 @@ void LamssMissionManager::loop()
 void LamssMissionManager::slow_loop(double curr_time)
 {
     // First update deploy and abort parameters
-    if (cfg_.dynamic_opregion() && got_first_tracking_msg)
+    if (cfg_.dynamic_opregion() && got_reference_)
         update_deploy_parameters();
 
     double loiter_range = sqrt(pow(last_nav_.local_fix().x() - last_deploy_x_, 2) +
@@ -433,10 +432,10 @@ void LamssMissionManager::UTM_update()
     prosecute_behavior_updates(false);
     // New UTM for invariant abort lat/long
     m_Geodesy.LatLong2LocalUTM(abort_lat, abort_lon, abort_y, abort_x);
-    // camp locations
-    m_Geodesy.LatLong2LocalUTM(camp_lat_last, camp_lon_last, camp_y_last, camp_x_last);
-    m_Geodesy.LatLong2LocalUTM(camp_lat_init, camp_lon_init, camp_y_init, camp_x_init);
-    m_Geodesy.LatLong2LocalUTM(camp_lat_deploy, camp_lon_deploy, camp_y_deploy, camp_x_deploy);
+    // reference locations
+    m_Geodesy.LatLong2LocalUTM(ref_lat_last, ref_lon_last, ref_y_last, ref_x_last);
+    m_Geodesy.LatLong2LocalUTM(ref_lat_init, ref_lon_init, ref_y_init, ref_x_init);
+    m_Geodesy.LatLong2LocalUTM(ref_lat_deploy, ref_lon_deploy, ref_y_deploy, ref_x_deploy);
 
     // Current transit route
     for (int i = 0; i < static_cast<int>(transit_lat.size()); i++)
@@ -757,27 +756,6 @@ void LamssMissionManager::handle_ifs_data(const CMOOSMsg& msg)
         if (last_nav_.has_source() &&
             last_nav_.source().position() == goby::middleware::frontseat::protobuf::Source::GPS)
         {
-            if (!got_gps_nav)
-            {
-                if (cfg_.dynamic_opregion())
-                {
-                    // Set initial camp/launch position from GPS
-                    camp_x_last = last_nav_.local_fix().x();
-                    camp_y_last = last_nav_.local_fix().y();
-                    camp_lat_last = last_nav_.global_fix().lat();
-                    camp_lon_last = last_nav_.global_fix().lon();
-
-                    camp_x_init = last_nav_.local_fix().x();
-                    camp_y_init = last_nav_.local_fix().y();
-                    camp_lat_init = last_nav_.global_fix().lat();
-                    camp_lon_init = last_nav_.global_fix().lon();
-
-                    camp_x_deploy = last_nav_.local_fix().x();
-                    camp_y_deploy = last_nav_.local_fix().y();
-                    camp_lat_deploy = last_nav_.global_fix().lat();
-                    camp_lon_deploy = last_nav_.global_fix().lon();
-                }
-            }
             std::stringstream ss;
             ss << "Timestamp=" << std::setprecision(15) << last_nav_.time();
             publish("GPS_UPDATE_RECEIVED", ss.str());
@@ -904,10 +882,10 @@ void LamssMissionManager::handle_deploy(const CMOOSMsg& msg)
             command_received_cond_.notify_one();
         }
 
-        // Set camp location at deploy for zamboni behaviors
-        camp_x_deploy = camp_x_last + camp_x_spd_filt.getAvg() * (MOOSTime() - last_tracking_msg);
-        camp_y_deploy = camp_y_last + camp_y_spd_filt.getAvg() * (MOOSTime() - last_tracking_msg);
-        m_Geodesy.UTM2LatLong(camp_x_deploy, camp_y_deploy, camp_lat_deploy, camp_lon_deploy);
+        // the deploy patterns move with the reference from here
+        ref_x_deploy = reference_x(MOOSTime());
+        ref_y_deploy = reference_y(MOOSTime());
+        m_Geodesy.UTM2LatLong(ref_x_deploy, ref_y_deploy, ref_lat_deploy, ref_lon_deploy);
 
         // save x,y and lat/long for fututrre UTM update handling
         // for standard UTM LAMSS_DEPLOY command
@@ -1400,7 +1378,7 @@ void LamssMissionManager::handle_status(const CMOOSMsg& msg)
     // If coming from topside count as being connected,
     // except for ICEXTracker, where only nav updates and commands count
 #if 1
-    if (!got_first_tracking_msg && status_msg.node() == cfg_.topside_id())
+    if (!got_reference_ && status_msg.node() == cfg_.topside_id())
         last_acomms_ = MOOSTime();
 #endif
 }
@@ -1642,6 +1620,48 @@ void LamssMissionManager::handle_goto_surface(const CMOOSMsg& msg)
         queue_event<EvEnableDiving>();
 }
 
+void LamssMissionManager::handle_operation_reference(const CMOOSMsg& msg)
+{
+    lamss::autonomy::OperationReference reference;
+    parse_for_moos(msg.GetString(), &reference);
+    if (!reference.IsInitialized())
+        return;
+
+    ref_x_last = reference.x();
+    ref_y_last = reference.y();
+    ref_x_velocity_ = reference.x_velocity();
+    ref_y_velocity_ = reference.y_velocity();
+    last_reference_time_ = reference.time();
+    m_Geodesy.UTM2LatLong(ref_x_last, ref_y_last, ref_lat_last, ref_lon_last);
+
+    if (!got_reference_)
+    {
+        ref_x_init = ref_x_deploy = ref_x_last;
+        ref_y_init = ref_y_deploy = ref_y_last;
+        ref_lat_init = ref_lat_deploy = ref_lat_last;
+        ref_lon_init = ref_lon_deploy = ref_lon_last;
+        got_reference_ = true;
+    }
+
+    if (reference.acomms_contact())
+        last_acomms_ = MOOSTime();
+    if (reference.vehicle_fix())
+        last_gps_ = MOOSTime();
+
+    glog.is(VERBOSE) && glog << "Operation reference: " << reference.ShortDebugString()
+                             << std::endl;
+}
+
+double LamssMissionManager::reference_x(double time) const
+{
+    return got_reference_ ? ref_x_last + ref_x_velocity_ * (time - last_reference_time_) : 0;
+}
+
+double LamssMissionManager::reference_y(double time) const
+{
+    return got_reference_ ? ref_y_last + ref_y_velocity_ * (time - last_reference_time_) : 0;
+}
+
 void LamssMissionManager::handle_tracking(const CMOOSMsg& msg)
 {
     tracking_ = MOOSStrCmp(toupper(msg.GetString()), "TRACKING");
@@ -1792,15 +1812,15 @@ void LamssMissionManager::handle_stovepipe_message(const CMOOSMsg& msg)
 void LamssMissionManager::update_deploy_parameters()
 {
     double now = MOOSTime();
-    double camp_x = camp_x_last + camp_x_spd_filt.getAvg() * (now - last_tracking_msg);
-    double camp_y = camp_y_last + camp_y_spd_filt.getAvg() * (now - last_tracking_msg);
+    double ref_x = reference_x(now);
+    double ref_y = reference_y(now);
     {
         if (now > last_opregion_update_time_ + cfg_.opregion_update_period_sec())
         {
-            // Update OpRegion to follow ice camp
+            // Update OpRegion to follow the reference
             opregion = opregion_init;
-            opregion.shift_horz(camp_x - camp_x_init);
-            opregion.shift_vert(camp_y - camp_y_init);
+            opregion.shift_horz(ref_x - ref_x_init);
+            opregion.shift_vert(ref_y - ref_y_init);
             opregion.set_label("OpRegion");
             std::string poly = opregion.get_spec();
             std::stringstream cc;
@@ -1812,24 +1832,24 @@ void LamssMissionManager::update_deploy_parameters()
         //publish("HOMING_CONFIG",cent.str());
         // Consistent station keeping point
         std::stringstream statn;
-        statn << "point=" << last_deploy_x_ + camp_x - camp_x_deploy << ","
-              << last_deploy_y_ + camp_y - camp_y_deploy;
+        statn << "point=" << last_deploy_x_ + ref_x - ref_x_deploy << ","
+              << last_deploy_y_ + ref_y - ref_y_deploy;
         publish("DEPLOY_STATION", statn.str());
         // Move racetrack unless on trackline
         if (!in_track)
         {
             std::stringstream trck;
-            trck << "points=" << last_deploy_x_ + camp_x - camp_x_deploy << ","
-                 << last_deploy_y_ + camp_y - camp_y_deploy;
+            trck << "points=" << last_deploy_x_ + ref_x - ref_x_deploy << ","
+                 << last_deploy_y_ + ref_y - ref_y_deploy;
             publish("SENSOR_RACETRACK", trck.str());
         }
 
         if (last_deploy_cmd_.deploy_mode() == LAMSS_DEPLOY::DEPLOY_MODE_LOITER)
         {
-            // Zamboni Loiters for ice camp ops
+            // Zamboni Loiters, e.g. for ice camp ops
             std::stringstream cent;
-            cent << "center_assign=" << last_deploy_x_ + camp_x - camp_x_deploy << ","
-                 << last_deploy_y_ + camp_y - camp_y_deploy;
+            cent << "center_assign=" << last_deploy_x_ + ref_x - ref_x_deploy << ","
+                 << last_deploy_y_ + ref_y - ref_y_deploy;
             publish("SENSOR_DEPLOY", cent.str());
         }
 
@@ -1843,8 +1863,8 @@ void LamssMissionManager::update_deploy_parameters()
                 //     format: "points=format=lawnmower,x=%10%,y=%11%,height=%19%,
                 //     width=%20%,lane_width=%21%,rows=east-west,degs=%18%#speed=%12%"
                 std::stringstream clwnm;
-                clwnm << "points=format=lawnmower,x=" << last_deploy_x_ + camp_x - camp_x_deploy
-                      << ",y=" << last_deploy_y_ + camp_y - camp_y_deploy
+                clwnm << "points=format=lawnmower,x=" << last_deploy_x_ + ref_x - ref_x_deploy
+                      << ",y=" << last_deploy_y_ + ref_y - ref_y_deploy
                       << ",height=" << last_deploy_cmd_.survey_length()
                       << ",width=" << last_deploy_cmd_.survey_width()
                       << ",lane_width=" << last_deploy_cmd_.survey_period()
@@ -1860,8 +1880,8 @@ void LamssMissionManager::update_deploy_parameters()
                 // same for zigzag
                 //
                 std::stringstream czz;
-                czz << "points=zigzag:" << last_deploy_x_ + camp_x - camp_x_deploy << ","
-                    << last_deploy_y_ + camp_y - camp_y_deploy << ","
+                czz << "points=zigzag:" << last_deploy_x_ + ref_x - ref_x_deploy << ","
+                    << last_deploy_y_ + ref_y - ref_y_deploy << ","
                     << last_deploy_cmd_.survey_heading() << "," << last_deploy_cmd_.survey_length()
                     << "," << last_deploy_cmd_.survey_period() << ","
                     << last_deploy_cmd_.survey_width() << "#currix=" << survey_wpt_index;
@@ -1878,12 +1898,12 @@ void LamssMissionManager::update_deploy_parameters()
         //
         for (int i = 0; i < static_cast<int>(Stovepipes.size()); i++)
         {
-            publish_stovepipe(i, camp_x, camp_y);
+            publish_stovepipe(i, ref_x, ref_y);
         }
     }
-    // update abort location. Note that it's defined as offset relative to camp
-    abort_x = camp_x + abort_x_offset;
-    abort_y = camp_y + abort_y_offset;
+    // update abort location. Note that it's defined as offset relative to the reference
+    abort_x = ref_x + abort_x_offset;
+    abort_y = ref_y + abort_y_offset;
     m_Geodesy.UTM2LatLong(abort_x, abort_y, abort_lat, abort_lon);
 
     if (!homing_lock)
@@ -1893,11 +1913,11 @@ void LamssMissionManager::update_deploy_parameters()
         bc << "beacon_x=" << abort_x << ",beacon_y=" << abort_y;
         publish("BEACON_UPDATE", bc.str());
         publish("HOMING_X", abort_x);
-        publish("HOMING_Y", abort_x);
+        publish("HOMING_Y", abort_y);
     }
 }
 
-void LamssMissionManager::publish_stovepipe(int i, double camp_x, double camp_y)
+void LamssMissionManager::publish_stovepipe(int i, double ref_x, double ref_y)
 {
     double degs = 90.0 - Stovepipes[i].heading;
     if (degs > 360)
@@ -1914,8 +1934,8 @@ void LamssMissionManager::publish_stovepipe(int i, double camp_x, double camp_y)
     }
     std::stringstream stvp;
     stvp << "name=" << name << "#polygon= format=ellipse ,label=stvp_" << Stovepipes[i].ID
-         << ", x=" << Stovepipes[i].x + camp_x - Stovepipes[i].camp_x
-         << ", y=" << Stovepipes[i].y + camp_y - Stovepipes[i].camp_y << ", degs=" << degs
+         << ", x=" << Stovepipes[i].x + ref_x - Stovepipes[i].ref_x
+         << ", y=" << Stovepipes[i].y + ref_y - Stovepipes[i].ref_y << ", degs=" << degs
          << ", pts=" << Stovepipes[i].verteces << ", major=" << Stovepipes[i].major_axis
          << ", minor=" << Stovepipes[i].minor_axis;
     publish("OBSTACLE_ALERT", stvp.str());
@@ -1925,15 +1945,13 @@ void LamssMissionManager::publish_stovepipe(int i, double camp_x, double camp_y)
 // Procedure: update_stovepipe_list
 //   Purpose: Maintain a list of known stovepipes, and the
 //            times they were last written to. In the dynamic scenario, they are updated
-//            when camp updates are received
+//            when reference updates are received
 
 void LamssMissionManager::update_stovepipes(LAMSS_STOVEPIPE stovepipe_msg)
 {
-    // Current camp location
-    double camp_x =
-        camp_x_last + camp_x_spd_filt.getAvg() * (stovepipe_msg._time() - last_tracking_msg);
-    double camp_y =
-        camp_y_last + camp_y_spd_filt.getAvg() * (stovepipe_msg._time() - last_tracking_msg);
+    // Current reference location
+    double ref_x = reference_x(stovepipe_msg._time());
+    double ref_y = reference_y(stovepipe_msg._time());
     for (int i = 0; i < static_cast<int>(Stovepipes.size()); i++)
     {
         // if negative ID kill it
@@ -1953,22 +1971,22 @@ void LamssMissionManager::update_stovepipes(LAMSS_STOVEPIPE stovepipe_msg)
             m_Geodesy.UTM2LatLong(Stovepipes[i].x, Stovepipes[i].y, Stovepipes[i].lat,
                                   Stovepipes[i].lon);
 
-            Stovepipes[i].camp_x = camp_x;
-            Stovepipes[i].camp_y = camp_y;
+            Stovepipes[i].ref_x = ref_x;
+            Stovepipes[i].ref_y = ref_y;
             Stovepipes[i].depth = stovepipe_msg.depth();
             Stovepipes[i].heading = stovepipe_msg.heading();
             Stovepipes[i].major_axis = stovepipe_msg.major_axis();
             Stovepipes[i].minor_axis = stovepipe_msg.minor_axis();
             Stovepipes[i].verteces = stovepipe_msg.verteces();
-            glog.is(VERBOSE) &&
-                glog << "Modified Stovepipe ID " << Stovepipes[i].ID
-                     << " Stovepipe_x = " << Stovepipes[i].x << " Stovepipe_y = " << Stovepipes[i].y
-                     << " heading = " << Stovepipes[i].heading
-                     << " major_axis = " << Stovepipes[i].major_axis
-                     << " minor_axis = " << Stovepipes[i].minor_axis
-                     << " Verteces = " << Stovepipes[i].verteces << " camp_x = " << camp_x
-                     << " camp_y = " << camp_y << std::endl;
-            publish_stovepipe(i, camp_x, camp_y);
+            glog.is(VERBOSE) && glog << "Modified Stovepipe ID " << Stovepipes[i].ID
+                                     << " Stovepipe_x = " << Stovepipes[i].x
+                                     << " Stovepipe_y = " << Stovepipes[i].y
+                                     << " heading = " << Stovepipes[i].heading
+                                     << " major_axis = " << Stovepipes[i].major_axis
+                                     << " minor_axis = " << Stovepipes[i].minor_axis
+                                     << " Verteces = " << Stovepipes[i].verteces
+                                     << " ref_x = " << ref_x << " ref_y = " << ref_y << std::endl;
+            publish_stovepipe(i, ref_x, ref_y);
             return;
         }
     }
@@ -1982,8 +2000,8 @@ void LamssMissionManager::update_stovepipes(LAMSS_STOVEPIPE stovepipe_msg)
     m_Geodesy.UTM2LatLong(Stovepipes[last].x, Stovepipes[last].y, Stovepipes[last].lat,
                           Stovepipes[last].lon);
 
-    Stovepipes[last].camp_x = camp_x;
-    Stovepipes[last].camp_y = camp_y;
+    Stovepipes[last].ref_x = ref_x;
+    Stovepipes[last].ref_y = ref_y;
     Stovepipes[last].depth = stovepipe_msg.depth();
     Stovepipes[last].heading = stovepipe_msg.heading();
     Stovepipes[last].major_axis = stovepipe_msg.major_axis();
@@ -1996,8 +2014,8 @@ void LamssMissionManager::update_stovepipes(LAMSS_STOVEPIPE stovepipe_msg)
                              << " Heading = " << Stovepipes[last].heading
                              << " Major_Axis = " << Stovepipes[last].major_axis
                              << " Minor_axis = " << Stovepipes[last].minor_axis
-                             << " Verteces = " << Stovepipes[last].verteces
-                             << " camp_x = " << camp_x << " camp_y = " << camp_y << std::endl;
-    publish_stovepipe(last, camp_x, camp_y);
+                             << " Verteces = " << Stovepipes[last].verteces << " ref_x = " << ref_x
+                             << " ref_y = " << ref_y << std::endl;
+    publish_stovepipe(last, ref_x, ref_y);
     return;
 }

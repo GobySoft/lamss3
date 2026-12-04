@@ -1,0 +1,45 @@
+// Copyright 2026 GobySoft, LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+import "goby/acomms/protobuf/amac.proto";
+import "goby/moos/protobuf/goby_moos_app.proto";
+import "goby/protobuf/option_extensions.proto";
+
+package lamss.icex;
+
+message ICEXNavConfig
+{
+    optional goby.moos.protobuf.GobyMOOSAppConfig common = 1;
+
+    required int32 modem_id = 2
+        [(goby.field).description =
+             "This vehicle's modem ID: TrackingResults for others are ignored"];
+
+    optional bool hydroman = 4 [
+        default = true,
+        (goby.field).description =
+            "Pass the fixes and the camp's drift to HydroMAN; without, only the camp's position (OPERATION_REFERENCE) is posted"
+    ];
+
+    optional double nav_buffer_seconds = 3 [
+        default = 600,
+        (goby.field).description =
+            "How much of HydroMAN's solution to keep, to find where it put the vehicle when it transmitted"
+    ];
+
+    message TransmitSwap
+    {
+        required goby.acomms.protobuf.MACUpdate cycle_10khz = 1
+            [(goby.field).description =
+                 "MAC cycle while transmitting on the 10 kHz (primary) modem"];
+        required goby.acomms.protobuf.MACUpdate cycle_25khz = 2
+            [(goby.field).description =
+                 "MAC cycle while transmitting on the 25 kHz (listen) modem"];
+    }
+    optional TransmitSwap transmit_swap = 5 [
+        (goby.field).description =
+            "Swap pAcommsHandler's 10 and 25 kHz modems on a VehicleTransmitSelection; without, those are ignored"
+    ];
+}

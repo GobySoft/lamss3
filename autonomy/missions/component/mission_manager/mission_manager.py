@@ -19,7 +19,11 @@ class MissionManager(Component):
                            "survey_width": 200, "survey_period": 300, "clockwise": False},
         "initial_transit": {"mode": "DIRECT", "depth": 10, "speed": 1.6},
         # NAV_* from HYDROMAN_NAV_DATA instead of the frontseat's IFS_DATA_IN
-        "navigating_with_hydroman": False}
+        "navigating_with_hydroman": False,
+        # move the op region (the cruise's op_box), abort point and deploy patterns with the point
+        # reported on OPERATION_REFERENCE, such as an ice camp; `period` is how often the op region
+        # is re-posted (s)
+        "follow_reference": {"enabled": False, "period": 600}}
     plugs = ["pLamssMissionManager.moos.j2"]
 
     def derived(self):

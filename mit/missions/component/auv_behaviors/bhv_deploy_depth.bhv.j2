@@ -44,6 +44,9 @@ Behavior = BHV_SmartYoyo
   period          = 300
   period_segments = 60
   depth_function  = linear
+{%- if component.auv_behaviors.inverted_dvl %}
+  inverted_dvl    = true
+{%- endif %}
   duration  = no-time-limit
   condition = (MODE == DEPLOY) and (DEPTH_MODE = YOYO)
   condition = (MODE != MISSION:DIVING:DEPLOY:RACETRACK)
@@ -52,6 +55,9 @@ Behavior = BHV_ConstantAltitude
 {
   name      = bottom_following_depth
   altitude  = 5.0
+{%- if component.auv_behaviors.inverted_dvl %}
+  inverted_dvl = true
+{%- endif %}
   updates   = SENSOR_ALTITUDE
   duration  = no-time-limit
   condition = (MODE == DEPLOY) and (DEPTH_MODE = BOTTOM_FOLLOWING)

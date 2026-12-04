@@ -461,6 +461,7 @@ void SimModemNetwork::handle_performance_request(const CMOOSMsg& msg)
         contact_name = converter.get_name_from_id(request.contact_id());
     else
         contact_name = request.contact();
+    contact_name = configured_node_name(contact_name);
 
     if (request.has_contact_id())
         message.set_contact_id(request.contact_id());
@@ -482,9 +483,8 @@ void SimModemNetwork::handle_performance_request(const CMOOSMsg& msg)
             ownship_name = converter.get_name_from_id(request.receiver(rcv).node_id());
         else
             ownship_name = request.receiver(rcv).node();
+        ownship_name = configured_node_name(ownship_name);
 
-        //      int con = findAcousticContact(request.receiver(rcv).node(),
-        //				    request.contact());
         int con = findAcousticContact(ownship_name, contact_name);
 
         bool got_info = con != -1 &&
@@ -510,7 +510,7 @@ void SimModemNetwork::handle_performance_request(const CMOOSMsg& msg)
             if (request.has_contact_id())
                 receiver->set_node_id(request.receiver(rcv).node_id());
             else
-                receiver->set_node(acoustic_contacts[con].ownship);
+                receiver->set_node(request.receiver(rcv).node());
             double range = sqrt(pow(contact_x - ownship_x, 2) + pow(contact_y - ownship_y, 2));
             receiver->set_range(range);
             // set ownship_depth to node depth
@@ -1047,12 +1047,21 @@ bool SimModemNetwork::getNodeInfo(std::string node_name, double& node_x, double&
             node_heading = Nodes[i].heading;
             node_speed = Nodes[i].speed;
             double utc = MOOSTime();
-            node_x = node_x + node_speed * sin(node_heading * M_PI / 80.0) * (utc - Nodes[i].utc);
-            node_y = node_y + node_speed * cos(node_heading * M_PI / 80.0) * (utc - Nodes[i].utc);
+            node_x = node_x + node_speed * sin(node_heading * M_PI / 180.0) * (utc - Nodes[i].utc);
+            node_y = node_y + node_speed * cos(node_heading * M_PI / 180.0) * (utc - Nodes[i].utc);
             node_depth = node_depth - node_speed * sin(Nodes[i].pitch) * (utc - Nodes[i].utc);
             return true;
         }
     return false;
+}
+
+std::string SimModemNetwork::configured_node_name(const std::string& name)
+{
+    for (const auto& node : Nodes)
+        if (MOOSStrCmp(node.name, name))
+            return node.name;
+    // nodes configured by modem ID, requested by name
+    return std::to_string(converter.get_id_from_name(name));
 }
 
 int SimModemNetwork::findAcousticContact(std::string os, std::string cn)

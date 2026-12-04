@@ -4,6 +4,9 @@ Behavior = BHV_MinAltitude
   name = min_altitude
   pwt = 1000
   min_altitude  = 6.0
+{%- if component.auv_behaviors.inverted_dvl %}
+  inverted_dvl  = true
+{%- endif %}
   condition = (MODE == DIVING)
   condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:TOUCHDOWN)
   condition = (MODE != MISSION:DIVING:DEPLOY:LANDING:BOTTOMING)

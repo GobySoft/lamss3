@@ -138,7 +138,11 @@ ProcessConfig = uSimModemNetwork
 
 ## Running it
 
-- No mission component launches it yet.
+- A performance request may name its contact and receivers by name or by modem ID; each is
+  matched to a configured `node`, by name first, then by modem ID from the lookup file **[code]**,
+  so `lamss_icex_optimizer`'s requests by name reach nodes the `net_sim` component configures by
+  modem ID **[test]**.
+- The `net_sim` component launches it, with a `node` for each modem ID of the cruise's network.
 - Needs netsim's iBellhop (for `BELLHOP_RESPONSE`) and node reports for the configured nodes
   **[code]**. Without them it answers impulse requests with empty responses **[code]**.
 - Standalone: `MOOSDB` and `uSimModemNetwork <file>.moos` with the block above and `node:` entries.
@@ -148,8 +152,6 @@ ProcessConfig = uSimModemNetwork
 
 ## Known issues and open questions
 
-- `getNodeInfo` dead-reckons with `heading · π / 80` instead of `π / 180` **[code]**, so
-  extrapolated positions are wrong whenever a node moves **[guess]**.
 - `last_slow_loop_t_` is never initialised **[code]**, as in pLamssAEL
   ([GobySoft/lamss3#32](https://github.com/GobySoft/lamss3/issues/32)).
 - `Nodes[i].utc` is uninitialised before the first report but compared with it **[code]**; a
