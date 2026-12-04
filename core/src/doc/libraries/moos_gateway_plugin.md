@@ -113,7 +113,11 @@ moos { server: "localhost" port: 9000 }
 
 - Protobuf libraries named in `app { load_shared_library }`, loaded by goby **[code]**.
 - The plugin is found through `GOBY_MOOS_GATEWAY_PLUGINS`, which `lamss_goby_moos_gateway` sets to this
-  plugin and `goby_coroner_moos_gateway_plugin` **[code]**.
+  plugin and `goby_coroner_moos_gateway_plugin`, then each plugin in `LAMSS_GATEWAY_PLUGINS`
+  (colon-separated; a bare file name is looked up beside this plugin) **[code]**. The
+  [`interprocess`](../missions/components.md#interprocess) component's `gateway_plugins` sets it.
+- A toolbox's own plugin derives its threads from `lamss::core::Translator`
+  (`lamss/core/moos_translator.h`, CMake target `lamss::core_moos_translator`) **[code]**.
 
 ## Behaviour
 

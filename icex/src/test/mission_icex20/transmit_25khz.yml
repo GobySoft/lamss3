@@ -1,0 +1,86 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The camp moves Macrura's transmissions to its 25 kHz modem, which only the hydrohole hears, and back
+# to its 10 kHz one. pICEXNav asks pAcommsHandler for its configuration after each swap, so the
+# drivers' modem IDs show on macrura_main through icex's gateway plugin.
+test:
+  name: icex20 25 kHz transmit swap
+  default_timeout: 10
+  require_app:
+    - { endpoint: sea_dragon_main, name: [gobyd, goby_moos_gateway, lamss_icex_tracker], require_ok: true, timeout: 30 }
+    - { endpoint: sea_dragon_net_sim, name: [gobyd, netsim_udp, netsim_udp_25khz], require_ok: true, timeout: 30 }
+    - { endpoint: macrura_main, name: [gobyd, goby_moos_gateway], require_ok: true, timeout: 30 }
+  run:
+    - name: the buoys hear macrura at 10 kHz
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^icex_tracker_mm_rx$'
+          type: lamss.core.NamedModemTransmission
+          condition: [{ field: index, op: GE, value: 1 }, { field: msg.src, op: EQ, value: 4 }]
+          timeout: 120
+    # the queue does not read `time`; Liaison fills it in
+    - name: the camp moves macrura to its 25 kHz modem and its slots to the hydrohole
+      publish:
+        - endpoint: sea_dragon_main
+          group: 'lamss::goby::pAcommsHandler_multiplex'
+          type: PROTOBUF/lamss.icex.VehicleTransmitSelection
+          value: 'time: 0 dest: 4 modem: TRANSMIT_25KHZ'
+          delay: 1
+      expect:
+        - endpoint: macrura_main
+          group: '^lamss::icex::acomms_config_response$'
+          type: goby.apps.moos.protobuf.pAcommsHandlerConfig
+          condition: [{ field: driver_cfg.modem_id, op: EQ, value: 14 },
+                      { field: 'listen_driver_cfg[0].modem_id', op: EQ, value: 4 }]
+          timeout: 90
+        - endpoint: macrura_main
+          group: '^lamss::moos::ACOMMS_MAC_SLOT_START$'
+          type: goby.acomms.protobuf.ModemTransmission
+          condition: [{ field: src, op: EQ, value: 4 }, { field: dest, op: EQ, value: 16 }]
+          timeout: 120
+    # a range from the hydrohole alone fixes nothing, but the result still carries the camp
+    - name: the hydrohole hears macrura at 25 kHz, and the camp sends it the camp's position
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^icex_tracker_mm_rx$'
+          type: lamss.core.NamedModemTransmission
+          condition: [{ field: index, op: EQ, value: 0 }, { field: msg.src, op: EQ, value: 4 }]
+          timeout: 60
+        - endpoint: sea_dragon_main
+          group: '^lamss::moos::LAMSS_STATUS_IN$'
+          type: lamss.core.LAMSS_STATUS
+          condition: [{ field: node, op: EQ, value: 4 }]
+          timeout: 60
+        - endpoint: sea_dragon_main
+          group: '^lamss::goby::pAcommsHandler_multiplex$'
+          type: lamss.icex.TrackingResult
+          condition: [{ field: dest, op: EQ, value: 4 }, { field: vehicle_pos.x_stdev, op: ABSENT },
+                      { field: hydrohole_pos.x, op: GT, value: -100 }, { field: hydrohole_pos.x, op: LT, value: 100 }]
+          timeout: 60
+    - name: the camp moves macrura back to its 10 kHz modem
+      publish:
+        - endpoint: sea_dragon_main
+          group: 'lamss::goby::pAcommsHandler_multiplex'
+          type: PROTOBUF/lamss.icex.VehicleTransmitSelection
+          value: 'time: 0 dest: 4 modem: TRANSMIT_10KHZ'
+          delay: 1
+      expect:
+        - endpoint: macrura_main
+          group: '^lamss::icex::acomms_config_response$'
+          type: goby.apps.moos.protobuf.pAcommsHandlerConfig
+          condition: [{ field: driver_cfg.modem_id, op: EQ, value: 4 },
+                      { field: 'listen_driver_cfg[0].modem_id', op: EQ, value: 14 }]
+          timeout: 90
+        - endpoint: macrura_main
+          group: '^lamss::moos::ACOMMS_MAC_SLOT_START$'
+          type: goby.acomms.protobuf.ModemTransmission
+          condition: [{ field: src, op: EQ, value: 4 }, { field: dest, op: EQ, value: 1 }]
+          timeout: 120
+    - name: the buoys fix macrura again
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^lamss::goby::pAcommsHandler_multiplex$'
+          type: lamss.icex.TrackingResult
+          condition: [{ field: dest, op: EQ, value: 4 }, { field: vehicle_pos.x_stdev, op: LT, value: 50 }]
+          timeout: 120

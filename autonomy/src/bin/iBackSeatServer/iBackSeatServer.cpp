@@ -382,7 +382,7 @@ bool CiBackSeatServer::OnConnectToServer()
         dvl_min_range = atof(sVal.c_str());
         MOOSTrace("Min DVL range: %.1f \n", dvl_min_range);
     }
-    std::normal_distribution<double> ice_roughness_dist(ice_roughness_mean, ice_roughness_stdev);
+    ice_roughness_dist = std::normal_distribution<double>(ice_roughness_mean, ice_roughness_stdev);
 
     //Register MOOS variables
 

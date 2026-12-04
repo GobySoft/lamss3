@@ -1,0 +1,18 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set sim = component.icex_sim %}
+{%- for modem in component.icex_tracker.modems %}
+ProcessConfig = iNetSimManager_{{ modem.name }}
+{
+  common { verbosity: WARN }
+  netsim_manager_ip_addr: {{ sim.netsim.ip | pb_string }}
+  netsim_manager_tcp_port: {{ sim.netsim.manager_port }}
+  modem_tcp_port: {{ modem.modem_id }}
+  nav_source: NODE_REPORT
+  node_report_name: {{ modem.name | pb_string }}
+{%- if loop.first %}
+  node_report_var: "NODE_REPORT"
+{%- else %}
+  node_report_var: "NODE_REPORT_HYDROPHONE_{{ loop.index0 }}"
+{%- endif %}
+}
+{% endfor %}

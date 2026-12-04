@@ -1,0 +1,35 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The netsim translation of virtual_ocean's gateway plugin, run by gateway.sh.
+endpoint:
+  - { name: gateway, zeromq: { platform: "${PLATFORM}", socket_name: "${SOCKET_NAME}" } }
+
+fixture:
+  - name: uSimModemRange and uSimModemNetwork stand-ins
+    command: >-
+      while :; do "${MOOS_PROBE}" ${MOOS_PORT} 5
+      'TRANSMISSION_GRP_VEL=@PB[lamss.virtual_ocean.TransmitGroupVelocity] timestamp: 1 source: "hydrohole" receiver: "h1" range: 1000 delay: 0.69 group_velocity: 1440 group_velocity_std: 0.5'
+      'PERFORMANCE_RESPONSE=@PB[netsim.protobuf.ObjFuncResponse] contact: "macrura" request_id: 3 requestor: "icex_optimizer"';
+      sleep 0.5; done
+
+test:
+  name: virtual_ocean gateway plugin
+  default_timeout: 10
+  require_app:
+    - { endpoint: gateway, name: [gobyd], timeout: 20 }
+  run:
+    - name: TRANSMISSION_GRP_VEL from MOOS to Goby
+      expect:
+        - group: '^lamss::moos::TRANSMISSION_GRP_VEL$'
+          type: lamss.virtual_ocean.TransmitGroupVelocity
+          match: 'receiver: "h1"'
+    - name: PERFORMANCE_RESPONSE from MOOS to Goby
+      expect:
+        - group: '^lamss::objfunc_response$'
+          type: netsim.protobuf.ObjFuncResponse
+          match: 'contact: "macrura"'
+    - name: An objfunc request from Goby to MOOS (gateway.sh checks PERFORMANCE_REQUEST)
+      publish:
+        - { group: 'lamss::objfunc_request', type: PROTOBUF/netsim.protobuf.ObjFuncRequest, value: 'contact: "optimizer" request_id: 4 requestor: "icex_optimizer"', delay: 1 }
+      wait: 2

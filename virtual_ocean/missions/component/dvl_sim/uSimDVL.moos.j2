@@ -7,8 +7,16 @@ ProcessConfig = uSimDVL
   dvl_update_frequency = {{ dvl.period }}
   dvl_std = {{ dvl.stdev }}
   dvl_bias_err = {{ dvl.bias }}
+{%- if dvl.ice_tracking %}
+{%- set ice = environment.ice or {} %}
+  inverted_dvl = 1
+  ice_tracking_mode = 1
+  ice_drift_speed = {{ ice.drift_speed | default(0) }}
+  ice_drift_heading = {{ ice.drift_heading | default(0) }}
+{%- else %}
   inverted_dvl = 0
   ice_tracking_mode = 0
+{%- endif %}
   simulate_dvl_range = 0
   using_umvs_bluefin = true
 }

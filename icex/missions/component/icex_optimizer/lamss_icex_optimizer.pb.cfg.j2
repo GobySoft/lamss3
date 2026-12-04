@@ -1,0 +1,13 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set optimizer = component.icex_optimizer %}
+{%- set selection = component.icex_tracker.initial_selection %}
+{%- set app_geodesy = cruise.datum %}
+{% include "app.pb.cfg.j2" %}
+initial_selection { mode: {{ selection.mode }} beacon: {{ selection.beacon }} rx_layer: {{ selection.rx_layer }} }
+optimize_for_modem_id: {{ optimizer.vehicle_modem_id }}
+optimize_for_name: {{ optimizer.vehicle | pb_string }}
+{%- for buoy in cruise.icex.buoys %}
+beacon_depth { transmit: {{ buoy.transmit_depth }} receive_shallow: {{ buoy.receive_shallow }} receive_deep: {{ buoy.receive_deep }} }
+{%- endfor %}
+request_delay: {{ optimizer.request_delay }}
+request_timeout: {{ optimizer.request_timeout }}

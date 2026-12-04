@@ -22,6 +22,7 @@
 |---|---|---|
 | `moos` | `true` | run `MOOSDB` and the gateway and add the MOOS file's header; `false` leaves only `gobyd` |
 | `verbosity` | `WARN` | terminal verbosity of the Goby apps: `QUIET`, `WARN`, `VERBOSE`, `DEBUG1`, `DEBUG2` or `DEBUG3` |
+| `gateway_plugins` | `[]` | further gateway plugins, by library file name (installed beside lamss's) or path, loaded after the lamss plugin through `LAMSS_GATEWAY_PLUGINS`; a toolbox's platform adds its own here |
 
 | Process | Command | Configuration |
 |---|---|---|

@@ -4,7 +4,8 @@
 
 import pytest
 
-from lamss.mission import Component, MissionError, Process, resolve
+from lamss.mission import Component, MissionError, Plug, Process, resolve
+from lamss.mission.concept import plug_process
 
 
 def test_tree_shape(tree):
@@ -541,6 +542,18 @@ def test_plugs_configure_the_processes():
     assert on["pTrack"].autorestart is True
     sonar.params = {"quiet": True}
     assert [p.name for p in sonar.active_processes()] == ["pBeam", "goby_sonar", "cleaner"]
+
+
+def test_a_plug_names_its_program_instance():
+    """A Plug runs the program its template configures under its own name, which goes to the
+    program as its application name."""
+    assert plug_process(Plug("netsim_udp.pb.cfg.j2", "netsim_udp_b")) == Process(
+        "netsim_udp_b", "netsim_udp netsim_udp_b.pb.cfg netsim_udp_b", health=True)
+    assert plug_process(Plug("iRelay.moos.j2", "iRelay_b")) == Process(
+        "iRelay_b", "iRelay {{ files.moos }} iRelay_b")
+    assert Plug("iRelay.moos.j2", "iRelay_b").output == "iRelay_b.moos"
+    with pytest.raises(MissionError, match="configures no program"):
+        plug_process(Plug("notes.txt.j2", "notes_b"))
 
 
 MODEM = {"extra/missions/component/acomms/modem/modem.py": """

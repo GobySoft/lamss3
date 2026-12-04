@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 # Site order; other toolboxes follow alphabetically.
-IN_TREE_ORDER = ["core", "autonomy", "sonar", "virtual_ocean", "gui", "mit"]
+IN_TREE_ORDER = ["core", "autonomy", "sonar", "virtual_ocean", "gui", "mit", "icex"]
 DEFAULT_URL = "https://github.com/GobySoft/lamss3"
 
 

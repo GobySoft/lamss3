@@ -15,6 +15,7 @@ install(FILES
 add_subdirectory(src/lib/protobuf)
 add_subdirectory(src/lib/henrik_util)
 add_subdirectory(src/lib/supun_util)
+add_subdirectory(src/lib/moos_translator)
 add_subdirectory(src/lib/moos_gateway_plugin)
 add_subdirectory(src/bin/iLineBasedComms)
 add_subdirectory(src/bin/iSerialNMEA)

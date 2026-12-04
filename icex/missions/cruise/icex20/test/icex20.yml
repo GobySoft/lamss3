@@ -1,0 +1,44 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Run with `lamss mission test icex20`.
+test:
+  name: icex20 cruise
+  default_timeout: 10
+  require_app:
+    - { endpoint: sea_dragon_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway, lamss_icex_tracker, lamss_icex_optimizer], require_ok: true, timeout: 30 }
+    - { endpoint: macrura_main, name: [gobyd, goby_logger, goby_coroner, goby_moos_gateway], require_ok: true, timeout: 30 }
+  run:
+    - name: the buoys report their positions
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "h4"'
+          timeout: 30
+    - name: uSimModemRange gives the tracker group velocities from the virtual ocean
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^lamss::moos::TRANSMISSION_GRP_VEL$'
+          type: lamss.virtual_ocean.TransmitGroupVelocity
+          condition: [{ field: group_velocity, op: GT, value: 1400 }, { field: group_velocity, op: LT, value: 1480 }]
+          timeout: 60
+    # each of macrura's 15 s slots carries its LAMSS_STATUS; with three or more buoys' travel times
+    # the fix's error is its fit, below the 50 m given to two-buoy fixes
+    # three, for lamss_icex_mission_icex20_tracking to compare with where macrura was
+    - name: the tracker fixes macrura from three or more buoys and sends the correction
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^lamss::goby::pAcommsHandler_multiplex$'
+          type: lamss.icex.TrackingResult
+          # the hydrohole at the camp, not the DCCL minimum a NaN position encodes as
+          condition: [{ field: dest, op: EQ, value: 4 }, { field: vehicle_pos.x_stdev, op: LT, value: 50 },
+                      { field: hydrohole_pos.x, op: GT, value: -100 }, { field: hydrohole_pos.x, op: LT, value: 100 }]
+          min_count: 3
+          timeout: 240
+    - name: the optimizer reports on each of macrura's slots
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^lamss::icex::optimizer_data$'
+          type: lamss.icex.ICEXOptimizerData
+          timeout: 60

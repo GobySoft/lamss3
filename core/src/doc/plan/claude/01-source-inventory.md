@@ -46,7 +46,7 @@ flowchart LR
   auton:::tb
   sonar:::tb
   vo:::tb
-  icex:::sub
+  icex:::tb
   mit:::tb
   attic:::sub
   classDef tb fill:#bfdbfe,stroke:#1d4ed8,color:#000
@@ -148,7 +148,7 @@ Blue toolboxes are in-tree; purple are submodules. Counts below are of items tha
 | `lib_henrik_util` acoustics subset | lamss | lib | | CAcousticModel, CRapRays, CEigenRays, CLamssNetcdf |
 | `lib_lamss_protobuf` (modem_sim, model_param, environment_update, adcp/ctd, targetsim) | lamss | proto | | `src/lib/protobuf/`, library `lamss_virtual_ocean_protobuf` |
 
-### icex (submodule)
+### icex
 
 | Item | From | Notes |
 |---|---|---|
@@ -157,7 +157,7 @@ Blue toolboxes are in-tree; purple are submodules. Counts below are of items tha
 | `lamss_icex_tracker`, `icex_buoy_multiplexer`, `icex_optimizer`, `lib_liaison-icex` | lamss-shared `src/goby` | **Native Goby3 `MultiThreadApplication`** but disabled in the build; Boost.Python + OpenCV deps |
 | `icex_tracking*.proto`, `optimizer_data.proto`, `icex_groups.h` | lamss | |
 | `icex_eeof_lib` (MATLAB), `ICEX_Analysis` | lamss-internal | Field analysis tooling, 2020 |
-| `BHV_OpRegion_ICEX` | lamss | |
+| `BHV_OpRegion_ICEX` | lamss | Not ported: its one change, replacing the polygon on update, is in MOOS-IvP's `BHV_OpRegion` |
 | `cruise/icex20` (M3), `topside/icex_sim` | missions-lamss | Mission content (`cruise/arctic` goes to attic) |
 
 ### mit (in-tree)

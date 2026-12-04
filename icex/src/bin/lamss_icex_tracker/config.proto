@@ -1,0 +1,84 @@
+// Copyright 2019-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+import "dccl/option_extensions.proto";
+import "goby/middleware/protobuf/app_config.proto";
+import "goby/zeromq/protobuf/interprocess_config.proto";
+import "goby/acomms/protobuf/driver_base.proto";
+import "goby/middleware/protobuf/udp_config.proto";
+import "lamss/icex/icex_tracking.proto";
+
+package lamss.icex;
+
+message ICEXTrackerConfig
+{
+    option (dccl.msg).unit_system = "si";
+
+    optional goby.middleware.protobuf.AppConfig app = 1;
+    optional goby.zeromq.protobuf.InterProcessPortalConfig interprocess = 2;
+
+    // topside modem id
+    required uint32 topside_modem_id = 5;
+
+    repeated uint32 vehicle_modem_id = 6;
+
+    // UDP driver connection to pAcommsHandler
+    required goby.middleware.protobuf.UDPPointToPointConfig udp = 10;
+
+    // Micro-Modem driver configuration
+    repeated goby.acomms.protobuf.DriverConfig driver_cfg = 11;
+
+    optional lamss.icex.TransmitSelection initial_tx_rx = 12;
+
+    repeated uint32 omit_range_index = 13;
+
+    // how long to accept beacon position report (seconds)
+    optional double beacon_position_expire = 20
+        [default = 60, (dccl.field).units = { base_dimensions: "T" }];
+
+    optional double avg_sound_speed = 30
+        [default = 1500, (dccl.field).units = { base_dimensions: "LT^-1" }];
+
+    // number of hydrohole position reports to average for drift heading and
+    // speed
+    optional int32 camp_history_elements = 40 [default = 5];
+    optional string camp_name = 41 [default = "sea_dragon"];
+
+    // relative to the camp
+    required double hydrohole_dx = 42
+        [(dccl.field).units = { base_dimensions: "L" }];
+    required double hydrohole_dy = 43
+        [(dccl.field).units = { base_dimensions: "L" }];
+
+    // depth of the hydrohole modem
+    optional double hydrohole_depth = 44
+        [(dccl.field).units = { base_dimensions: "L" }];
+
+    repeated lamss.icex.BeaconDepth beacon_depth = 45;
+
+    // for NETSIM, set true to avoid setting the array mask since we can only Rx
+    // on the main channel
+    optional bool bypass_setting_receive_mask = 46 [default = false];
+
+    reserved 50, 51;
+
+    optional int32 ellipse_num_points = 60 [default = 60];
+
+    optional string modem_id_lookup_path = 70;
+
+    // Standard deviation if there are only 2 modems ranges
+    required double two_modem_stdev = 80
+        [(dccl.field).units = { base_dimensions: "L" }];
+
+    // Minimum standard deviation of the LBL solution
+    required double min_lbl_stdev = 90
+        [(dccl.field).units = { base_dimensions: "L" }];
+
+    optional double min_group_velocity = 100 [default = 1000];
+    optional double max_group_velocity = 101 [default = 2000];
+
+    optional double owtt_offset = 200
+        [(dccl.field).units = { base_dimensions: "T" }, default = 0];
+}

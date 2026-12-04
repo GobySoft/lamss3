@@ -13,6 +13,7 @@ lamss_add_library(moos_gateway_plugin
     goby_zeromq
     goby_moos
     lamss::core_protobuf
+    lamss::core_moos_translator
     IvP::geometry
     IvP::mbutil)
 

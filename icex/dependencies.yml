@@ -1,0 +1,5 @@
+# Format: core/src/doc/plan/claude/03-lamss-tool.md#lamss-dependencies-listinstall--lm-dep
+apt:
+  all:
+    - libnetsim-dev
+    - libboost-serialization-dev  # netsim's CMake package needs it, and libnetsim-dev does not depend on it

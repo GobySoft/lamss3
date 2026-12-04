@@ -1,0 +1,43 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set tracker = component.icex_tracker %}
+{%- set icex = cruise.icex %}
+{%- set app_geodesy = cruise.datum %}
+{% include "app.pb.cfg.j2" %}
+topside_modem_id: {{ platform.modem_id }}
+{%- for id in tracker.vehicle_modem_ids %}
+vehicle_modem_id: {{ id }}
+{%- endfor %}
+udp { bind_port: {{ subsystem.ports.icex_tracker_udp }} remote_address: "127.0.0.1" remote_port: {{ subsystem.ports.acomms }} }
+{%- for modem in tracker.modems %}
+driver_cfg {
+  driver_type: DRIVER_UDP
+  modem_id: {{ modem.modem_id }}
+  [goby.acomms.udp.protobuf.config] {
+    local { port: {{ subsystem.ports[modem.port_name] }} }
+    remote { ip: {{ tracker.netsim.ip | pb_string }} port: {{ modem.netsim_port }} }
+    max_frame_size: 1400
+    additional_application_ack_modem_id: {{ platform.modem_id }}
+  }
+}
+{%- endfor %}
+initial_tx_rx {
+  mode: {{ tracker.initial_selection.mode }}
+  beacon: {{ tracker.initial_selection.beacon }}
+  rx_layer: {{ tracker.initial_selection.rx_layer }}
+}
+{%- if tracker.omit_hydrohole %}
+omit_range_index: 0
+{%- endif %}
+camp_name: {{ platform.name | pb_string }}
+hydrohole_dx: {{ icex.hydrohole.dx }}
+hydrohole_dy: {{ icex.hydrohole.dy }}
+hydrohole_depth: {{ icex.hydrohole.depth }}
+{%- for buoy in icex.buoys %}
+beacon_depth { transmit: {{ buoy.transmit_depth }} receive_shallow: {{ buoy.receive_shallow }} receive_deep: {{ buoy.receive_deep }} }
+{%- endfor %}
+# netsim_udp delivers on the main channel only
+bypass_setting_receive_mask: true
+modem_id_lookup_path: {{ (paths.build ~ "/modemidlookup.txt") | pb_string }}
+avg_sound_speed: {{ tracker.avg_sound_speed }}
+two_modem_stdev: {{ tracker.two_modem_stdev }}
+min_lbl_stdev: {{ tracker.min_lbl_stdev }}

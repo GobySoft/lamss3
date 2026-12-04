@@ -1,0 +1,25 @@
+// Copyright 2026 GobySoft, LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+syntax = "proto2";
+
+package lamss.autonomy;
+
+// A point the operation moves with, such as a drifting ice camp. With
+// dynamic_opregion, pLamssMissionManager shifts its op region, deploy patterns
+// and stovepipes by the point's movement since its first message, and keeps the
+// abort point at abort_x/y_offset from it.
+message OperationReference
+{
+    required double time = 1;  // seconds since the UNIX epoch
+    required double x = 2;     // local x at `time` (m)
+    required double y = 3;
+    // carries the point forward until the next message (m/s)
+    optional double x_velocity = 4 [default = 0];
+    optional double y_velocity = 5 [default = 0];
+    // came from the topside over acomms, so resets the acomms timeout
+    optional bool acomms_contact = 6 [default = false];
+    // the same message fixed the vehicle's position, so it counts as a GPS fix
+    // under ice
+    optional bool vehicle_fix = 7 [default = false];
+}

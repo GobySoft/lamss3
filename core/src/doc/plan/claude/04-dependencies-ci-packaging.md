@@ -37,7 +37,7 @@ Format defined in [03](03-lamss-tool.md#lamss-dependencies-listinstall--lm-dep).
 | sonar | `libgsl-dev libhdf5-dev libhidapi-dev libusb-1.0-0-dev libnetsim-dev` | DM7820 DKMS |
 | virtual_ocean | `libnetsim-dev netsim-apps acousticstoolbox libnetcdf-dev python3-netcdf4` | — |
 | gui | `goby3-gui libgoby3-gui-dev moos-ivp-gui python3-websockets` (`libgoby3-gui-dev` pulls in `libwt4-dev`; `moos-ivp-gui` pulls in FLTK and OpenGL) | Bokeh: not packaged by Ubuntu (jammy, noble), so pinned in the `--python-venv` venv |
-| icex | `libboost-python-dev libopencv-core-dev` (its Liaison plugin's `libgoby3-gui-dev` comes from `gui`) | — |
+| icex | `libnetsim-dev` (its Liaison plugin's `libgoby3-gui-dev` comes from `gui`) | — |
 | mit | `python3-pandas python3-numpy python3-scipy` | — |
 
 Notes:
@@ -77,7 +77,7 @@ Jobs:
 | `package` | `cpack -G DEB` per toolbox; `lintian` |
 | `docs` | `lamss docs build --strict` (mkdocs-material, [11](11-documentation.md)) and `docs-check` (inferred pages' interface tables match the code); publishes to GitHub Pages from `main` |
 
-Submodule toolboxes (`icex`, `attic`) run their own CI in their own repositories, triggered on `lamss3` tags, and are **not** part of the `lamss3` required checks. `attic` is never built in CI (or anywhere by default). The `hydroman` wrapper is not built in `lamss3` CI at all: it depends on a private repository, and its own CI lives with that repository.
+Submodule toolboxes (`attic`) run their own CI in their own repositories, triggered on `lamss3` tags, and are **not** part of the `lamss3` required checks. `attic` is never built in CI (or anywhere by default). The `hydroman` wrapper is not built in `lamss3` CI at all: it depends on a private repository, and its own CI lives with that repository. `icex` requires `hydroman`; the `build-icex` job builds both, HydroMAN included, with a read-only deploy key on the HydroMAN repository, and skips pull requests from forks.
 
 Containers: CI starts from stock `ubuntu:<codename>` images, so every run proves `init.sh` on a clean system; a prebuilt image is an optimisation for when dependency installation dominates the run time. The `gobysoft/goby3-ubuntu-build-*` images already carry Goby3's build dependencies; lamss3 could add a thin layer per distro (`gobysoft/lamss3-build-base:<codename>`) that installs `core/dependencies.yml`, rebuilt weekly so dependency drift shows up in the image build and not in every PR. netsim's CI still uses `apt-key adv`; lamss3 should use the keyring/`signed-by` form and offer that change back to netsim.
 

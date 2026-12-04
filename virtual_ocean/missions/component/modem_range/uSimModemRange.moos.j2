@@ -1,0 +1,14 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{%- set range = component.modem_range %}
+ProcessConfig = uSimModemRange
+{
+  common { verbosity: WARN }
+{%- for name in range.mobile_ids %}
+  mobile_nodes: {{ name | pb_string }}
+{%- endfor %}
+{%- for name in range.mooring_ids %}
+  modem_moorings: {{ name | pb_string }}
+{%- endfor %}
+  default_group_speed: {{ range.default_group_speed }}
+  sound_speed_std: {{ range.sound_speed_std }}
+}

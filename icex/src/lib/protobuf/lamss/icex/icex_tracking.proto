@@ -1,0 +1,250 @@
+// Copyright 2019-2026 Massachusetts Institute of Technology
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+syntax = "proto2";
+
+import "dccl/option_extensions.proto";
+
+package lamss.icex;
+
+message TrackingResult
+{
+    option (dccl.msg) = {
+        id: 5128
+        max_bytes: 64
+        codec_version: 3
+    };
+
+    // time of the LAMSS_STATUS message used to calculate this position
+    required double vehicle_tx_time = 1 [(dccl.field) = {
+        units { unit: "si::second" }
+        codec: "dccl.time2"
+    }];
+
+    required int32 dest = 2 [(dccl.field) = { min: 0 max: 31 }];
+
+    message VehicleCorrection
+    {
+        optional double dx = 1 [
+            default = nan,
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: -819
+                max: 819
+                precision: 1
+            }
+        ];
+        optional double x_stdev = 2 [
+            default = nan,
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: 0
+                max: 250
+                precision: 1
+            }
+        ];
+
+        optional double dy = 3 [
+            default = nan,
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: -819
+                max: 819
+                precision: 1
+            }
+        ];
+
+        optional double y_stdev = 4 [
+            default = nan,
+            (dccl.field) = {
+                units { unit: "si::meter" }
+                min: 0
+                max: 250
+                precision: 1
+            }
+        ];
+
+        optional double corr_xy = 5 [
+            default = nan,
+            (dccl.field) = {
+                units { system: "si" base_dimensions: "-" }
+                min: -1
+                max: 1
+                precision: 4
+            }
+        ];
+    }
+
+    // differences from nav_x and nav_y of the LAMSS_STATUS
+    required VehicleCorrection vehicle_pos = 10;
+
+    message XYPoint
+    {
+        required double x = 1 [(dccl.field) = {
+            units { unit: "si::meter" }
+            min: -16383
+            max: 16383
+            precision: 0
+        }];
+        required double y = 2 [(dccl.field) = {
+            units { unit: "si::meter" }
+            min: -16383
+            max: 16383
+            precision: 0
+        }];
+    }
+
+    required XYPoint hydrohole_pos = 20;
+    message DriftVector
+    {
+        required double heading = 1 [
+            default = 0,
+            (dccl.field) = {
+                units { unit: "angle::degree" }
+                min: 0
+                max: 360
+                precision: 1
+            }
+        ];
+        required double speed = 2 [
+            default = 0,
+            (dccl.field) = {
+                units { system: "si" base_dimensions: "LT^-1" }
+                min: 0
+                max: 1
+                precision: 2
+            }
+        ];
+    }
+    required DriftVector hydrohole_drift = 21;
+
+    message ModemRelativePos
+    {
+        required double dx = 1 [(dccl.field) = {
+            units { unit: "si::meter" }
+            min: -4095
+            max: 4095
+            precision: 0
+        }];
+        required double dy = 2 [(dccl.field) = {
+            units { unit: "si::meter" }
+            min: -4095
+            max: 4095
+            precision: 0
+        }];
+        optional double z = 3 [default = -100, (dccl.field).omit = true];
+    }
+    // hydrophone positions: z is that of the tx hydrophone
+    repeated ModemRelativePos modem_pos = 30 [(dccl.field) = { max_repeat: 4 }];
+
+    // current buoy rx_layer
+    required ReceptionLayer rx_layer = 40;
+
+    // index into the previous position vector for which hydrophone made this
+    // transmission
+    // optional uint32 tx_modem_index = 31 [(dccl.field) = {min: 0 max: 4}];
+}
+
+enum SelectionMode
+{
+    TRANSMIT_SELECTION_MANUAL = 1;
+    TRANSMIT_SELECTION_AUTOMATIC = 2;
+}
+
+enum TransmitBeacon
+{
+    TRANSMIT_HYDROHOLE = 0;
+    TRANSMIT_H1 = 1;
+    TRANSMIT_H2 = 2;
+    TRANSMIT_H3 = 3;
+    TRANSMIT_H4 = 4;
+}
+
+enum ReceiveBeacon
+{
+    RECEIVE_HYDROHOLE = 0;
+    RECEIVE_H1 = 1;
+    RECEIVE_H2 = 2;
+    RECEIVE_H3 = 3;
+    RECEIVE_H4 = 4;
+}
+
+enum ReceptionLayer
+{
+    RECEIVE_SHALLOW = 0;
+    RECEIVE_DEEP = 1;
+    RECEIVE_ALL_ARRAY = 2;
+    RECEIVE_MAIN_CHANNEL = 3;
+}
+
+enum OptimizeMetric
+{
+    OPTIMIZE_SNR = 1;
+    OPTIMIZE_MPP = 2;
+    OPTIMIZE_MAE = 3;
+}
+
+message TransmitSelection
+{
+    optional SelectionMode mode = 1 [default = TRANSMIT_SELECTION_MANUAL];
+    optional TransmitBeacon beacon = 2 [default = TRANSMIT_H1];
+    optional ReceptionLayer rx_layer = 3 [default = RECEIVE_SHALLOW];
+    optional OptimizeMetric metric = 4 [default = OPTIMIZE_SNR];
+}
+
+message TransmitChangeNotification
+{
+    option (dccl.msg).unit_system = "si";
+
+    required SelectionMode mode = 1;
+    required TransmitBeacon beacon = 2;
+    required ReceptionLayer rx_layer = 3;
+    optional OptimizeMetric metric = 4;
+
+    required double transmit_depth = 10
+        [(dccl.field).units = { base_dimensions: "L" }];
+    message ReceiveDepth
+    {
+        required ReceiveBeacon beacon = 1;
+        required double depth = 2
+            [(dccl.field).units = { base_dimensions: "L" }];
+    }
+
+    repeated ReceiveDepth receive = 11;
+}
+
+message VehicleTransmitSelection
+{
+    option (dccl.msg) = {
+        id: 5134
+        max_bytes: 32
+        codec_version: 3
+    };
+
+    enum TransmitModem
+    {
+        TRANSMIT_10KHZ = 0;
+        TRANSMIT_25KHZ = 1;
+    }
+
+    required double time = 1 [(dccl.field) = {
+        units { unit: "si::second" }
+        codec: "dccl.time2"
+        in_head: true
+    }];
+
+    required int32 dest = 2 [(dccl.field) = { min: 0 max: 31 in_head: true }];
+    optional TransmitModem modem = 10 [default = TRANSMIT_10KHZ];
+}
+
+message BeaconDepth
+{
+    option (dccl.msg).unit_system = "si";
+
+    required double transmit = 1
+        [(dccl.field).units = { base_dimensions: "L" }];
+    optional double receive_shallow = 2
+        [default = 30, (dccl.field).units = { base_dimensions: "L" }];
+    optional double receive_deep = 3
+        [default = 100, (dccl.field).units = { base_dimensions: "L" }];
+}

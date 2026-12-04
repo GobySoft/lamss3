@@ -1,0 +1,38 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later
+   TrackingResult: lamss_icex_tracker's position correction for a vehicle, from the topside. The
+   vehicle posts it as ICEX20_TRACKING_VEHICLE_POS_IN. -#}
+{% macro translator() %}
+  translator_entry {
+    protobuf_name: "lamss.icex.TrackingResult"
+    trigger {
+      type: TRIGGER_PUBLISH
+      moos_var: "ICEX20_TRACKING_VEHICLE_POS_OUT"
+    }
+    create {
+      technique: TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT
+      moos_var: "ICEX20_TRACKING_VEHICLE_POS_OUT"
+    }
+    publish {
+      technique: TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT
+      moos_var: "ICEX20_TRACKING_VEHICLE_POS_IN"
+    }
+  }
+{%- endmacro %}
+{% macro queue() %}
+    message_entry {
+      protobuf_name: "lamss.icex.TrackingResult"
+      ttl: 60
+      max_queue: 1
+      newest_first: true
+      value_base: 100
+      ack: false
+      role { type: SOURCE_ID setting: STATIC static_value: 1 }
+      role { type: DESTINATION_ID field: "dest" }
+      role { type: TIMESTAMP field: "vehicle_tx_time" }
+{%- if platform.type == "topside" %}
+      manipulator: LOOPBACK
+{%- else %}
+      manipulator: NO_QUEUE
+{%- endif %}
+    }
+{%- endmacro %}

@@ -15,6 +15,7 @@
 | [`bellhop`](../../../missions/component/bellhop/bellhop.py) | iBellhop (netsim-apps), which runs `bellhop.exe` and `toasc.exe` | a platform's simulation subsystem | see [below](#bellhop) |
 | [`passive_sonar_sim`](../../../missions/component/passive_sonar_sim/passive_sonar_sim.py) | [uSimTowedArray](../apps/uSimTowedArray.md), [uSimNoiseCovariance](../apps/uSimNoiseCovariance.md), [uSimPassiveSonar](../apps/uSimPassiveSonar.md), `sonar_data_cleaner` | a platform's simulation subsystem | see below |
 | [`net_sim`](../../../missions/component/net_sim/net_sim.py) | netsim_manager, netsim_udp, netsim_goby_moos_gateway (netsim-apps), [uSimModemNetwork](../apps/uSimModemNetwork.md), uTimerScript | one platform's simulation subsystem, with `bellhop` | the simulated acoustic network; see [below](#net_sim-and-acomms-netsim) |
+| [`modem_range`](../../../missions/component/modem_range/modem_range.py) | [uSimModemRange](../apps/uSimModemRange.md) | with `net_sim` | group velocities from a vehicle to modem moorings, for a tracker; `mobile_nodes` and `modem_moorings` are platform or `acomms.network` names, passed on as modem IDs |
 | [`acomms` (`netsim`)](../../../missions/component/acomms/netsim/netsim.py) | pAcommsHandler, [iNetSimManager](../apps/iNetSimManager.md) | each platform's `main`, in place of `udp` acomms | an implementation of core's [`acomms`](../../../../core/src/doc/missions/components.md#acomms) that sends through `net_sim`; resolving it in `run` mode is an error |
 
 An environment lists the components it simulates and names the subsystem they join (`subsystem`). For example, the `mit` toolbox's `mass_bay` puts `bathymetry` in each platform's `frontseat_sim`. `subsystem_components` places others by subsystem name, as `irminger_sea` does with `svp_ocean_model`.
@@ -81,6 +82,8 @@ Runs netsim's iBellhop, which answers `BELLHOP_REQUEST`s (from uSimPassiveSonar 
 
 ## net_sim and acomms netsim
 
+*This paragraph written by Claude:* a component that drives modems for other nodes (icex's tracker, for the ice buoys) adds them to the network with `netsim_modems()`. When `net_sim` shares its subsystem with an `acomms` component, that one writes `modemidlookup.txt`, which then also lists the cruise's `acomms.network` modems.
+
 *This section written by Claude*
 
 Together they put acomms through netsim's software acoustic network instead of straight from one `pAcommsHandler` to another. `net_sim` runs in one platform's simulation subsystem (the `mit` toolbox's `mbat netsim` puts it in resolution's `net_sim`); every platform that talks through it lists the `netsim` implementation of `acomms` instead of `udp`.
@@ -89,7 +92,7 @@ Together they put acomms through netsim's software acoustic network instead of s
 flowchart LR
   subgraph vehicle [each platform, main]
     pah[pAcommsHandler<br/>DRIVER_UDP] 
-    nr[NODE_REPORT] --> ins[iNetSimManager]
+    nr[IFS_DATA_IN or NODE_REPORT] --> ins[iNetSimManager]
   end
   subgraph ns [net_sim]
     udp[netsim_udp]
@@ -110,7 +113,7 @@ flowchart LR
 ```
 
 - **Packets:** each platform's `pAcommsHandler` sends every frame from its `acomms` port to the `netsim_udp` port. For each other modem (or only the destination, for an acknowledgement) netsim_udp asks for an impulse response; when it comes back with rays it holds the frame for the strongest ray's travel time and sends it to that modem's `acomms` port, unless the packet success method drops it. An impulse response without rays drops the frame.
-- **Positions:** iNetSimManager sends the platform's own `NODE_REPORT` to netsim_manager over TCP. netsim_manager passes it on as `NETSIM_NAV_UPDATE`, which uSimModemNetwork turns into a `NODE_REPORT` named after the modem. A platform that sets `position` (a ship holding station) runs no iNetSimManager: `net_sim`'s uTimerScript posts its `NODE_REPORT` every 5 s instead.
+- **Positions:** iNetSimManager sends the platform's position to netsim_manager over TCP: its frontseat's (`IFS_DATA_IN`), on a platform with a `frontseat` component, which in simulation is where the vehicle really is, or else its own `NODE_REPORT`. A vehicle navigating with HydroMAN reports HydroMAN's estimate in its `NODE_REPORT`, which would move the simulated acoustics with the estimate. netsim_manager passes it on as `NETSIM_NAV_UPDATE`, which uSimModemNetwork turns into a `NODE_REPORT` named after the modem. A platform that sets `position` (a ship holding station) runs no iNetSimManager: `net_sim`'s uTimerScript posts its `NODE_REPORT` every 5 s instead.
 - **Propagation:** uSimModemNetwork keeps an eigenray table for each pair of modems, refreshed from the `bellhop` component's iBellhop, and answers each `IMPULSE_REQUEST` from it.
 - **Names:** netsim calls a modem by its "modem TCP port", a port on netsim's audio server. netsim_udp opens no such port, so the platform's `modem_id` serves.
 - **Environment id:** netsim_goby_moos_gateway takes its environment id from the last digit of its MOOSDB port, so `net_sim` gives netsim_manager the same one.
@@ -125,11 +128,13 @@ flowchart LR
 | `frequency`, `bandwidth` | 10000, 2000 | the modem's band (Hz), for the ray traces |
 | `max_bounces` | 1 | the most boundary bounces a ray may have |
 | `extent` | 1.0 | degrees around the cruise's datum inside which netsim_manager accepts positions |
+| `networks` | `[]` | names of further networks, each relayed by a netsim_udp of its own (below) |
 
 | Port | Use |
 |---|---|
 | `netsim_udp` | netsim_udp's UDP port |
 | `netsim_manager` | netsim_manager's TCP port for iNetSimManager |
+| `netsim_udp_<network>` | the UDP port of each further network's netsim_udp |
 
 `acomms` (`netsim`):
 
@@ -138,3 +143,16 @@ flowchart LR
 | `ip` | `127.0.0.1` | where netsim_udp reaches this platform's `acomms` port |
 | `position` | `x`, `y`, `depth` null | a fixed position (local metres) for a platform without `node_report`; otherwise its `main` subsystem needs `node_report` |
 | `station` | null | a cruise parameter with `x` and `y` (such as `gateway_buoy`) that sets `position`'s `x` and `y` |
+| `listen` | `[]` | listen modems on `net_sim`'s further networks, each `network` and `modem_id` (below) |
+| `swap_on_reset` | false | pAcommsHandler swaps its primary driver with the (single) listen modem on `ACOMMS_DRIVER_RESET` (`MOVE_LISTEN_DRIVER_TO_PRIMARY`) |
+
+### Further networks
+
+*This section written by Claude*
+
+A modem hears only the modems on its own network, which is how two frequency bands are simulated (icex's [`icex20`](../../../../icex/src/doc/missions/icex20.md) has a 25 kHz network for the hydrohole and Macrura's second modem). Each name in `net_sim`'s `networks` gets a netsim_udp of its own, `netsim_udp_<network>`, with its own port; the modems without a network stay on the first, `netsim_udp`.
+
+- **Joining one:** a `netsim` platform's `listen` adds a UDP listen driver to its pAcommsHandler, with its own `acomms_<network>` port, sending to that network's netsim_udp, and an iNetSimManager (`iNetSimManager_<network>`) for its position under that modem ID. A component's `netsim_modems()` puts a modem on a network with a `network` key.
+- **Swapping:** with `swap_on_reset`, the listen modem also takes packets for the platform's own modem ID (an `aliases` entry in netsim_udp), since pAcommsHandler gives the listen driver that ID when it becomes the primary.
+- **Shared propagation:** all networks share netsim_manager and uSimModemNetwork, at `frequency`. netsim_udp asks for every impulse response it sees and must know both modems of each, so a modem ID may be on one network only, and modem IDs are unique within a network; `net_sim` checks both.
+- **A plug per network:** the extra netsim_udps and iNetSimManagers come from the same templates as the first, as core's [`Plug`](../../../../docs/missions/templates.md#one-template-several-programs).

@@ -6,7 +6,7 @@ ProcessConfig = uTimerScript
   CommsTick  = 2
   reset_max  = nolimit
   reset_time = all-posted
-{%- for modem in component.net_sim.modems | selectattr("position") %}
+{%- for modem in component.net_sim.all_modems | selectattr("position") %}
   event = var=NODE_REPORT, val="NAME={{ modem.modem_id }},X={{ modem.position.x }},Y={{ modem.position.y }},DEPTH={{ modem.position.depth }},SPD=0,HDG=0,UTC_TIME=$(UTCTIME)", time=5
 {%- endfor %}
 }

@@ -12,7 +12,7 @@ set(_apps iNoaaBathy uSimCTD uSimGPS uSimDVL uSimPhinsINS uSimAcoBeaconRngBrg uS
   uSimTowedArray uSimPassiveSonar uSimTargets)
 set(_netsim_apps)
 if(NETSIM_FOUND)
-  set(_netsim_apps uSimModemNetwork iNetSimManager)
+  set(_netsim_apps uSimModemNetwork uSimModemRange iNetSimManager)
 endif()
 string(REPLACE ";" " " _netsim_apps_str "${_netsim_apps}")
 set(_app_env)

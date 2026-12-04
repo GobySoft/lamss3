@@ -3,3 +3,6 @@
 
 add_subdirectory(protobuf)
 add_subdirectory(moos_smoke)
+if(NETSIM_FOUND)
+  add_subdirectory(moos_gateway_plugin)
+endif()
