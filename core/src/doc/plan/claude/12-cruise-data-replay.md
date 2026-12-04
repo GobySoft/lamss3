@@ -87,7 +87,7 @@ flowchart LR
 | Vehicle logs behind the four 10 March sessions | By design: the "vehicle" was a buoy. HydroMAN parity is possible only for the two 11 March sessions and the unsanitized runs of 9–10 March |
 | Bluefin-side frontseat data for `230306` | INS and DVL for that session come from the backseat log only |
 | The 2020 ocean model inputs (EOF basis and bathymetry files) on the drive | The optimizer's predictions are replayed from the log; re-running the virtual ocean uses the files now in the `lamss-virtual-ocean` bucket |
-| 2016 lamss protobuf source | Needed to parse the `@PB[...]` values of that era; in `lamss` history, to be confirmed |
+| 2016 lamss protobuf source on the drive | Needed to parse the `@PB[...]` values of that era; it is in the `lamss` repositories' history (owner, 2026-12-04), from which the era's descriptor set is built at R6 |
 
 ## Design
 
