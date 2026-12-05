@@ -224,7 +224,7 @@ The vehicles ran HydroMAN 1.x; lamss3 wraps HydroMAN 3. Navigation "parity" ther
 
 ## Hosting the data
 
-Decided 2026-12-04: a second public bucket, `lamss-cruise-data`, beside `lamss-virtual-ocean`: same region, same access model (public read by bucket policy, no ACLs, anonymous HTTPS), separate because its contents are reviewed differently (scrubbed logs, not environment files) and grow per cruise.
+Decided 2026-12-04: a second public bucket, `lamss-cruise-data`, beside `lamss-virtual-ocean`, with the same access model (public read by bucket policy, no ACLs, anonymous HTTPS), separate because its contents are reviewed differently (scrubbed logs, not environment files) and grow per cruise. It is in us-east-1, not beside `lamss-virtual-ocean` in ap-southeast-2: it already existed there, empty, and was kept (decided 2026-12-06). Address: `https://lamss-cruise-data.s3.us-east-1.amazonaws.com/`.
 
 ```
 <cruise>/                         2019-12-mbat-sea-test, 2020-03-icex20, 2016-02-icex16-mbat, ...
@@ -240,14 +240,14 @@ Decided 2026-12-04: a second public bucket, `lamss-cruise-data`, beside `lamss-v
 - **Two tiers.** `converted/` is what `lm m replay` downloads: tens of megabytes per session (a converted log is about the size of the `.goby`; all 99 topside `.goby` files of 2020 total 161 MB before compression). `raw/` is the reproducible source and is fetched only to convert or to look. Alogs compress about 14 times with zstd, `.goby` about 4.6 times.
 - **What goes up.** For the 15 February 2016 pair: 476 MB of vehicle alog and 90 MB of topside alog, with their `._moos` and `._bhv` captures. For the six ICEX sessions: about 770 MB of topside files, 3.9 GB of vehicle and emulator sessions and 1.5 GB of HydroMAN and frontseat references, before compression. For the MBAT dives of 12 December 2019: about 630 MB. Left out: iBellhop and modem-network text logs (84 % of the topside text), plot PNGs, `.klog` caches, HydroMAN debug text, sonar `.sdf` files, truncated `.blog` temporaries, a duplicated directory and a boot image.
 - **Fetching.** `core/src/python/lamss/mission/oceandata.py` becomes one module serving named stores (`virtual-ocean`, `cruise-data`), each with its cache directory and its `LAMSS_..._URL` override for a mirror or a local copy. It verifies SHA-256 against the manifest and decompresses on arrival. `lamss data list|fetch|verify` exposes it; `AGENTS.md`'s data-file rule gains the second bucket.
-- **Publishing is a pipeline, not a copy**: `lamss data scrub <dir> --rules <cruise>.yml` writes a new tree and a report; `lamss data verify` must find nothing; then upload and record the manifest. The originals stay offline.
+- **Publishing is a pipeline, not a copy**: `lamss data scrub <dir> <staging> --rules <toolbox>/cruise-data/<cruise>/scrub.yml` writes a new tree and its manifest; `lamss data verify` must find nothing; `lamss data publish` then uploads it. The originals stay offline. Built in [#137](https://github.com/GobySoft/lamss3/pull/137) (documented in `docs/tool/data.md`); `2016-02-icex16-mbat` was the first cruise uploaded (2026-12-06).
 
 What the survey found that must not be uploaded (kinds only):
 
 | Where | What | Action |
 |---|---|---|
 | Every topside `._moos`, every `iMOOS2SQL` text log (2016, 2019, 2020) | database host, user and password | blank the values |
-| `._moos` files (2016, 2019) | a commented-out DCCL passphrase | remove the line |
+| `._moos` files (2016, 2019) | a commented-out DCCL passphrase | blank the value |
 | `icex_2020_topside_geov.sql` | a whole-server dump including the account table | do not upload; its positions are in the alogs |
 | `._moos`, frontseat and acomms logs, `pNMEASender` logs | private IP addresses | replace with a placeholder |
 | `*_latest.txt` links, Liaison logs, XCTD headers | account and directory names | drop the links; replace the names |
@@ -318,7 +318,7 @@ Made by the repository owner on 2026-12-04, from the eight questions this chapte
 
 | Question | Decision |
 |---|---|
-| Where the cruise data lives | A second public bucket, `lamss-cruise-data`; not a prefix in `lamss-virtual-ocean` |
+| Where the cruise data lives | A second public bucket, `lamss-cruise-data`; not a prefix in `lamss-virtual-ocean`. Kept in us-east-1, where it already existed (2026-12-06) |
 | How replay enters the mission framework | A third mode, `lm m replay`, with an allow-list of components; not cruise variants of `sim` |
 | Which cruise first | The February 2016 MBAT test, then MBAT December 2019, then ICEX 2020 (changed later the same day from MBAT 2019 first: older cruises will be converted too, and they look like 2016) |
 | Raw array recordings of December 2019 | They no longer exist. Sonar parity starts at the beam data; the beamformer is outside the parity chain |
