@@ -27,6 +27,7 @@ apt:
     - supervisor
     - graphviz  # optional: lamss mission visualize renders with dot, and writes only the .dot without it
     - python3-venv  # lamss docs: mkdocs runs from a virtual environment
+    - zstd  # lamss data
     - python3-pytest  # tests only
 apt_repositories:
   - name: gobysoft

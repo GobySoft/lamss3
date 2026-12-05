@@ -45,3 +45,4 @@ your own section:
 
 - Keep each data file committed to the repository under 1 MB.
 - Larger files (bathymetry, ocean model output, recordings) go in the `lamss-virtual-ocean` S3 bucket, `https://lamss-virtual-ocean.s3.ap-southeast-2.amazonaws.com/`, under `<ocean>/<region>/<source>/<file>` (for example `atlantic/jersey_shelf/mseas/...`). The repository records each file's URL.
+- Recorded cruise logs go in the `lamss-cruise-data` bucket, `https://lamss-cruise-data.s3.us-east-1.amazonaws.com/`, only through `lamss data publish` (see `docs/tool/data.md`). Never upload originals, and never commit credentials, addresses, host names or e-mail addresses found in them.

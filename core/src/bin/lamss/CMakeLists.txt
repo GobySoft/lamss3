@@ -29,6 +29,7 @@ add_executable(lamss
   cmd/clean.cpp
   cmd/dependencies.cpp
   cmd/docs.cpp
+  cmd/data.cpp
   cmd/env.cpp
   cmd/mission.cpp
   cmd/toolbox.cpp)

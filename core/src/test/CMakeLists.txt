@@ -4,6 +4,7 @@
 add_subdirectory(lamss_tool)
 add_subdirectory(docs)
 add_subdirectory(mission)
+add_subdirectory(data)
 add_subdirectory(protobuf)
 add_subdirectory(moos_gateway_plugin)
 add_subdirectory(moos_smoke)

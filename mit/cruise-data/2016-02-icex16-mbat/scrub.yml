@@ -1,0 +1,12 @@
+# lamss data scrub <drive>/mit04/icex_mbat <out> --rules scrub.yml
+cruise: 2016-02-icex16-mbat
+title: ICEX16 shakedown of the Bluefin-21 macrura, Massachusetts Bay, 15 February 2016
+sessions:
+  - id: 20160215T184419
+    node: macrura
+    source: macrura/macrura_15_2_2016_____18_44_19
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20160215T174909
+    node: sikuliak
+    source: topside/sikuliak_15_2_2016_____17_49_09
+    files: ["*.alog", "*._moos", "*.ylog"]
