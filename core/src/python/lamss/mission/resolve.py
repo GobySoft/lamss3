@@ -261,6 +261,8 @@ class _Resolver:
         self.used: set[type] = set()
         self.notes: list[str] = []
         self.left_out: list[tuple[str, str]] = []
+        # components that exist in another mode, so settings for them apply to nothing here
+        self.absent: set[str] = set()
         self.nodes: dict[str, Concept] = {}
         self.params: dict[str, Params] = {}
         self.origins: dict[str, Origin] = {}
@@ -416,6 +418,10 @@ class _Resolver:
             return False
         return any(s._spec_name == parts[1] and s._spec_mode not in (None, self.mode) for s in cls.subsystems)
 
+    def names_absent(self, key: str) -> bool:
+        parts = key.split(".")
+        return any(".".join(parts[:i]) in self.absent for i in range(1, len(parts)))
+
     def route_layer(self, mission: Mission, kind: str, owner: type, overrides: dict[str, Any]) -> None:
         platforms = {p.name: p for p in mission.platforms}
         for key, value in overrides.items():
@@ -424,6 +430,8 @@ class _Resolver:
                 continue
             if (parts[0] == "platform" and len(parts) > 2 and parts[1] in platforms
                     and self.left_out_by_mode(type(platforms[parts[1]]), ".".join(parts[2:]))):
+                continue
+            if self.names_absent(key):
                 continue
             node, param = mission.route(key)
             self.params[node].add(kind, f"{owner.__name__}.overrides", {param: value}, dotted=True,
@@ -474,12 +482,17 @@ class _Resolver:
         where = subsystem.path
         out: list[Component] = []
         for entry, origin in entries:
+            explicit = isinstance(entry, ModeChoice) or origin[1] == "replay_components"
             if isinstance(entry, ModeChoice):
                 entry = entry.for_mode(self.mode)
                 if entry is None:
                     continue
             cls = self.lookup(entry, Component, where)
-            if cls is None or (cls.sim_only and self.mode != "sim") or (cls.run_only and self.mode != "run"):
+            if cls is None:
+                continue
+            if ((cls.sim_only and self.mode != "sim") or (cls.run_only and self.mode != "run")
+                    or (self.mode == "replay" and not (cls.in_replay or explicit))):
+                self.absent.add(f"{where}.component.{self.name_of(cls, entry)}")
                 continue
             if any(type(c) is cls for c in out):
                 raise MissionError(f"{where} lists {cls.__name__} twice")
@@ -567,7 +580,7 @@ def resolve(registry: Registry, cruise: str, variant: Optional[str] = None, mode
                 parts[1] not in platforms
                 or resolver.left_out_by_mode(type(platforms[parts[1]]), ".".join(parts[2:]))):
             continue
-        if parts[0] == "environment" and mission.environment is None:
+        if parts[0] == "environment" and mission.environment is None or resolver.names_absent(key):
             continue
         where, param = mission.route(key)
         mission.params[where].add("node", f".lamss/node.yml {key}", {param: value}, dotted=True,
@@ -601,7 +614,7 @@ def variant_problems(classes: Sequence[type], used: set[type], platforms: Sequen
     targets = {variant_target(c) for c in classes}
     problems = []
     for kind in sorted({t.kind for t in targets}):
-        if kind == "environment" and mode == "run":
+        if kind == "environment" and mode != "sim":
             continue
         of_kind = sorted(t.__name__ for t in targets if t.kind == kind)
         if not any(t in used for t in targets if t.kind == kind):

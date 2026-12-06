@@ -15,6 +15,7 @@ import yaml
 
 from .. import style
 from . import graph, missiontest, render, supervisor, workspace
+from .concept import MODES
 from .errors import MissionError
 from .registry import Registry
 from .resolve import Mission, resolve
@@ -368,7 +369,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("show", help="print the resolved mission, or where parameters come from")
     _mission_arguments(s)
-    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--mode", choices=MODES, default="sim")
     s.add_argument("--explain", metavar="KEY", action="append", default=[],
                    help="print where KEY's value comes from: every layer of a parameter, or why a "
                         "concept is there; a pattern (platform.*.speed) prints one line per match "
@@ -379,7 +380,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("generate", help="write the configuration without starting anything")
     _mission_arguments(s)
-    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--mode", choices=MODES, default="sim")
     _selection_arguments(s)
     s.add_argument("--explain", metavar="KEY", action="append", default=[],
                    help="print where KEY's value comes from instead of generating (repeatable)")
@@ -411,7 +412,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("visualize", help="draw the resolved mission as a Graphviz graph")
     _mission_arguments(s)
-    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--mode", choices=MODES, default="sim")
     s.add_argument("--platform", action="append", default=[], metavar="P",
                    help="only this platform (repeatable)")
     s.add_argument("--subsystem", action="append", default=[], metavar="S",

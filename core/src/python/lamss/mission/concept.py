@@ -16,7 +16,7 @@ from typing import Any, Callable, ClassVar, Optional as Opt, Sequence, Union
 
 from .errors import MissionError
 
-MODES = ("sim", "run")
+MODES = ("sim", "run", "replay")
 
 
 class Concept:
@@ -97,21 +97,23 @@ def optional(ref: str) -> OptionalRef:
 
 @dataclass(frozen=True)
 class ModeChoice:
-    """One entry of a component list that is `sim` in simulation and `run` at run time (None: left out)."""
+    """One entry of a component list that is `sim` in simulation, `run` at run time and `replay`
+    when playing back a recording (None: left out)."""
 
     sim: Any = None
     run: Any = None
+    replay: Any = None
 
     def __post_init__(self) -> None:
-        if self.sim is None and self.run is None:
-            raise MissionError("by_mode needs sim, run or both")
+        if all(getattr(self, mode) is None for mode in MODES):
+            raise MissionError(f"by_mode needs one of {', '.join(MODES)}")
 
     def for_mode(self, mode: str) -> Any:
-        return self.sim if mode == "sim" else self.run
+        return getattr(self, mode)
 
 
-def by_mode(sim: Any = None, run: Any = None) -> ModeChoice:
-    return ModeChoice(sim, run)
+def by_mode(sim: Any = None, run: Any = None, replay: Any = None) -> ModeChoice:
+    return ModeChoice(sim, run, replay)
 
 
 # a plug with one of these suffixes configures the program it is named after
@@ -165,6 +167,10 @@ class Component(Concept):
     requires: ClassVar[Sequence[Union[type["Component"], str]]] = []
     sim_only: ClassVar[bool] = False
     run_only: ClassVar[bool] = False
+    # a replay feeds recorded traffic to what runs, so only components that cannot transmit,
+    # command or simulate opt in; one listed in a by_mode(replay=...) entry or in a platform's
+    # replay_components runs whatever this says
+    in_replay: ClassVar[bool] = False
     # templates; *.moos.j2 and *.bhv.j2 plugs are assembled into the subsystem's
     # last.moos and <platform>__<subsystem>.bhv, any other plug is a file of its own
     plugs: ClassVar[Sequence[str]] = []
@@ -247,6 +253,7 @@ class Platform(Concept):
     components: ClassVar[Sequence[ComponentEntry]] = []
     sim_components: ClassVar[Sequence[ComponentEntry]] = []
     run_components: ClassVar[Sequence[ComponentEntry]] = []
+    replay_components: ClassVar[Sequence[ComponentEntry]] = []
     subsystems: ClassVar[Sequence[Subsystem]] = [Subsystem("main")]
     main_subsystem: ClassVar[str] = "main"
     # dotted keys relative to the platform, e.g. {"subsystem.main.component.frontseat.publish_nav": False}
@@ -331,7 +338,7 @@ def entry_key(entry: Any) -> Any:
     if isinstance(entry, OptionalRef):
         return ("optional", entry.ref)
     if isinstance(entry, ModeChoice):
-        return ("by_mode", entry_key(entry.sim), entry_key(entry.run))
+        return ("by_mode", *(entry_key(entry.for_mode(mode)) for mode in MODES))
     if isinstance(entry, Process):
         return ("process", entry.name)
     return ("value", entry)
@@ -350,9 +357,10 @@ def replace(entries: Sequence[Any], old: Any, new: Any) -> list[Any]:
             out[i] = new
             return out
         if isinstance(entry, ModeChoice) and not isinstance(old, ModeChoice):
-            sim, run = (new if e is not None and _matches(e, old) else e for e in (entry.sim, entry.run))
-            if (sim, run) != (entry.sim, entry.run):
-                out[i] = ModeChoice(sim, run)
+            current = [entry.for_mode(mode) for mode in MODES]
+            replaced = [new if e is not None and _matches(e, old) else e for e in current]
+            if replaced != current:
+                out[i] = ModeChoice(*replaced)
                 return out
     raise MissionError(f"replace: {old!r} is not in {out!r}")
 

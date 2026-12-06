@@ -10,6 +10,7 @@ from missions.component.interprocess import Interprocess
 
 
 class MoosLink(Component):
+    in_replay = True
     requires = [Interprocess]
     params = {"remote": "main", "inputs": [], "outputs": []}
     plugs = ["pMOOSLink.moos.j2"]

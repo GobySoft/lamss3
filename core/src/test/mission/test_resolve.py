@@ -590,7 +590,7 @@ def test_by_mode_picks_each_modes_component(tree):
 def test_by_mode_with_one_mode_leaves_the_other_out(tree):
     registry = tree(by_mode_glider("[by_mode(run=Modem)]"))
     assert "acomms" not in [c.name for c in resolve(registry, "trial").platform("glider").resolved_subsystems[0].components]
-    with pytest.raises(MissionError, match="by_mode needs sim, run or both"):
+    with pytest.raises(MissionError, match="by_mode needs one of sim, run, replay"):
         tree(by_mode_glider("[by_mode()]"))
 
 
@@ -628,3 +628,67 @@ def test_fleet_overrides_skip_subsystems_the_mode_leaves_out(tree):
             """})
     assert resolve(registry, "trial").to_dict()["platform"]["glider"]["subsystem"]["sim"]["component"]["health"]["interval"] == 5
     assert "sim" not in resolve(registry, "trial", mode="run").to_dict()["platform"]["glider"]["subsystem"]
+
+
+def replay_glider(components: str = "[]", replay_components: str = "[]") -> dict:
+    """The glider with Interprocess opted into replay, Logging not, and `components` and
+    `replay_components` added."""
+    return {**by_mode_glider(components),
+            "core/missions/component/interprocess/interprocess.py": """
+                class Interprocess(Component):
+                    in_replay = True
+                    params = {"socket": "gobyd", "moos": {"enabled": False, "port": 9000}}
+                    plugs = ["gobyd.pb.cfg.j2"]
+                """,
+            "extra/missions/platform/auv/glider/glider_replay.py": f"""
+                from missions.platform.auv.glider import Glider
+                from missions.component.acomms.udp import Udp
+                from missions.component.health import Health
+                @variant("replay")
+                class GliderReplay(Glider):
+                    replay_components = {replay_components}
+                """}
+
+
+def glider_components(mission):
+    return [c.name for c in mission.platform("glider").resolved_subsystems[0].components]
+
+
+def test_replay_runs_only_components_that_opt_in(tree):
+    m = resolve(tree(replay_glider("[by_mode(sim=Udp, run=Modem)]")), "trial", mode="replay")
+    assert m.environment is None
+    assert glider_components(m) == ["interprocess"]
+
+
+def test_replay_runs_what_a_platform_or_by_mode_lists_for_it(tree):
+    registry = tree(replay_glider("[by_mode(sim=Udp, replay=Modem)]", "[Health]"))
+    assert glider_components(resolve(registry, "trial", "replay", mode="replay")) == [
+        "interprocess", "acomms", "health"]
+    assert glider_components(resolve(registry, "trial", "replay", mode="sim")) == [
+        "interprocess", "logging", "health", "sim_only_thing", "acomms"]
+
+
+def test_replay_skips_settings_for_components_it_leaves_out(tree):
+    """The fleet sets the glider's logging level, and node.yml or --set may name a component of
+    another mode; in replay Logging is absent, so neither is an error."""
+    registry = tree(replay_glider())
+    m = resolve(registry, "trial", mode="replay",
+                node={"platform.glider.subsystem.main.component.logging.level": "TRACE"})
+    assert glider_components(m) == ["interprocess"]
+    with pytest.raises(MissionError, match="has no such parameter"):
+        resolve(registry, "trial", mode="replay",
+                node={"platform.glider.subsystem.main.component.typo.level": "TRACE"})
+
+
+def test_replay_subsystem(tree):
+    registry = tree({**replay_glider(), "extra/missions/platform/auv/glider/glider_player.py": """
+        from missions.platform.auv.glider import Glider
+        from missions.component.interprocess import Interprocess
+        @variant("player")
+        class GliderPlayer(Glider):
+            subsystems = Glider.subsystems + [Subsystem("player", [Interprocess], mode="replay")]
+        """})
+    subsystems = lambda mode: [s.name for s in resolve(registry, "trial", "player", mode=mode)
+                               .platform("glider").resolved_subsystems]
+    assert subsystems("replay") == ["main", "player"]
+    assert subsystems("sim") == subsystems("run") == ["main"]

@@ -18,6 +18,7 @@ from missions.component.interprocess import Interprocess
 
 
 class Viewer(Component):
+    in_replay = True
     requires = [Interprocess]
     params = {"http_address": "localhost", "marine_viewer": "auto", "map_zoom": 12,
               "map_show_age": True, "map_show_depth": True,

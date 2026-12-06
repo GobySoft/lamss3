@@ -57,7 +57,7 @@ Templates for a subsystem see:
 
 | Key | Holds |
 |---|---|
-| `mode` | `sim` or `run` |
+| `mode` | `sim`, `run` or `replay` |
 | `variant` | the variant's name, or `null` |
 | `instance` | the [instance](output.md#instances) name, e.g. `harbor` or `harbor_quick` |
 | `cruise` | the cruise's parameters: `name`, `datum`, `warp`, `port_base`, `port_ranges`, `supervisor`, ... |

@@ -12,6 +12,7 @@ from missions.component.interprocess import Interprocess
 
 
 class Displays(Component):
+    in_replay = True
     requires = [Interprocess]
     params = {"http_address": "localhost", "server": "auto", "tloss_directory": None,
               "tloss": {"min_r": 0, "max_r": 1000, "delta_r": 10, "min_depth": 0, "max_depth": 300,

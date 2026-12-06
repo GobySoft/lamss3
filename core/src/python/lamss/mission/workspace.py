@@ -10,6 +10,7 @@ from typing import Any, Optional
 
 import yaml
 
+from .concept import MODES
 from .errors import MissionError
 from .params import flatten
 from .registry import Toolbox
@@ -49,11 +50,11 @@ def _node_file(root: Path) -> dict[str, Any]:
         data = yaml.safe_load(path.read_text()) or {}
     except yaml.YAMLError as e:
         raise MissionError(f"{path}: {e}") from None
-    if not isinstance(data, dict) or set(data) - {"platform", "sim", "run"}:
-        raise MissionError(f"{path}: give platform:, and the settings under sim: and run:")
+    if not isinstance(data, dict) or set(data) - {"platform", *MODES}:
+        raise MissionError(f"{path}: give platform:, and the settings under {', '.join(m + ':' for m in MODES)}")
     if "platform" in data and not isinstance(data["platform"], str):
         raise MissionError(f"{path}: platform: must be one platform's name")
-    for mode in ("sim", "run"):
+    for mode in MODES:
         if not isinstance(data.get(mode) or {}, dict):
             raise MissionError(f"{path}: {mode}: must be a mapping of keys to values")
     return data

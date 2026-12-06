@@ -12,5 +12,6 @@ from missions.component.view_message import ViewMessage
 class Auv(Platform):
     params = {"type": "auv", "topside": None}
     components = [Interprocess, Health, Logging, ViewMessage, NodeReport]
-    # its own Liaison in simulation, when gui is active
+    # its own Liaison in simulation and replay, when gui is active
     sim_components = [optional("viewer")]
+    replay_components = [optional("viewer")]

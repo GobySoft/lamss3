@@ -22,9 +22,9 @@ flowchart TB
 |---|---|---|
 | `Cruise` | one bounded deployment | `fleet`, `environment`, `overrides`, parameters `datum`, `warp`, `port_base`, `port_ranges` and `supervisor` |
 | `Fleet` | the platforms taking part | `platforms`, `overrides` |
-| `Platform` | a vehicle, mooring, ship or topside | `components`, `sim_components`, `run_components`, `subsystems`, `main_subsystem`, `overrides`, parameters `type` and `modem_id` |
+| `Platform` | a vehicle, mooring, ship or topside | `components`, `sim_components`, `run_components`, `replay_components`, `subsystems`, `main_subsystem`, `overrides`, parameters `type` and `modem_id` |
 | `Subsystem` | part of a platform with its own processes, often its own computer | its components, a `mode`, parameters `host` and `ports` |
-| `Component` | anything that contributes processes, configuration templates or parameters | `requires`, `sim_only`, `run_only`, `processes`, `plugs`, `ports` |
+| `Component` | anything that contributes processes, configuration templates or parameters | `requires`, `sim_only`, `run_only`, `in_replay`, `processes`, `plugs`, `ports` |
 | `Environment` | bathymetry, sound speed, currents, ice, time window; simulation only | `components`, `subsystem` |
 
 A `Process` is not a concept but a description of one program a component launches: `name`, `command`, `priority`, `autorestart`, `startsecs`, `stopsignal` and `environment`. Each becomes a supervisord program ([Output](output.md#the-subsystems-supervisordconf)). Most come from the component's plugs ([Templates](templates.md#what-a-component-renders)).
@@ -76,7 +76,7 @@ Wherever a concept is named (a cruise's `fleet` and `environment`, a fleet's `pl
 - **a spec**: the class called with parameter overrides, `Macrura(topside="resolution")`, or with a name first, `Macrura("m2", modem_id=5)`. The overrides apply only to this use; see [Parameters](parameters.md).
 - **a name**: `"mission_manager"` or a path `"platform/auv/propellor"`, looked up in the [registry](layout.md). Names avoid importing a class from another toolbox: sonar's `Sonar` requires `[Interprocess, "mission_manager"]`.
 - **`optional("viewer")`** (components only): used when an active toolbox defines `viewer`, otherwise left out with a note on stderr. This lets a platform list a component from a toolbox, such as one with display dependencies, that is not always active. `Topside` lists the gui toolbox's `viewer` this way.
-- *This item written by Claude.* **`by_mode(sim=..., run=...)`** (components only): one entry that is `sim` in simulation and `run` at run time; either may be left out. `Bluefin21` lists `by_mode(sim=UdpAcomms, run=MicromodemAcomms)`, so its acomms keep their place in the list in both modes. `replace(entries, MicromodemAcomms, MicromodemAcomms(serial_port="/dev/ttyUSB3"))` replaces only the run half, as `Macrura` does.
+- *This item written by Claude.* **`by_mode(sim=..., run=..., replay=...)`** (components only): one entry that is `sim` in simulation, `run` at run time and `replay` in replay; any may be left out. `Bluefin21` lists `by_mode(sim=UdpAcomms, run=MicromodemAcomms)`, so its acomms keep their place in the list in both modes. `replace(entries, MicromodemAcomms, MicromodemAcomms(serial_port="/dev/ttyUSB3"))` replaces only the run half, as `Macrura` does.
 
 ## Names
 
@@ -90,7 +90,7 @@ Two platforms of one class need names: `platforms = [Macrura("m1", modem_id=4), 
 
 ## Platforms and subsystems
 
-A platform has `subsystems = [Subsystem("main")]` by default. Its `components`, plus `sim_components` in simulation or `run_components` at run time, go to its `main_subsystem` (`"main"`). Other subsystems list their own components:
+A platform has `subsystems = [Subsystem("main")]` by default. Its `components`, plus `sim_components` in simulation, `run_components` at run time or `replay_components` in replay, go to its `main_subsystem` (`"main"`). Other subsystems list their own components:
 
 ```python
 class Bluefin21(Propellor):
@@ -102,16 +102,19 @@ class Bluefin21(Propellor):
                   mode="sim")]
 ```
 
-A subsystem with `mode="sim"` or `mode="run"` exists only in that mode: in simulation `frontseat_sim` stands in for the vehicle's own computer, which `BluefinFrontseat` talks to at sea. Keyword arguments to `Subsystem` other than `components` and `mode` override its parameters (such as `host="sim"`).
+A subsystem with `mode="sim"`, `mode="run"` or `mode="replay"` exists only in that mode: in simulation `frontseat_sim` stands in for the vehicle's own computer, which `BluefinFrontseat` talks to at sea. Keyword arguments to `Subsystem` other than `components` and `mode` override its parameters (such as `host="sim"`).
 
-## Modes: simulation and run time
+## Modes: simulation, run time and replay
 
-A mission is resolved in mode `sim` (the default) or `run`. The mode decides:
+A mission is resolved in mode `sim` (the default), `run` or `replay`. The mode decides:
 
 - whether the cruise's environment exists: only in `sim`;
 - which subsystems exist (their `mode`);
-- which of a platform's `sim_components` or `run_components` are added;
+- which of a platform's `sim_components`, `run_components` or `replay_components` are added;
 - which components are dropped: `sim_only = True` components (simulators such as `BluefinFrontseatSim` and `PassiveSonarSim`) exist only in `sim`, `run_only = True` only in `run`.
+
+*This paragraph written by Claude*
+`replay` plays a recorded cruise back to the apps that display or re-process it. Nothing that transmits, commands or simulates may start, so replay keeps a component only when it says it may: its class sets `in_replay = True` (`Interprocess`, `Health`, `Logging`, `ViewMessage`, `MoosLink`, `Viewer`, `Displays`), or the platform lists it in `replay_components` or in a `by_mode(replay=...)` entry. Settings for a component that replay leaves out, from `overrides`, `.lamss/node.yml` or `--set`, apply to nothing and are skipped.
 
 Every resolved concept knows the mode as `self.mode`, and the mission dictionary has it at the top.
 
@@ -122,6 +125,7 @@ Every resolved concept knows the mode as `self.mode`, and the mission dictionary
 | `params` | parameters and their defaults |
 | `requires` | components (classes or names) that must be in the same subsystem; a missing one is an error |
 | `sim_only`, `run_only` | exist only in that mode |
+| `in_replay` | may run in `replay` mode, where a component is otherwise left out |
 | `processes` | `Process` entries that replace the processes the plugs configure, by name, or add others |
 | `plugs` | configuration templates: `.moos` and `.bhv` plugs are assembled into the subsystem's `last.moos` and `<platform>__<subsystem>.bhv`, others are files of their own ([Templates](templates.md#plugs)) |
 | `ports` | names of the TCP/UDP ports it needs ([Templates](templates.md#ports)) |

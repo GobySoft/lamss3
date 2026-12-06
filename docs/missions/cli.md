@@ -61,7 +61,7 @@ harbor (extra): fleet duo
 ## show
 
 ```
-lamss mission show cruise [variant] [--set KEY=VALUE]... [--mode sim|run] [--explain KEY]...
+lamss mission show cruise [variant] [--set KEY=VALUE]... [--mode sim|run|replay] [--explain KEY]...
 ```
 
 Prints the resolved mission dictionary as YAML (as `mission.yaml` holds it). `--mode run` resolves it for run time. `--explain KEY` prints, instead, every layer that sets `KEY` and which wins ([Parameters](parameters.md#--explain)):
@@ -76,7 +76,7 @@ port_base = 24000
 ## generate
 
 ```
-lamss mission generate cruise [variant] [--set KEY=VALUE]... [--mode sim|run]
+lamss mission generate cruise [variant] [--set KEY=VALUE]... [--mode sim|run|replay]
                        [--platform P]... [--subsystem S]... [--instance NAME] [--explain KEY]...
 ```
 
@@ -150,7 +150,7 @@ lm m test pair -- -o JSON --output_file report.json
 *This section written by Claude*
 
 ```
-lamss mission visualize cruise [variant] [--set KEY=VALUE]... [--mode sim|run]
+lamss mission visualize cruise [variant] [--set KEY=VALUE]... [--mode sim|run|replay]
                         [--platform P]... [--subsystem S]... [-o FILE]
                         [--depth platform|subsystem|component|process] [--params key|all|none]
                         [--explain]

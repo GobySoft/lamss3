@@ -8,6 +8,7 @@ from missions.component.interprocess import Interprocess
 
 
 class Health(Component):
+    in_replay = True
     requires = [Interprocess]
     params = {"request_interval": 5, "response_timeout": 3}
     plugs = ["goby_coroner.pb.cfg.j2"]

@@ -29,7 +29,7 @@ Only one variant is named on the command line, after the cruise. Every runnable 
 Anything its class can set:
 
 - **parameters**: `params` and `overrides`. These form the `variant` layer, which beats the cruise and fleet (see [Parameters](parameters.md#precedence)).
-- **lists**: `components`, `sim_components`, `run_components`, `subsystems`, a fleet's `platforms`. A variant can extend an inherited list, as `MitBf21TwoAuv` [below](#variants-of-cruises-and-fleets) does, or edit it with two helpers, each taking a class, spec or name. For instance, variants of `Macrura` (not in the repository) could read:
+- **lists**: `components`, `sim_components`, `run_components`, `replay_components`, `subsystems`, a fleet's `platforms`. A variant can extend an inherited list, as `MitBf21TwoAuv` [below](#variants-of-cruises-and-fleets) does, or edit it with two helpers, each taking a class, spec or name. For instance, variants of `Macrura` (not in the repository) could read:
 
   ```python
   @variant("no_sonar")

@@ -77,7 +77,7 @@ lamss mission: error: --set platform.macrura.modem_idd sets 'modem_idd' on platf
 
 *This section written by Claude*
 
-`.lamss/node.yml`, which git does not track, holds what this machine would otherwise give with `--set` every time, such as a vehicle computer's address. Its settings are under `sim:` and `run:`, so a vehicle's real addresses never reach a simulation. The keys are those `--set` takes, dotted or nested:
+`.lamss/node.yml`, which git does not track, holds what this machine would otherwise give with `--set` every time, such as a vehicle computer's address. Its settings are under `sim:`, `run:` and `replay:`, so a vehicle's real addresses never reach a simulation. The keys are those `--set` takes, dotted or nested:
 
 ```yaml
 platform: macrura
