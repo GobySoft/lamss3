@@ -29,16 +29,24 @@ _CREDENTIAL_INLINE = re.compile(
 _HOST_LINE = re.compile(
     rb"^(?P<key>\s*(?:#|//)?\s*\w*(?:" + _HOST_WORDS + rb")\w*\s*[:=]\s*)(?P<value>.*?)(?P<end>\s*)$",
     re.IGNORECASE)
-# not part of a longer dotted number or a comma-separated field
-_ADDRESS = re.compile(rb"(?<![\w.,$*/-])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
+# not part of a longer dotted number
+_ADDRESS = re.compile(rb"(?<![\w.$*/-])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
 # modem firmware versions, also when a frontseat relay turns the commas into colons
 _FIRMWARE_VERSION = re.compile(rb"\$CAREV[,:][^*\s\"]*")
 _HOME = re.compile(rb"/(?P<root>home|Users)/(?!user\b)[A-Za-z0-9_.-]+")
-_EMAIL = re.compile(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+_WINDOWS_HOME = re.compile(rb"(?P<root>[A-Za-z]:\\(?:Users|Documents and Settings)\\)(?!user\b)[^\\\s\"]+",
+                           re.IGNORECASE)
+_EMAIL = re.compile(rb"[A-Za-z0-9._%+-]{2,}@(?:[A-Za-z0-9-]{2,}\.)+[A-Za-z]{2,}\b")
 
 
 def _is_loopback(address: bytes) -> bool:
     return address.startswith(b"127.") or address in (b"0.0.0.0", b"255.255.255.255")
+
+
+def _is_not_a_host(address: bytes) -> bool:
+    """Loopback, broadcast and multicast groups (protocol defaults), and the placeholder."""
+    first = int(address.split(b".")[0])
+    return _is_loopback(address) or 224 <= first <= 239 or address.startswith(b"192.0.2.")
 
 
 def _bare(value: bytes) -> bytes:
@@ -93,14 +101,16 @@ class Redactor:
             versions = [m.span() for m in _FIRMWARE_VERSION.finditer(line)]
 
             def address(m):
-                if (_is_loopback(m[0]) or m[0].startswith(b"192.0.2.")
-                        or any(a <= m.start() < b for a, b in versions)):
+                if _is_not_a_host(m[0]) or any(a <= m.start() < b for a, b in versions):
                     return m[0]
                 self._count("address")
                 return ADDRESS_PLACEHOLDER
             line = _ADDRESS.sub(address, line)
         if b"/" in line:
             line, n = _HOME.subn(rb"/\g<root>/user", line)
+            self._count("home directory", n)
+        if b"\\" in line:
+            line, n = _WINDOWS_HOME.subn(rb"\g<root>user", line)
             self._count("home directory", n)
         if b"@" in line:
             line, n = _EMAIL.subn(lambda m: m[0] if m[0].endswith(b"example.com") else b"user@example.com", line)
@@ -138,7 +148,7 @@ class Scanner:
             for allowed in self.allow:
                 masked = allowed.sub(b"", masked)
             for m in _V_ADDRESS.finditer(masked):
-                if not (_is_loopback(m[0]) or m[0].startswith(b"192.0.2.")):
+                if not _is_not_a_host(m[0]):
                     rules.append("address")
                     break
         for m in _V_CREDENTIAL.finditer(line):
@@ -154,6 +164,8 @@ class Scanner:
         if b"/" in line:
             if any(m["name"] != b"user" for m in _V_HOME.finditer(line)):
                 rules.append("home directory")
+        if b"\\" in line and _WINDOWS_HOME.search(line):
+            rules.append("home directory")
         if b"-----BEGIN" in line and _V_PRIVATE_KEY.search(line):
             rules.append("private key")
         if _V_AWS_KEY.search(line):
@@ -170,6 +182,7 @@ def harvest_secrets(line: bytes) -> list[bytes]:
         for m in (pattern.finditer(line) if pattern is _CREDENTIAL_INLINE else [pattern.match(line)]):
             if m:
                 value = m["value"].strip().strip(b"\"'")
-                if len(value) >= 4 and value != REDACTED:
+                if (len(value) >= 4 and value != REDACTED and value.lower() not in _KEEP_HOSTS
+                        and not _is_loopback(value)):
                     found.append(value)
-    return found
+    return sorted(set(found))

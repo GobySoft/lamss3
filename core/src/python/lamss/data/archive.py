@@ -1,24 +1,29 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build a cruise's upload tree from its originals: `<out>/<cruise>/raw/<node>/<session>/<file>.zst`,
-README.md and manifest.yml. The originals are only read."""
+"""Build a cruise's upload tree from its originals: `<out>/<cruise>/<tier>/<node>/<session>/<file>.zst`
+(tier `raw` or `reference`), README.md and manifest.yml. The originals are only read."""
 
 from __future__ import annotations
 
 import fnmatch
 import hashlib
+import os
 import re
 import shutil
 import subprocess
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 
-from .redact import Redactor, Scanner, harvest_secrets
+from .redact import Finding, Redactor, Scanner, harvest_secrets
 
 CHUNK = 1 << 20
+TIERS = ("raw", "reference")
+# credentials sit in configuration and in the configuration echo at the top of each app's log
+HARVEST_HEAD = 4 << 20
 
 
 class DataError(Exception):
@@ -31,6 +36,7 @@ class Session:
     node: str
     source: str
     files: list[str]
+    tier: str = "raw"
 
 
 @dataclass
@@ -39,40 +45,52 @@ class Rules:
     cruise: str
     title: str
     sessions: list[Session]
-    redact: list[tuple[re.Pattern, bytes]] = field(default_factory=list)
+    redact: list[tuple[str, str]] = field(default_factory=list)
     allow: list[str] = field(default_factory=list)
+    binary: list[str] = field(default_factory=list)
 
     @staticmethod
     def load(path: Path) -> "Rules":
         doc = yaml.safe_load(Path(path).read_text())
         try:
-            sessions = [Session(str(s["id"]), s["node"], s["source"], list(s["files"]))
-                        for s in doc["sessions"]]
-            redact = [(re.compile(r["pattern"].encode()), r["replacement"].encode())
-                      for r in doc.get("redact", [])]
-            return Rules(Path(path), doc["cruise"], doc["title"], sessions, redact,
-                         list(doc.get("verify", {}).get("allow", [])))
+            sessions = [Session(str(s["id"]), s["node"], s["source"], list(s["files"]),
+                                s.get("tier", "raw")) for s in doc["sessions"]]
+            redact = [(r["pattern"], r["replacement"]) for r in doc.get("redact", [])]
+            rules = Rules(Path(path), doc["cruise"], doc["title"], sessions, redact,
+                          list(doc.get("verify", {}).get("allow", [])), list(doc.get("binary", [])))
         except (KeyError, TypeError) as e:
             raise DataError(f"{path}: missing or malformed {e}") from None
+        for s in sessions:
+            if s.tier not in TIERS:
+                raise DataError(f"{path}: session {s.id}: tier must be one of {TIERS}")
+        return rules
 
     def readme(self) -> Path:
         return self.path.with_name("README.md")
 
+    def is_binary(self, name: str) -> bool:
+        return any(fnmatch.fnmatch(name, g) for g in self.binary)
 
-def _session_files(source_root: Path, session: Session) -> list[Path]:
+
+def session_files(source_root: Path, session: Session) -> list[Path]:
+    """Each `files` entry is a glob relative to the session's source directory; names are flattened."""
     directory = source_root / session.source
     if not directory.is_dir():
         raise DataError(f"{directory} is not a directory")
-    files = sorted(p for p in directory.iterdir()
-                   if p.is_file() and not p.is_symlink() and p.stat().st_size > 0
-                   and any(fnmatch.fnmatch(p.name, g) for g in session.files))
-    if not files:
-        raise DataError(f"{directory}: nothing matches {session.files}")
-    return files
+    files = {}
+    for pattern in session.files:
+        matches = [p for p in directory.glob(pattern) if p.is_file() and not p.is_symlink()]
+        if not matches:
+            raise DataError(f"{directory}: nothing matches {pattern}")
+        for p in (p for p in matches if p.stat().st_size > 0):
+            if p.name in files and files[p.name] != p:
+                raise DataError(f"{session.id}: two files are named {p.name}")
+            files[p.name] = p
+    return sorted(files.values(), key=lambda p: p.name)
 
 
 def _compress(plain: Path, compressed: Path, level: int):
-    subprocess.run(["zstd", "-q", "-f", f"-{level}", "-T2", "--long=27", str(plain), "-o",
+    subprocess.run(["zstd", "-q", "-f", f"-{level}", "-T1", "--long=27", str(plain), "-o",
                     str(compressed)], check=True)
 
 
@@ -112,49 +130,74 @@ def _datum(path: Path) -> dict:
     return datum
 
 
-def scrub(rules: Rules, source_root: Path, out_root: Path, level: int = 15, log=print) -> Path:
+def _scrub_file(job):
+    original, relative, work, redact, binary, level = job
+    plain = work / "plain" / relative
+    plain.parent.mkdir(parents=True, exist_ok=True)
+    redactor = Redactor(extra=[(re.compile(p.encode()), r.encode()) for p, r in redact])
+    if binary:
+        shutil.copyfile(original, plain)
+    else:
+        with open(original, "rb") as f_in, open(plain, "wb") as f_out:
+            for line in f_in:
+                f_out.write(redactor.line(line))
+    info = {}
+    if original.suffix == ".alog":
+        info = _alog_span(plain)
+    elif original.suffix == "._moos":
+        info = {"datum": _datum(plain)}
+    compressed = work / "tree" / relative.with_name(relative.name + ".zst")
+    compressed.parent.mkdir(parents=True, exist_ok=True)
+    _compress(plain, compressed, level)
+    entry = {"path": str(relative) + ".zst", "size": compressed.stat().st_size,
+             "sha256": _sha256(compressed), "uncompressed_size": plain.stat().st_size,
+             "uncompressed_sha256": _sha256(plain)}
+    if binary:
+        entry["copied_unchanged"] = True
+    plain.unlink()
+    return entry, redactor.counts, info
+
+
+def _workers() -> int:
+    return max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
+def scrub(rules: Rules, source_root: Path, out_root: Path, level: int = 15, log=print,
+          workers: int | None = None) -> Path:
     """Write the cruise's upload tree under `out_root` and return its directory."""
     cruise_dir = out_root / rules.cruise
     if cruise_dir.exists():
         raise DataError(f"{cruise_dir} exists; scrub writes a new tree")
     work = out_root / f".{rules.cruise}.work"
     shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+    (work / "tree").mkdir(parents=True)
 
-    redactor = Redactor(extra=rules.redact)
-    manifest = {"cruise": rules.cruise, "title": rules.title, "sessions": [], "files": []}
-    for session in rules.sessions:
-        entry = {"id": session.id, "node": session.node, "source": Path(session.source).name}
-        for original in _session_files(source_root, session):
-            relative = Path("raw") / session.node / session.id / original.name
-            plain = work / relative
-            plain.parent.mkdir(parents=True, exist_ok=True)
-            before = dict(redactor.counts)
-            with open(original, "rb") as f_in, open(plain, "wb") as f_out:
-                for line in f_in:
-                    f_out.write(redactor.line(line))
-            changed = {k: v - before.get(k, 0) for k, v in redactor.counts.items()
-                       if v != before.get(k, 0)}
-            log(f"{relative}: " + (", ".join(f"{k} {v}" for k, v in sorted(changed.items()))
-                                    or "unchanged"))
-            if original.suffix == ".alog":
-                entry.update(_alog_span(plain))
-            elif original.suffix == "._moos":
-                entry.setdefault("datum", _datum(plain))
-            compressed = work / "tree" / relative.with_name(relative.name + ".zst")
-            compressed.parent.mkdir(parents=True, exist_ok=True)
-            _compress(plain, compressed, level)
-            manifest["files"].append({
-                "path": str(relative) + ".zst", "size": compressed.stat().st_size,
-                "sha256": _sha256(compressed), "uncompressed_size": plain.stat().st_size,
-                "uncompressed_sha256": _sha256(plain)})
-            plain.unlink()
-        manifest["sessions"].append(entry)
+    jobs, owners = [], []
+    for index, session in enumerate(rules.sessions):
+        for original in session_files(source_root, session):
+            relative = Path(session.tier) / session.node / session.id / original.name
+            jobs.append((original, relative, work, rules.redact, rules.is_binary(original.name), level))
+            owners.append(index)
+
+    sessions = [{"id": s.id, "node": s.node, "tier": s.tier, "source": Path(s.source).name}
+                for s in rules.sessions]
+    files, totals = [], {}
+    with ProcessPoolExecutor(workers or _workers()) as pool:
+        for job, owner, (entry, counts, info) in zip(jobs, owners, pool.map(_scrub_file, jobs)):
+            log(f"{job[1]}: " + ("copied unchanged" if job[4] else
+                                 ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "unchanged"))
+            files.append(entry)
+            for k, v in counts.items():
+                totals[k] = totals.get(k, 0) + v
+            for k, v in info.items():
+                sessions[owner].setdefault(k, v)
 
     tree = work / "tree"
     if rules.readme().is_file():
         shutil.copyfile(rules.readme(), tree / "README.md")
-    manifest["redactions"] = dict(sorted(redactor.counts.items()))
+    manifest = {"cruise": rules.cruise, "title": rules.title, "sessions": sessions,
+                "files": sorted(files, key=lambda e: e["path"]),
+                "redactions": dict(sorted(totals.items()))}
     (tree / "manifest.yml").write_text(yaml.safe_dump(manifest, sort_keys=False))
     tree.rename(cruise_dir)
     shutil.rmtree(work)
@@ -173,27 +216,41 @@ def _lines(path: Path):
             yield from f
 
 
+def _harvest_file(path: Path) -> set:
+    found, read = set(), 0
+    with open(path, "rb") as f:
+        for line in f:
+            found.update(harvest_secrets(line))
+            read += len(line)
+            if read > HARVEST_HEAD:
+                break
+    return found
+
+
 def secrets_from(rules: Rules, source_root: Path) -> list[bytes]:
-    """Credential values in the originals; kept in memory only."""
+    """Credential values in the originals' text files; kept in memory only."""
+    paths = [p for s in rules.sessions for p in session_files(source_root, s)
+             if p.suffix != ".alog" and not rules.is_binary(p.name)]
     found = set()
-    for session in rules.sessions:
-        for original in _session_files(source_root, session):
-            if original.suffix in (".alog",):
-                continue
-            for line in _lines(original):
-                found.update(harvest_secrets(line))
+    with ProcessPoolExecutor(_workers()) as pool:
+        for values in pool.map(_harvest_file, paths):
+            found |= values
     return sorted(found)
 
 
-def verify(tree: Path, scanner: Scanner, rules: Rules | None = None) -> list:
-    from .redact import Finding
+def _scan_file(job):
+    path, relative, scanner = job
+    return [Finding(relative, number, rule)
+            for number, line in enumerate(_lines(path), 1) for rule in scanner.line(line)]
 
+
+def verify(tree: Path, scanner: Scanner, rules: Rules | None = None, workers: int | None = None) -> list:
+    paths = sorted(p for p in tree.rglob("*") if p.is_file())
+    jobs = [(p, str(p.relative_to(tree)), scanner) for p in paths]
     findings = []
-    for path in sorted(p for p in tree.rglob("*") if p.is_file()):
-        relative = str(path.relative_to(tree))
-        for number, line in enumerate(_lines(path), 1):
-            for rule in scanner.line(line):
-                findings.append(Finding(relative, number, rule))
+    with ProcessPoolExecutor(workers or _workers()) as pool:
+        for found in pool.map(_scan_file, jobs):
+            findings += found
     if rules is not None:
         manifest = yaml.safe_load((tree / "manifest.yml").read_text())
         for entry in manifest["files"]:

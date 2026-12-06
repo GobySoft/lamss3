@@ -1,0 +1,124 @@
+# lamss data scrub <drive>/icex_2020_arctic_data <out> --rules scrub.yml
+cruise: 2020-03-icex20
+title: ICEX 2020 acoustic tracking and navigation of the Bluefin-21 macrura under Arctic ice, 10-12 March 2020
+binary: ["*.goby", "*.h5", "*.pdf", "*.rsk"]
+sessions:
+  - id: 20200310T173011
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____17_30_15/*.alog", "sea_dragon_10_3_2020_____17_30_15/*._moos", "sea_dragon_10_3_2020_____17_30_15/*.ylog", "sea_dragon_20200310T173011.goby",
+            "goby_logger_20200310T173011.txt", "lamss_icex_tracker_20200310T173014.txt",
+            "lamss_icex_optimizer_20200310T173015.txt", "lamss_icex_buoy_multiplexer_20200310T173014.txt"]
+  - id: 20200310T173011
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T173011.h5", "sea_dragon_20200310T173011_*.pdf"]
+  - id: 20200310T183215
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____18_32_19/*.alog", "sea_dragon_10_3_2020_____18_32_19/*._moos", "sea_dragon_10_3_2020_____18_32_19/*.ylog", "sea_dragon_20200310T183215.goby",
+            "goby_logger_20200310T183215.txt", "lamss_icex_tracker_20200310T183218.txt",
+            "lamss_icex_optimizer_20200310T183219.txt", "lamss_icex_buoy_multiplexer_20200310T183218.txt"]
+  - id: 20200310T183215
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T183215.h5", "sea_dragon_20200310T183215_*.pdf"]
+  - id: 20200310T204450
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____20_44_55/*.alog", "sea_dragon_10_3_2020_____20_44_55/*._moos", "sea_dragon_10_3_2020_____20_44_55/*.ylog", "sea_dragon_20200310T204450.goby",
+            "goby_logger_20200310T204450.txt", "lamss_icex_tracker_20200310T204453.txt",
+            "lamss_icex_optimizer_20200310T204454.txt", "lamss_icex_buoy_multiplexer_20200310T204453.txt"]
+  - id: 20200310T204450
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T204450.h5", "sea_dragon_20200310T204450_*.pdf"]
+  - id: 20200310T232646
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____23_26_50/*.alog", "sea_dragon_10_3_2020_____23_26_50/*._moos", "sea_dragon_10_3_2020_____23_26_50/*.ylog", "sea_dragon_20200310T232646.goby",
+            "goby_logger_20200310T232646.txt", "lamss_icex_tracker_20200310T232649.txt",
+            "lamss_icex_optimizer_20200310T232649.txt", "lamss_icex_buoy_multiplexer_20200310T232648.txt"]
+  - id: 20200310T232646
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T232646.h5", "sea_dragon_20200310T232646_*.pdf"]
+  - id: 20200311T184943
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_11_3_2020_____18_49_47/*.alog", "sea_dragon_11_3_2020_____18_49_47/*._moos", "sea_dragon_11_3_2020_____18_49_47/*.ylog", "sea_dragon_20200311T184943.goby",
+            "goby_logger_20200311T184943.txt", "lamss_icex_tracker_20200311T184946.txt",
+            "lamss_icex_optimizer_20200311T184947.txt", "lamss_icex_buoy_multiplexer_20200311T184945.txt"]
+  - id: 20200311T184943
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_20200311T184943.h5", "sea_dragon_20200311T184943_*.pdf"]
+  - id: 20200311T230306
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_11_3_2020_____23_03_10/*.alog", "sea_dragon_11_3_2020_____23_03_10/*._moos", "sea_dragon_11_3_2020_____23_03_10/*.ylog", "sea_dragon_20200311T230306.goby",
+            "goby_logger_20200311T230306.txt", "lamss_icex_tracker_20200311T230309.txt",
+            "lamss_icex_optimizer_20200311T230309.txt", "lamss_icex_buoy_multiplexer_20200311T230308.txt"]
+  - id: 20200311T230306
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_20200311T230306.h5", "sea_dragon_20200311T230306_*.pdf"]
+  - id: 20200310T173014
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____17_30_14
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200310T183215
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____18_32_15
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200310T204506
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____20_45_06
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200310T232812
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____23_28_12
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200311T183227
+    node: macrura
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED/macrura_11_3_2020_____18_32_27
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20200311T233013
+    node: macrura
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED/macrura_11_3_2020_____23_30_13
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20200311T183227
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED
+    files: ["pHydroMAN_SensorFusion__11_3_2020_____18_32.txt", "pHydroMAN_SensorFusion_overflow__11_3_2020_____19_*.txt",
+            "pHydroMAN_SensorFusion_overflow__11_3_2020_____2[012]_*.txt"]
+  - id: 20200311T233013
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED
+    files: ["pHydroMAN_SensorFusion__11_3_2020_____23_30.txt", "pHydroMAN_SensorFusion_overflow__11_3_2020_____23_*.txt",
+            "pHydroMAN_SensorFusion_overflow__12_3_2020_____*.txt"]
+  # the frontseat's record of the 19:03 dive, inside vehicle session 18:32:27
+  - id: 20200311T183227
+    node: macrura
+    tier: reference
+    source: MEH_Data/2020-03-11-14-09-05
+    files: ["2020-03-11-19-03-46_11hr_BackseatAutonomy_UnderIce.bm2_data/raw/mission-2020-03-11-19-03-46.csv",
+            "2020-03-11-19-03-46_11hr_BackseatAutonomy_UnderIce.bm2_data/raw/config/multipayload/icex_tracking.proto",
+            "Payload-2020-071-183237.txt"]
+  - id: ctd
+    node: environment
+    tier: reference
+    source: .
+    files: ["ICEX_2020-CTD-ENV/*.rsk", "ICEX_2020-CTD-ENV/XCTD_*.txt", "ICEX_2020-03-10/eof_coefficients.sh"]
+verify:
+  allow:
+    # the documented example in goby3's driver_base.proto, embedded with the .goby descriptors
+    - 'CONNECTION_TCP_AS_CLIENT[\s\S]{0,8}192\.168\.1\.111'

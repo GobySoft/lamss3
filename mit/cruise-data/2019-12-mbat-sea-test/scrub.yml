@@ -1,0 +1,45 @@
+# lamss data scrub <drive>/2019-12-mbat-sea-test <out> --rules scrub.yml
+cruise: 2019-12-mbat-sea-test
+title: ICEX20 rehearsal with the Bluefin-21 macrura, Massachusetts Bay, 12 December 2019
+binary: ["*.goby"]
+sessions:
+  - id: 20191212T164755
+    node: macrura
+    source: macrura/macrura_12_12_2019_____16_47_55
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20191212T183234
+    node: macrura
+    source: macrura/macrura_12_12_2019_____18_32_34
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20191212T192959
+    node: macrura
+    source: macrura/macrura_12_12_2019_____19_29_59
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20191212T204553
+    node: macrura
+    source: macrura/macrura_12_12_2019_____20_45_53
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20191212T154150
+    node: resolution
+    source: topside
+    files: ["resolution_12_12_2019_____15_41_50/*.alog", "resolution_12_12_2019_____15_41_50/*._moos",
+            "resolution_12_12_2019_____15_41_50/*.ylog", "resolution_20191212T154148.goby",
+            "goby_logger_20191212T154148.txt", "lamss_icex_tracker_20191212T154150.txt"]
+  - id: 20191212T180510
+    node: resolution
+    source: topside
+    files: ["resolution_12_12_2019_____18_05_10/*.alog", "resolution_12_12_2019_____18_05_10/*._moos",
+            "resolution_12_12_2019_____18_05_10/*.ylog", "resolution_20191212T180508.goby",
+            "goby_logger_20191212T180508.txt", "lamss_icex_tracker_20191212T180510.txt"]
+  - id: 20191212T184059
+    node: resolution
+    source: topside
+    files: ["resolution_12_12_2019_____18_40_59/*.alog", "resolution_12_12_2019_____18_40_59/*._moos",
+            "resolution_12_12_2019_____18_40_59/*.ylog", "resolution_20191212T184056.goby",
+            "goby_logger_20191212T184056.txt", "lamss_icex_tracker_20191212T184058.txt"]
+  - id: 20191212T193328
+    node: resolution
+    source: topside
+    files: ["resolution_12_12_2019_____19_33_28/*.alog", "resolution_12_12_2019_____19_33_28/*._moos",
+            "resolution_12_12_2019_____19_33_28/*.ylog", "resolution_20191212T193325.goby",
+            "goby_logger_20191212T193325.txt", "lamss_icex_tracker_20191212T193327.txt"]
