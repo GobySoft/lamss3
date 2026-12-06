@@ -1,0 +1,208 @@
+# lamss data scrub <drive>/mit04/icex_mbat <out> --rules scrub.yml
+cruise: 2016-02-icex16-mbat
+title: ICEX16 shakedown of the Bluefin-21 macrura, Massachusetts Bay, 28 January to 15 February 2016
+sessions:
+  - id: 20160215T184419
+    node: macrura
+    source: macrura/macrura_15_2_2016_____18_44_19
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20160215T174909
+    node: sikuliak
+    source: topside/sikuliak_15_2_2016_____17_49_09
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20160212T154656
+    node: macrura
+    source: macrura/macrura_12_2_2016_____15_46_56
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160212T171102
+    node: macrura
+    source: macrura/macrura_12_2_2016_____17_11_02
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160212T184051
+    node: macrura
+    source: macrura/macrura_12_2_2016_____18_40_51
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160212T194555
+    node: macrura
+    source: macrura/macrura_12_2_2016_____19_45_55
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T171644
+    node: macrura
+    source: macrura/macrura_15_2_2016_____17_16_44
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T172024
+    node: macrura
+    source: macrura/macrura_15_2_2016_____17_20_24
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T180523
+    node: macrura
+    source: macrura/macrura_15_2_2016_____18_05_23
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T180811
+    node: macrura
+    source: macrura/macrura_15_2_2016_____18_08_11
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T181130
+    node: macrura
+    source: macrura/macrura_15_2_2016_____18_11_30
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160215T184008
+    node: macrura
+    source: macrura/macrura_15_2_2016_____18_40_08
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T205526
+    node: macrura
+    source: macrura/macrura_15_2_2016_____20_55_26
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T210023
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_00_23
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T210302
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_03_02
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T210352
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_03_52
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160215T210406
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_04_06
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T211304
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_13_04
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T211707
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_17_07
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T211913
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_19_13
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T215209
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_52_09
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T215329
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_53_29
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T215718
+    node: macrura
+    source: macrura/macrura_15_2_2016_____21_57_18
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T220224
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_02_24
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T220912
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_09_12
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160215T221111
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_11_11
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T221510
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_15_10
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T222033
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_20_33
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T222151
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_21_51
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160215T222248
+    node: macrura
+    source: macrura/macrura_15_2_2016_____22_22_48
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160128T164009
+    node: macrura
+    source: topside/macrura_28_1_2016_____16_40_09
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160128T164106
+    node: macrura
+    source: topside/macrura_28_1_2016_____16_41_06
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20160212T153948
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____15_39_48
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T154427
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____15_44_27
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T154525
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____15_45_25
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T155459
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____15_54_59
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T161731
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_17_31
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T162127
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_21_27
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T162259
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_22_59
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T162414
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_24_14
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T162549
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_25_49
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T164740
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_47_40
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T165344
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____16_53_44
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T171201
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____17_12_01
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T172911
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____17_29_11
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T172923
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____17_29_23
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T184143
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____18_41_43
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160212T185935
+    node: sikuliak
+    source: topside/sikuliak_12_2_2016_____18_59_35
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160215T152731
+    node: sikuliak
+    source: topside/sikuliak_15_2_2016_____15_27_31
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160215T153453
+    node: sikuliak
+    source: topside/sikuliak_15_2_2016_____15_34_53
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20160215T165258
+    node: sikuliak
+    source: topside/sikuliak_15_2_2016_____16_52_58
+    files: ['*.alog', '*._moos', '*.ylog']
