@@ -6,7 +6,9 @@ is already there with a different SHA-256 stops the upload. manifest.yml goes la
 from __future__ import annotations
 
 import json
+import random
 import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -18,9 +20,19 @@ BUCKET = "lamss-cruise-data"
 BUCKET_URL = "https://lamss-cruise-data.s3.us-east-1.amazonaws.com/"
 
 
+_THROTTLED = ("Rate exceeded", "SlowDown", "Throttling", "(429)", "(503)")
+
+
 def _aws(profile: str | None, *args: str, check: bool = True) -> subprocess.CompletedProcess:
     command = ["aws", *(["--profile", profile] if profile else []), *args]
-    return subprocess.run(command, capture_output=True, text=True, check=check)
+    for attempt in range(8):
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode == 0 or not any(t in result.stderr for t in _THROTTLED):
+            break
+        time.sleep(min(60, 2 ** attempt) * (0.5 + random.random()))
+    if check and result.returncode != 0:
+        raise subprocess.CalledProcessError(result.returncode, command, result.stdout, result.stderr)
+    return result
 
 
 def _remote_sha256(bucket: str, key: str, profile: str | None) -> str | None:
