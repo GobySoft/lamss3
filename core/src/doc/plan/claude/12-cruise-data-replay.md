@@ -231,8 +231,8 @@ Decided 2026-12-04: a second public bucket, `lamss-cruise-data`, beside `lamss-v
   manifest.yml                    sessions, nodes, datum, time spans; every file's size and SHA-256
   README.md                       what the cruise was, citation, licence, what was removed
   schema/descriptors.pb           the era's protobuf descriptor set
-  raw/<node>/<session>/...        scrubbed originals, zstd-compressed, never rewritten
-  reference/<session>/...         parity references: .h5, tracker text logs, figure PDFs
+  raw/<node>/<session>/...        scrubbed originals (binary .goby copied unchanged), zstd, never rewritten
+  reference/<node>/<session>/...  parity references: .h5, figure PDFs, HydroMAN and frontseat logs
   converted/<rules-version>/<session>/<node>.goby.zst
                                   derived; regenerated when the rules change
 ```
