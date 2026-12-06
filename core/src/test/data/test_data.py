@@ -117,6 +117,29 @@ def test_scrub_writes_a_compressed_tree_and_manifest(cruise):
         scrub(rules, tmp_path / "orig", tmp_path / "out", log=lambda s: None)
 
 
+def test_add_scrubs_only_new_files_and_keeps_the_rest(tmp_path, cruise):
+    _, rules, tree = cruise
+    before = yaml.safe_load((tree / "manifest.yml").read_text())
+    kept = tree / before["files"][0]["path"]
+    kept_bytes = kept.read_bytes()
+    with pytest.raises(DataError, match="--add"):
+        scrub(rules, tmp_path / "orig", tmp_path / "out", log=lambda s: None)
+    session = tmp_path / "orig/boat/boat_2_1_2020_____00_00_00"
+    session.mkdir()
+    (session / "boat_2_1_2020_____00_00_00.alog").write_bytes(b"%% LOGSTART 1577923200.0\n1.0 X p 1\n")
+    rules.sessions.append(type(rules.sessions[0])("20200102T000000", "boat", "boat/boat_2_1_2020_____00_00_00",
+                                                  ["*.alog"]))
+    logged = []
+    scrub(rules, tmp_path / "orig", tmp_path / "out", level=3, log=logged.append, add=True)
+    after = yaml.safe_load((tree / "manifest.yml").read_text())
+    assert logged == ["raw/boat/20200102T000000/boat_2_1_2020_____00_00_00.alog: unchanged"]
+    assert kept.read_bytes() == kept_bytes
+    assert len(after["files"]) == len(before["files"]) + 1
+    assert [s["id"] for s in after["sessions"]] == ["20200101T000000", "20200101T000000", "20200102T000000"]
+    assert after["redactions"] == before["redactions"]
+    assert verify(tree, Scanner(), rules) == []
+
+
 def test_loopback_hosts_are_not_secrets():
     from lamss.data.redact import harvest_secrets
     assert harvest_secrets(b'    mysql_host: "127.0.0.1"\n') == []
@@ -167,8 +190,9 @@ def test_publish_skips_present_files_and_refuses_to_rewrite(cruise, monkeypatch)
 
     monkeypatch.setattr(publish_module, "_aws", fake_aws)
     assert publish_module.publish(tree, log=lambda s: None) == 4
-    assert sent == ["s3://lamss-cruise-data/2020-01-test/" + p for p in (
-        manifest["files"][1]["path"], manifest["files"][2]["path"], "README.md", "manifest.yml")]
+    prefix = "s3://lamss-cruise-data/2020-01-test/"
+    assert sorted(sent[:2]) == sorted(prefix + manifest["files"][i]["path"] for i in (1, 2))
+    assert sent[2:] == [prefix + "README.md", prefix + "manifest.yml"]
 
     remote[f"2020-01-test/{manifest['files'][1]['path']}"] = "0" * 64
     with pytest.raises(DataError, match="never rewritten"):

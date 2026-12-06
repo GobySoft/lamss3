@@ -1,6 +1,6 @@
 # lamss data scrub <drive>/2019-12-mbat-sea-test <out> --rules scrub.yml
 cruise: 2019-12-mbat-sea-test
-title: ICEX20 rehearsal with the Bluefin-21 macrura, Massachusetts Bay, 12 December 2019
+title: ICEX20 rehearsal with the Bluefin-21 macrura, Massachusetts Bay, 6 to 12 December 2019
 binary: ["*.goby"]
 sessions:
   - id: 20191212T164755
@@ -43,3 +43,646 @@ sessions:
     files: ["resolution_12_12_2019_____19_33_28/*.alog", "resolution_12_12_2019_____19_33_28/*._moos",
             "resolution_12_12_2019_____19_33_28/*.ylog", "resolution_20191212T193325.goby",
             "goby_logger_20191212T193325.txt", "lamss_icex_tracker_20191212T193327.txt"]
+  - id: 20191211T194920
+    node: macrura
+    source: macrura/macrura_11_12_2019_____19_49_20
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T201811
+    node: macrura
+    source: macrura/macrura_11_12_2019_____20_18_11
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T202339
+    node: macrura
+    source: macrura/macrura_11_12_2019_____20_23_39
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T202615
+    node: macrura
+    source: macrura/macrura_11_12_2019_____20_26_15
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T203000
+    node: macrura
+    source: macrura/macrura_11_12_2019_____20_30_00
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T204625
+    node: macrura
+    source: macrura/macrura_11_12_2019_____20_46_25
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T204641
+    node: macrura
+    source: macrura/macrura_11_12_2019_____20_46_41
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T212642
+    node: macrura
+    source: macrura/macrura_11_12_2019_____21_26_42
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T213258
+    node: macrura
+    source: macrura/macrura_11_12_2019_____21_32_58
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20191211T213513
+    node: macrura
+    source: macrura/macrura_11_12_2019_____21_35_13
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T214504
+    node: macrura
+    source: macrura/macrura_11_12_2019_____21_45_04
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T222802
+    node: macrura
+    source: macrura/macrura_11_12_2019_____22_28_02
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T232552
+    node: macrura
+    source: macrura/macrura_11_12_2019_____23_25_52
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T232612
+    node: macrura
+    source: macrura/macrura_11_12_2019_____23_26_12
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T233329
+    node: macrura
+    source: macrura/macrura_11_12_2019_____23_33_29
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T233945
+    node: macrura
+    source: macrura/macrura_11_12_2019_____23_39_45
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T135616
+    node: macrura
+    source: macrura/macrura_12_12_2019_____13_56_16
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T140134
+    node: macrura
+    source: macrura/macrura_12_12_2019_____14_01_34
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T154915
+    node: macrura
+    source: macrura/macrura_12_12_2019_____15_49_15
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T155438
+    node: macrura
+    source: macrura/macrura_12_12_2019_____15_54_38
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T182253
+    node: macrura
+    source: macrura/macrura_12_12_2019_____18_22_53
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T192204
+    node: macrura
+    source: macrura/macrura_12_12_2019_____19_22_04
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T192737
+    node: macrura
+    source: macrura/macrura_12_12_2019_____19_27_37
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191212T192853
+    node: macrura
+    source: macrura/macrura_12_12_2019_____19_28_53
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T000232
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_02_32
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T000914
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_09_14
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T001214
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_12_14
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T002330
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_23_30
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T002711
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_27_11
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T003015
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_30_15
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T003528
+    node: macrura
+    source: macrura/macrura_17_8_2029_____00_35_28
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T012937
+    node: macrura
+    source: macrura/macrura_17_8_2029_____01_29_37
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20290817T020558
+    node: macrura
+    source: macrura/macrura_17_8_2029_____02_05_58
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20191206T145926
+    node: macrura
+    source: macrura/macrura_6_12_2019_____14_59_26
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T151621
+    node: macrura
+    source: macrura/macrura_6_12_2019_____15_16_21
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T153655
+    node: macrura
+    source: macrura/macrura_6_12_2019_____15_36_55
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T155454
+    node: macrura
+    source: macrura/macrura_6_12_2019_____15_54_54
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T160523
+    node: macrura
+    source: macrura/macrura_6_12_2019_____16_05_23
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T162936
+    node: macrura
+    source: macrura/macrura_6_12_2019_____16_29_36
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T163519
+    node: macrura
+    source: macrura/macrura_6_12_2019_____16_35_19
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T165315
+    node: macrura
+    source: macrura/macrura_6_12_2019_____16_53_15
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T165606
+    node: macrura
+    source: macrura/macrura_6_12_2019_____16_56_06
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T170941
+    node: macrura
+    source: macrura/macrura_6_12_2019_____17_09_41
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T171858
+    node: macrura
+    source: macrura/macrura_6_12_2019_____17_18_58
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T172245
+    node: macrura
+    source: macrura/macrura_6_12_2019_____17_22_45
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T174751
+    node: macrura
+    source: macrura/macrura_6_12_2019_____17_47_51
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T175224
+    node: macrura
+    source: macrura/macrura_6_12_2019_____17_52_24
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T175558
+    node: macrura
+    source: macrura/macrura_6_12_2019_____17_55_58
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T180854
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_08_54
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T181058
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_10_58
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T181303
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_13_03
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T181455
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_14_55
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T181826
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_18_26
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T182104
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_21_04
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T182957
+    node: macrura
+    source: macrura/macrura_6_12_2019_____18_29_57
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T191929
+    node: macrura
+    source: macrura/macrura_6_12_2019_____19_19_29
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T193128
+    node: macrura
+    source: macrura/macrura_6_12_2019_____19_31_28
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T193440
+    node: macrura
+    source: macrura/macrura_6_12_2019_____19_34_40
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T193556
+    node: macrura
+    source: macrura/macrura_6_12_2019_____19_35_56
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T203320
+    node: macrura
+    source: macrura/macrura_6_12_2019_____20_33_20
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T204848
+    node: macrura
+    source: macrura/macrura_6_12_2019_____20_48_48
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T205043
+    node: macrura
+    source: macrura/macrura_6_12_2019_____20_50_43
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191206T210422
+    node: macrura
+    source: macrura/macrura_6_12_2019_____21_04_22
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191209T184608
+    node: macrura
+    source: macrura/macrura_9_12_2019_____18_46_08
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191209T184855
+    node: macrura
+    source: macrura/macrura_9_12_2019_____18_48_55
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191209T185118
+    node: macrura
+    source: macrura/macrura_9_12_2019_____18_51_18
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191209T185318
+    node: macrura
+    source: macrura/macrura_9_12_2019_____18_53_18
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191209T185937
+    node: macrura
+    source: macrura/macrura_9_12_2019_____18_59_37
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191209T190507
+    node: macrura
+    source: macrura/macrura_9_12_2019_____19_05_07
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20191211T195747
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____19_57_47/*.alog, resolution_11_12_2019_____19_57_47/*._moos, resolution_11_12_2019_____19_57_47/*.ylog, resolution_20191211T195745.goby, goby_logger_20191211T195745.txt]
+  - id: 20191211T195854
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____19_58_54/*.alog, resolution_11_12_2019_____19_58_54/*._moos, resolution_11_12_2019_____19_58_54/*.ylog, resolution_20191211T195852.goby, goby_logger_20191211T195852.txt]
+  - id: 20191211T201559
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_15_59/*.alog, resolution_11_12_2019_____20_15_59/*._moos, resolution_11_12_2019_____20_15_59/*.ylog, resolution_20191211T201557.goby, goby_logger_20191211T201557.txt]
+  - id: 20191211T201650
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_16_50/*.alog, resolution_11_12_2019_____20_16_50/*._moos, resolution_11_12_2019_____20_16_50/*.ylog, resolution_20191211T201648.goby, goby_logger_20191211T201648.txt]
+  - id: 20191211T202005
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_20_05/*.alog, resolution_11_12_2019_____20_20_05/*._moos, resolution_11_12_2019_____20_20_05/*.ylog, resolution_20191211T202003.goby, goby_logger_20191211T202003.txt]
+  - id: 20191211T202309
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_23_09/*.alog, resolution_11_12_2019_____20_23_09/*._moos, resolution_11_12_2019_____20_23_09/*.ylog, resolution_20191211T202307.goby, goby_logger_20191211T202307.txt]
+  - id: 20191211T202923
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_29_23/*.alog, resolution_11_12_2019_____20_29_23/*._moos, resolution_11_12_2019_____20_29_23/*.ylog, resolution_20191211T202921.goby, goby_logger_20191211T202921.txt]
+  - id: 20191211T203156
+    node: resolution
+    source: topside
+    files: [resolution_20191211T203156.goby, goby_logger_20191211T203156.txt]
+  - id: 20191211T203226
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_32_26/*.alog, resolution_11_12_2019_____20_32_26/*._moos, resolution_11_12_2019_____20_32_26/*.ylog, resolution_20191211T203224.goby, goby_logger_20191211T203224.txt]
+  - id: 20191211T203425
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_34_25/*.alog, resolution_11_12_2019_____20_34_25/*._moos, resolution_11_12_2019_____20_34_25/*.ylog, resolution_20191211T203423.goby, goby_logger_20191211T203423.txt, lamss_icex_tracker_20191211T203425.txt]
+  - id: 20191211T203620
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_36_20/*.alog, resolution_11_12_2019_____20_36_20/*._moos, resolution_11_12_2019_____20_36_20/*.ylog, resolution_20191211T203618.goby, goby_logger_20191211T203618.txt, lamss_icex_tracker_20191211T203620.txt]
+  - id: 20191211T204056
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____20_40_56/*.alog, resolution_11_12_2019_____20_40_56/*._moos, resolution_11_12_2019_____20_40_56/*.ylog, resolution_20191211T204053.goby, goby_logger_20191211T204053.txt, lamss_icex_tracker_20191211T204055.txt]
+  - id: 20191211T232619
+    node: resolution
+    source: topside
+    files: [resolution_11_12_2019_____23_26_19/*.alog, resolution_11_12_2019_____23_26_19/*._moos, resolution_11_12_2019_____23_26_19/*.ylog, resolution_20191211T232616.goby, goby_logger_20191211T232616.txt, lamss_icex_tracker_20191211T232618.txt]
+  - id: 20191212T132629
+    node: resolution
+    source: topside
+    files: [resolution_12_12_2019_____13_26_29/*.alog, resolution_12_12_2019_____13_26_29/*._moos, resolution_12_12_2019_____13_26_29/*.ylog, resolution_20191212T132626.goby, goby_logger_20191212T132626.txt, lamss_icex_tracker_20191212T132628.txt]
+  - id: 20191212T150103
+    node: resolution
+    source: topside
+    files: [resolution_12_12_2019_____15_01_03/*.alog, resolution_12_12_2019_____15_01_03/*._moos, resolution_12_12_2019_____15_01_03/*.ylog, resolution_20191212T150100.goby, goby_logger_20191212T150100.txt, lamss_icex_tracker_20191212T150102.txt]
+  - id: 20191212T150703
+    node: resolution
+    source: topside
+    files: [resolution_12_12_2019_____15_07_03/*.alog, resolution_12_12_2019_____15_07_03/*._moos, resolution_12_12_2019_____15_07_03/*.ylog, resolution_20191212T150700.goby, goby_logger_20191212T150700.txt, lamss_icex_tracker_20191212T150702.txt]
+  - id: 20191212T182410
+    node: resolution
+    source: topside
+    files: [resolution_12_12_2019_____18_24_10/*.alog, resolution_12_12_2019_____18_24_10/*._moos, resolution_12_12_2019_____18_24_10/*.ylog, resolution_20191212T182407.goby, goby_logger_20191212T182407.txt, lamss_icex_tracker_20191212T182409.txt]
+  - id: 20191212T183521
+    node: resolution
+    source: topside
+    files: [resolution_12_12_2019_____18_35_21/*.alog, resolution_12_12_2019_____18_35_21/*._moos, resolution_12_12_2019_____18_35_21/*.ylog, resolution_20191212T183519.goby, goby_logger_20191212T183519.txt, lamss_icex_tracker_20191212T183521.txt]
+  - id: 20191206T145926
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____14_59.txt]
+  - id: 20191206T151621
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____15_16.txt]
+  - id: 20191206T153655
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____15_37.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____15_51.txt]
+  - id: 20191206T155454
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____15_54.txt]
+  - id: 20191206T160523
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____16_05.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____16_20.txt]
+  - id: 20191206T162936
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____16_29.txt]
+  - id: 20191206T163519
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____16_35.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____16_50.txt]
+  - id: 20191206T165315
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____16_53.txt]
+  - id: 20191206T165606
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____16_56.txt]
+  - id: 20191206T170941
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____17_09.txt]
+  - id: 20191206T171858
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____17_19.txt]
+  - id: 20191206T172245
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____17_22.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____17_39.txt]
+  - id: 20191206T174751
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____17_47.txt]
+  - id: 20191206T175224
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____17_52.txt]
+  - id: 20191206T175558
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____17_56.txt]
+  - id: 20191206T180854
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____18_08.txt]
+  - id: 20191206T181058
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____18_11.txt]
+  - id: 20191206T181303
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____18_13.txt, pHydroMAN_SensorFusion__6_12_2019_____18_15.txt]
+  - id: 20191206T181826
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____18_18.txt]
+  - id: 20191206T182104
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____18_21.txt]
+  - id: 20191206T182957
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____18_30.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____18_47.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____19_04.txt]
+  - id: 20191206T191929
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____19_19.txt]
+  - id: 20191206T193128
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____19_31.txt]
+  - id: 20191206T193440
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____19_34.txt, pHydroMAN_SensorFusion__6_12_2019_____19_36.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____19_51.txt, pHydroMAN_SensorFusion_overflow__6_12_2019_____20_07.txt]
+  - id: 20191206T203320
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____20_33.txt]
+  - id: 20191206T204848
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____20_48.txt, pHydroMAN_SensorFusion__6_12_2019_____20_50.txt]
+  - id: 20191206T210422
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__6_12_2019_____21_04.txt]
+  - id: 20191211T201811
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____20_18.txt]
+  - id: 20191211T202339
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____20_23.txt]
+  - id: 20191211T202615
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____20_26.txt]
+  - id: 20191211T204625
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____20_46.txt, pHydroMAN_SensorFusion_overflow__11_12_2019_____21_09.txt]
+  - id: 20191211T212642
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____21_26.txt]
+  - id: 20191211T213258
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____21_33.txt]
+  - id: 20191211T213513
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____21_35.txt]
+  - id: 20191211T214504
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____21_45.txt, pHydroMAN_SensorFusion_overflow__11_12_2019_____21_59.txt, pHydroMAN_SensorFusion_overflow__11_12_2019_____22_12.txt]
+  - id: 20191211T222802
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____22_28.txt]
+  - id: 20191211T232552
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____23_25.txt, pHydroMAN_SensorFusion__11_12_2019_____23_26.txt]
+  - id: 20191211T233329
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____23_33.txt]
+  - id: 20191211T233945
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__11_12_2019_____23_39.txt]
+  - id: 20191212T135616
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____13_56.txt]
+  - id: 20191212T140134
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____14_01.txt]
+  - id: 20191212T154915
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____15_49.txt]
+  - id: 20191212T155438
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____15_54.txt]
+  - id: 20191212T164755
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____16_48.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____17_08.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____17_22.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____17_36.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____17_50.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____18_04.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____18_19.txt]
+  - id: 20191212T182253
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____18_22.txt]
+  - id: 20191212T183234
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____18_32.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____18_47.txt]
+  - id: 20191212T192204
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____19_22.txt]
+  - id: 20191212T192737
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____19_27.txt, pHydroMAN_SensorFusion__12_12_2019_____19_28.txt]
+  - id: 20191212T192853
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____19_30.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____19_50.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____20_03.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____20_17.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____20_30.txt]
+  - id: 20191212T204553
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__12_12_2019_____20_45.txt, pHydroMAN_SensorFusion_overflow__12_12_2019_____21_01.txt]
+  - id: 20290817T000232
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_02.txt]
+  - id: 20290817T000914
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_09.txt]
+  - id: 20290817T001214
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_12.txt]
+  - id: 20290817T002330
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_23.txt]
+  - id: 20290817T002711
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_27.txt]
+  - id: 20290817T003015
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_30.txt]
+  - id: 20290817T003528
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____00_35.txt]
+  - id: 20290817T012937
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____01_29.txt]
+  - id: 20290817T020558
+    node: macrura
+    tier: reference
+    source: macrura
+    files: [pHydroMAN_SensorFusion__17_8_2029_____02_06.txt]

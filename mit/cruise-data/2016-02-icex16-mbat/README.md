@@ -1,8 +1,8 @@
-# ICEX16 shakedown, Massachusetts Bay, 15 February 2016
+# ICEX16 shakedown, Massachusetts Bay, January–February 2016
 
 *This section written by Claude*
 
-MOOS logs from an in-water test of the LAMSS backseat on the Bluefin-21 AUV `macrura` before ICEX 2016, near 42.42 N, 70.87 W. The vehicle (`macrura`) and the topside community on the support boat (`sikuliak`, modem 1) logged one session each that overlap:
+MOOS logs from in-water tests of the LAMSS backseat on the Bluefin-21 AUV `macrura` before ICEX 2016: bench runs on 28 January, then dives on 12 February (near 42.34 N, 70.97 W) and 15 February (near 42.42 N, 70.87 W). The vehicle is `macrura`; the topside community on the support boat is `sikuliak` (modem 1). Every session directory on the original drive is here, including restarts and on-deck sessions. The best overlapping pair is:
 
 - `macrura` 18:44:19 UTC, 128 minutes: 21 deploys (loiter at one depth, loiter yo-yo 8–15 m, return, zig-zag) to 15.5 m, about 400 acoustic receptions, towed array attached. It ends in an abort.
 - `sikuliak` 17:49:09 UTC, 232 minutes: status reports and deploy commands over the acoustic link, and the boat's GPS.

@@ -52,6 +52,8 @@ def main(argv=None):
     p.add_argument("out", help="directory to write <cruise>/ into")
     p.add_argument("--rules", required=True)
     p.add_argument("--level", type=int, default=15, help="zstd level")
+    p.add_argument("--add", action="store_true",
+                   help="add the files an existing tree's manifest does not list")
 
     p = sub.add_parser("verify", help="scan a tree for credentials, addresses and account names")
     p.add_argument("tree")
@@ -67,7 +69,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "scrub":
-            tree = scrub(Rules.load(Path(args.rules)), Path(args.source), Path(args.out), args.level)
+            tree = scrub(Rules.load(Path(args.rules)), Path(args.source), Path(args.out), args.level,
+                         add=args.add)
             print(f"lamss data scrub: wrote {tree}; next: lamss data verify {tree} "
                   f"--rules {args.rules} --originals {args.source}", file=sys.stderr)
             return 0

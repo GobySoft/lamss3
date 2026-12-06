@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -41,31 +42,39 @@ def _content_type(path: str) -> str:
     return "application/octet-stream"
 
 
+def _put(tree: Path, bucket: str, cruise: str, relative: str, sha: str | None, profile: str | None,
+         dry_run: bool) -> str:
+    key = f"{cruise}/{relative}"
+    if sha is not None:
+        remote = _remote_sha256(bucket, key, profile)
+        if remote == sha:
+            return f"present  {key}"
+        if remote is not None:
+            raise DataError(f"{key} is already in the bucket with different contents; raw files are never rewritten")
+    if not dry_run:
+        args = ["s3", "cp", "--only-show-errors", "--content-type", _content_type(relative),
+                str(tree / relative), f"s3://{bucket}/{key}"]
+        if sha is not None:
+            args[2:2] = ["--metadata", f"sha256={sha}"]
+        result = _aws(profile, *args, check=False)
+        if result.returncode != 0:
+            raise DataError(f"upload of {key} failed: {result.stderr.strip()}")
+    return f"{'would put' if dry_run else 'put'}  {key}"
+
+
 def publish(tree: Path, bucket: str = BUCKET, profile: str | None = None, dry_run: bool = False,
-            log=print) -> int:
+            log=print, jobs: int = 8) -> int:
     manifest = yaml.safe_load((tree / "manifest.yml").read_text())
     cruise = manifest["cruise"]
-    uploads = [(e["path"], e["sha256"]) for e in manifest["files"]]
+    data = [(e["path"], e["sha256"]) for e in manifest["files"]]
+    sent = 0
+    with ThreadPoolExecutor(jobs) as pool:
+        for line in pool.map(lambda item: _put(tree, bucket, cruise, *item, profile, dry_run), data):
+            log(line)
+            sent += not line.startswith("present")
+    # README and manifest last, so the manifest never lists a file that is not there yet
     for extra in ("README.md", "manifest.yml"):
         if (tree / extra).is_file():
-            uploads.append((extra, None))
-    sent = 0
-    for relative, sha in uploads:
-        key = f"{cruise}/{relative}"
-        remote = _remote_sha256(bucket, key, profile)
-        if sha is not None and remote == sha:
-            log(f"present  {key}")
-            continue
-        if sha is not None and remote is not None:
-            raise DataError(f"{key} is already in the bucket with different contents; raw files are never rewritten")
-        log(f"{'would put' if dry_run else 'put'}  {key}")
-        if not dry_run:
-            args = ["s3", "cp", "--only-show-errors", "--content-type", _content_type(relative),
-                    str(tree / relative), f"s3://{bucket}/{key}"]
-            if sha is not None:
-                args[2:2] = ["--metadata", f"sha256={sha}"]
-            result = _aws(profile, *args, check=False)
-            if result.returncode != 0:
-                raise DataError(f"upload of {key} failed: {result.stderr.strip()}")
-        sent += 1
+            log(_put(tree, bucket, cruise, extra, None, profile, dry_run))
+            sent += 1
     return sent

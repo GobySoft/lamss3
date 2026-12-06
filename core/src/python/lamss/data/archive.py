@@ -162,26 +162,43 @@ def _workers() -> int:
     return max(1, min(4, (os.cpu_count() or 2) // 2))
 
 
+def _session_key(entry: dict) -> tuple:
+    return entry["id"], entry["node"], entry.get("tier", "raw"), entry["source"]
+
+
 def scrub(rules: Rules, source_root: Path, out_root: Path, level: int = 15, log=print,
-          workers: int | None = None) -> Path:
-    """Write the cruise's upload tree under `out_root` and return its directory."""
+          workers: int | None = None, add: bool = False) -> Path:
+    """Write the cruise's upload tree under `out_root` and return its directory. With `add`, an
+    existing tree gains only the files its manifest does not list; the files it has are kept."""
     cruise_dir = out_root / rules.cruise
+    previous = None
     if cruise_dir.exists():
-        raise DataError(f"{cruise_dir} exists; scrub writes a new tree")
+        if not add:
+            raise DataError(f"{cruise_dir} exists; scrub writes a new tree (or use --add)")
+        previous = yaml.safe_load((cruise_dir / "manifest.yml").read_text())
+    elif add:
+        raise DataError(f"--add needs an existing tree at {cruise_dir}")
+    known = {e["path"] for e in previous["files"]} if previous else set()
     work = out_root / f".{rules.cruise}.work"
     shutil.rmtree(work, ignore_errors=True)
     (work / "tree").mkdir(parents=True)
 
+    sessions = {}
+    for entry in (previous or {}).get("sessions", []):
+        sessions.setdefault(_session_key(entry), entry)
     jobs, owners = [], []
-    for index, session in enumerate(rules.sessions):
+    for session in rules.sessions:
+        key = (session.id, session.node, session.tier, Path(session.source).name)
+        sessions.setdefault(key, {"id": session.id, "node": session.node, "tier": session.tier,
+                                  "source": key[3]})
         for original in session_files(source_root, session):
             relative = Path(session.tier) / session.node / session.id / original.name
+            if str(relative) + ".zst" in known:
+                continue
             jobs.append((original, relative, work, rules.redact, rules.is_binary(original.name), level))
-            owners.append(index)
+            owners.append(key)
 
-    sessions = [{"id": s.id, "node": s.node, "tier": s.tier, "source": Path(s.source).name}
-                for s in rules.sessions]
-    files, totals = [], {}
+    files, totals = [], dict((previous or {}).get("redactions", {}))
     with ProcessPoolExecutor(workers or _workers()) as pool:
         for job, owner, (entry, counts, info) in zip(jobs, owners, pool.map(_scrub_file, jobs)):
             log(f"{job[1]}: " + ("copied unchanged" if job[4] else
@@ -195,11 +212,18 @@ def scrub(rules: Rules, source_root: Path, out_root: Path, level: int = 15, log=
     tree = work / "tree"
     if rules.readme().is_file():
         shutil.copyfile(rules.readme(), tree / "README.md")
-    manifest = {"cruise": rules.cruise, "title": rules.title, "sessions": sessions,
-                "files": sorted(files, key=lambda e: e["path"]),
+    manifest = {"cruise": rules.cruise, "title": rules.title, "sessions": list(sessions.values()),
+                "files": sorted((previous or {}).get("files", []) + files, key=lambda e: e["path"]),
                 "redactions": dict(sorted(totals.items()))}
     (tree / "manifest.yml").write_text(yaml.safe_dump(manifest, sort_keys=False))
-    tree.rename(cruise_dir)
+    if previous is None:
+        tree.rename(cruise_dir)
+    else:
+        for path in sorted(p for p in tree.rglob("*") if p.is_file() and p.name != "manifest.yml"):
+            target = cruise_dir / path.relative_to(tree)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(target)
+        (tree / "manifest.yml").replace(cruise_dir / "manifest.yml")
     shutil.rmtree(work)
     return cruise_dir
 
