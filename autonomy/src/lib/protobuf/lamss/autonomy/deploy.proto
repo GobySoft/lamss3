@@ -71,7 +71,11 @@ message LAMSS_DEPLOY
         SONAR_PROCESS_ON = 0;
         SONAR_PROCESS_OFF = 1;
     }
-    optional Depth_ModeEnum Depth_Mode = 6 [default = DEPTH_MODE_SINGLE];
+    optional Depth_ModeEnum Depth_Mode = 6 [
+        default = DEPTH_MODE_SINGLE,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode]"
+    ];
     optional Sonar_ControlEnum Sonar_Control = 7 [default = SONAR_CONTROL_OFF];
     optional Sonar_ProcessEnum Sonar_Process = 8 [default = SONAR_PROCESS_OFF];
     oneof east
@@ -80,13 +84,17 @@ message LAMSS_DEPLOY
             default = 0,
             (dccl.field).max = 125000,
             (dccl.field).min = -125000,
-            (dccl.field).precision = 0
+            (dccl.field).precision = 0,
+            (dccl.field).dynamic_conditions.omit_if =
+                "({DEPLOY_MODE_ABORT = true, DEPLOY_MODE_DRIFT = true, DEPLOY_MODE_TRACK_FRONT = true})[this.Deploy_Mode]"
         ];
         double Deploy_Longitude = 50 [
             default = 0,
             (dccl.field).max = 180,
             (dccl.field).min = -180,
-            (dccl.field).precision = 4
+            (dccl.field).precision = 4,
+            (dccl.field).dynamic_conditions.omit_if =
+                "({DEPLOY_MODE_ABORT = true, DEPLOY_MODE_DRIFT = true, DEPLOY_MODE_TRACK_FRONT = true})[this.Deploy_Mode]"
         ];
     }
     oneof north
@@ -95,73 +103,107 @@ message LAMSS_DEPLOY
             default = 0,
             (dccl.field).max = 125000,
             (dccl.field).min = -125000,
-            (dccl.field).precision = 0
+            (dccl.field).precision = 0,
+            (dccl.field).dynamic_conditions.omit_if =
+                "({DEPLOY_MODE_ABORT = true, DEPLOY_MODE_DRIFT = true, DEPLOY_MODE_TRACK_FRONT = true})[this.Deploy_Mode]"
         ];
         double Deploy_Latitude = 51 [
             default = 0,
             (dccl.field).max = 90,
             (dccl.field).min = -90,
-            (dccl.field).precision = 4
+            (dccl.field).precision = 4,
+            (dccl.field).dynamic_conditions.omit_if =
+                "({DEPLOY_MODE_ABORT = true, DEPLOY_MODE_DRIFT = true, DEPLOY_MODE_TRACK_FRONT = true})[this.Deploy_Mode]"
         ];
     }
     optional double Deploy_Speed = 12 [
         default = 1.5,
         (dccl.field).max = 2.0,
         (dccl.field).min = 0.0,
-        (dccl.field).precision = 1
+        (dccl.field).precision = 1,
+        (dccl.field).dynamic_conditions.omit_if =
+            "({DEPLOY_MODE_ABORT = true, DEPLOY_MODE_DRIFT = true, DEPLOY_MODE_SAMPLETARFIELD = true})[this.Deploy_Mode]"
     ];
     optional double Deploy_Upper_Depth = 13 [
         default = 10,
         (dccl.field).max = 6000.0,
         (dccl.field).min = 0.0,
-        (dccl.field).precision = 0
+        (dccl.field).precision = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true, DEPLOY_MODE_DRIFT = true, DEPLOY_MODE_TRACK_FRONT = true, DEPLOY_MODE_HELIX = true, DEPLOY_MODE_SAMPLETARFIELD = true})[this.Deploy_Mode]"
     ];
     optional double Deploy_Lower_Depth = 14 [
         default = 20,
         (dccl.field).max = 6000.0,
         (dccl.field).min = 0.0,
-        (dccl.field).precision = 0
+        (dccl.field).precision = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not (this.Deploy_Mode == 'DEPLOY_MODE_SAMPLETARFIELD' or (({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode] and ({DEPTH_MODE_DUAL = true, DEPTH_MODE_YOYO = true, DEPTH_MODE_ADAPTIVE_YOYO = true, DEPTH_MODE_TOGGLE_DEPTH_YOYO = true})[this.Depth_Mode]))"
     ];
     optional double Deploy_Altitude = 15 [
         default = 10,
         (dccl.field).max = 500.0,
         (dccl.field).min = 0.0,
-        (dccl.field).precision = 0
+        (dccl.field).precision = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not (this.Deploy_Mode == 'DEPLOY_MODE_LANDING' or (({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode] and this.Depth_Mode == 'DEPTH_MODE_BOTTOM_FOLLOWING'))"
     ];
     optional double Loiter_Radius = 16 [
         default = 100,
         (dccl.field).max = 1023,
         (dccl.field).min = 0,
-        (dccl.field).precision = 0
+        (dccl.field).precision = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true, DEPLOY_MODE_SPIRAL = true, DEPLOY_MODE_HELIX = true, DEPLOY_MODE_SAMPLETARFIELD = true})[this.Deploy_Mode]"
     ];
-    optional int32 Loiter_Segments = 17
-        [default = 6, (dccl.field).max = 31, (dccl.field).min = 0];
+    optional int32 Loiter_Segments = 17 [
+        default = 6,
+        (dccl.field).max = 31,
+        (dccl.field).min = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode]"
+    ];
     optional double Survey_Heading = 18 [
         default = 0,
         (dccl.field).max = 360,
         (dccl.field).min = 0,
-        (dccl.field).precision = 0
+        (dccl.field).precision = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_HELIX = true})[this.Deploy_Mode]"
     ];
     optional double Survey_Length = 19 [
         default = 500,
         (dccl.field).max = 20470.000000,
         (dccl.field).min = 0.000000,
-        (dccl.field).precision = -1
+        (dccl.field).precision = -1,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true})[this.Deploy_Mode]"
     ];
     optional double Survey_Width = 20 [
         default = 100,
         (dccl.field).max = 4095,
         (dccl.field).min = 0,
-        (dccl.field).precision = -1
+        (dccl.field).precision = -1,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true})[this.Deploy_Mode]"
     ];
     optional double Survey_Period = 21 [
         default = 200,
         (dccl.field).max = 4095,
         (dccl.field).min = 0,
-        (dccl.field).precision = -1
+        (dccl.field).precision = -1,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_HELIX = true})[this.Deploy_Mode]"
     ];
-    optional bool Clockwise = 22 [default = true];
-    optional ContactEnum Collaborator = 23;
+    optional bool Clockwise = 22 [
+        default = true,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_HELIX = true})[this.Deploy_Mode]"
+    ];
+    optional ContactEnum Collaborator = 23 [
+        (dccl.field).dynamic_conditions.omit_if =
+            "not (this.Deploy_Mode == 'DEPLOY_MODE_TRAIL' or (({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode] and this.Depth_Mode == 'DEPTH_MODE_ADAPTIVE_ACOMMS'))"
+    ];
     enum ContactEnum
     {
         macrura = 0;
@@ -188,8 +230,14 @@ message LAMSS_DEPLOY
         (dccl.field).max = 204700.000000,
         (dccl.field).min = 0.000000,
         (dccl.field).precision = -2,
-        default = 0
+        default = 0,
+        (dccl.field).dynamic_conditions.omit_if =
+            "this.Deploy_Mode == 'DEPLOY_MODE_ABORT'"
     ];
-    optional bool Homing_Enabled = 29 [default = false];
+    optional bool Homing_Enabled = 29 [
+        default = false,
+        (dccl.field).dynamic_conditions.omit_if =
+            "not ({DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_ABORT = true})[this.Deploy_Mode]"
+    ];
     optional bool Auto_Prosecute = 30 [default = false];
 }

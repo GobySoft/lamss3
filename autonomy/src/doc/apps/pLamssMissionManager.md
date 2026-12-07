@@ -336,6 +336,33 @@ On a deploy command for this vehicle **[code]**:
 - it posts the behavior updates listed under Publishes: station, loiter, racetrack, zigzag, lawnmower, yoyo, depths, speed and the USBL settings;
 - it queues the state events.
 
+### Fields per deploy mode
+
+*This section written by Claude*
+
+Over acomms, `LAMSS_DEPLOY` carries only the fields its `Deploy_Mode` uses (DCCL `dynamic_conditions` in `deploy.proto`), and Liaison's commander shows only those. A field that is not sent reads as its default on the vehicle. `Deploy_Mode`, `Sonar_Control`, `Sonar_Process`, `GPS_Interval` and `Auto_Prosecute` are always sent. Position is `Deploy_X`/`Deploy_Y` or `Deploy_Latitude`/`Deploy_Longitude`.
+
+| Mode | Depth mode | Position | Speed | Upper depth | Loiter radius, segments | Survey heading, length, width | Survey period | Clockwise | Duration | Homing |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LOITER, TRAIL, STATION_KEEP, LANDING | ✓ | ✓ | ✓ | ✓ | ✓ | | | ✓ | ✓ | |
+| RACETRACK | ✓ | ✓ | ✓ | ✓ | | ✓ | | ✓ | ✓ | |
+| ZIGZAG, LAWNMOWER | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | | ✓ | |
+| RETURN, RECOVERY | ✓ | ✓ | ✓ | ✓ | | | | | ✓ | ✓ |
+| ABORT | | | | | | | | | | ✓ |
+| SPIRAL | | ✓ | ✓ | | radius | | | | ✓ | |
+| HELIX | | ✓ | ✓ | ✓ | radius | heading | ✓ | ✓ | ✓ | |
+| SAMPLETARFIELD | | ✓ | | ✓ | radius | | | | ✓ | |
+| TRACK_FRONT, DRIFT | | | ✓ (TRACK_FRONT) | ✓ | | | | | ✓ | |
+| SANDSHARK | | ✓ | ✓ | | | | | | ✓ | |
+
+Where a depth mode is sent, it adds:
+
+- `Deploy_Lower_Depth` for `DUAL`, `YOYO`, `ADAPTIVE_YOYO` and `TOGGLE_DEPTH_YOYO`;
+- `Deploy_Altitude` for `BOTTOM_FOLLOWING`;
+- `Collaborator` for `ADAPTIVE_ACOMMS`.
+
+`LANDING` always sends `Deploy_Altitude` (touchdown altitude), `TRAIL` always sends `Collaborator`, and `SAMPLETARFIELD` always sends `Deploy_Lower_Depth`.
+
 ### Abort and homing
 
 - Timeout abort **[code]**:
