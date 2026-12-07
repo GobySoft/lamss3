@@ -107,9 +107,9 @@ None **[code]**.
 - On opening, each browser session asks for pAcommsHandler's configuration
   (`acomms_config_request`, which the gateway plugin posts as `ACOMMS_CONFIG_REQUEST`) and builds the
   DCCL, Queue and AMAC panels from the first answer **[code]**. In a replay there is no
-  pAcommsHandler: the gateway plugin answers with the last configuration it saw played back, and in
-  a live mission it asks pAcommsHandler once it is up, so that every recording holds one **[code]**
-  **[test]**. *Clear* reaches no queue in a replay **[code]**.
+  pAcommsHandler: the gateway plugin answers with the last configuration it saw played back **[code]**,
+  and in a live mission it asks pAcommsHandler once it is up, so that every recording holds one
+  **[code]** **[test]**. *Clear* reaches no queue in a replay **[code]**.
 - **DCCL**: a list of the queue's DCCL messages; *Show .proto* and *Analyze* show the message's
   definition and DCCL's field-by-field size **[code]** **[test]**.
 - **Queue**: per message, its queue size against `max_queue`, the time since the last one was

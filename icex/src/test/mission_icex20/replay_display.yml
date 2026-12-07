@@ -41,12 +41,7 @@ test:
             type: goby.acomms.protobuf.ModemTransmission, timeout: 60 }
         - { endpoint: sea_dragon_main, group: '^icex_tracker_mm_rx$',
             type: lamss.core.NamedModemTransmission, timeout: 120 }
-    # as a newly opened ICEX tab asks; pAcommsHandler is not running, so the recording answers
-    - name: the ICEX tab gets pAcommsHandler's recorded configuration
-      publish:
-        - { endpoint: sea_dragon_main, group: 'lamss::icex::acomms_config_request', type: CSTR,
-            value: 'Request', delay: 1 }
-      expect:
+        # pAcommsHandler's configuration, as recorded; `goby test` cannot send the tab's string request
         - { endpoint: sea_dragon_main, group: '^lamss::icex::acomms_config_response$',
             type: goby.apps.moos.protobuf.pAcommsHandlerConfig, condition: [{ field: modem_id, op: EQ, value: 1 }],
-            timeout: 30 }
+            timeout: 60 }
