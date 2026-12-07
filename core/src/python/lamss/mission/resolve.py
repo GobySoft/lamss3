@@ -245,12 +245,16 @@ def _lookup(values: dict[str, Any], dotted: str) -> Any:
 
 
 class _Resolver:
-    def __init__(self, registry: Registry, mode: str, variant: Optional[str]):
+    def __init__(self, registry: Registry, mode: str, variant: Optional[str], rerun: Sequence[str] = ()):
         if mode not in MODES:
             raise MissionError(f"mode must be one of {MODES}, not {mode!r}")
+        if rerun and mode != "replay":
+            raise MissionError("only a replay runs components again on a recording")
         self.registry = registry
         self.mode = mode
         self.variant = variant
+        self.rerun = list(rerun)
+        self.rerun_found: set[str] = set()
         self.substitutions: dict[type, type] = {}
         if variant:
             classes = registry.variants(variant)[variant]
@@ -340,6 +344,18 @@ class _Resolver:
             if value is entry or (isinstance(value, (list, tuple)) and any(e is entry for e in value)):
                 return c, attr
         return owner, attr
+
+    def is_rerun(self, cls: type, name: str, where: str) -> bool:
+        """Whether `--rerun` names this component: by its name, or the last part of it (`tracker`
+        for `icex_tracker`)."""
+        named = [r for r in self.rerun if name == r or name.endswith("_" + r)]
+        if not named:
+            return False
+        if cls.replay_outputs is None:
+            raise MissionError(f"--rerun {named[0]}: {where}.component.{name} ({cls.__name__}) cannot "
+                               f"run on a recording")
+        self.rerun_found.update(named)
+        return True
 
     def name_of(self, cls: type, entry: Any) -> str:
         if isinstance(entry, Concept) and entry._spec_name:
@@ -492,13 +508,14 @@ class _Resolver:
             cls = self.lookup(entry, Component, where)
             if cls is None:
                 continue
-            if ((cls.sim_only and self.mode != "sim") or (cls.run_only and self.mode != "run")
-                    or (self.mode == "replay" and not (cls.in_replay or explicit))):
-                self.absent.add(f"{where}.component.{self.name_of(cls, entry)}")
+            name = self.name_of(cls, entry)
+            rerun = self.mode == "replay" and self.is_rerun(cls, name, where)
+            if not rerun and ((cls.sim_only and self.mode != "sim") or (cls.run_only and self.mode != "run")
+                              or (self.mode == "replay" and not (cls.in_replay or explicit))):
+                self.absent.add(f"{where}.component.{name}")
                 continue
             if any(type(c) is cls for c in out):
                 raise MissionError(f"{where} lists {cls.__name__} twice")
-            name = self.name_of(cls, entry)
             key = f"{where}.component.{name}"
             if key in self.nodes:
                 raise MissionError(f"{where} has two components named '{name}' "
@@ -569,11 +586,17 @@ def _allocate_ports(mission: Mission) -> None:
 
 
 def resolve(registry: Registry, cruise: str, variant: Optional[str] = None, mode: str = "sim",
-            sets: Iterable[str | tuple[str, Any]] = (), node: Optional[dict[str, Any]] = None) -> Mission:
+            sets: Iterable[str | tuple[str, Any]] = (), node: Optional[dict[str, Any]] = None,
+            rerun: Sequence[str] = ()) -> Mission:
     """The resolved mission for `cruise` with `variant` applied, this machine's `node` settings
-    (dotted keys, from `.lamss/node.yml`) and then `sets` (key=value) on top."""
-    resolver = _Resolver(registry, mode, variant)
+    (dotted keys, from `.lamss/node.yml`) and then `sets` (key=value) on top. In a replay, the
+    components `rerun` names run again on the recording."""
+    resolver = _Resolver(registry, mode, variant, rerun)
     mission = resolver.resolve(cruise)
+    missing = [r for r in rerun if r not in resolver.rerun_found]
+    if missing:
+        raise MissionError(f"--rerun {', '.join(missing)}: no component of cruise {mission.name} is "
+                           f"named so (or *_<name>)")
     platforms = {p.name: p for p in mission.platforms}
     for key, value in (node or {}).items():
         parts = key.split(".")

@@ -75,5 +75,32 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20
       FROM lamss_icex_mission_icex20 TIMEOUT 300)
     set_tests_properties(lamss_icex_mission_icex20_replay PROPERTIES FIXTURES_REQUIRED icex20_logs)
+    # today's tracker and optimizer run again on that recording, and the tracker's fixes are the
+    # recorded ones; this needs a goby_playback with group_map (Goby 3.9)
+    find_program(LAMSS_GOBY_PLAYBACK goby_playback)
+    set(_playback_config)
+    if(LAMSS_GOBY_PLAYBACK)
+      execute_process(COMMAND ${LAMSS_GOBY_PLAYBACK} --example_config
+        OUTPUT_VARIABLE _playback_config ERROR_QUIET TIMEOUT 30)
+    endif()
+    if(_playback_config MATCHES "group_map")
+      lamss_add_replay_test(NAME lamss_icex_mission_icex20_rerun CRUISE icex20
+        FROM lamss_icex_mission_icex20 TIMEOUT 300 RERUN tracker,optimizer)
+      set_tests_properties(lamss_icex_mission_icex20_rerun PROPERTIES
+        FIXTURES_REQUIRED icex20_logs FIXTURES_SETUP icex20_rerun_logs)
+      add_test(NAME lamss_icex_mission_icex20_rerun_tracking
+        COMMAND ${CMAKE_COMMAND} -E env
+          PYTHONPATH=${PROJECT_SOURCE_DIR}/src/python:${PROJECT_SOURCE_DIR}/../core/src/python
+          PYTHONDONTWRITEBYTECODE=1
+          ${Python3_EXECUTABLE} -m lamss_icex.compare_tracking
+          ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20_rerun
+          --min-pairs 2 --max-median 1 --max-unpaired 0.34
+          -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so
+          -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_icex_protobuf.so)
+      set_tests_properties(lamss_icex_mission_icex20_rerun_tracking PROPERTIES
+        FIXTURES_REQUIRED icex20_rerun_logs)
+    else()
+      message(STATUS "lamss_icex_mission_icex20_rerun: not registered, goby_playback has no group_map")
+    endif()
   endif()
 endif()

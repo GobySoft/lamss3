@@ -3,7 +3,9 @@
 """goby_playback, publishing a goby_logger file recorded by this subsystem into it again, its times
 shifted so that the recording starts now. Without a `log` nothing is played. `group_map` maps a
 recorded group (a regex) to the group it is published on ($& the recorded group, $1 the first
-capture), e.g. to keep a recorded output apart from that of an app run again on the recording."""
+capture); the recorded outputs of the components the replay runs again (`replay_outputs`) are
+added, moved to lamss::replay::reference::<group>. `time_fields` are the fields that hold a time
+since 1970 without saying so in their .proto, shifted with the rest."""
 
 import functools
 import os
@@ -14,6 +16,12 @@ from pathlib import Path
 from lamss.mission import Component, MissionError, Process
 from missions.component.interprocess import Interprocess
 
+REFERENCE = "lamss::replay::reference::"
+# lamss3's own: a node report older than a minute by the wall clock is stale to its consumers
+TIME_FIELDS = [{"type": "lamss.core.LegacyNodeReport", "field": "utc_time", "udunits": "s"},
+               {"type": "lamss.core.LegacyNodeReport", "field": "time", "udunits": "s"},
+               {"type": "lamss.core.LAMSS_STATUS", "field": "timestamp", "udunits": "s"}]
+
 
 class Replay(Component):
     in_replay = True
@@ -21,7 +29,7 @@ class Replay(Component):
     # a ::out group is the gateway's input to the MOOSDB, whose translations back are in the
     # recording too; the live gateway would translate it a second time
     params = {"log": None, "rate": 1.0, "start_from_offset": 0, "start_delay": 1, "shift_time": "auto",
-              "group_regex": "(?!.*::out$).*", "group_map": {}}
+              "group_regex": "(?!.*::out$).*", "group_map": {}, "time_fields": TIME_FIELDS}
     plugs = ["goby_playback.pb.cfg.j2"]
     # ends with the recording; its first positional argument would be the log, not the configuration
     processes = [Process("goby_playback", "goby_playback -c goby_playback.pb.cfg", autorestart=False,
@@ -40,14 +48,22 @@ class Replay(Component):
             raise MissionError(f"{self.path}: rate must be positive")
         if not isinstance(self.params["group_map"], dict):
             raise MissionError(f"{self.path}: group_map must map a group regex to the group to publish on")
+        group_map = dict(self.params["group_map"])
+        for component in self.subsystem.components:
+            for group in type(component).replay_outputs or []:
+                group_map.setdefault(f"^{ecmascript_escape(group)}$", REFERENCE + "$&")
         extended = playback_shifts_time(shutil.which("goby_playback"))
         shift = self.params["shift_time"]
         if shift not in ("auto", True, False):
             raise MissionError(f"{self.path}: shift_time must be auto, true or false")
-        if (shift is True or self.params["group_map"]) and not extended:
+        if (shift is True or group_map) and not extended:
             raise MissionError(f"{self.path}: shift_time and group_map need a goby_playback with "
                                f"them (goby3 3.0 branch from GobySoft/goby3#543)")
-        return {"log": str(log), "shift": extended if shift == "auto" else shift}
+        return {"log": str(log), "shift": extended if shift == "auto" else shift, "group_map": group_map}
+
+
+def ecmascript_escape(text):
+    return "".join("\\" + c if c in "\\^$.|?*+()[]{}" else c for c in text)
 
 
 @functools.lru_cache(maxsize=None)

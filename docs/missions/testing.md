@@ -164,7 +164,7 @@ endif()
 ```
 
 *This paragraph written by Claude*
-`lamss_add_replay_test(NAME <test name> CRUISE <cruise> [VARIANT <variant>] FROM <instance> [SET ...] [TIMEOUT <seconds>])` plays back what the mission test `FROM` recorded, with `lamss mission replay --check`. Make it require `FROM`'s fixture, as icex20's does:
+`lamss_add_replay_test(NAME <test name> CRUISE <cruise> [VARIANT <variant>] FROM <instance> [SET ...] [TIMEOUT <seconds>] [RERUN <apps>])` plays back what the mission test `FROM` recorded, with `lamss mission replay --check` (and `--rerun <apps>`). Make it require `FROM`'s fixture, as icex20's does:
 
 ```cmake
 lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20

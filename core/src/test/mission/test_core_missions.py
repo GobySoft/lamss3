@@ -4,6 +4,7 @@
 without the viewer, and the MOOS half of the interprocess component can be turned off."""
 
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -215,3 +216,43 @@ def test_viewer_loads_liaison_plugins(tmp_path):
     assert "export GOBY_LIAISON_PLUGINS=liba.so:libb.so" in out[Path("topside/main/env.sh")]
     out = write(resolve(registry("gui"), "example"), tmp_path / "b")
     assert "GOBY_LIAISON_PLUGINS" not in out[Path("topside/main/supervisord.conf")]
+
+
+def test_replay_moves_the_recorded_outputs_of_what_runs_again(tmp_path, monkeypatch):
+    """A component that runs on the replay and names its recorded outputs gets them moved to
+    lamss::replay::reference::<group>; lamss3's times without a CF name are shifted."""
+    log = recorded(tmp_path) / "log/topside/main/topside_20990101T010000.goby"
+    m = resolve(registry(), "example", mode="replay",
+                sets=[f"platform.topside.subsystem.main.component.replay.log={log}"])
+    components = m.platform("topside").resolved_subsystems[0].components
+    replay = next(c for c in components if c.name == "replay")
+    monkeypatch.setattr(sys.modules[type(replay).__module__], "playback_shifts_time", lambda path: True)
+    health = next(c for c in components if c.name == "health")
+    monkeypatch.setattr(type(health), "replay_outputs", ["goby::health::report", "a.b"])
+    config = write(m, tmp_path)[Path("topside/main/goby_playback.pb.cfg")]
+    assert ('group_map { regex: "^goby::health::report$" format: "lamss::replay::reference::$&" }'
+            in config)
+    assert r'group_map { regex: "^a\\.b$"' in config
+    assert ('cf_variable { type: "lamss.core.LegacyNodeReport" field: "utc_time" udunits: "s" '
+            'cf { standard_name: "time" } }') in config
+
+
+def test_replay_check_follows_the_group_map_and_tolerates_rerun_output():
+    from lamss.mission.replaytest import Entry, compare, mapped
+    group_map = {r"^lamss::goby::pAcommsHandler_multiplex$": "lamss::replay::reference::$&",
+                 r"^icex_(.*)$": "ref::$1"}
+    assert mapped("lamss::goby::pAcommsHandler_multiplex", group_map) == \
+        "lamss::replay::reference::lamss::goby::pAcommsHandler_multiplex"
+    assert mapped("icex_tracker_mm_tx", group_map) == "ref::tracker_mm_tx"
+    assert mapped("nav", group_map) == "nav"
+    out = lambda n: Entry("lamss::goby::pAcommsHandler_multiplex", "R", f"n: {n}")
+    ref = lambda n: Entry("lamss::replay::reference::lamss::goby::pAcommsHandler_multiplex", "R", f"n: {n}")
+    nav = lambda n: Entry("nav", "N", f"n: {n}")
+    recorded = [out(1), nav(1), out(2), nav(2)]
+    # the re-run's own results on the live group, and its node reports among the recorded
+    replayed = [nav(1), ref(1), out(9), nav(7), ref(2), nav(2)]
+    assert compare(recorded, replayed, False, group_map=group_map, others=True) == (4, [])
+    _, problems = compare(recorded, replayed, False, group_map=group_map)
+    assert problems == ["nav: 2 recorded, 3 replayed, first difference at message 2"]
+    _, problems = compare(recorded, [nav(2), ref(1), ref(2)], False, group_map=group_map, others=True)
+    assert problems == ["nav: 2 recorded, 1 replayed, message 1 not replayed in order"]

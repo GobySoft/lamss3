@@ -173,6 +173,9 @@ class Component(Concept):
     # command or simulate opt in; one listed in a by_mode(replay=...) entry or in a platform's
     # replay_components runs whatever this says
     in_replay: ClassVar[bool] = False
+    # the groups a recording holds this component's output on, which a replay running it again
+    # (`--rerun`) moves to lamss::replay::reference::<group>; None: it cannot be run on a recording
+    replay_outputs: ClassVar[Opt[Sequence[str]]] = None
     # templates; *.moos.j2 and *.bhv.j2 plugs are assembled into the subsystem's
     # last.moos and <platform>__<subsystem>.bhv, any other plug is a file of its own
     plugs: ClassVar[Sequence[str]] = []

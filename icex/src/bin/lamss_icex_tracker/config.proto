@@ -24,8 +24,8 @@ message ICEXTrackerConfig
 
     repeated uint32 vehicle_modem_id = 6;
 
-    // UDP driver connection to pAcommsHandler
-    required goby.middleware.protobuf.UDPPointToPointConfig udp = 10;
+    // UDP driver connection to pAcommsHandler; required with start_modems
+    optional goby.middleware.protobuf.UDPPointToPointConfig udp = 10;
 
     // Micro-Modem driver configuration
     repeated goby.acomms.protobuf.DriverConfig driver_cfg = 11;
@@ -33,6 +33,15 @@ message ICEXTrackerConfig
     optional lamss.icex.TransmitSelection initial_tx_rx = 12;
 
     repeated uint32 omit_range_index = 13;
+
+    // false: drive no modems and relay nothing, taking the buoys' receptions from
+    // icex_tracker_mm_rx on interprocess (as a recording plays them); driver_cfg then only names
+    // the modems and the driver type they were recorded with
+    optional bool start_modems = 14 [default = true];
+
+    // appended to the names of the tracker's map features, layers and node reports, so that they
+    // stand beside those of a recording of it
+    optional string drawing_tag = 15;
 
     // how long to accept beacon position report (seconds)
     optional double beacon_position_expire = 20

@@ -10,6 +10,9 @@ group_map { regex: {{ regex | pb_string }} format: {{ format | pb_string }} }
 {%- endfor %}
 {%- if component.replay.shift %}
 shift_time: true
+{%- for f in component.replay.time_fields %}
+cf_variable { type: {{ f.type | pb_string }} field: {{ f.field | pb_string }} udunits: {{ f.udunits | pb_string }} cf { standard_name: "time" } }
+{%- endfor %}
 {%- endif %}
 {%- for lib in paths.proto_libs %}
 load_shared_library: {{ lib | pb_string }}

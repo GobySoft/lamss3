@@ -127,7 +127,7 @@ lm m run harbor --platform buoy --subsystem main
 *This section written by Claude*
 
 ```
-lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--check] (options as for sim)
+lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--rerun APPS] [--check] (options as for sim)
 ```
 
 Starts the fleet in `replay` mode, where only the components that may run on recorded data are started ([Modes](concepts.md#modes-simulation-run-time-and-replay)). Each subsystem's `replay` component then plays back the newest `goby_logger` file that subsystem recorded in `INSTANCE`. `INSTANCE` is an instance name, its run directory or that directory's `log/`. The replay is an instance of its own, `<cruise>[_<variant>]_replay`, with its own logs.
@@ -139,7 +139,16 @@ lm m replay icex20 --from icex20               # play it back; Liaison shows the
 
 Where `goby_playback` supports it (GobySoft/goby3#543), the times inside the messages are shifted so the recording starts now. `--rate` plays faster or slower. The component's parameters (`platform.<p>.subsystem.<s>.component.replay.*`) also set `start_from_offset`, `group_regex` and a `group_map` of recorded groups to publish elsewhere. By default the `::out` groups are withheld, because they are the gateway's inputs to the MOOSDB and their translations are already in the recording.
 
-`--check` is for tests. It moves the instance to free ports, waits for every recording to end (`--check-timeout`, default 600 s), stops, and compares each played subsystem's new log with what it recorded: every recorded message must have been published again, in the same order, unchanged except for shifted times. It exits 1 if not.
+*This section written by Claude*
+
+`--rerun APPS` (comma-separated) also runs those components on the recording, in the configuration their component gives them in replay: `tracker` or `icex_tracker`, for example, names `icex_tracker` (a name, or the last part of it). Only a component that declares its recorded outputs (`replay_outputs`) can be run again; the replay publishes those recorded groups on `lamss::replay::reference::<group>` instead, so the new output and the recorded one stand side by side in the log and on the map.
+
+```sh
+lm m replay icex20 --from icex20 --rerun tracker,optimizer
+python3 -m lamss_icex.compare_tracking icex/missions/log/icex20_replay -l build/usr/lib/liblamss_core_protobuf.so -l build/usr/lib/liblamss_icex_protobuf.so
+```
+
+`--check` is for tests. It moves the instance to free ports, waits for every recording to end (`--check-timeout`, default 600 s), stops, and compares each played subsystem's new log with what it recorded: every recorded message must have been published again, in the same order, unchanged except for shifted times (with `--rerun`, among the re-run components' own messages). It exits 1 if not.
 
 ## test
 

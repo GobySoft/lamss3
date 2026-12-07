@@ -1,8 +1,9 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """`lamss mission replay --check`: after the recordings have played, every message a subsystem
-recorded must have been published to it again, in the same order and, but for the times that
-goby_playback shifts, unchanged."""
+recorded must have been published to it again, on the group its replay maps it to, in the same
+order and, but for the times that goby_playback shifts, unchanged. Where components run again on
+the recording, their own messages may come in between."""
 
 from __future__ import annotations
 
@@ -49,27 +50,58 @@ def read_log(goby_file: Path, libraries: Sequence[str] = ()) -> list[Entry]:
         return entries
 
 
-def compare(recorded: Sequence[Entry], replayed: Sequence[Entry], shifted: bool,
-            group_regex: str = ".*") -> tuple[int, list[str]]:
-    """How many recorded messages of the groups played (`group_regex`) were compared, and how the
-    replayed ones differ from them."""
-    def key(e: Entry) -> tuple[str, str, str]:
-        return e.group, e.type, EPOCH_TIME.sub("T", e.text) if shifted else e.text
+def mapped(group: str, group_map: dict[str, str]) -> str:
+    """The group goby_playback publishes a recorded `group` on: the first `group_map` regex that
+    matches it, its format's $& and $n replaced (ECMAScript syntax)."""
+    for regex, format in group_map.items():
+        m = re.fullmatch(regex, group)
+        if m:
+            return re.sub(r"\$(&|\d)", lambda r: m.group(0 if r.group(1) == "&" else int(r.group(1))) or "",
+                          format)
+    return group
 
-    played = [e for e in recorded
+
+def _subsequence(want: Sequence[tuple[str, str, str]], got: Sequence[tuple[str, str, str]]) -> int:
+    """How many of `want` are found in `got` in order."""
+    found = 0
+    for g in got:
+        if found < len(want) and g == want[found]:
+            found += 1
+    return found
+
+
+def compare(recorded: Sequence[Entry], replayed: Sequence[Entry], shifted: bool,
+            group_regex: str = ".*", group_map: Optional[dict[str, str]] = None,
+            others: bool = False) -> tuple[int, list[str]]:
+    """How many recorded messages of the groups played (`group_regex`) were compared, and how the
+    replayed ones differ from them. With `others`, apps that run on the replay publish on some of
+    these groups too, so the recorded messages need only be found among the replayed ones, in order."""
+    def key(e: Entry, group: str) -> tuple[str, str, str]:
+        return group, e.type, EPOCH_TIME.sub("T", e.text) if shifted else e.text
+
+    played = [(e, mapped(e.group, group_map or {})) for e in recorded
               if re.fullmatch(group_regex, e.group) and not OWN_TRAFFIC.fullmatch(e.group)]
-    groups = {e.group for e in played}
-    heard = [e for e in replayed if e.group in groups]
+    groups = {g for _, g in played}
     problems = []
     for group in sorted(groups):
-        want = [e for e in played if e.group == group]
-        got = [e for e in heard if e.group == group]
-        if [key(e) for e in want] != [key(e) for e in got]:
-            first = next((i for i, (w, g) in enumerate(zip(want, got)) if key(w) != key(g)),
-                         min(len(want), len(got)))
+        want_entries = [e for e, g in played if g == group]
+        got_entries = [e for e in replayed if e.group == group]
+        want = [key(e, group) for e in want_entries]
+        got = [key(e, group) for e in got_entries]
+        if others:
+            found = _subsequence(want, got)
+            if found < len(want):
+                problems.append(f"{group}: {len(want)} recorded, {len(got)} replayed, message "
+                                f"{found + 1} not replayed in order")
+                continue
+        elif want != got:
+            first = next((i for i, (w, g) in enumerate(zip(want, got)) if w != g), min(len(want), len(got)))
             problems.append(f"{group}: {len(want)} recorded, {len(got)} replayed, first difference at "
                             f"message {first + 1}")
-        elif shifted and any(EPOCH_TIME.search(w.text) and w.text == g.text for w, g in zip(want, got)):
+            continue
+        # every recorded time that was shifted reads differently replayed
+        texts = {g.text for g in got_entries}
+        if shifted and any(EPOCH_TIME.search(w.text) and w.text in texts for w in want_entries):
             problems.append(f"{group}: replayed with the recorded times")
     return len(played), problems
 
@@ -92,10 +124,12 @@ def check(mission: Mission, replay_log: Path, libraries: Sequence[str]) -> list[
             if replayed_file is None:
                 lines.append(f"FAILED {where}: the replay logged nothing")
                 continue
-            shifted = replay.derived()["shift"]
+            derived = replay.derived()
+            others = any(type(c).replay_outputs is not None for c in subsystem.components)
             count, problems = compare(read_log(Path(replay.params["log"]), libraries),
-                                      read_log(replayed_file, libraries), shifted,
-                                      replay.params["group_regex"])
+                                      read_log(replayed_file, libraries), derived["shift"],
+                                      replay.params["group_regex"], derived["group_map"], others)
+            shifted = derived["shift"]
             if problems:
                 lines += [f"FAILED {where}: {p}" for p in problems]
             else:

@@ -42,6 +42,10 @@ def _mission_arguments(parser: argparse.ArgumentParser) -> None:
                         help="override a parameter, e.g. warp=10 or platform.auv.max_depth=50 (repeatable)")
 
 
+def _names(text: str) -> list[str]:
+    return [n.strip() for n in text.split(",") if n.strip()]
+
+
 def _resolve(args: argparse.Namespace, mode: str) -> Mission:
     mission = resolve(load_registry(), args.cruise, args.variant, mode, args.sets, _node(mode))
     for note in mission.notes:
@@ -173,7 +177,7 @@ def _generate(args: argparse.Namespace, mode: str, suffix: Optional[str] = None,
     if mode == "run" and not args.platform:
         args.platform = [p for p in [workspace.node_platform(workspace.find_root())] if p]
     mission = resolve(load_registry(), args.cruise, args.variant, mode, list(args.sets) + list(sets),
-                      _node(mode))
+                      _node(mode), rerun=getattr(args, "rerun", ()))
     for note in mission.notes:
         style.print_note(note)
     layout = _layout(args, mission, suffix)
@@ -257,7 +261,8 @@ def recorded_logs(source: str, mission: Mission) -> list[str]:
 
 
 def cmd_replay(args: argparse.Namespace) -> int:
-    probe = resolve(load_registry(), args.cruise, args.variant, "replay", args.sets, _node("replay"))
+    probe = resolve(load_registry(), args.cruise, args.variant, "replay", args.sets, _node("replay"),
+                    rerun=args.rerun)
     sets = recorded_logs(args.source, probe)
     if args.rate is not None:
         sets += [s.split(".component.replay.", 1)[0] + f".component.replay.rate={args.rate}" for s in sets]
@@ -479,6 +484,10 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--from", dest="source", required=True, metavar="INSTANCE",
                    help="the instance whose logs to play: its name, run directory or log directory")
     s.add_argument("--rate", type=float, metavar="R", help="playback rate (default 1)")
+    s.add_argument("--rerun", type=_names, default=[], metavar="APPS",
+                   help="components to run again on the recording, comma-separated (e.g. "
+                        "tracker,optimizer); their recorded output moves to "
+                        "lamss::replay::reference::<group>")
     s.add_argument("--check", action="store_true",
                    help="on free ports, wait for the recordings to end, stop, and check that each "
                         "subsystem logged every recorded message again; for tests")

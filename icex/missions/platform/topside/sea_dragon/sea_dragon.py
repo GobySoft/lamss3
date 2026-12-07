@@ -8,7 +8,9 @@ reports of each modem stay out of main. The hydrohole's modem is on a second, 25
 Macrura's listen modem, and its ranges are kept: it hears Macrura only on that modem, when its range
 alone still sends Macrura the camp's position, without a fix. pMOOSLink carries the group
 velocities and the optimizer's performance requests between the two. Its pAcommsHandler reaches the
-vehicles through the tracker. With the gui toolbox active its goby_liaison has the ICEX tab."""
+vehicles through the tracker. With the gui toolbox active its goby_liaison has the ICEX tab. A
+replay shifts the tracker's fix times with the rest, so a re-run tracker's fixes and the recorded
+ones are of the same vehicle transmissions."""
 
 from lamss.mission import Subsystem, optional, replace
 
@@ -23,11 +25,13 @@ from missions.component.logging import Logging
 from missions.component.modem_range import ModemRange
 from missions.component.moos_link import MoosLink
 from missions.component.net_sim import NetSim
+from missions.component.replay import TIME_FIELDS, Replay
 from missions.platform.topside import Topside
 
 GATEWAY_PLUGINS = ["liblamss_virtual_ocean_moos_gateway_plugin.so", "liblamss_icex_moos_gateway_plugin.so"]
 LIAISON_PLUGINS = ["liblamss_icex_liaison.so"]
 NET_SIM_LINK = MoosLink(inputs=["PERFORMANCE_REQUEST"], outputs=["TRANSMISSION_GRP_VEL", "PERFORMANCE_RESPONSE"])
+ICEX_TIME_FIELDS = [{"type": "lamss.icex.TrackingResult", "field": "vehicle_tx_time", "udunits": "s"}]
 
 
 class SeaDragon(Topside):
@@ -35,6 +39,7 @@ class SeaDragon(Topside):
     components = replace(replace(Topside.components, Interprocess, Interprocess(gateway_plugins=GATEWAY_PLUGINS)),
                          optional("viewer"), optional("viewer", liaison_plugins=LIAISON_PLUGINS)) + [
         TrackerAcomms, IcexTracker(omit_hydrohole=False), IcexSim, IcexOptimizer(vehicle="macrura")]
+    replay_components = replace(Topside.replay_components, Replay, Replay(time_fields=TIME_FIELDS + ICEX_TIME_FIELDS))
     subsystems = Topside.subsystems + [Subsystem("net_sim", [
         Interprocess, Health, Logging, NetSim(networks=["25khz"]), Bellhop,
         ModemRange(mobile_nodes=["macrura"], modem_moorings=["h1", "h2", "h3", "h4"]), NET_SIM_LINK], mode="sim")]
