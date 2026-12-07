@@ -20,6 +20,7 @@ lamss_export_code(
 add_subdirectory(src/lib/protobuf)
 add_subdirectory(src/lib/moos_gateway_plugin)
 add_subdirectory(src/lib/trilateration)
+add_subdirectory(src/lib/log_convert)
 # Wt comes with gui, so that only machines with gui active need a display library
 if(LAMSS_HAVE_GUI)
   add_subdirectory(src/lib/liaison)
