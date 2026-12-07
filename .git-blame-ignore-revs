@@ -59,3 +59,5 @@ f03eea47cf9460504196de482cc699b61ce2b70a
 1f22b98edbfe0182d39da7847a7e39b01cef265a
 # Format lamss_icex_tracker and lamss_icex_optimizer with clang-format
 42615d59eff848095ad370cad09b34782e601b4a
+# Format the Liaison ICEX tab with clang-format
+03a8b79b1627ea948e241a2ad2569a1669a90512

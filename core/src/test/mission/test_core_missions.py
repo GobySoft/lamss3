@@ -206,3 +206,12 @@ def test_replay_check_compares_each_played_group_in_order():
     assert problems == ["nav: 2 recorded, 3 replayed, first difference at message 2"]
     _, problems = compare(recorded, [fix(1796600157.26), fix(1796600158.26)], True, "(?!.*::out$).*")
     assert problems == ["nav: replayed with the recorded times"]
+
+
+def test_viewer_loads_liaison_plugins(tmp_path):
+    key = "platform.topside.subsystem.main.component.viewer.liaison_plugins"
+    out = write(resolve(registry("gui"), "example", sets=[(key, ["liba.so", "libb.so"])]), tmp_path / "a")
+    assert 'GOBY_LIAISON_PLUGINS="liba.so:libb.so"' in out[Path("topside/main/supervisord.conf")]
+    assert "export GOBY_LIAISON_PLUGINS=liba.so:libb.so" in out[Path("topside/main/env.sh")]
+    out = write(resolve(registry("gui"), "example"), tmp_path / "b")
+    assert "GOBY_LIAISON_PLUGINS" not in out[Path("topside/main/supervisord.conf")]

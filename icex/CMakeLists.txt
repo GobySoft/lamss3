@@ -8,7 +8,7 @@ if(NOT _in_tree)
   find_package(lamss_core REQUIRED)
   include(LamssToolbox)
 endif()
-lamss_toolbox(NAME icex REQUIRES core autonomy virtual_ocean sonar mit hydroman)
+lamss_toolbox(NAME icex REQUIRES core autonomy virtual_ocean sonar mit hydroman OPTIONAL gui)
 
 # netsim's package refers to Boost::serialization without finding it.
 find_package(Boost REQUIRED COMPONENTS serialization)
@@ -20,6 +20,12 @@ lamss_export_code(
 add_subdirectory(src/lib/protobuf)
 add_subdirectory(src/lib/moos_gateway_plugin)
 add_subdirectory(src/lib/trilateration)
+# Wt comes with gui, so that only machines with gui active need a display library
+if(LAMSS_HAVE_GUI)
+  add_subdirectory(src/lib/liaison)
+else()
+  message(STATUS "icex: not building the Liaison ICEX tab (the gui toolbox is not active)")
+endif()
 add_subdirectory(src/bin/lamss_icex_optimizer)
 add_subdirectory(src/bin/lamss_icex_tracker)
 add_subdirectory(src/bin/pICEXNav)

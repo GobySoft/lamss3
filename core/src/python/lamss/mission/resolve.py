@@ -315,9 +315,11 @@ class _Resolver:
                 params.add("variant" if is_variant(c) else own_kind, f"{c.__name__}.params", own,
                            ref=Ref(c, "params"))
         listed = Ref(origin[0], origin[1], entry) if origin else None
-        if isinstance(entry, Concept) and entry._spec_overrides and origin:
+        spec_overrides = (entry._spec_overrides if isinstance(entry, Concept)
+                          else entry.overrides if isinstance(entry, OptionalRef) else None)
+        if spec_overrides and origin:
             owner, attr = origin
-            params.add(self.kind_of(owner), f"{owner.__name__}.{attr}", entry._spec_overrides,
+            params.add(self.kind_of(owner), f"{owner.__name__}.{attr}", spec_overrides,
                        strict=True, ref=listed)
         self.nodes[key] = node
         self.params[key] = params

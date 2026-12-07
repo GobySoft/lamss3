@@ -4,7 +4,8 @@
 there is a display to show it on (or `marine_viewer: true`). Liaison's Commander offers the cruise's
 commands only in a subsystem with acomms. With `map_overlays` the Map tab also draws the cruise's op
 box, gateway buoy and an x/y grid, and the features the gateway publishes; `auto` turns them on when
-the installed goby_liaison supports them."""
+the installed goby_liaison supports them. `liaison_plugins` (library file names) adds a toolbox's
+Liaison tabs."""
 
 import functools
 import math
@@ -22,7 +23,8 @@ class Viewer(Component):
     requires = [Interprocess]
     params = {"http_address": "localhost", "marine_viewer": "auto", "map_zoom": 12,
               "map_show_age": True, "map_show_depth": True,
-              "map_overlays": "auto", "map_grid_spacing": 500, "map_grid_extent": 2000}
+              "map_overlays": "auto", "map_grid_spacing": 500, "map_grid_extent": 2000,
+              "liaison_plugins": []}
     ports = {"liaison": "http"}
     plugs = ["goby_liaison.pb.cfg.j2", "pMarineViewer.moos.j2"]
 
@@ -74,6 +76,10 @@ class Viewer(Component):
 
     def active_plugs(self):
         return self.plugs if self.marine_viewer() else ["goby_liaison.pb.cfg.j2"]
+
+    def environment(self, paths):
+        plugins = self.params["liaison_plugins"]
+        return {"GOBY_LIAISON_PLUGINS": ":".join(plugins)} if plugins else {}
 
 
 MAX_GRID_LINES = 20

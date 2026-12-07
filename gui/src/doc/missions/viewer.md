@@ -20,6 +20,7 @@ lm m sim example
 | `map_overlays` | `auto` | draw the [map overlays](#map-overlays): `auto` (when the installed goby_liaison supports them), `true` or `false` |
 | `map_grid_spacing` | 500 | minimum metres between the overlay grid's lines |
 | `map_grid_extent` | 2000 | metres from the datum to the grid's edges when the cruise has no `op_box` |
+| `liaison_plugins` | `[]` | goby_liaison plugin libraries (file names in the install's `lib`), given to it in `GOBY_LIAISON_PLUGINS`; icex's Sea Dragon sets `[liblamss_icex_liaison.so]` for the [ICEX tab](../../../../icex/src/doc/libraries/liaison.md) |
 
 | Process | Command | Configuration |
 |---|---|---|

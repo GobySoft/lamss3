@@ -183,7 +183,7 @@ std::optional<ToolboxDeclaration> parse_toolbox_declaration(const std::string& c
     {
         if (token.size() >= 2 && token.front() == '"' && token.back() == '"')
             token = token.substr(1, token.size() - 2);
-        if (token == "NAME" || token == "REQUIRES")
+        if (token == "NAME" || token == "REQUIRES" || token == "OPTIONAL")
             keyword = token;
         else if (keyword == "NAME" && decl.name.empty())
             decl.name = token;
