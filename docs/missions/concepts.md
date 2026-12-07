@@ -20,7 +20,7 @@ flowchart TB
 
 | Concept | Is | Holds |
 |---|---|---|
-| `Cruise` | one bounded deployment | `fleet`, `environment`, `overrides`, parameters `datum`, `warp`, `port_base`, `port_ranges` and `supervisor` |
+| `Cruise` | one bounded deployment | `fleet`, `environment`, `overrides`, `recording`, parameters `datum`, `warp`, `port_base`, `port_ranges` and `supervisor` |
 | `Fleet` | the platforms taking part | `platforms`, `overrides` |
 | `Platform` | a vehicle, mooring, ship or topside | `components`, `sim_components`, `run_components`, `replay_components`, `subsystems`, `main_subsystem`, `overrides`, parameters `type` and `modem_id` |
 | `Subsystem` | part of a platform with its own processes, often its own computer | its components, a `mode`, parameters `host` and `ports` |
@@ -118,6 +118,37 @@ A mission is resolved in mode `sim` (the default), `run` or `replay`. The mode d
 `replay` plays a recorded cruise back to the apps that display or re-process it. Nothing that transmits, commands or simulates may start, so replay keeps a component only when it says it may: its class sets `in_replay = True` (`Interprocess`, `Health`, `Logging`, `ViewMessage`, `MoosLink`, `Viewer`, `Displays`), or the platform lists it in `replay_components` or in a `by_mode(replay=...)` entry. Settings for a component that replay leaves out, from `overrides`, `.lamss/node.yml` or `--set`, apply to nothing and are skipped. Core's platforms list `Replay` (`goby_playback`) in `replay_components`; it plays nothing until given a `log`, which [`lamss mission replay --from`](cli.md#replay) sets.
 
 Every resolved concept knows the mode as `self.mode`, and the mission dictionary has it at the top.
+
+## Recordings
+
+*This section written by Claude*
+
+A `Recording` describes a session recorded at sea and kept in the [cruise data archive](../tool/data.md): like a `Process`, it is a description, not a concept of its own. A cruise names one as its `recording`, almost always in a [variant](variants.md) per session, so that `lamss mission replay <cruise> <session>` plays it ([CLI](cli.md#replay)):
+
+```python
+@variant("tethered")
+class Icex20Tethered(Icex20):
+    recording = Recording("2020-03-icex20", "20200311T184943", "2020-03-11T18:49:47+00:00", 7900.2,
+                          datum={"lat": 71.17733, "lon": -142.40413},
+                          nodes=[RecordedNode("sea_dragon", "20200311T184943", "2020-03-11T18:49:47+00:00"),
+                                 RecordedNode("macrura", "20200311T183227", "2020-03-11T18:32:26+00:00")])
+```
+
+| `Recording` field | Meaning |
+|---|---|
+| `archive`, `session` | the cruise in the archive (`2020-03-icex20`) and the session's ID |
+| `start`, `duration` | when the session starts (UTC, ISO 8601) and how long it lasts, in seconds |
+| `nodes` | the logs it pairs, one `RecordedNode` each |
+| `datum`, `op_box`, `params` | the cruise parameters that differ in this session; the datum moves with the ice, so it is always the session's |
+
+| `RecordedNode` field | Meaning |
+|---|---|
+| `node`, `session` | the node and session the archive files its log under (`raw/<node>/<session>/`) |
+| `start` | when this log starts; logs are aligned to the recording's `start` |
+| `platform`, `subsystem` | where it plays: default a platform named after the node, and its main subsystem. A log can play into a platform of another name: `macrura-emulator` plays into `macrura` |
+| `label` | drawn beside the platform on the Liaison map in replay, e.g. which buoy stood in for the vehicle |
+
+Resolving, in every mode, adds the recording's parameters to the cruise as one layer beneath the `params` of the class that names it, and adds a `recording` parameter that holds the fields above, each node with its `offset` in seconds from the session's start (`lm m show <cruise> <variant> --explain recording`). It then checks that each node's platform and subsystem exist and, in replay, that the subsystem has a `replay` component. The converted logs are not needed to resolve; `lamss mission replay` finds them, converting them first if they are missing.
 
 ## Components
 

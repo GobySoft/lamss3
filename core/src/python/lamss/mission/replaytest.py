@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Sequence
 
@@ -27,6 +28,26 @@ class Entry:
     group: str
     type: str
     text: str
+    # seconds since 1970 when logged, if goby_log_tool printed it
+    time: Optional[float] = field(default=None, compare=False)
+
+
+def _logged_at(text: str) -> Optional[float]:
+    for fmt in ("%Y-%b-%d %H:%M:%S.%f", "%Y-%b-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(text.strip(), fmt).replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+    return None
+
+
+def played_from(entries: Sequence[Entry], offset: float) -> list[Entry]:
+    """The entries goby_playback plays with `start_from_offset` `offset`: those from the first
+    entry's time plus `offset` on."""
+    if offset <= 0 or not entries or entries[0].time is None:
+        return list(entries)
+    start = entries[0].time + offset
+    return [e for e in entries if e.time is None or e.time >= start]
 
 
 def read_log(goby_file: Path, libraries: Sequence[str] = ()) -> list[Entry]:
@@ -45,7 +66,7 @@ def read_log(goby_file: Path, libraries: Sequence[str] = ()) -> list[Entry]:
         for line in out.read_text(errors="replace").splitlines():
             parts = line.split(" | ", 4)
             if len(parts) == 5:
-                entries.append(Entry(parts[1], parts[2], parts[4]))
+                entries.append(Entry(parts[1], parts[2], parts[4], _logged_at(parts[3])))
         return entries
 
 
@@ -93,7 +114,9 @@ def check(mission: Mission, replay_log: Path, libraries: Sequence[str]) -> list[
                 lines.append(f"FAILED {where}: the replay logged nothing")
                 continue
             shifted = replay.derived()["shift"]
-            count, problems = compare(read_log(Path(replay.params["log"]), libraries),
+            recorded = played_from(read_log(Path(replay.params["log"]), libraries),
+                                   replay.params["start_from_offset"])
+            count, problems = compare(recorded,
                                       read_log(replayed_file, libraries), shifted,
                                       replay.params["group_regex"])
             if problems:

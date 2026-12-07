@@ -171,6 +171,22 @@ def test_replay_plays_what_each_subsystem_recorded(tmp_path):
     assert ("shift_time: true" in config) == replay.playback_shifts_time(replay.shutil.which("goby_playback"))
 
 
+def test_a_playing_replay_adds_its_gateway_plugin_when_installed(tmp_path):
+    log = recorded(tmp_path) / "log/topside/main/topside_20990101T010000.goby"
+    key = "platform.topside.subsystem.main.component.replay"
+    env = "topside/main/env.sh"
+    assert "LAMSS_GATEWAY_PLUGINS" not in write(resolve(registry(), "example", mode="replay",
+                                                        sets=[f"{key}.log={log}"]), tmp_path / "a")[Path(env)]
+    lib = tmp_path / "b" / "usr" / "lib" / "liblamss_replay_moos_gateway_plugin.so"
+    lib.parent.mkdir(parents=True)
+    lib.write_bytes(b"")
+    out = write(resolve(registry(), "example", mode="replay", sets=[f"{key}.log={log}"]), tmp_path / "b")
+    assert "export LAMSS_GATEWAY_PLUGINS=liblamss_replay_moos_gateway_plugin.so" in out[Path(env)]
+    out = write(resolve(registry(), "example", mode="replay", sets=[f"{key}.log={log}", f"{key}.gateway_plugin=false"]),
+                tmp_path / "b")
+    assert "LAMSS_GATEWAY_PLUGINS" not in out[Path(env)]
+
+
 def test_replay_without_a_log_plays_nothing():
     assert "goby_playback" not in processes(resolve(registry(), "example", mode="replay"))
 

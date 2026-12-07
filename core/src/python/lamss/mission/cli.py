@@ -15,7 +15,8 @@ from typing import Any, Optional, Sequence
 import yaml
 
 from .. import style
-from . import graph, missiontest, render, replaytest, supervisor, workspace
+from . import graph, missiontest, oceandata, render, replaytest, supervisor, workspace
+from . import recording as recordings
 from .concept import MODES
 from .errors import MissionError
 from .registry import Registry
@@ -111,18 +112,24 @@ def cmd_list(args: argparse.Namespace) -> int:
     registry = load_registry()
     cruises = registry.cruises()
     if args.cruise:
-        mission = resolve(registry, args.cruise, None, "sim", node=_node("sim"))
+        mission = resolve(registry, args.cruise, args.variant, args.mode, node=_node(args.mode))
         for note in mission.notes:
             style.print_note(note)
-        print(style.heading(mission.name)
-              + style.note(f" ({registry.toolbox_of(type(mission.cruise)).name})") + ": "
+        print(style.heading(mission.name + (f" {mission.variant}" if mission.variant else ""))
+              + style.note(f" ({registry.toolbox_of(type(mission.cruise)).name}, {mission.mode})") + ": "
               f"fleet {mission.fleet.name}"
               + (f", environment {mission.environment.name}" if mission.environment else ""))
+        recording = recordings.of(mission)
+        if recording:
+            print(f"  {style.heading('recording:')} {recording['archive']} {recording['session']}, "
+                  f"{recording['start']}, {recording['duration'] / 60:.0f} min: "
+                  + ", ".join(f"{n['node']} -> {n['platform']}" for n in recording["nodes"]))
         for p in mission.platforms:
             for s in p.resolved_subsystems:
                 print(f"  {p.name}/{s.name}: {', '.join(c.name for c in s.components) or '-'}")
-        names = _applicable_variants(registry, mission)
-        print(f"  {style.heading('variants:')} {', '.join(names) or '-'}")
+        if not args.variant:
+            names = _applicable_variants(registry, mission)
+            print(f"  {style.heading('variants:')} {', '.join(names) or '-'}")
         return 0
     if not cruises:
         print(style.attention("no cruises in the active toolboxes "
@@ -256,11 +263,64 @@ def recorded_logs(source: str, mission: Mission) -> list[str]:
     return sets
 
 
+def convert_recording(recording: dict[str, Any], cache: Path, force: bool) -> None:
+    """Runs `lamss data convert` for each recorded node whose converted log is missing, or for
+    every node with `force`."""
+    archive = recording["archive"]
+    nodes = [n for n in recording["nodes"]
+             if force or not recordings.converted_log(cache, archive, n).is_file()]
+    if not nodes:
+        return
+    convert = [sys.executable, "-m", "lamss.data", "convert"]
+    if subprocess.run(convert + ["--help"], capture_output=True).returncode != 0:
+        missing = ", ".join(str(recordings.converted_log(cache, archive, n)) for n in nodes)
+        raise MissionError(f"this lamss has no `lamss data convert` to convert {archive} "
+                           f"{recording['session']} for replay (missing: {missing}); "
+                           f"--from plays an instance's own logs")
+    for n in nodes:
+        command = convert + [archive, n["session"], "--node", n["node"]] + (["--force"] if force else [])
+        print(style.note(f"lamss data convert {' '.join(command[4:])}", sys.stderr), file=sys.stderr,
+              flush=True)
+        status = subprocess.run(command).returncode
+        if status != 0:
+            raise MissionError(f"lamss data convert {' '.join(command[4:])} failed (exit status {status})")
+        if not recordings.converted_log(cache, archive, n).is_file():
+            raise MissionError(f"lamss data convert wrote no {recordings.converted_log(cache, archive, n)}")
+
+
+def recording_logs(args: argparse.Namespace, mission: Mission) -> list[str]:
+    """`--set` entries that play the converted logs of the variant's recording, converted first
+    where needed."""
+    recording = recordings.of(mission)
+    if recording is None:
+        named = [n for n, classes in sorted(mission.registry.variants().items())
+                 if any(getattr(c, "recording", None) for c in classes)
+                 and any(issubclass(type(mission.cruise), variant_target(c)) for c in classes)]
+        raise MissionError(f"replay needs --from INSTANCE or a variant of {mission.name} with a "
+                           f"recording" + (f" ({', '.join(named)})" if named else ""))
+    cache = oceandata.CRUISE_DATA.cache_dir()
+    convert_recording(recording, cache, args.convert)
+    minutes = recording["duration"] / 60
+    print(style.good(f"replaying {recording['archive']} {recording['session']}: "
+                     f"{recording['start']}, {minutes:.0f} min", sys.stderr), file=sys.stderr)
+    for n in recording["nodes"]:
+        print(f"  {n['node']} {n['session']} -> {n['platform']}"
+              + (f" ({n['label']})" if n["label"] else ""), file=sys.stderr)
+    return recordings.replay_sets(mission, cache, args.start_from)
+
+
 def cmd_replay(args: argparse.Namespace) -> int:
     probe = resolve(load_registry(), args.cruise, args.variant, "replay", args.sets, _node("replay"))
-    sets = recorded_logs(args.source, probe)
+    if args.source:
+        sets = recorded_logs(args.source, probe)
+        if args.start_from:
+            sets += [s.split("=", 1)[0].removesuffix(".log") + f".start_from_offset={args.start_from:g}"
+                     for s in sets]
+    else:
+        sets = recording_logs(args, probe)
     if args.rate is not None:
-        sets += [s.split(".component.replay.", 1)[0] + f".component.replay.rate={args.rate}" for s in sets]
+        sets += [s.split("=", 1)[0].removesuffix(".log") + f".rate={args.rate}"
+                 for s in sets if s.split("=", 1)[0].endswith(".component.replay.log")]
     if args.check:
         sets += _free_ports(probe, list(args.sets) + sets)
         args.generate = args.foreground = False
@@ -440,6 +500,9 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("list", help="list the cruises and their variants, or one cruise's platforms")
     s.add_argument("cruise", nargs="?")
+    s.add_argument("variant", nargs="?", help="with a cruise: list the platforms with this variant")
+    s.add_argument("--mode", choices=MODES, default="sim",
+                   help="with a cruise: list the components of this mode (default: sim)")
     s.set_defaults(func=cmd_list)
 
     s = sub.add_parser("show", help="print the resolved mission, or where parameters come from")
@@ -473,12 +536,18 @@ def parser() -> argparse.ArgumentParser:
     _launch_arguments(s)
     s.set_defaults(func=cmd_run)
 
-    s = sub.add_parser("replay", help="generate and start the fleet on what it recorded: the "
-                                      "logs of another instance played back as if recorded now")
+    s = sub.add_parser("replay", help="generate and start the fleet on what it recorded, played "
+                                      "back as if recorded now: a variant's recorded session, or "
+                                      "the logs of another instance")
     _mission_arguments(s)
-    s.add_argument("--from", dest="source", required=True, metavar="INSTANCE",
-                   help="the instance whose logs to play: its name, run directory or log directory")
+    s.add_argument("--from", dest="source", metavar="INSTANCE",
+                   help="the instance whose logs to play: its name, run directory or log directory "
+                        "(default: the variant's recording)")
     s.add_argument("--rate", type=float, metavar="R", help="playback rate (default 1)")
+    s.add_argument("--start-from", type=float, default=0, metavar="SECONDS",
+                   help="start this many seconds into the recording")
+    s.add_argument("--convert", action="store_true",
+                   help="convert the recording's logs again, even where they already are")
     s.add_argument("--check", action="store_true",
                    help="on free ports, wait for the recordings to end, stop, and check that each "
                         "subsystem logged every recorded message again; for tests")
