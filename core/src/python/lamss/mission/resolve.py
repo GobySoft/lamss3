@@ -22,6 +22,7 @@ from .concept import (MODES, Component, Concept, Cruise, Environment, Fleet, Mod
 from .errors import MissionError
 from .location import Location, Ref, class_location, locate, method_location
 from .params import Explanation, Params
+from .recording import Recording, check as check_recording
 from .registry import Registry
 from .variant import applied_variant, apply_to, is_variant, variant_target
 
@@ -314,6 +315,10 @@ class _Resolver:
         params = Params(key)
         own_kind = OWN_KIND[cls.kind]
         for c in reversed(cls.__mro__):
+            recording = c.__dict__.get("recording") if cls.kind == "cruise" else None
+            if isinstance(recording, Recording):
+                params.add("variant" if is_variant(c) else own_kind, f"{c.__name__}.recording",
+                           recording.to_params(), ref=Ref(c, "recording"))
             own = c.__dict__.get("params")
             if isinstance(own, dict) and own:
                 params.add("variant" if is_variant(c) else own_kind, f"{c.__name__}.params", own,
@@ -548,6 +553,7 @@ def _finish(mission: Mission) -> None:
                 raise MissionError(f"platforms {modem_ids[modem_id]} and {p.name} both have modem_id {modem_id}")
             modem_ids[modem_id] = p.name
     _allocate_ports(mission)
+    check_recording(mission)
     # derived() holds the concepts' own checks: run them now, so `list` and `show` report them too
     for node in mission.nodes.values():
         node.derived()

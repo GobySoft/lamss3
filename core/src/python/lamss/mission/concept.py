@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable, ClassVar, Optional as Opt, Sequence, Union
 
 from .errors import MissionError
+from .recording import Recording
 
 MODES = ("sim", "run", "replay")
 
@@ -309,6 +310,9 @@ class Cruise(Concept):
     fleet: ClassVar[Union[type[Fleet], Fleet, str, None]] = None
     environment: ClassVar[Union[type[Environment], Environment, str, None]] = None
     overrides: ClassVar[dict[str, Any]] = {}
+    # a recorded session this cruise (usually a variant of it) plays back in replay mode; its
+    # parameters are a layer below the class's own `params`
+    recording: ClassVar[Opt[Recording]] = None
 
     # None in run mode, which has no environment
     resolved_environment: Opt[Environment]

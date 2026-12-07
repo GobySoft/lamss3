@@ -5,7 +5,9 @@ shifted so that the recording starts now. Without a `log` nothing is played. `gr
 recorded group (a regex) to the group it is published on ($& the recorded group, $1 the first
 capture); the recorded outputs of the components the replay runs again (`replay_outputs`) are
 added, moved to lamss::replay::reference::<group>. `time_fields` are the fields that hold a time
-since 1970 without saying so in their .proto, shifted with the rest."""
+since 1970 without saying so in their .proto, shifted with the rest. While it plays, the
+subsystem's gateway also loads `gateway_plugin`, which posts the recorded MOOS variables a converted
+log carries into the MOOSDB; `auto` loads it when it is installed."""
 
 import functools
 import os
@@ -16,6 +18,7 @@ from pathlib import Path
 from lamss.mission import Component, MissionError, Process
 from missions.component.interprocess import Interprocess
 
+GATEWAY_PLUGIN = "liblamss_replay_moos_gateway_plugin.so"
 REFERENCE = "lamss::replay::reference::"
 # lamss3's own: a node report older than a minute by the wall clock is stale to its consumers
 TIME_FIELDS = [{"type": "lamss.core.LegacyNodeReport", "field": "utc_time", "udunits": "s"},
@@ -29,7 +32,8 @@ class Replay(Component):
     # a ::out group is the gateway's input to the MOOSDB, whose translations back are in the
     # recording too; the live gateway would translate it a second time
     params = {"log": None, "rate": 1.0, "start_from_offset": 0, "start_delay": 1, "shift_time": "auto",
-              "group_regex": "(?!.*::out$).*", "group_map": {}, "time_fields": TIME_FIELDS}
+              "group_regex": "(?!.*::out$).*", "group_map": {}, "time_fields": TIME_FIELDS,
+              "gateway_plugin": "auto"}
     plugs = ["goby_playback.pb.cfg.j2"]
     # ends with the recording; its first positional argument would be the log, not the configuration
     processes = [Process("goby_playback", "goby_playback -c goby_playback.pb.cfg", autorestart=False,
@@ -37,6 +41,17 @@ class Replay(Component):
 
     def active_plugs(self):
         return self.plugs if self.params["log"] else []
+
+    def gateway_plugins(self, paths):
+        """The gateway plugins the subsystem's interprocess component loads for this replay."""
+        setting = self.params["gateway_plugin"]
+        if setting not in ("auto", True, False):
+            raise MissionError(f"{self.path}: gateway_plugin must be auto, true or false")
+        if not self.params["log"] or not setting:
+            return []
+        if setting == "auto" and not (Path(paths["prefix"]) / "lib" / GATEWAY_PLUGIN).is_file():
+            return []
+        return [GATEWAY_PLUGIN]
 
     def derived(self):
         if not self.params["log"]:

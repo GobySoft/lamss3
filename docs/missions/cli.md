@@ -13,6 +13,7 @@ lm m tail -f shore_main:daemon
 lm m stop
 lm m test pair                         # the cruise's goby test files against a fresh instance
 lm m replay harbor --from harbor       # play back what the harbor instance recorded
+lm m replay icex20 untethered          # play a session recorded at sea
 lm m visualize harbor                  # draw it: harbor.svg
 ```
 
@@ -43,16 +44,16 @@ Notes about optional components left out (`note: ... optional component 'viewer'
 ## list
 
 ```
-lamss mission list [cruise]
+lamss mission list [cruise [variant]] [--mode sim|run|replay]
 ```
 
-Without a cruise, one line per cruise: its name, its toolbox and the variants that apply to it. With one, its fleet and environment, each platform's subsystems with their components, and its variants.
+Without a cruise, one line per cruise: its name, its toolbox and the variants that apply to it. With one, its fleet and environment, each platform's subsystems with their components in the mode (`sim` unless `--mode` says otherwise), and its variants; with a variant too, the platforms with that variant, and its [recording](concepts.md#recordings) if it has one. `lm m list icex20 untethered --mode replay` shows what a replay of that session starts.
 
 ```
 $ lm m list
 harbor  extra         quick
 $ lm m list harbor
-harbor (extra): fleet duo
+harbor (extra, sim): fleet duo
   shore/main: daemon, moos, app
   buoy/main: daemon, moos, app
   buoy/sensors: daemon
@@ -127,28 +128,24 @@ lm m run harbor --platform buoy --subsystem main
 *This section written by Claude*
 
 ```
-lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--rerun APPS] [--check] (options as for sim)
+lamss mission replay cruise variant [--rate R] [--start-from SECONDS] [--convert] [--rerun APPS] [--check] (options as for sim)
+lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--start-from SECONDS] [--rerun APPS] [--check] (options as for sim)
 ```
 
-Starts the fleet in `replay` mode, where only the components that may run on recorded data are started ([Modes](concepts.md#modes-simulation-run-time-and-replay)). Each subsystem's `replay` component then plays back the newest `goby_logger` file that subsystem recorded in `INSTANCE`. `INSTANCE` is an instance name, its run directory or that directory's `log/`. The replay is an instance of its own, `<cruise>[_<variant>]_replay`, with its own logs.
+Starts the fleet in `replay` mode, where only the components that may run on recorded data are started ([Modes](concepts.md#modes-simulation-run-time-and-replay)), and each subsystem's `replay` component plays back a log. The replay is an instance of its own, `<cruise>[_<variant>]_replay`, with its own logs.
+
+- **A recorded session**: the variant names a [recording](concepts.md#recordings), and each of its nodes' converted logs plays into its platform, `~/.cache/lamss/cruise-data/<archive>/converted/<session>/<node>.goby` (`$LAMSS_CRUISE_DATA_CACHE` moves the cache). Logs that are missing are first made with `lamss data convert <archive> <session> --node <node>`, which downloads what it needs; `--convert` makes them again. Every log is aligned to the session's start, so a node whose log starts earlier has its beginning skipped.
+- **`--from INSTANCE`**: each subsystem plays the newest `goby_logger` file it recorded in `INSTANCE`, an instance name, its run directory or that directory's `log/`.
 
 ```sh
+lm m replay icex20 untethered                  # a session of 11 March 2020
 lm m sim icex20 && lm m stop icex20            # record
 lm m replay icex20 --from icex20               # play it back; Liaison shows the recorded fleet
 ```
 
-Where `goby_playback` supports it (GobySoft/goby3#543), the times inside the messages are shifted so the recording starts now. `--rate` plays faster or slower. The component's parameters (`platform.<p>.subsystem.<s>.component.replay.*`) also set `start_from_offset`, `group_regex` and a `group_map` of recorded groups to publish elsewhere. By default the `::out` groups are withheld, because they are the gateway's inputs to the MOOSDB and their translations are already in the recording.
+Where `goby_playback` supports it (GobySoft/goby3#543), the times inside the messages are shifted so the recording starts now. `--rate` plays faster or slower, and `--start-from` starts that many seconds in. The component's parameters (`platform.<p>.subsystem.<s>.component.replay.*`) also set `start_from_offset`, `group_regex` and a `group_map` of recorded groups to publish elsewhere. By default the `::out` groups are withheld, because they are the gateway's inputs to the MOOSDB and their translations are already in the recording. While a log plays, the subsystem's gateway also loads `liblamss_replay_moos_gateway_plugin.so`, when it is installed, to post the recorded MOOS variables of a converted log into the MOOSDB (`replay.gateway_plugin`: `auto`, `true` or `false`).
 
-*This section written by Claude*
-
-`--rerun APPS` (comma-separated) also runs those components on the recording, in the configuration their component gives them in replay: `tracker` or `icex_tracker`, for example, names `icex_tracker` (a name, or the last part of it). Only a component that declares its recorded outputs (`replay_outputs`) can be run again; the replay publishes those recorded groups on `lamss::replay::reference::<group>` instead, so the new output and the recorded one stand side by side in the log and on the map.
-
-```sh
-lm m replay icex20 --from icex20 --rerun tracker,optimizer
-python3 -m lamss_icex.compare_tracking icex/missions/log/icex20_replay -l build/usr/lib/liblamss_core_protobuf.so -l build/usr/lib/liblamss_icex_protobuf.so
-```
-
-`--check` is for tests. It moves the instance to free ports, waits for every recording to end (`--check-timeout`, default 600 s), stops, and compares each played subsystem's new log with what it recorded: every recorded message must have been published again, in the same order, unchanged except for shifted times (with `--rerun`, among the re-run components' own messages). It exits 1 if not.
+lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--rerun APPS] [--check] (options as for sim)
 
 ## test
 

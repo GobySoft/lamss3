@@ -3,7 +3,8 @@
 """goby_liaison and, while the MOOS apps run on a topside, pMarineViewer when it is installed and
 there is a display to show it on (or `marine_viewer: true`). Liaison's Commander offers the cruise's
 commands only in a subsystem with acomms. With `map_overlays` the Map tab also draws the cruise's op
-box, gateway buoy and an x/y grid, and the features the gateway publishes; `auto` turns them on when
+box, gateway buoy and an x/y grid, the features the gateway publishes and, in a replay, the labels
+of the cruise's recording; `auto` turns them on when
 the installed goby_liaison supports them. `liaison_plugins` (library file names) adds a toolbox's
 Liaison tabs."""
 
@@ -67,7 +68,15 @@ class Viewer(Component):
                "overlays": overlays}
         if overlays:
             out["grid"] = self.map_grid()
+            out["labels"] = self.recording_labels()
         return out
+
+    def recording_labels(self):
+        """In replay, the labels of the recorded nodes, beside the platforms they play into."""
+        recording = self.platform.parent.parent.params.get("recording")
+        if self.mode != "replay" or not recording:
+            return []
+        return [{"platform": n["platform"], "label": n["label"]} for n in recording["nodes"] if n["label"]]
 
     def links(self):
         host = self.params["http_address"]
