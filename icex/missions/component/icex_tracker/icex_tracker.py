@@ -14,6 +14,8 @@ from lamss.mission import Component, MissionError
 
 from missions.component.interprocess import Interprocess
 
+TRACKING_TIME_FIELDS = [{"type": "lamss.icex.TrackingResult", "field": "vehicle_tx_time", "udunits": "s"}]
+
 
 class IcexTracker(Component):
     requires = [Interprocess]
