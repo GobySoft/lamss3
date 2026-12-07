@@ -8,6 +8,15 @@ Rewriting an unchanged file would retrigger serve's watcher on every rebuild, fo
 import os
 from pathlib import Path
 
+PRESENTATIONS = "presentations"
+
+
+def presentation_sources(docs):
+    """Marp slide decks publish only their README; links to the rest go to GitHub."""
+    decks = Path(docs) / PRESENTATIONS
+    return {f"{PRESENTATIONS}/{path.relative_to(decks).as_posix()}" for path in decks.rglob("*")
+            if path.is_file() and path.relative_to(decks).as_posix() != "README.md"}
+
 
 class StagedTree:
     def __init__(self, root):

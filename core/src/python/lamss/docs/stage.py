@@ -12,12 +12,10 @@ import yaml
 from . import cli_reference, messages, overview
 from .nav import Nav
 from .repo import is_submodule, repository_info, site_toolboxes
-from .tree import StagedTree
+from .tree import StagedTree, presentation_sources
 
 SITE_FILES = {"mkdocs.yml", "nav.yml", "requirements.txt"}
 SITE_DIRS = {"hooks"}
-# Marp slide decks: only the README is published; links to the rest go to GitHub.
-PRESENTATIONS = "presentations"
 # Not published; links to them go to GitHub.
 TOOLBOX_DIRS_NOT_PUBLISHED = {"templates"}
 DCCL_IDS = "core/src/lib/protobuf/lamss/DCCL_IDS.md"
@@ -51,14 +49,9 @@ class Stage:
             self.docs.copy(path, staged)
             self.pages[staged] = f"{repo_prefix}{rel.as_posix()}"
 
-    def _presentation_sources(self):
-        decks = self.root / "docs" / PRESENTATIONS
-        return {f"{PRESENTATIONS}/{path.relative_to(decks).as_posix()}" for path in decks.rglob("*")
-                if path.is_file() and path.relative_to(decks).as_posix() != "README.md"}
-
     def collect(self):
         self._copy_tree(self.root / "docs", "", "docs/", SITE_DIRS,
-                        SITE_FILES | self._presentation_sources())
+                        SITE_FILES | presentation_sources(self.root / "docs"))
         for tb in self.toolboxes:
             source = self.root / tb / "src" / "doc"
             if source.is_dir():

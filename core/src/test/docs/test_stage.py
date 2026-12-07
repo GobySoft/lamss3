@@ -1,7 +1,7 @@
 # Copyright 2026 GobySoft, LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from lamss.docs.stage import Stage
+from lamss.docs.tree import presentation_sources
 
 
 def test_only_the_presentations_readme_is_staged(tmp_path):
@@ -13,7 +13,10 @@ def test_only_the_presentations_readme_is_staged(tmp_path):
                  "presentations/overview/figs/map.png"]:
         (docs / page).parent.mkdir(parents=True, exist_ok=True)
         (docs / page).write_text("x\n")
-    stage = Stage(tmp_path, tmp_path / "build" / "stage")
-    stage.collect()
-    assert sorted(stage.pages) == ["index.md", "presentations/README.md"]
-    assert stage.pages["presentations/README.md"] == "docs/presentations/README.md"
+    assert presentation_sources(docs) == {"presentations/deck.mk", "presentations/theme/lamss.css",
+                                          "presentations/overview/slides.md",
+                                          "presentations/overview/figs/map.png"}
+
+
+def test_a_tree_without_presentations_skips_nothing(tmp_path):
+    assert presentation_sources(tmp_path / "docs") == set()
