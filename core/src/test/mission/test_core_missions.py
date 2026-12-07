@@ -171,6 +171,19 @@ def test_replay_plays_what_each_subsystem_recorded(tmp_path):
     assert ("shift_time: true" in config) == replay.playback_shifts_time(replay.shutil.which("goby_playback"))
 
 
+def test_replay_shifts_the_times_lamss3_gives_no_cf_name(tmp_path, monkeypatch):
+    """goby_playback shifts a time only when its .proto says it is one; the Replay names the rest."""
+    log = recorded(tmp_path) / "log/topside/main/topside_20990101T010000.goby"
+    from missions.component.replay import replay
+    monkeypatch.setattr(replay, "playback_shifts_time", lambda path: True)
+    m = resolve(registry(), "example", mode="replay",
+                sets=[f"platform.topside.subsystem.main.component.replay.log={log}"])
+    config = write(m, tmp_path)[Path("topside/main/goby_playback.pb.cfg")]
+    for type, field in (("lamss.core.LegacyNodeReport", "utc_time"), ("lamss.core.LAMSS_STATUS", "timestamp")):
+        assert (f'cf_variable {{ type: "{type}" field: "{field}" udunits: "s" '
+                f'cf {{ standard_name: "time" }} }}') in config
+
+
 def test_replay_without_a_log_plays_nothing():
     assert "goby_playback" not in processes(resolve(registry(), "example", mode="replay"))
 
