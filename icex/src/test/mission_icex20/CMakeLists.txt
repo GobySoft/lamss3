@@ -122,3 +122,5 @@ endif()
 
 lamss_add_pytest(lamss_icex_mission_icex20_recordings ${CMAKE_CURRENT_SOURCE_DIR}/test_icex20_recordings.py
   PYTHONPATH ${_lamss_python})
+lamss_add_pytest(lamss_icex_mission_icex20_rerun_config ${CMAKE_CURRENT_SOURCE_DIR}/test_icex20_rerun.py
+  PYTHONPATH ${_lamss_python})
