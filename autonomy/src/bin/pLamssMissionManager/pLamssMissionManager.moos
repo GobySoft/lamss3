@@ -27,7 +27,6 @@ ProcessConfig = pLamssMissionManager
     Deploy_Y: 0
     Deploy_Speed: 1.8
     Deploy_Upper_Depth: 15
-    Loiter_Radius: 200
-    Loiter_Segments: 8
+    Loiter { Radius: 200 Segments: 8 }
   }
 }
