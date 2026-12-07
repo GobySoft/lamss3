@@ -261,10 +261,12 @@ def cmd_replay(args: argparse.Namespace) -> int:
     sets = recorded_logs(args.source, probe)
     if args.rate is not None:
         sets += [s.split(".component.replay.", 1)[0] + f".component.replay.rate={args.rate}" for s in sets]
-    if args.check:
+    if args.check or args.test_file:
         sets += _free_ports(probe, list(args.sets) + sets)
         args.generate = args.foreground = False
     mission, layout = _generate(args, "replay", "replay", sets)
+    if args.test_file:
+        return _run_test_files(args, mission, layout, list(args.sets) + sets, "replay", ["--from", args.source])
     if args.generate:
         return 0
     status = launch(args, mission, layout)
@@ -375,20 +377,25 @@ def cmd_test(args: argparse.Namespace) -> int:
     sets += _free_ports(probe, sets)
     args.generate = False
     mission, layout = _generate(args, "sim", "test", sets[len(args.sets):])
+    return _run_test_files(args, mission, layout, sets, "sim")
+
+
+def _run_test_files(args: argparse.Namespace, mission: Mission, layout: render.Layout, sets: Sequence[str],
+                    mode: str, extra: Sequence[str] = ()) -> int:
     selection = render.select(mission, args.platform, args.subsystem)
-    sim_args = [args.cruise] + ([args.variant] if args.variant else [])
+    mode_args = [args.cruise] + ([args.variant] if args.variant else []) + list(extra)
     for s in sets:
-        sim_args += ["--set", s]
+        mode_args += ["--set", s]
     for p in args.platform:
-        sim_args += ["--platform", p]
+        mode_args += ["--platform", p]
     for s in args.subsystem:
-        sim_args += ["--subsystem", s]
+        mode_args += ["--subsystem", s]
     files = [Path(f).resolve() for f in args.test_file] or missiontest.test_files(mission)
     for f in files:
         if not f.is_file():
             raise MissionError(f"no test file {f}")
-    return missiontest.run(mission, layout, selection, files, sim_args, args.wait, args.goby,
-                           args.goby_args)
+    return missiontest.run(mission, layout, selection, files, mode_args, args.wait, args.goby,
+                           args.goby_args, mode)
 
 
 def cmd_visualize(args: argparse.Namespace) -> int:
@@ -484,9 +491,13 @@ def parser() -> argparse.ArgumentParser:
                         "subsystem logged every recorded message again; for tests")
     s.add_argument("--check-timeout", type=float, default=600, metavar="SECONDS",
                    help="how long the recordings may take to play with --check (default 600)")
+    s.add_argument("--test-file", action="append", default=[], metavar="FILE",
+                   help="on free ports, run this goby test file against the replay (repeatable); "
+                        "arguments after -- go to `goby test run`")
+    s.add_argument("--goby", default="goby", help="the goby tool for --test-file (default: goby on PATH)")
     _selection_arguments(s)
     _launch_arguments(s)
-    s.set_defaults(func=cmd_replay)
+    s.set_defaults(func=cmd_replay, goby_args=[])
 
     s = sub.add_parser("test", help="run the cruise's goby test files against it; "
                                     "arguments after -- go to `goby test run`",
@@ -550,7 +561,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p = parser()
     argv = list(sys.argv[1:] if argv is None else argv)
     passed: list[str] = []
-    if argv and argv[0] == "test" and "--" in argv:
+    if argv and argv[0] in ("test", "replay") and "--" in argv:
         i = argv.index("--")
         argv, passed = argv[:i], argv[i + 1:]
     args = p.parse_args(argv)

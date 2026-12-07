@@ -96,6 +96,20 @@ def test_defines(checkout):
     assert d["RUN_beta_main"].endswith("run/x/beta/main")
 
 
+def test_fixture_starts_the_mode_tested(checkout):
+    """`lamss mission replay --test-file` runs its test files against the replay, not a simulation."""
+    import shlex
+    from lamss.mission import render, resolve, workspace
+    from lamss.mission.registry import Registry
+    registry = Registry(workspace.toolboxes(checkout)).load()
+    mission = resolve(registry, "pair")
+    layout = render.layout_for(mission, checkout, checkout / "build" / "usr", "x")
+    sim = shlex.split(missiontest.fixture(mission, layout, ["pair"], 10)["command"])
+    replay = shlex.split(missiontest.fixture(mission, layout, ["pair", "--from", "rec"], 10, "replay")["command"])
+    assert sim[4:6] == ["sim", "pair"]
+    assert replay[4:8] == ["replay", "pair", "--from", "rec"] and "--execute" in replay
+
+
 def _running(root: Path) -> bool:
     for proc in Path("/proc").iterdir():
         try:
