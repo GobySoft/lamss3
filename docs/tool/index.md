@@ -11,6 +11,7 @@
 | [`lamss dependencies`](dependencies.md) | `lm dep` | list and install the packages the active toolboxes need |
 | [`lamss env`](env.md) | | load a checkout in your shells, switch between checkouts |
 | [`lamss docs`](docs.md) | | build, serve and publish this site |
+| [`lamss data`](data.md) | | scrub, verify and publish cruise logs to the `lamss-cruise-data` bucket |
 | [`lamss clean`](clean.md) | | remove build products |
 
 Every command and subcommand takes `--help`; a command that needs a subcommand prints its help when given none. `-v` prints each command the tool runs. The [command reference](../reference/cli.md) collects all the help text.

@@ -17,6 +17,7 @@ Command env_command();
 Command clean_command();
 Command mission_command();
 Command docs_command();
+Command data_command();
 } // namespace tool
 } // namespace lamss
 

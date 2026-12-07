@@ -1,0 +1,615 @@
+# lamss data scrub <drive>/icex_2020_arctic_data <out> --rules scrub.yml
+cruise: 2020-03-icex20
+title: ICEX 2020 acoustic tracking and navigation of the Bluefin-21 macrura under Arctic ice, 19 February to 12 March 2020
+binary: ["*.goby", "*.h5", "*.pdf", "*.rsk"]
+sessions:
+  - id: 20200310T173011
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____17_30_15/*.alog", "sea_dragon_10_3_2020_____17_30_15/*._moos", "sea_dragon_10_3_2020_____17_30_15/*.ylog", "sea_dragon_20200310T173011.goby",
+            "goby_logger_20200310T173011.txt", "lamss_icex_tracker_20200310T173014.txt",
+            "lamss_icex_optimizer_20200310T173015.txt", "lamss_icex_buoy_multiplexer_20200310T173014.txt"]
+  - id: 20200310T173011
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T173011.h5", "sea_dragon_20200310T173011_*.pdf"]
+  - id: 20200310T183215
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____18_32_19/*.alog", "sea_dragon_10_3_2020_____18_32_19/*._moos", "sea_dragon_10_3_2020_____18_32_19/*.ylog", "sea_dragon_20200310T183215.goby",
+            "goby_logger_20200310T183215.txt", "lamss_icex_tracker_20200310T183218.txt",
+            "lamss_icex_optimizer_20200310T183219.txt", "lamss_icex_buoy_multiplexer_20200310T183218.txt"]
+  - id: 20200310T183215
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T183215.h5", "sea_dragon_20200310T183215_*.pdf"]
+  - id: 20200310T204450
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____20_44_55/*.alog", "sea_dragon_10_3_2020_____20_44_55/*._moos", "sea_dragon_10_3_2020_____20_44_55/*.ylog", "sea_dragon_20200310T204450.goby",
+            "goby_logger_20200310T204450.txt", "lamss_icex_tracker_20200310T204453.txt",
+            "lamss_icex_optimizer_20200310T204454.txt", "lamss_icex_buoy_multiplexer_20200310T204453.txt"]
+  - id: 20200310T204450
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T204450.h5", "sea_dragon_20200310T204450_*.pdf"]
+  - id: 20200310T232646
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_10_3_2020_____23_26_50/*.alog", "sea_dragon_10_3_2020_____23_26_50/*._moos", "sea_dragon_10_3_2020_____23_26_50/*.ylog", "sea_dragon_20200310T232646.goby",
+            "goby_logger_20200310T232646.txt", "lamss_icex_tracker_20200310T232649.txt",
+            "lamss_icex_optimizer_20200310T232649.txt", "lamss_icex_buoy_multiplexer_20200310T232648.txt"]
+  - id: 20200310T232646
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-10/topside
+    files: ["sea_dragon_20200310T232646.h5", "sea_dragon_20200310T232646_*.pdf"]
+  - id: 20200311T184943
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_11_3_2020_____18_49_47/*.alog", "sea_dragon_11_3_2020_____18_49_47/*._moos", "sea_dragon_11_3_2020_____18_49_47/*.ylog", "sea_dragon_20200311T184943.goby",
+            "goby_logger_20200311T184943.txt", "lamss_icex_tracker_20200311T184946.txt",
+            "lamss_icex_optimizer_20200311T184947.txt", "lamss_icex_buoy_multiplexer_20200311T184945.txt"]
+  - id: 20200311T184943
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_20200311T184943.h5", "sea_dragon_20200311T184943_*.pdf"]
+  - id: 20200311T230306
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_11_3_2020_____23_03_10/*.alog", "sea_dragon_11_3_2020_____23_03_10/*._moos", "sea_dragon_11_3_2020_____23_03_10/*.ylog", "sea_dragon_20200311T230306.goby",
+            "goby_logger_20200311T230306.txt", "lamss_icex_tracker_20200311T230309.txt",
+            "lamss_icex_optimizer_20200311T230309.txt", "lamss_icex_buoy_multiplexer_20200311T230308.txt"]
+  - id: 20200311T230306
+    node: sea_dragon
+    tier: reference
+    source: ICEX_2020-03-11/topside
+    files: ["sea_dragon_20200311T230306.h5", "sea_dragon_20200311T230306_*.pdf"]
+  - id: 20200310T173014
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____17_30_14
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200310T183215
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____18_32_15
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200310T204506
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____20_45_06
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200310T232812
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____23_28_12
+    files: ["*.alog", "*._moos", "*.ylog"]
+  - id: 20200311T183227
+    node: macrura
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED/macrura_11_3_2020_____18_32_27
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20200311T233013
+    node: macrura
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED/macrura_11_3_2020_____23_30_13
+    files: ["*.alog", "*._moos", "*._bhv", "*.ylog"]
+  - id: 20200311T183227
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED
+    files: ["pHydroMAN_SensorFusion__11_3_2020_____18_32.txt", "pHydroMAN_SensorFusion_overflow__11_3_2020_____19_*.txt",
+            "pHydroMAN_SensorFusion_overflow__11_3_2020_____2[012]_*.txt"]
+  - id: 20200311T233013
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED
+    files: ["pHydroMAN_SensorFusion__11_3_2020_____23_30.txt", "pHydroMAN_SensorFusion_overflow__11_3_2020_____23_*.txt",
+            "pHydroMAN_SensorFusion_overflow__12_3_2020_____*.txt"]
+  # the frontseat's record of the 19:03 dive, inside vehicle session 18:32:27
+  - id: 20200311T183227
+    node: macrura
+    tier: reference
+    source: MEH_Data/2020-03-11-14-09-05
+    files: ["2020-03-11-19-03-46_11hr_BackseatAutonomy_UnderIce.bm2_data/raw/mission-2020-03-11-19-03-46.csv",
+            "2020-03-11-19-03-46_11hr_BackseatAutonomy_UnderIce.bm2_data/raw/config/multipayload/icex_tracking.proto",
+            "Payload-2020-071-183237.txt"]
+  - id: ctd
+    node: environment
+    tier: reference
+    source: .
+    files: ["ICEX_2020-CTD-ENV/*.rsk", "ICEX_2020-CTD-ENV/XCTD_*.txt", "ICEX_2020-03-10/eof_coefficients.sh"]
+  - id: 20200219T152746
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____15_27_50/*.alog, sea_dragon_19_2_2020_____15_27_50/*._moos, sea_dragon_19_2_2020_____15_27_50/*.ylog, sea_dragon_20200219T152746.goby, goby_logger_20200219T152746.txt, lamss_icex_tracker_20200219T152749.txt, lamss_icex_optimizer_20200219T152749.txt, lamss_icex_buoy_multiplexer_20200219T152748.txt]
+  - id: 20200219T160828
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____16_08_32/*.alog, sea_dragon_19_2_2020_____16_08_32/*._moos, sea_dragon_19_2_2020_____16_08_32/*.ylog, sea_dragon_20200219T160828.goby, goby_logger_20200219T160828.txt, lamss_icex_tracker_20200219T160831.txt, lamss_icex_optimizer_20200219T160831.txt, lamss_icex_buoy_multiplexer_20200219T160830.txt]
+  - id: 20200219T161523
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____16_15_27/*.alog, sea_dragon_19_2_2020_____16_15_27/*._moos, sea_dragon_19_2_2020_____16_15_27/*.ylog, sea_dragon_20200219T161523.goby, goby_logger_20200219T161522.txt, lamss_icex_tracker_20200219T161526.txt, lamss_icex_optimizer_20200219T161526.txt, lamss_icex_buoy_multiplexer_20200219T161525.txt]
+  - id: 20200219T194731
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____19_47_35/*.alog, sea_dragon_19_2_2020_____19_47_35/*._moos, sea_dragon_19_2_2020_____19_47_35/*.ylog, sea_dragon_20200219T194731.goby, goby_logger_20200219T194731.txt, lamss_icex_tracker_20200219T194734.txt, lamss_icex_optimizer_20200219T194735.txt, lamss_icex_buoy_multiplexer_20200219T194734.txt]
+  - id: 20200219T195239
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____19_52_44/*.alog, sea_dragon_19_2_2020_____19_52_44/*._moos, sea_dragon_19_2_2020_____19_52_44/*.ylog, sea_dragon_20200219T195239.goby, goby_logger_20200219T195239.txt, lamss_icex_tracker_20200219T195242.txt, lamss_icex_optimizer_20200219T195243.txt, lamss_icex_buoy_multiplexer_20200219T195242.txt]
+  - id: 20200219T195321
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____19_53_25/*.alog, sea_dragon_19_2_2020_____19_53_25/*._moos, sea_dragon_19_2_2020_____19_53_25/*.ylog, sea_dragon_20200219T195321.goby, goby_logger_20200219T195320.txt, lamss_icex_tracker_20200219T195324.txt, lamss_icex_optimizer_20200219T195324.txt, lamss_icex_buoy_multiplexer_20200219T195323.txt]
+  - id: 20200228T153315
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____15_33_19/*.alog, sea_dragon_28_2_2020_____15_33_19/*._moos, sea_dragon_28_2_2020_____15_33_19/*.ylog, sea_dragon_20200228T153315.goby, goby_logger_20200228T153315.txt, lamss_icex_tracker_20200228T153318.txt, lamss_icex_optimizer_20200228T153318.txt, lamss_icex_buoy_multiplexer_20200228T153317.txt]
+  - id: 20200228T153552
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____15_35_56/*.alog, sea_dragon_28_2_2020_____15_35_56/*._moos, sea_dragon_28_2_2020_____15_35_56/*.ylog, sea_dragon_20200228T153552.goby, goby_logger_20200228T153552.txt, lamss_icex_tracker_20200228T153555.txt, lamss_icex_optimizer_20200228T153555.txt, lamss_icex_buoy_multiplexer_20200228T153554.txt]
+  - id: 20200228T163151
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____16_31_55/*.alog, sea_dragon_28_2_2020_____16_31_55/*._moos, sea_dragon_28_2_2020_____16_31_55/*.ylog, sea_dragon_20200228T163151.goby, goby_logger_20200228T163151.txt, lamss_icex_tracker_20200228T163154.txt, lamss_icex_optimizer_20200228T163154.txt, lamss_icex_buoy_multiplexer_20200228T163153.txt]
+  - id: 20200228T163655
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____16_37_00/*.alog, sea_dragon_28_2_2020_____16_37_00/*._moos, sea_dragon_28_2_2020_____16_37_00/*.ylog, sea_dragon_20200228T163655.goby, goby_logger_20200228T163655.txt, lamss_icex_tracker_20200228T163658.txt, lamss_icex_optimizer_20200228T163659.txt, lamss_icex_buoy_multiplexer_20200228T163658.txt]
+  - id: 20200228T195502
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____19_55_06/*.alog, sea_dragon_28_2_2020_____19_55_06/*._moos, sea_dragon_28_2_2020_____19_55_06/*.ylog, sea_dragon_20200228T195502.goby, goby_logger_20200228T195502.txt, lamss_icex_tracker_20200228T195505.txt, lamss_icex_optimizer_20200228T195506.txt, lamss_icex_buoy_multiplexer_20200228T195505.txt]
+  - id: 20200228T202118
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____20_21_22/*.alog, sea_dragon_28_2_2020_____20_21_22/*._moos, sea_dragon_28_2_2020_____20_21_22/*.ylog, sea_dragon_20200228T202118.goby, goby_logger_20200228T202118.txt, lamss_icex_tracker_20200228T202121.txt, lamss_icex_optimizer_20200228T202122.txt, lamss_icex_buoy_multiplexer_20200228T202121.txt]
+  - id: 20200228T212105
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____21_21_10/*.alog, sea_dragon_28_2_2020_____21_21_10/*._moos, sea_dragon_28_2_2020_____21_21_10/*.ylog, sea_dragon_20200228T212105.goby, goby_logger_20200228T212105.txt, lamss_icex_tracker_20200228T212109.txt, lamss_icex_optimizer_20200228T212109.txt, lamss_icex_buoy_multiplexer_20200228T212108.txt]
+  - id: 20200228T215013
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____21_50_17/*.alog, sea_dragon_28_2_2020_____21_50_17/*._moos, sea_dragon_28_2_2020_____21_50_17/*.ylog, sea_dragon_20200228T215013.goby, goby_logger_20200228T215013.txt, lamss_icex_tracker_20200228T215016.txt, lamss_icex_optimizer_20200228T215017.txt, lamss_icex_buoy_multiplexer_20200228T215016.txt]
+  - id: 20200228T220828
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_28_2_2020_____22_08_32/*.alog, sea_dragon_28_2_2020_____22_08_32/*._moos, sea_dragon_28_2_2020_____22_08_32/*.ylog, sea_dragon_20200228T220828.goby, goby_logger_20200228T220828.txt, lamss_icex_tracker_20200228T220831.txt, lamss_icex_optimizer_20200228T220831.txt, lamss_icex_buoy_multiplexer_20200228T220830.txt]
+  - id: 20200307T053035
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____05_30_39/*.alog, sea_dragon_7_3_2020_____05_30_39/*._moos, sea_dragon_7_3_2020_____05_30_39/*.ylog, sea_dragon_20200307T053035.goby, goby_logger_20200307T053035.txt, lamss_icex_tracker_20200307T053038.txt, lamss_icex_optimizer_20200307T053038.txt, lamss_icex_buoy_multiplexer_20200307T053037.txt]
+  - id: 20200307T053231
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____05_32_35/*.alog, sea_dragon_7_3_2020_____05_32_35/*._moos, sea_dragon_7_3_2020_____05_32_35/*.ylog, sea_dragon_20200307T053231.goby, goby_logger_20200307T053231.txt, lamss_icex_tracker_20200307T053234.txt, lamss_icex_optimizer_20200307T053235.txt, lamss_icex_buoy_multiplexer_20200307T053234.txt]
+  - id: 20200307T054058
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____05_41_02/*.alog, sea_dragon_7_3_2020_____05_41_02/*._moos, sea_dragon_7_3_2020_____05_41_02/*.ylog, sea_dragon_20200307T054058.goby, goby_logger_20200307T054058.txt, lamss_icex_tracker_20200307T054101.txt, lamss_icex_optimizer_20200307T054102.txt, lamss_icex_buoy_multiplexer_20200307T054101.txt]
+  - id: 20200307T055140
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____05_51_44/*.alog, sea_dragon_7_3_2020_____05_51_44/*._moos, sea_dragon_7_3_2020_____05_51_44/*.ylog, sea_dragon_20200307T055140.goby, goby_logger_20200307T055139.txt, lamss_icex_tracker_20200307T055143.txt, lamss_icex_optimizer_20200307T055143.txt, lamss_icex_buoy_multiplexer_20200307T055142.txt]
+  - id: 20200307T162739
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____16_27_43/*.alog, sea_dragon_7_3_2020_____16_27_43/*._moos, sea_dragon_7_3_2020_____16_27_43/*.ylog, sea_dragon_20200307T162739.goby, goby_logger_20200307T162739.txt, lamss_icex_tracker_20200307T162742.txt, lamss_icex_optimizer_20200307T162743.txt, lamss_icex_buoy_multiplexer_20200307T162742.txt]
+  - id: 20200307T162831
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____16_28_35/*.alog, sea_dragon_7_3_2020_____16_28_35/*._moos, sea_dragon_7_3_2020_____16_28_35/*.ylog, sea_dragon_20200307T162831.goby, goby_logger_20200307T162830.txt, lamss_icex_tracker_20200307T162834.txt, lamss_icex_optimizer_20200307T162834.txt, lamss_icex_buoy_multiplexer_20200307T162833.txt]
+  - id: 20200307T172828
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____17_28_32/*.alog, sea_dragon_7_3_2020_____17_28_32/*._moos, sea_dragon_7_3_2020_____17_28_32/*.ylog, sea_dragon_20200307T172828.goby, goby_logger_20200307T172828.txt, lamss_icex_tracker_20200307T172831.txt, lamss_icex_optimizer_20200307T172832.txt, lamss_icex_buoy_multiplexer_20200307T172831.txt]
+  - id: 20200307T173114
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____17_31_18/*.alog, sea_dragon_7_3_2020_____17_31_18/*._moos, sea_dragon_7_3_2020_____17_31_18/*.ylog, sea_dragon_20200307T173114.goby, goby_logger_20200307T173114.txt, lamss_icex_tracker_20200307T173117.txt, lamss_icex_optimizer_20200307T173118.txt, lamss_icex_buoy_multiplexer_20200307T173117.txt]
+  - id: 20200307T174835
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____17_48_39/*.alog, sea_dragon_7_3_2020_____17_48_39/*._moos, sea_dragon_7_3_2020_____17_48_39/*.ylog, sea_dragon_20200307T174835.goby, goby_logger_20200307T174835.txt, lamss_icex_tracker_20200307T174838.txt, lamss_icex_optimizer_20200307T174838.txt, lamss_icex_buoy_multiplexer_20200307T174837.txt]
+  - id: 20200307T175032
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____17_50_36/*.alog, sea_dragon_7_3_2020_____17_50_36/*._moos, sea_dragon_7_3_2020_____17_50_36/*.ylog, sea_dragon_20200307T175032.goby, goby_logger_20200307T175032.txt, lamss_icex_tracker_20200307T175035.txt, lamss_icex_optimizer_20200307T175035.txt, lamss_icex_buoy_multiplexer_20200307T175034.txt]
+  - id: 20200307T175214
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____17_52_18/*.alog, sea_dragon_7_3_2020_____17_52_18/*._moos, sea_dragon_7_3_2020_____17_52_18/*.ylog, sea_dragon_20200307T175214.goby, goby_logger_20200307T175214.txt, lamss_icex_tracker_20200307T175217.txt, lamss_icex_optimizer_20200307T175217.txt, lamss_icex_buoy_multiplexer_20200307T175216.txt]
+  - id: 20200307T200748
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____20_07_52/*.alog, sea_dragon_7_3_2020_____20_07_52/*._moos, sea_dragon_7_3_2020_____20_07_52/*.ylog, sea_dragon_20200307T200748.goby, goby_logger_20200307T200748.txt, lamss_icex_tracker_20200307T200751.txt, lamss_icex_optimizer_20200307T200752.txt, lamss_icex_buoy_multiplexer_20200307T200751.txt]
+  - id: 20200307T201618
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_7_3_2020_____20_16_22/*.alog, sea_dragon_7_3_2020_____20_16_22/*._moos, sea_dragon_7_3_2020_____20_16_22/*.ylog, sea_dragon_20200307T201618.goby, goby_logger_20200307T201618.txt, lamss_icex_tracker_20200307T201621.txt, lamss_icex_optimizer_20200307T201622.txt, lamss_icex_buoy_multiplexer_20200307T201620.txt]
+  - id: 20200308T003634
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____00_36_39/*.alog, sea_dragon_8_3_2020_____00_36_39/*._moos, sea_dragon_8_3_2020_____00_36_39/*.ylog, sea_dragon_20200308T003634.goby, goby_logger_20200308T003634.txt, lamss_icex_tracker_20200308T003637.txt, lamss_icex_optimizer_20200308T003638.txt, lamss_icex_buoy_multiplexer_20200308T003637.txt]
+  - id: 20200308T005135
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____00_51_40/*.alog, sea_dragon_8_3_2020_____00_51_40/*._moos, sea_dragon_8_3_2020_____00_51_40/*.ylog, sea_dragon_20200308T005135.goby, goby_logger_20200308T005135.txt, lamss_icex_tracker_20200308T005139.txt, lamss_icex_optimizer_20200308T005139.txt, lamss_icex_buoy_multiplexer_20200308T005138.txt]
+  - id: 20200308T010422
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____01_04_26/*.alog, sea_dragon_8_3_2020_____01_04_26/*._moos, sea_dragon_8_3_2020_____01_04_26/*.ylog, sea_dragon_20200308T010422.goby, goby_logger_20200308T010422.txt, lamss_icex_tracker_20200308T010425.txt, lamss_icex_optimizer_20200308T010426.txt, lamss_icex_buoy_multiplexer_20200308T010425.txt]
+  - id: 20200308T055515
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____05_55_19/*.alog, sea_dragon_8_3_2020_____05_55_19/*._moos, sea_dragon_8_3_2020_____05_55_19/*.ylog, sea_dragon_20200308T055515.goby, goby_logger_20200308T055514.txt, lamss_icex_tracker_20200308T055518.txt, lamss_icex_optimizer_20200308T055518.txt, lamss_icex_buoy_multiplexer_20200308T055517.txt]
+  - id: 20200308T060421
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____06_04_26/*.alog, sea_dragon_8_3_2020_____06_04_26/*._moos, sea_dragon_8_3_2020_____06_04_26/*.ylog, sea_dragon_20200308T060421.goby, goby_logger_20200308T060421.txt, lamss_icex_tracker_20200308T060424.txt, lamss_icex_optimizer_20200308T060425.txt, lamss_icex_buoy_multiplexer_20200308T060424.txt]
+  - id: 20200308T062045
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____06_20_49/*.alog, sea_dragon_8_3_2020_____06_20_49/*._moos, sea_dragon_8_3_2020_____06_20_49/*.ylog, sea_dragon_20200308T062045.goby, goby_logger_20200308T062045.txt, lamss_icex_tracker_20200308T062048.txt, lamss_icex_optimizer_20200308T062049.txt, lamss_icex_buoy_multiplexer_20200308T062048.txt]
+  - id: 20200308T062118
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____06_21_22/*.alog, sea_dragon_8_3_2020_____06_21_22/*._moos, sea_dragon_8_3_2020_____06_21_22/*.ylog, sea_dragon_20200308T062118.goby, goby_logger_20200308T062118.txt, lamss_icex_tracker_20200308T062121.txt, lamss_icex_optimizer_20200308T062122.txt, lamss_icex_buoy_multiplexer_20200308T062120.txt]
+  - id: 20200308T062806
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____06_28_10/*.alog, sea_dragon_8_3_2020_____06_28_10/*._moos, sea_dragon_8_3_2020_____06_28_10/*.ylog, sea_dragon_20200308T062806.goby, goby_logger_20200308T062805.txt, lamss_icex_optimizer_20200308T062809.txt, lamss_icex_buoy_multiplexer_20200308T062808.txt]
+  - id: 20200308T063011
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____06_30_15/*.alog, sea_dragon_8_3_2020_____06_30_15/*._moos, sea_dragon_8_3_2020_____06_30_15/*.ylog, sea_dragon_20200308T063011.goby, goby_logger_20200308T063011.txt, lamss_icex_tracker_20200308T063014.txt, lamss_icex_optimizer_20200308T063014.txt, lamss_icex_buoy_multiplexer_20200308T063013.txt]
+  - id: 20200308T152634
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____15_26_38/*.alog, sea_dragon_8_3_2020_____15_26_38/*._moos, sea_dragon_8_3_2020_____15_26_38/*.ylog, sea_dragon_20200308T152634.goby, goby_logger_20200308T152634.txt, lamss_icex_tracker_20200308T152637.txt, lamss_icex_optimizer_20200308T152637.txt, lamss_icex_buoy_multiplexer_20200308T152636.txt]
+  - id: 20200308T153428
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____15_34_33/*.alog, sea_dragon_8_3_2020_____15_34_33/*._moos, sea_dragon_8_3_2020_____15_34_33/*.ylog, sea_dragon_20200308T153428.goby, goby_logger_20200308T153428.txt, lamss_icex_tracker_20200308T153432.txt, lamss_icex_optimizer_20200308T153432.txt, lamss_icex_buoy_multiplexer_20200308T153431.txt]
+  - id: 20200308T164155
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____16_41_59/*.alog, sea_dragon_8_3_2020_____16_41_59/*._moos, sea_dragon_8_3_2020_____16_41_59/*.ylog, sea_dragon_20200308T164155.goby, goby_logger_20200308T164155.txt, lamss_icex_tracker_20200308T164158.txt, lamss_icex_optimizer_20200308T164159.txt, lamss_icex_buoy_multiplexer_20200308T164158.txt]
+  - id: 20200308T164333
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____16_43_37/*.alog, sea_dragon_8_3_2020_____16_43_37/*._moos, sea_dragon_8_3_2020_____16_43_37/*.ylog, sea_dragon_20200308T164333.goby, goby_logger_20200308T164333.txt, lamss_icex_tracker_20200308T164336.txt, lamss_icex_optimizer_20200308T164337.txt, lamss_icex_buoy_multiplexer_20200308T164336.txt]
+  - id: 20200308T174219
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____17_42_24/*.alog, sea_dragon_8_3_2020_____17_42_24/*._moos, sea_dragon_8_3_2020_____17_42_24/*.ylog, sea_dragon_20200308T174219.goby, goby_logger_20200308T174219.txt, lamss_icex_tracker_20200308T174222.txt, lamss_icex_optimizer_20200308T174223.txt, lamss_icex_buoy_multiplexer_20200308T174222.txt]
+  - id: 20200308T181050
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____18_11_00/*.alog, sea_dragon_8_3_2020_____18_11_00/*._moos, sea_dragon_8_3_2020_____18_11_00/*.ylog, sea_dragon_20200308T181050.goby, goby_logger_20200308T181050.txt, lamss_icex_tracker_20200308T181054.txt, lamss_icex_optimizer_20200308T181054.txt, lamss_icex_buoy_multiplexer_20200308T181053.txt]
+  - id: 20200308T181321
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____18_13_25/*.alog, sea_dragon_8_3_2020_____18_13_25/*._moos, sea_dragon_8_3_2020_____18_13_25/*.ylog, sea_dragon_20200308T181321.goby, goby_logger_20200308T181321.txt, lamss_icex_tracker_20200308T181324.txt, lamss_icex_optimizer_20200308T181325.txt, lamss_icex_buoy_multiplexer_20200308T181323.txt]
+  - id: 20200308T181611
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____18_16_16/*.alog, sea_dragon_8_3_2020_____18_16_16/*._moos, sea_dragon_8_3_2020_____18_16_16/*.ylog, sea_dragon_20200308T181611.goby, goby_logger_20200308T181611.txt, lamss_icex_tracker_20200308T181615.txt, lamss_icex_optimizer_20200308T181615.txt, lamss_icex_buoy_multiplexer_20200308T181614.txt]
+  - id: 20200308T181722
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____18_17_26/*.alog, sea_dragon_8_3_2020_____18_17_26/*._moos, sea_dragon_8_3_2020_____18_17_26/*.ylog, sea_dragon_20200308T181722.goby, goby_logger_20200308T181722.txt, lamss_icex_tracker_20200308T181725.txt, lamss_icex_optimizer_20200308T181726.txt, lamss_icex_buoy_multiplexer_20200308T181724.txt]
+  - id: 20200308T182803
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____18_28_07/*.alog, sea_dragon_8_3_2020_____18_28_07/*._moos, sea_dragon_8_3_2020_____18_28_07/*.ylog, sea_dragon_20200308T182803.goby, goby_logger_20200308T182803.txt, lamss_icex_tracker_20200308T182806.txt, lamss_icex_optimizer_20200308T182807.txt, lamss_icex_buoy_multiplexer_20200308T182806.txt]
+  - id: 20200308T192328
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____19_23_32/*.alog, sea_dragon_8_3_2020_____19_23_32/*._moos, sea_dragon_8_3_2020_____19_23_32/*.ylog, sea_dragon_20200308T192328.goby, goby_logger_20200308T192327.txt, lamss_icex_tracker_20200308T192331.txt, lamss_icex_optimizer_20200308T192332.txt, lamss_icex_buoy_multiplexer_20200308T192330.txt]
+  - id: 20200308T192450
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____19_24_54/*.alog, sea_dragon_8_3_2020_____19_24_54/*._moos, sea_dragon_8_3_2020_____19_24_54/*.ylog, sea_dragon_20200308T192450.goby, goby_logger_20200308T192449.txt, lamss_icex_tracker_20200308T192453.txt, lamss_icex_optimizer_20200308T192454.txt, lamss_icex_buoy_multiplexer_20200308T192452.txt]
+  - id: 20200308T202357
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____20_24_01/*.alog, sea_dragon_8_3_2020_____20_24_01/*._moos, sea_dragon_8_3_2020_____20_24_01/*.ylog, sea_dragon_20200308T202357.goby, goby_logger_20200308T202357.txt, lamss_icex_tracker_20200308T202400.txt, lamss_icex_optimizer_20200308T202401.txt, lamss_icex_buoy_multiplexer_20200308T202400.txt]
+  - id: 20200308T203058
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____20_31_03/*.alog, sea_dragon_8_3_2020_____20_31_03/*._moos, sea_dragon_8_3_2020_____20_31_03/*.ylog, sea_dragon_20200308T203058.goby, goby_logger_20200308T203058.txt, lamss_icex_tracker_20200308T203101.txt, lamss_icex_optimizer_20200308T203102.txt, lamss_icex_buoy_multiplexer_20200308T203101.txt]
+  - id: 20200308T204244
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____20_42_48/*.alog, sea_dragon_8_3_2020_____20_42_48/*._moos, sea_dragon_8_3_2020_____20_42_48/*.ylog, sea_dragon_20200308T204244.goby, goby_logger_20200308T204244.txt, lamss_icex_tracker_20200308T204247.txt, lamss_icex_optimizer_20200308T204248.txt, lamss_icex_buoy_multiplexer_20200308T204247.txt]
+  - id: 20200308T204511
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____20_45_16/*.alog, sea_dragon_8_3_2020_____20_45_16/*._moos, sea_dragon_8_3_2020_____20_45_16/*.ylog, sea_dragon_20200308T204511.goby, goby_logger_20200308T204511.txt, lamss_icex_tracker_20200308T204515.txt, lamss_icex_optimizer_20200308T204516.txt, lamss_icex_buoy_multiplexer_20200308T204514.txt]
+  - id: 20200308T205509
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____20_55_14/*.alog, sea_dragon_8_3_2020_____20_55_14/*._moos, sea_dragon_8_3_2020_____20_55_14/*.ylog, sea_dragon_20200308T205509.goby, goby_logger_20200308T205509.txt, lamss_icex_tracker_20200308T205513.txt, lamss_icex_optimizer_20200308T205513.txt, lamss_icex_buoy_multiplexer_20200308T205512.txt]
+  - id: 20200308T210228
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____21_02_33/*.alog, sea_dragon_8_3_2020_____21_02_33/*._moos, sea_dragon_8_3_2020_____21_02_33/*.ylog, sea_dragon_20200308T210228.goby, goby_logger_20200308T210228.txt, lamss_icex_tracker_20200308T210232.txt, lamss_icex_optimizer_20200308T210232.txt, lamss_icex_buoy_multiplexer_20200308T210231.txt]
+  - id: 20200308T210510
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____21_05_15/*.alog, sea_dragon_8_3_2020_____21_05_15/*._moos, sea_dragon_8_3_2020_____21_05_15/*.ylog, sea_dragon_20200308T210510.goby, goby_logger_20200308T210510.txt, lamss_icex_tracker_20200308T210514.txt, lamss_icex_optimizer_20200308T210514.txt, lamss_icex_buoy_multiplexer_20200308T210513.txt]
+  - id: 20200308T212111
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____21_21_16/*.alog, sea_dragon_8_3_2020_____21_21_16/*._moos, sea_dragon_8_3_2020_____21_21_16/*.ylog, sea_dragon_20200308T212111.goby, goby_logger_20200308T212111.txt, lamss_icex_optimizer_20200308T212115.txt, lamss_icex_buoy_multiplexer_20200308T212114.txt]
+  - id: 20200308T212240
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____21_22_45/*.alog, sea_dragon_8_3_2020_____21_22_45/*._moos, sea_dragon_8_3_2020_____21_22_45/*.ylog, sea_dragon_20200308T212240.goby, goby_logger_20200308T212240.txt, lamss_icex_optimizer_20200308T212244.txt, lamss_icex_buoy_multiplexer_20200308T212243.txt]
+  - id: 20200308T212407
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____21_24_11/*.alog, sea_dragon_8_3_2020_____21_24_11/*._moos, sea_dragon_8_3_2020_____21_24_11/*.ylog, sea_dragon_20200308T212407.goby, goby_logger_20200308T212407.txt, lamss_icex_tracker_20200308T212410.txt, lamss_icex_optimizer_20200308T212411.txt, lamss_icex_buoy_multiplexer_20200308T212409.txt]
+  - id: 20200308T215938
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____21_59_42/*.alog, sea_dragon_8_3_2020_____21_59_42/*._moos, sea_dragon_8_3_2020_____21_59_42/*.ylog, sea_dragon_20200308T215938.goby, goby_logger_20200308T215937.txt, lamss_icex_tracker_20200308T215941.txt, lamss_icex_optimizer_20200308T215942.txt, lamss_icex_buoy_multiplexer_20200308T215940.txt]
+  - id: 20200308T220351
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____22_03_55/*.alog, sea_dragon_8_3_2020_____22_03_55/*._moos, sea_dragon_8_3_2020_____22_03_55/*.ylog, sea_dragon_20200308T220351.goby, goby_logger_20200308T220350.txt, lamss_icex_tracker_20200308T220354.txt, lamss_icex_optimizer_20200308T220355.txt, lamss_icex_buoy_multiplexer_20200308T220353.txt]
+  - id: 20200308T222544
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____22_25_49/*.alog, sea_dragon_8_3_2020_____22_25_49/*._moos, sea_dragon_8_3_2020_____22_25_49/*.ylog, sea_dragon_20200308T222544.goby, goby_logger_20200308T222544.txt, lamss_icex_tracker_20200308T222548.txt, lamss_icex_optimizer_20200308T222548.txt, lamss_icex_buoy_multiplexer_20200308T222546.txt]
+  - id: 20200308T223140
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____22_31_45/*.alog, sea_dragon_8_3_2020_____22_31_45/*._moos, sea_dragon_8_3_2020_____22_31_45/*.ylog, sea_dragon_20200308T223140.goby, goby_logger_20200308T223140.txt, lamss_icex_tracker_20200308T223144.txt, lamss_icex_optimizer_20200308T223144.txt, lamss_icex_buoy_multiplexer_20200308T223143.txt]
+  - id: 20200308T230210
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_8_3_2020_____23_02_14/*.alog, sea_dragon_8_3_2020_____23_02_14/*._moos, sea_dragon_8_3_2020_____23_02_14/*.ylog, sea_dragon_20200308T230210.goby, goby_logger_20200308T230210.txt, lamss_icex_tracker_20200308T230213.txt, lamss_icex_optimizer_20200308T230213.txt, lamss_icex_buoy_multiplexer_20200308T230212.txt]
+  - id: 20200309T041940
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____04_19_44/*.alog, sea_dragon_9_3_2020_____04_19_44/*._moos, sea_dragon_9_3_2020_____04_19_44/*.ylog, sea_dragon_20200309T041940.goby, goby_logger_20200309T041940.txt, lamss_icex_tracker_20200309T041943.txt, lamss_icex_optimizer_20200309T041944.txt, lamss_icex_buoy_multiplexer_20200309T041943.txt]
+  - id: 20200309T152703
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____15_27_07/*.alog, sea_dragon_9_3_2020_____15_27_07/*._moos, sea_dragon_9_3_2020_____15_27_07/*.ylog, sea_dragon_20200309T152703.goby, goby_logger_20200309T152703.txt, lamss_icex_tracker_20200309T152706.txt, lamss_icex_optimizer_20200309T152707.txt, lamss_icex_buoy_multiplexer_20200309T152706.txt]
+  - id: 20200309T165238
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____16_52_42/*.alog, sea_dragon_9_3_2020_____16_52_42/*._moos, sea_dragon_9_3_2020_____16_52_42/*.ylog, sea_dragon_20200309T165238.goby, goby_logger_20200309T165238.txt, lamss_icex_tracker_20200309T165241.txt, lamss_icex_optimizer_20200309T165241.txt, lamss_icex_buoy_multiplexer_20200309T165240.txt]
+  - id: 20200309T181030
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____18_10_34/*.alog, sea_dragon_9_3_2020_____18_10_34/*._moos, sea_dragon_9_3_2020_____18_10_34/*.ylog, sea_dragon_20200309T181030.goby, goby_logger_20200309T181030.txt, lamss_icex_tracker_20200309T181033.txt, lamss_icex_optimizer_20200309T181034.txt, lamss_icex_buoy_multiplexer_20200309T181033.txt]
+  - id: 20200309T223039
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____22_30_44/*.alog, sea_dragon_9_3_2020_____22_30_44/*._moos, sea_dragon_9_3_2020_____22_30_44/*.ylog, sea_dragon_20200309T223039.goby, goby_logger_20200309T223039.txt, lamss_icex_tracker_20200309T223043.txt, lamss_icex_optimizer_20200309T223043.txt, lamss_icex_buoy_multiplexer_20200309T223042.txt]
+  - id: 20200309T223709
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____22_37_13/*.alog, sea_dragon_9_3_2020_____22_37_13/*._moos, sea_dragon_9_3_2020_____22_37_13/*.ylog, sea_dragon_20200309T223709.goby, goby_logger_20200309T223709.txt, lamss_icex_tracker_20200309T223712.txt, lamss_icex_optimizer_20200309T223713.txt, lamss_icex_buoy_multiplexer_20200309T223712.txt]
+  - id: 20200309T233239
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_9_3_2020_____23_32_44/*.alog, sea_dragon_9_3_2020_____23_32_44/*._moos, sea_dragon_9_3_2020_____23_32_44/*.ylog, sea_dragon_20200309T233239.goby, goby_logger_20200309T233239.txt, lamss_icex_tracker_20200309T233243.txt, lamss_icex_optimizer_20200309T233243.txt, lamss_icex_buoy_multiplexer_20200309T233242.txt]
+  - id: 20200310T003016
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_10_3_2020_____00_30_20/*.alog, sea_dragon_10_3_2020_____00_30_20/*._moos, sea_dragon_10_3_2020_____00_30_20/*.ylog, sea_dragon_20200310T003016.goby, goby_logger_20200310T003016.txt, lamss_icex_tracker_20200310T003019.txt, lamss_icex_optimizer_20200310T003020.txt, lamss_icex_buoy_multiplexer_20200310T003018.txt]
+  - id: 20200310T033334
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_10_3_2020_____03_33_38/*.alog, sea_dragon_10_3_2020_____03_33_38/*._moos, sea_dragon_10_3_2020_____03_33_38/*.ylog, sea_dragon_20200310T033334.goby, goby_logger_20200310T033334.txt, lamss_icex_tracker_20200310T033337.txt, lamss_icex_optimizer_20200310T033337.txt, lamss_icex_buoy_multiplexer_20200310T033336.txt]
+  - id: 20200310T055603
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_10_3_2020_____05_56_07/*.alog, sea_dragon_10_3_2020_____05_56_07/*._moos, sea_dragon_10_3_2020_____05_56_07/*.ylog, sea_dragon_20200310T055603.goby, goby_logger_20200310T055603.txt, lamss_icex_tracker_20200310T055606.txt, lamss_icex_optimizer_20200310T055607.txt, lamss_icex_buoy_multiplexer_20200310T055606.txt]
+  - id: 20200219T191158
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____19_11_58/*.alog, sea_dragon_19_2_2020_____19_11_58/*._moos, sea_dragon_19_2_2020_____19_11_58/*.ylog]
+  - id: 20200219T191338
+    node: sea_dragon
+    source: ICEX_2020-03-09/topside
+    files: [sea_dragon_19_2_2020_____19_13_38/*.alog, sea_dragon_19_2_2020_____19_13_38/*._moos, sea_dragon_19_2_2020_____19_13_38/*.ylog]
+  - id: 20200310T163448
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____16_34_52/*.alog, sea_dragon_10_3_2020_____16_34_52/*._moos, sea_dragon_10_3_2020_____16_34_52/*.ylog, sea_dragon_20200310T163448.goby, goby_logger_20200310T163448.txt, lamss_icex_tracker_20200310T163451.txt, lamss_icex_optimizer_20200310T163451.txt, lamss_icex_buoy_multiplexer_20200310T163450.txt]
+  - id: 20200310T183036
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____18_30_40/*.alog, sea_dragon_10_3_2020_____18_30_40/*._moos, sea_dragon_10_3_2020_____18_30_40/*.ylog, sea_dragon_20200310T183036.goby, goby_logger_20200310T183036.txt, lamss_icex_tracker_20200310T183039.txt, lamss_icex_optimizer_20200310T183039.txt, lamss_icex_buoy_multiplexer_20200310T183038.txt]
+  - id: 20200310T193914
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____19_39_18/*.alog, sea_dragon_10_3_2020_____19_39_18/*._moos, sea_dragon_10_3_2020_____19_39_18/*.ylog, sea_dragon_20200310T193914.goby, goby_logger_20200310T193913.txt, lamss_icex_tracker_20200310T193917.txt, lamss_icex_optimizer_20200310T193917.txt, lamss_icex_buoy_multiplexer_20200310T193916.txt]
+  - id: 20200310T214641
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____21_46_45/*.alog, sea_dragon_10_3_2020_____21_46_45/*._moos, sea_dragon_10_3_2020_____21_46_45/*.ylog, sea_dragon_20200310T214641.goby, goby_logger_20200310T214641.txt, lamss_icex_tracker_20200310T214644.txt, lamss_icex_optimizer_20200310T214644.txt, lamss_icex_buoy_multiplexer_20200310T214643.txt]
+  - id: 20200310T221556
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____22_16_01/*.alog, sea_dragon_10_3_2020_____22_16_01/*._moos, sea_dragon_10_3_2020_____22_16_01/*.ylog, sea_dragon_20200310T221556.goby, goby_logger_20200310T221556.txt, lamss_icex_tracker_20200310T221559.txt, lamss_icex_optimizer_20200310T221600.txt, lamss_icex_buoy_multiplexer_20200310T221559.txt]
+  - id: 20200310T221708
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____22_17_12/*.alog, sea_dragon_10_3_2020_____22_17_12/*._moos, sea_dragon_10_3_2020_____22_17_12/*.ylog, sea_dragon_20200310T221708.goby, goby_logger_20200310T221708.txt, lamss_icex_tracker_20200310T221711.txt, lamss_icex_optimizer_20200310T221712.txt, lamss_icex_buoy_multiplexer_20200310T221711.txt]
+  - id: 20200310T222102
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____22_21_06/*.alog, sea_dragon_10_3_2020_____22_21_06/*._moos, sea_dragon_10_3_2020_____22_21_06/*.ylog, sea_dragon_20200310T222102.goby, goby_logger_20200310T222101.txt, lamss_icex_tracker_20200310T222105.txt, lamss_icex_optimizer_20200310T222105.txt, lamss_icex_buoy_multiplexer_20200310T222104.txt]
+  - id: 20200310T223359
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____22_34_04/*.alog, sea_dragon_10_3_2020_____22_34_04/*._moos, sea_dragon_10_3_2020_____22_34_04/*.ylog, sea_dragon_20200310T223359.goby, goby_logger_20200310T223359.txt, lamss_icex_tracker_20200310T223403.txt, lamss_icex_optimizer_20200310T223403.txt, lamss_icex_buoy_multiplexer_20200310T223402.txt]
+  - id: 20200310T223615
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____22_36_19/*.alog, sea_dragon_10_3_2020_____22_36_19/*._moos, sea_dragon_10_3_2020_____22_36_19/*.ylog, sea_dragon_20200310T223615.goby, goby_logger_20200310T223615.txt, lamss_icex_tracker_20200310T223618.txt, lamss_icex_optimizer_20200310T223619.txt, lamss_icex_buoy_multiplexer_20200310T223618.txt]
+  - id: 20200310T223740
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_10_3_2020_____22_37_44/*.alog, sea_dragon_10_3_2020_____22_37_44/*._moos, sea_dragon_10_3_2020_____22_37_44/*.ylog, sea_dragon_20200310T223740.goby, goby_logger_20200310T223740.txt, lamss_icex_tracker_20200310T223743.txt, lamss_icex_optimizer_20200310T223743.txt, lamss_icex_buoy_multiplexer_20200310T223742.txt]
+  - id: 20200311T001903
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_11_3_2020_____00_19_07/*.alog, sea_dragon_11_3_2020_____00_19_07/*._moos, sea_dragon_11_3_2020_____00_19_07/*.ylog, sea_dragon_20200311T001903.goby, goby_logger_20200311T001903.txt, lamss_icex_tracker_20200311T001906.txt, lamss_icex_optimizer_20200311T001907.txt, lamss_icex_buoy_multiplexer_20200311T001906.txt]
+  - id: 20200311T045842
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_11_3_2020_____04_58_46/*.alog, sea_dragon_11_3_2020_____04_58_46/*._moos, sea_dragon_11_3_2020_____04_58_46/*.ylog, sea_dragon_20200311T045842.goby, goby_logger_20200311T045842.txt, lamss_icex_tracker_20200311T045845.txt, lamss_icex_optimizer_20200311T045845.txt, lamss_icex_buoy_multiplexer_20200311T045844.txt]
+  - id: 20200311T053545
+    node: sea_dragon
+    source: ICEX_2020-03-10/topside
+    files: [sea_dragon_11_3_2020_____05_35_49/*.alog, sea_dragon_11_3_2020_____05_35_49/*._moos, sea_dragon_11_3_2020_____05_35_49/*.ylog, sea_dragon_20200311T053545.goby, goby_logger_20200311T053545.txt, lamss_icex_tracker_20200311T053548.txt, lamss_icex_optimizer_20200311T053549.txt, lamss_icex_buoy_multiplexer_20200311T053548.txt]
+  - id: 20200311T152713
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: [sea_dragon_11_3_2020_____15_27_17/*.alog, sea_dragon_11_3_2020_____15_27_17/*._moos, sea_dragon_11_3_2020_____15_27_17/*.ylog, sea_dragon_20200311T152713.goby, goby_logger_20200311T152712.txt, lamss_icex_tracker_20200311T152716.txt, lamss_icex_optimizer_20200311T152716.txt, lamss_icex_buoy_multiplexer_20200311T152715.txt]
+  - id: 20200311T182614
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: [sea_dragon_11_3_2020_____18_26_18/*.alog, sea_dragon_11_3_2020_____18_26_18/*._moos, sea_dragon_11_3_2020_____18_26_18/*.ylog, sea_dragon_20200311T182614.goby, goby_logger_20200311T182614.txt, lamss_icex_tracker_20200311T182617.txt, lamss_icex_optimizer_20200311T182618.txt, lamss_icex_buoy_multiplexer_20200311T182616.txt]
+  - id: 20200311T210145
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: [sea_dragon_11_3_2020_____21_01_50/*.alog, sea_dragon_11_3_2020_____21_01_50/*._moos, sea_dragon_11_3_2020_____21_01_50/*.ylog, sea_dragon_20200311T210145.goby, goby_logger_20200311T210145.txt, lamss_icex_tracker_20200311T210148.txt, lamss_icex_optimizer_20200311T210149.txt, lamss_icex_buoy_multiplexer_20200311T210148.txt]
+  - id: 20200311T215025
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: [sea_dragon_11_3_2020_____21_50_29/*.alog, sea_dragon_11_3_2020_____21_50_29/*._moos, sea_dragon_11_3_2020_____21_50_29/*.ylog, sea_dragon_20200311T215025.goby, goby_logger_20200311T215024.txt, lamss_icex_tracker_20200311T215028.txt, lamss_icex_optimizer_20200311T215028.txt, lamss_icex_buoy_multiplexer_20200311T215027.txt]
+  - id: 20200311T220901
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: [sea_dragon_11_3_2020_____22_09_05/*.alog, sea_dragon_11_3_2020_____22_09_05/*._moos, sea_dragon_11_3_2020_____22_09_05/*.ylog, sea_dragon_20200311T220901.goby, goby_logger_20200311T220901.txt, lamss_icex_tracker_20200311T220904.txt, lamss_icex_optimizer_20200311T220904.txt, lamss_icex_buoy_multiplexer_20200311T220903.txt]
+  - id: 20200312T031828
+    node: sea_dragon
+    source: ICEX_2020-03-11/topside
+    files: [sea_dragon_12_3_2020_____03_18_33/*.alog, sea_dragon_12_3_2020_____03_18_33/*._moos, sea_dragon_12_3_2020_____03_18_33/*.ylog, sea_dragon_20200312T031828.goby, goby_logger_20200312T031828.txt, lamss_icex_tracker_20200312T031832.txt, lamss_icex_optimizer_20200312T031832.txt, lamss_icex_buoy_multiplexer_20200312T031831.txt]
+  - id: 20200310T055850
+    node: macrura-emulator
+    source: ICEX_2020-03-09/macrura_TOBY_TEST/macrura_10_3_2020_____05_58_50
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200309T182002
+    node: macrura-emulator
+    source: ICEX_2020-03-09/macrura_TOBY_TEST/macrura_9_3_2020_____18_20_02
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200309T182617
+    node: macrura-emulator
+    source: ICEX_2020-03-09/macrura_TOBY_TEST/macrura_9_3_2020_____18_26_17
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200309T183657
+    node: macrura-emulator
+    source: ICEX_2020-03-09/macrura_TOBY_TEST/macrura_9_3_2020_____18_36_57
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T163801
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____16_38_01
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T183031
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____18_30_31
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T183141
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____18_31_41
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T214641
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____21_46_41
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T221551
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____22_15_51
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T221630
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____22_16_30
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T221709
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____22_17_09
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200310T222147
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_10_3_2020_____22_21_47
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200311T045829
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_11_3_2020_____04_58_29
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200311T045916
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_11_3_2020_____04_59_16
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200311T053549
+    node: macrura-emulator
+    source: ICEX_2020-03-10/macrura_TOBY_TEST/macrura_11_3_2020_____05_35_49
+    files: ['*.alog', '*._moos', '*.ylog']
+  - id: 20200311T002430
+    node: macrura
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED/macrura_11_3_2020_____00_24_30
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20200311T010036
+    node: macrura
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED/macrura_11_3_2020_____01_00_36
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20200311T013605
+    node: macrura
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED/macrura_11_3_2020_____01_36_05
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20200311T002430
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED
+    files: [pHydroMAN_SensorFusion__11_3_2020_____00_25.txt]
+  - id: 20200311T010036
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED
+    files: [pHydroMAN_SensorFusion__11_3_2020_____01_01.txt]
+  - id: 20200311T013605
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED
+    files: [pHydroMAN_SensorFusion__11_3_2020_____01_36.txt]
+  - id: 20200311T163653
+    node: macrura
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED/macrura_11_3_2020_____16_36_53
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20200311T165407
+    node: macrura
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED/macrura_11_3_2020_____16_54_07
+    files: ['*.alog', '*._moos', '*._bhv', '*.ylog']
+  - id: 20200311T163653
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED
+    files: [pHydroMAN_SensorFusion__11_3_2020_____16_36.txt]
+  - id: 20200311T165407
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-11/macrura_pc104_SANITIZED
+    files: [pHydroMAN_SensorFusion__11_3_2020_____16_54.txt, pHydroMAN_SensorFusion_overflow__11_3_2020_____17_17.txt, pHydroMAN_SensorFusion_overflow__11_3_2020_____17_36.txt, pHydroMAN_SensorFusion_overflow__11_3_2020_____18_00.txt, pHydroMAN_SensorFusion_overflow__11_3_2020_____18_24.txt]
+  # the alog of this session is missing; HydroMAN's log is its only navigation record
+  - id: 20200311T022623
+    node: macrura
+    tier: reference
+    source: ICEX_2020-03-10/macrura_pc104_SANITIZED
+    files: [pHydroMAN_SensorFusion__11_3_2020_____02_26.txt]
+verify:
+  allow:
+    # the documented example in goby3's driver_base.proto, embedded with the .goby descriptors
+    - 'CONNECTION_TCP_AS_CLIENT[\s\S]{0,8}192\.168\.1\.111'
