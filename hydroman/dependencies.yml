@@ -7,6 +7,5 @@ apt:
     - libboost-program-options-dev
     - libboost-regex-dev
     - libboost-serialization-dev
-    - libboost-system-dev
     - libboost-thread-dev
     - libb64-dev
