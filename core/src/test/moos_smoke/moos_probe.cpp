@@ -99,8 +99,9 @@ int main(int argc, char** argv)
         {
             for (auto& msg : msgs)
             {
-                std::cout << msg.GetKey() << " [" << msg.GetSource() << "]: " << msg.GetAsString()
-                          << std::endl;
+                std::cout << msg.GetKey() << " [" << msg.GetSource()
+                          << (msg.GetSourceAux().empty() ? "" : "|" + msg.GetSourceAux())
+                          << "]: " << msg.GetAsString() << std::endl;
                 for (auto& e : expectations)
                     if (e.var == msg.GetKey() &&
                         msg.GetAsString().find(e.substring) != std::string::npos)

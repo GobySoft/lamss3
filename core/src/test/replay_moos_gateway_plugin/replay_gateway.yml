@@ -1,0 +1,39 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The Goby side of replay_gateway.sh, which runs the processes and checks the MOOS side.
+endpoint:
+  - { name: gateway, zeromq: { platform: "${PLATFORM}", socket_name: "${SOCKET_NAME}" } }
+
+fixture:
+  - name: MOOS NODE_REPORT posted live
+    command: >-
+      while :; do "${MOOS_PROBE}" ${MOOS_PORT} 5
+      'NODE_REPORT=NAME=live,TYPE=auv,UTC_TIME=1793277319,X=10,Y=20,SPD=1,HDG=90,DEPTH=5';
+      sleep 0.5; done
+
+test:
+  name: replay gateway plugin
+  default_timeout: 10
+  require_app:
+    - { endpoint: gateway, name: [gobyd], timeout: 20 }
+  run:
+    - name: recorded MOOS variables to the MOOSDB (replay_gateway.sh checks they arrive)
+      publish:
+        - { group: 'lamss::replay::moos', type: PROTOBUF/lamss.core.MOOSVariable, value: 'key: "REPLAY_STRING" svalue: "line one\nline two" source: "pRecorded" time: 1583882810', delay: 0.5 }
+        - { group: 'lamss::replay::moos', type: PROTOBUF/lamss.core.MOOSVariable, value: 'key: "REPLAY_DOUBLE" dvalue: 3.25 source: "pRecorded"', delay: 0.5 }
+        - { group: 'lamss::replay::moos::hydroman', type: PROTOBUF/lamss.core.MOOSVariable, value: 'key: "REPLAY_SUBGROUP" svalue: "subgroup"', delay: 0.5 }
+        - { group: 'lamss::replay::moos_other', type: PROTOBUF/lamss.core.MOOSVariable, value: 'key: "REPLAY_OTHER_GROUP" svalue: "not posted"', delay: 0.5 }
+      wait: 1
+    - name: the gateway translates live posts but not replayed ones
+      publish:
+        - { group: 'lamss::replay::moos', type: PROTOBUF/lamss.core.MOOSVariable, value: 'key: "NODE_REPORT" svalue: "NAME=replayed,TYPE=auv,UTC_TIME=1583882810,X=1,Y=2,SPD=1,HDG=90,DEPTH=5"', delay: 0.5 }
+      expect:
+        - group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "live"'
+        - group: '^lamss::moos::NODE_REPORT$'
+          type: lamss.core.LegacyNodeReport
+          match: 'name: "replayed"'
+          count: 0
+          timeout: 4

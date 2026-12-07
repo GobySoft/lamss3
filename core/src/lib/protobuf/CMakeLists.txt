@@ -6,6 +6,7 @@ lamss_add_proto(protobuf
     lamss/core/environment_update.proto
     lamss/core/header.proto
     lamss/core/ixblue_ins_data.proto
+    lamss/core/moos_variable.proto
     lamss/core/node_status.proto
     lamss/core/options.proto
     lamss/core/status.proto

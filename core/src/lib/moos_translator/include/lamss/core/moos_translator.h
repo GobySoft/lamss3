@@ -27,6 +27,10 @@ namespace lamss
 {
 namespace core
 {
+// The MOOS client name of the replay gateway plugin. The converted log already holds the Goby form
+// of what it posts, so translating its posts again would publish them twice.
+constexpr const char* replay_moos_client{"lamss::replay::moos"};
+
 // Like goby::moos::Translator, but it connects to the MOOSDB on its first loop() rather than in
 // its constructor, whose MOOS thread could register the triggers while the derived class's
 // constructor is still adding them to the map
@@ -90,6 +94,8 @@ class Translator
         comms_.Fetch(moos_msgs);
         for (const CMOOSMsg& msg : moos_msgs)
         {
+            if (msg.GetSource() == replay_moos_client)
+                continue;
             auto it = triggers_.find(msg.GetKey());
             if (it != triggers_.end())
                 it->second(msg);
