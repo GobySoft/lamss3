@@ -12,7 +12,7 @@
 
 #include <iostream>
 
-#include "map_feature.h"
+#include "lamss/core/map/feature.h"
 
 #define CHECK(condition)                                                              \
     do {                                                                              \

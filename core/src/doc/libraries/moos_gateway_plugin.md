@@ -161,8 +161,8 @@ flowchart LR
 
 *This section written by Claude*
 
-- Map features (a fifth thread, built only when Goby has `goby/middleware/protobuf/map.pb.h`, which
-  defines `LAMSS_HAS_GOBY_MAP`) **[code]**. Each feature's `id` is the drawing's label, so a newer
+- Map features (a fifth thread, built only when Goby has `goby/middleware/protobuf/map.pb.h`, for
+  which the [map](map.md) library defines `LAMSS_HAS_GOBY_MAP`) **[code]**. Each feature's `id` is the drawing's label, so a newer
   drawing with the same label replaces the older one, and `active,false` (or `active=false`) erases
   it **[code]**. `entity` is the label up to its first `_`, the vehicle name **[code]**:
 
@@ -185,9 +185,10 @@ flowchart LR
 - `pAcommsHandlerMultiplexTranslation`, `NavStatusTranslation`, `NodeReportTranslation`,
   `ViewGeometryTranslation` and, with map features, `MapFeatureTranslation`: subclasses of the
   plugin's own `Translator`, one per thread **[code]**.
-- `map_feature.h` (`lamss::core::map`): `from_old_view_point`, `from_old_view_seglist`,
-  `from_view_circle` and `from_text` turn one MOOS string into a `Feature`, or `std::nullopt` when
-  it cannot be drawn; `label_entity` gives the vehicle name of a label **[code]**.
+- The `NODE_REPORT` and drawing conversions are in the [map](map.md) library (`lamss::core::map`),
+  shared with the log converter: `parse_node_report`, `serialize_node_report` and `node_status`;
+  `from_old_view_point`, `from_old_view_seglist`, `from_view_circle` and `from_text` turn one MOOS
+  string into a `Feature`, or `std::nullopt` when it cannot be drawn **[code]**.
 - The global `lamss::core::LAMSS_STATUS unused` forces `liblamss_core_protobuf` to be linked, so its
   types can be parsed by name **[code]**.
 
@@ -214,8 +215,7 @@ Tests:
   plugin lists `[lamss.core.goby_gateway_config]` **[test]**.
 - `lamss_core_moos_smoke`: `NODE_REPORT` from MOOS to Goby and from Goby to MOOS **[test]**. The
   acomms, status, view geometry, GPS and multiplex translations have no test.
-- `lamss_core_moos_gateway_plugin_map_feature` (with map features): the string-to-`Feature`
-  conversions, including erasing, unlabelled circles and refused `MAP_FEATURE` strings **[test]**.
+- `lamss_core_map_feature` (with map features): the string-to-`Feature` conversions, including erasing, unlabelled circles and refused `MAP_FEATURE` strings **[test]**.
 
 ## Known issues and open questions
 
