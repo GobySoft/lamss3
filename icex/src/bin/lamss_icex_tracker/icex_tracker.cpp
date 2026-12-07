@@ -128,7 +128,8 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<lamss::icex::ICE
     void data_to_udp(const lamss::core::NamedModemTransmission& indexed_message);
     void data_to_micromodem(const goby::middleware::protobuf::IOData& io_msg);
 
-    void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt);
+    void record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt,
+                            goby::time::MicroTime heard);
     void start_slot(int vehicle_id, goby::time::MicroTime slot_start);
     void do_lbl_computation(int vehicle_id, const lamss::core::LAMSS_STATUS& status);
     std::tuple<XYZ, XYError> compute_lbl_position(int vehicle_id,
@@ -172,14 +173,16 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<lamss::icex::ICE
     struct TravelTime
     {
         goby::time::MicroTime owtt;
-        goby::time::MicroTime received;
+        // the reception's time on the MAC's clock, which a replay leaves as recorded
+        goby::time::MicroTime heard;
     };
     // map of vehicle ID to map of range ID to latest one-way travel times
     std::map<int, std::map<int, TravelTime>> latest_travel_times_;
 
     // map of vehicle ID to number of beacons used in last calculation
     std::map<int, int> last_beacon_count_;
-    std::map<int, goby::time::MicroTime> last_result_time_;
+    // map of vehicle ID to the latest reception used in last calculation
+    std::map<int, goby::time::MicroTime> last_result_heard_;
 
     // map of vehicle ID to its expected last transmit time
     std::map<int, goby::time::MicroTime> last_tx_time_;
@@ -626,7 +629,8 @@ void lamss::ICEXTracker::data_to_udp(const lamss::core::NamedModemTransmission& 
 
                     record_travel_time(msg.src(), rx_id,
                                        transmission.receive_stat(0).time_with_units() -
-                                           last_tx_time_[msg.src()]);
+                                           last_tx_time_[msg.src()],
+                                       transmission.receive_stat(0).time_with_units());
                 }
 
                 if (!is_micromodem_ && transmission.has_ranging_reply() &&
@@ -638,7 +642,8 @@ void lamss::ICEXTracker::data_to_udp(const lamss::core::NamedModemTransmission& 
                     record_travel_time(
                         msg.src(), rx_id,
                         transmission.ranging_reply()
-                            .one_way_travel_time_with_units<goby::time::MicroTime>(0));
+                            .one_way_travel_time_with_units<goby::time::MicroTime>(0),
+                        msg.time_with_units<goby::time::MicroTime>());
                 }
             }
         }
@@ -652,10 +657,10 @@ void lamss::ICEXTracker::data_to_udp(const lamss::core::NamedModemTransmission& 
     }
 }
 
-void lamss::ICEXTracker::record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt)
+void lamss::ICEXTracker::record_travel_time(int src_id, int dest_id, goby::time::MicroTime owtt,
+                                            goby::time::MicroTime heard)
 {
-    latest_travel_times_[src_id][dest_id] = {owtt,
-                                             goby::time::SystemClock::now<goby::time::MicroTime>()};
+    latest_travel_times_[src_id][dest_id] = {owtt, heard};
     glog.is_debug1() && glog << group(glog_tracker_group_) << "New OWTT [" << src_id << "->"
                              << dest_id << "]: " << owtt.value() << " us" << std::endl;
 }
@@ -665,14 +670,14 @@ void lamss::ICEXTracker::start_slot(int vehicle_id, goby::time::MicroTime slot_s
     // the slot's own receptions can be handled before its start notice arrives
     auto& owtts = latest_travel_times_[vehicle_id];
     for (auto it = owtts.begin(); it != owtts.end();)
-        it = it->second.received < slot_start ? owtts.erase(it) : std::next(it);
+        it = it->second.heard < slot_start ? owtts.erase(it) : std::next(it);
     if (owtts.empty())
         latest_travel_times_.erase(vehicle_id);
 
-    if (!last_result_time_.count(vehicle_id) || last_result_time_[vehicle_id] < slot_start)
+    if (!last_result_heard_.count(vehicle_id) || last_result_heard_[vehicle_id] < slot_start)
     {
         last_beacon_count_.erase(vehicle_id);
-        last_result_time_.erase(vehicle_id);
+        last_result_heard_.erase(vehicle_id);
         clear_drawings(vehicle_id);
     }
 }
@@ -782,7 +787,9 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const lamss::core::L
             result = compute_lbl_position(vehicle_id, beacons, estimated_auv_pos);
 
         last_beacon_count_[vehicle_id] = beacons.size();
-        last_result_time_[vehicle_id] = goby::time::SystemClock::now<goby::time::MicroTime>();
+        auto& heard = last_result_heard_[vehicle_id];
+        heard = owtts.begin()->second.heard;
+        for (const auto& id_time_p : owtts) heard = std::max(heard, id_time_p.second.heard);
 
         auto& auv_pos = std::get<0>(result);
         auto& auv_pos_error = std::get<1>(result);
