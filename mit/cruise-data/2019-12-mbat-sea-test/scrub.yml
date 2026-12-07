@@ -1,6 +1,8 @@
 # lamss data scrub <drive>/2019-12-mbat-sea-test <out> --rules scrub.yml
 cruise: 2019-12-mbat-sea-test
 title: ICEX20 rehearsal with the Bluefin-21 macrura, Massachusetts Bay, 6 to 12 December 2019
+# lamss data convert: which lamss_log_convert rules (share/lamss/log_convert/<era>/) read these logs
+convert: {era: 2019-2020-hybrid}
 binary: ["*.goby"]
 sessions:
   - id: 20191212T164755

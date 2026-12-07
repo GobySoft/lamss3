@@ -1,6 +1,8 @@
 # lamss data scrub <drive>/mit04/lake_test <out> --rules scrub.yml
 cruise: 2015-12-icex16-lake-test
 title: ICEX16 lake test and simulations, December 2015
+# lamss data convert: which lamss_log_convert rules (share/lamss/log_convert/<era>/) read these logs
+convert: {era: 2016-moos}
 sessions:
   - id: 20151213T202213
     node: macrura
