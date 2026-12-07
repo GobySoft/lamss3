@@ -20,7 +20,7 @@ from missions.component.bellhop import Bellhop
 from missions.component.health import Health
 from missions.component.icex_optimizer import IcexOptimizer
 from missions.component.icex_sim import IcexSim
-from missions.component.icex_tracker import IcexTracker
+from missions.component.icex_tracker import TRACKING_TIME_FIELDS, IcexTracker
 from missions.component.interprocess import Interprocess
 from missions.component.logging import Logging
 from missions.component.modem_range import ModemRange
@@ -32,7 +32,10 @@ from missions.platform.topside import Topside
 GATEWAY_PLUGINS = ["liblamss_virtual_ocean_moos_gateway_plugin.so", "liblamss_icex_moos_gateway_plugin.so"]
 LIAISON_PLUGINS = ["liblamss_icex_liaison.so"]
 NET_SIM_LINK = MoosLink(inputs=["PERFORMANCE_REQUEST"], outputs=["TRANSMISSION_GRP_VEL", "PERFORMANCE_RESPONSE"])
-ICEX_TIME_FIELDS = [{"type": "lamss.icex.TrackingResult", "field": "vehicle_tx_time", "udunits": "s"}]
+ICEX_TIME_FIELDS = TRACKING_TIME_FIELDS + [
+    {"type": "netsim.protobuf.ObjFuncRequest", "field": "request_time", "udunits": "s"},
+    {"type": "netsim.protobuf.ObjFuncResponse", "field": "request_time", "udunits": "s"},
+    {"type": "lamss.virtual_ocean.TransmitGroupVelocity", "field": "timestamp", "udunits": "s"}]
 
 
 class SeaDragon(Topside):

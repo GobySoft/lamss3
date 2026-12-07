@@ -44,7 +44,7 @@ class HydroMAN_LAMSS : public CMOOSApp
     double m_lat_origin{0};
     double m_lon_origin{0};
 
-    boost::asio::io_service io_;
+    boost::asio::io_context io_;
     std::shared_ptr<hydroman::tcp_client> client_{hydroman::tcp_client::create(io_)};
     unsigned short m_hm_gateway_port{0};
     std::string m_hm_gateway_ip_str{"127.0.0.1"};

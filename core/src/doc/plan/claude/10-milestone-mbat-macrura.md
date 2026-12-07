@@ -171,3 +171,9 @@ Status:
 ## M3: ICEX20
 
 `icex20` cruise: `sea_dragon` topside, `hydrohole` mooring, macrura under the ice with `dvl_ice_track_mode` and its op region following the camp (MOOS-IvP's `BHV_OpRegion` now replaces its polygon on update, which was all `BHV_OpRegion_ICEX` changed), `uSimICEXMotion` ice drift, the hydrophone `iSerialNMEA`/`iNetSimManager` set, `netsim_udp` acomms, HydroMAN 3 through the `hydroman` toolbox's variant (the internal toolbox the 2020 scenario used is not ported), and the native Goby3 `lamss_icex_tracker`/`optimizer`/`buoy_multiplexer` plus `goby_liaison_icex` on topside. Requires the `icex` submodule and the native Goby3 ICEX apps compiling ([09](09-toolboxes.md#icex)). The `arctic` cruise is not ported.
+
+## M5: cruise data replay
+
+*This section written by Claude*
+
+`lm m replay mbat test_2016` plays Macrura's dive of 15 February 2016 from its all-MOOS logs, with `sikuliak` as the topside: map and mission states only, as no sonar data was logged. `lm m replay mbat sea_test_2019` plays Macrura's dives of 12 December 2019 (same vehicle, same `resolution` topside, same modem ids as this cruise) onto the Liaison maps, and re-runs the bearing tracker and track manager on the recorded beam data. `lm m replay icex20 <session>` does the same for the ICEX 2020 sessions, with the tracker and optimizer. Defined in [12-cruise-data-replay](12-cruise-data-replay.md).
