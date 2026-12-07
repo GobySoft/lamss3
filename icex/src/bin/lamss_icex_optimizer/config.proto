@@ -31,7 +31,8 @@ message ICEXOptimizerConfig
     optional double request_timeout = 15
         [default = 5, (dccl.field).units = { base_dimensions: "T" }];
 
-    // false: automatic selections are only reported in optimizer_data, e.g. when it runs on a
-    // recording whose selection requests are those the tracker followed
+    // false: automatic selections are only reported in optimizer_data, e.g.
+    // when it runs on a recording whose selection requests are those the
+    // tracker followed
     optional bool publish_selection = 16 [default = true];
 }
