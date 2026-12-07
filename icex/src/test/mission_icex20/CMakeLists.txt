@@ -81,16 +81,18 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20
       FROM lamss_icex_mission_icex20 TIMEOUT 300)
     set_tests_properties(lamss_icex_mission_icex20_replay PROPERTIES FIXTURES_REQUIRED icex20_logs)
-    # the same logs as stand-ins for a converted paper session, played as `lm m replay icex20 <session>` would
-    add_test(NAME lamss_icex_mission_icex20_recording_replay
-      COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${_lamss_python} PYTHONDONTWRITEBYTECODE=1
-        LAMSS_ROOT=${LAMSS_ROOT} LAMSS_PREFIX=${CMAKE_INSTALL_PREFIX}
-        ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/replay_recording.py
-        ${PROJECT_SOURCE_DIR}/missions/run/lamss_icex_mission_icex20
-        --instance lamss_icex_mission_icex20_recording_replay --check-timeout 240)
-    set_tests_properties(lamss_icex_mission_icex20_recording_replay PROPERTIES
-      FIXTURES_REQUIRED icex20_logs TIMEOUT 300)
   endif()
+endif()
+
+if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB AND LAMSS_GOBY_LOG_TOOL)
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  # a short log of core's example cruise stands in for each converted log of a paper session
+  add_test(NAME lamss_icex_mission_icex20_recording_replay
+    COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${_lamss_python} PYTHONDONTWRITEBYTECODE=1
+      LAMSS_ROOT=${LAMSS_ROOT} LAMSS_PREFIX=${CMAKE_INSTALL_PREFIX}
+      ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/replay_recording.py
+      --instance lamss_icex_mission_icex20_recording_replay)
+  set_tests_properties(lamss_icex_mission_icex20_recording_replay PROPERTIES TIMEOUT 300)
 endif()
 
 lamss_add_pytest(lamss_icex_mission_icex20_recordings ${CMAKE_CURRENT_SOURCE_DIR}/test_icex20_recordings.py
