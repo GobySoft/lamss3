@@ -339,26 +339,21 @@ lm m replay icex20 --from icex20 --check            # a simulation's own log, pl
 
 ## The same run on Liaison, live <span class="review">in review: #148, #149</span>
 
-<div class="cols" style="grid-template-columns: 1fr 2.3fr; gap: 20px;">
-<div>
-
-```sh
-lm m replay icex20 untethered \
-  --start-from 1800 --rate 8
-```
-
-- Sea Dragon's own `goby_liaison`, as in a live mission
-- Buoys, camp and Macrura from their recorded reports, with depths
-- The tracker's recorded range circles from the buoys, meeting at Macrura
-- Commander offers no commands in a replay
-
-</div>
-<div>
-
-![fig w:800](figs/icex20-untethered-liaison.png)
-
+<div style="position: relative; height: 440px; margin-bottom: 16px;">
+<img src="figs/icex20-untethered-liaison.png" style="position: absolute; left: 249px; top: 31px; width: 454px; height: 350px; box-sizing: border-box; border: 1px solid #b0b0b0;">
+<div style="position: absolute; left: 722px; top: 24px; width: 430px; font-size: 19px; line-height: 1.35;">
+<p style="margin: 0 0 10px 0;">Sea Dragon's own <code>goby_liaison</code>, as in a live mission, at the end of</p>
+<pre style="margin: 0 0 12px 0;"><code>lm m replay icex20 untethered --rate 16</code></pre>
+<ul style="margin: 0; padding-left: 1.1em;">
+<li>Buoys, camp and Macrura from their recorded reports, with depths</li>
+<li>Macrura's trail over the whole run, played in 16 minutes</li>
+<li>The helm's survey polygons, from the recording</li>
+<li>Commander offers no commands in a replay</li>
+</ul>
 </div>
 </div>
+
+<p class="small">The tracker's vehicles, range circles and waypoint are switched off, and the map is fitted to the plot's extent. Imagery: GEBCO; chart: NOAA Office of Coast Survey, not for navigation.</p>
 
 ---
 
