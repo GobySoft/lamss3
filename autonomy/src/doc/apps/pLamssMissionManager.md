@@ -339,7 +339,7 @@ On a deploy command for this vehicle **[code]**:
 
 *This section written by Claude*
 
-Over acomms, `LAMSS_DEPLOY` carries only the fields its `Deploy_Mode` uses (DCCL `dynamic_conditions` in `deploy.proto`), and Liaison's commander shows only those. A field that is not sent reads as its default on the vehicle. `Deploy_Mode`, `Sonar` (`Control`, `Process`), `GPS_Interval` and `Auto_Prosecute` are always sent. Position is `Deploy_X`/`Deploy_Y` or `Deploy_Latitude`/`Deploy_Longitude`. `Loiter` and `Survey` are submessages, sent only for the modes that use them; within them, `Loiter.Segments`, `Survey.Length`, `Survey.Width` and `Survey.Period` have their own conditions.
+Over acomms, `LAMSS_DEPLOY` carries only the fields its `Deploy_Mode` uses (DCCL `dynamic_conditions` in `deploy.proto`), and Liaison's commander shows only those. A field that is not sent reads as its default on the vehicle. `Deploy_Mode`, `Sonar` (`Control`, `Process`), `GPS_Interval` and `Auto_Prosecute` are always sent. Position is `Deploy_X`/`Deploy_Y` or `Deploy_Latitude`/`Deploy_Longitude`. `Loiter` and `Survey` are submessages, sent only for the modes that use them and required (so Liaison opens them) for those; within them, `Loiter.Segments`, `Survey.Length`, `Survey.Width` and `Survey.Period` have their own conditions.
 
 | Mode | Depth mode | Position | Speed | Upper depth | `Loiter` | `Survey` | `Survey.Period` | Clockwise | Duration | Homing |
 |---|---|---|---|---|---|---|---|---|---|---|

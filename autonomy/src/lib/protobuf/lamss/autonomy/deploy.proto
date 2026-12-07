@@ -133,7 +133,8 @@ message LAMSS_DEPLOY
         (dccl.field).dynamic_conditions.omit_if =
             "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode]"
     ];
-    optional SonarParams Sonar = 31;
+    optional SonarParams Sonar = 31
+        [(dccl.field).dynamic_conditions.required_if = "true"];
     oneof east
     {
         double Deploy_X = 10 [
@@ -205,12 +206,12 @@ message LAMSS_DEPLOY
             "not (this.Deploy_Mode == 'DEPLOY_MODE_LANDING' or (({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_RETURN = true, DEPLOY_MODE_RECOVERY = true, DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true})[this.Deploy_Mode] and this.Depth_Mode == 'DEPTH_MODE_BOTTOM_FOLLOWING'))"
     ];
     optional LoiterParams Loiter = 32 [
-        (dccl.field).dynamic_conditions.omit_if =
-            "not ({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true, DEPLOY_MODE_SPIRAL = true, DEPLOY_MODE_HELIX = true, DEPLOY_MODE_SAMPLETARFIELD = true})[this.Deploy_Mode]"
+        (dccl.field).dynamic_conditions.only_if =
+            "({DEPLOY_MODE_LOITER = true, DEPLOY_MODE_TRAIL = true, DEPLOY_MODE_STATION_KEEP = true, DEPLOY_MODE_LANDING = true, DEPLOY_MODE_SPIRAL = true, DEPLOY_MODE_HELIX = true, DEPLOY_MODE_SAMPLETARFIELD = true})[this.Deploy_Mode]"
     ];
     optional SurveyParams Survey = 33 [
-        (dccl.field).dynamic_conditions.omit_if =
-            "not ({DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_HELIX = true})[this.Deploy_Mode]"
+        (dccl.field).dynamic_conditions.only_if =
+            "({DEPLOY_MODE_RACETRACK = true, DEPLOY_MODE_ZIGZAG = true, DEPLOY_MODE_LAWNMOWER = true, DEPLOY_MODE_HELIX = true})[this.Deploy_Mode]"
     ];
     optional bool Clockwise = 22 [
         default = true,

@@ -102,6 +102,7 @@ int main()
                 adaptive.survey().period() == 210);
 
     auto abort = round_trip(full(LAMSS_DEPLOY::DEPLOY_MODE_ABORT, LAMSS_DEPLOY::DEPTH_MODE_YOYO));
+    LAMSS_CHECK(abort.has_sonar() && !abort.has_loiter() && !abort.has_survey());
     LAMSS_CHECK(abort.homing_enabled() && !abort.has_depth_mode() && !abort.has_deploy_latitude() &&
                 !abort.has_deploy_speed() && !abort.has_deploy_duration());
 
