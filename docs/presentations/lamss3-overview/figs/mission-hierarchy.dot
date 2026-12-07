@@ -1,0 +1,50 @@
+digraph G {
+  rankdir=LR; nodesep=0.25; ranksep=0.35; bgcolor="transparent"; pad=0.1;
+  node [shape=plain, fontname="Gentium Basic", fontsize=15, fontcolor="#1f1d1c"];
+  edge [color="#6b6a69", arrowsize=0.7, penwidth=1.3];
+
+  cruise [label=<<table border="1" color="#1f1d1c" cellborder="0" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#e34c2c"><font color="white"><b>Cruise</b></font></td></tr>
+    <tr><td><b>icex20</b></td></tr>
+    <tr><td><font point-size="12" color="#6b6a69">datum, op box,<br/>acomms slots</font></td></tr></table>>];
+  fleet [label=<<table border="1" color="#1f1d1c" cellborder="0" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#1f1d1c"><font color="white"><b>Fleet</b></font></td></tr>
+    <tr><td><b>icex_camp</b></td></tr></table>>];
+  platform [label=<<table border="1" color="#1f1d1c" cellborder="0" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#1f1d1c"><font color="white"><b>Platform</b></font></td></tr>
+    <tr><td><b>sea_dragon</b></td></tr>
+    <tr><td><font point-size="12" color="#6b6a69">SeaDragon ← Topside</font></td></tr>
+    <tr><td><b>macrura</b></td></tr>
+    <tr><td><font point-size="12" color="#6b6a69">MacruraIce ← Macrura<br/>← Bluefin21 ← Propellor ← Auv</font></td></tr></table>>];
+  subsystem [label=<<table border="1" color="#1f1d1c" cellborder="0" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#1f1d1c"><font color="white"><b>Subsystem</b></font></td></tr>
+    <tr><td><b>main</b></td></tr>
+    <tr><td><b>net_sim</b> <font point-size="12" color="#6b6a69">sim only</font></td></tr>
+    <tr><td><b>frontseat_sim</b> <font point-size="12" color="#6b6a69">sim only</font></td></tr></table>>];
+  component [label=<<table border="1" color="#1f1d1c" cellborder="0" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#45a0d0"><font color="white"><b>Component</b></font></td></tr>
+    <tr><td><b>icex_tracker</b></td></tr>
+    <tr><td><b>acomms</b></td></tr>
+    <tr><td><b>viewer</b></td></tr>
+    <tr><td><b>replay</b> <font point-size="12" color="#6b6a69">replay only</font></td></tr></table>>];
+  process [label=<<table border="1" color="#a8a9a9" cellborder="0" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#a8a9a9"><font color="white"><b>Process</b></font></td></tr>
+    <tr><td>lamss_icex_tracker</td></tr>
+    <tr><td>pAcommsHandler</td></tr>
+    <tr><td>goby_liaison</td></tr>
+    <tr><td>goby_playback</td></tr></table>>];
+  env [label=<<table border="1" color="#45a0d0" cellborder="0" cellspacing="0" cellpadding="5" style="rounded,dashed">
+    <tr><td><b>Environment</b> <font point-size="12" color="#6b6a69">sim only</font></td></tr>
+    <tr><td>beaufort_sea</td></tr>
+    <tr><td><font point-size="12" color="#6b6a69">bathymetry, sound speed, ice</font></td></tr></table>>];
+  variant [label=<<table border="1" color="#e34c2c" cellborder="0" cellspacing="0" cellpadding="5" style="rounded,dashed">
+    <tr><td><b>Variant</b> <font point-size="12" color="#6b6a69">@variant("untethered")</font></td></tr>
+    <tr><td>Icex20Untethered(Icex20)</td></tr>
+    <tr><td><font point-size="12" color="#6b6a69">recording = Recording(...)</font></td></tr></table>>];
+
+  cruise -> fleet -> platform -> subsystem -> component -> process;
+  cruise -> env [style=dashed, color="#45a0d0"];
+  env -> component [style=dashed, color="#45a0d0", constraint=false];
+  variant -> cruise [style=dashed, color="#e34c2c", xlabel=<<font point-size="12" color="#e34c2c">replaces</font>>];
+  {rank=same; cruise; variant;}
+}
