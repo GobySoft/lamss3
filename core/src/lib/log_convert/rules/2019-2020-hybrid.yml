@@ -1,0 +1,11 @@
+# Topside logs of 2019 and 2020: MOOS beside Goby 3 (.goby log version 2, .alog)
+era: 2019-2020-hybrid
+rules:
+  # a replay must not reach the apps it feeds: health queries, terminate and logger requests
+  - match: {group_regex: '^goby::health::.*'}
+    drop: true
+  - match: {group_regex: '^goby::terminate::.*'}
+    drop: true
+  - match: {group_regex: '^goby::logger::.*'}
+    drop: true
+default: {goby: keep, moos: drop}
