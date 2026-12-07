@@ -370,6 +370,10 @@ Docs: an entry in `docs/missions/cli.md`, with the rendered `example` graph as i
 - Hardware addresses (`/dev/ttyUSB1`, modem pool IPs, frontseat IPs) are platform/subsystem params with `run`-mode defaults; sim mode supplies loopbacks and simulator endpoints instead.
 - Nothing in `missions/build` is committed; a `lamss mission freeze` copies it into `log/<timestamp>/config/` so a field run's exact configuration is logged.
 
+*This section written by Claude*
+
+A third mode, `replay`, is planned in [12-cruise-data-replay](12-cruise-data-replay.md): recorded logs take the place of the vehicle, its simulators and acomms. It needs `by_mode` to stop giving every mode other than `sim` the `run` entry, and it is what `freeze` is for: a frozen configuration beside the logs makes a field run replayable.
+
 ## Transition: emitting MOOS files
 
 Until M4, components that launch MOOS apps contribute their `ProcessConfig` blocks as `.moos` plugs, assembled into the subsystem's `<platform>__<subsystem>.moos` after the `interprocess` header, and the helm's behaviours come as `.bhv` plugs assembled into `<platform>__<subsystem>.bhv`. The MOOS apps are still launched by supervisord individually (`pApp macrura__main.moos`), never by `pAntler`. When an app is rewritten to Goby3 its component switches from a `.moos` plug to a `.pb.cfg` plug and nothing else changes.
