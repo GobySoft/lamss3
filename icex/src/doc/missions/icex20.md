@@ -109,6 +109,12 @@ The ice drifts much faster than ICEX20's 0.015 m/s so that the uncorrected error
 ctest --test-dir build -R icex20_acceptance   # about 20 minutes
 ```
 
+## Replay
+
+*This section written by Claude*
+
+`lm m replay icex20 --from <instance>` plays back what an `icex20` instance recorded: sea_dragon and Macrura run only gobyd, the MOOSDB and gateway, the logger, coroner, pViewMessage, goby_liaison and `goby_playback`, with no tracker, optimizer, simulator or acomms. Sea_dragon's Liaison then draws the recorded tracking range: the camp, the buoys and Macrura from their `node_status`, the tracker's fixes and ranges and Macrura's helm objects from their map features, and its ICEXAcomms tab fills from the recorded queue, MAC, driver and tracker traffic. The tab asks pAcommsHandler for its configuration when it opens; in a replay icex's gateway plugin answers with the configuration it last saw played, and in a live mission it asks pAcommsHandler once it starts, so that every recording has one. The Commander offers no commands in a replay. `lamss_icex_mission_icex20_replay` checks that every message recorded by `lamss_icex_mission_icex20` is played again, and `lamss_icex_mission_icex20_replay_display` runs [`replay_display.yml`](../../test/mission_icex20/replay_display.yml) against the replay: the map's positions and features on sea_dragon, the ICEX tab's traffic and the configuration answer.
+
 ## Testing
 
 *This section written by Claude*

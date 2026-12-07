@@ -75,5 +75,10 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
     lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20
       FROM lamss_icex_mission_icex20 TIMEOUT 300)
     set_tests_properties(lamss_icex_mission_icex20_replay PROPERTIES FIXTURES_REQUIRED icex20_logs)
+    # and what sea_dragon's Liaison draws from it; the delay lets the test subscribe first
+    lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay_display CRUISE icex20
+      FROM lamss_icex_mission_icex20 TEST ${CMAKE_CURRENT_SOURCE_DIR}/replay_display.yml TIMEOUT 420
+      SET platform.sea_dragon.subsystem.main.component.replay.start_delay=15)
+    set_tests_properties(lamss_icex_mission_icex20_replay_display PROPERTIES FIXTURES_REQUIRED icex20_logs)
   endif()
 endif()
