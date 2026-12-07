@@ -5,7 +5,7 @@
 # without it.
 set(LAMSS_HYDROMAN_REPOSITORY "https://github.com/GobySoft/hydroman.git" CACHE STRING
   "HydroMAN git repository (a URL, or the path of a local clone)")
-set(LAMSS_HYDROMAN_COMMIT "ad303df4dd00e5cd666198b4e10a1188b1d852b3" CACHE STRING
+set(LAMSS_HYDROMAN_COMMIT "3e0825fd489b4a62eeee4a5e1924e1142dd221e4" CACHE STRING
   "HydroMAN commit to build")
 
 include(ExternalProject)

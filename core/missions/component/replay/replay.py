@@ -5,7 +5,9 @@ shifted so that the recording starts now. Without a `log` nothing is played. `gr
 recorded group (a regex) to the group it is published on ($& the recorded group, $1 the first
 capture), e.g. to keep a recorded output apart from that of an app run again on the recording.
 While it plays, the subsystem's gateway also loads `gateway_plugin`, which posts the recorded MOOS
-variables a converted log carries into the MOOSDB; `auto` loads it when it is installed."""
+variables a converted log carries into the MOOSDB; `auto` loads it when it is installed.
+`time_fields` are the fields that hold a time since 1970 without saying so in their .proto, shifted
+with the rest."""
 
 import functools
 import os
@@ -17,6 +19,9 @@ from lamss.mission import Component, MissionError, Process
 from missions.component.interprocess import Interprocess
 
 GATEWAY_PLUGIN = "liblamss_replay_moos_gateway_plugin.so"
+TIME_FIELDS = [{"type": "lamss.core.LegacyNodeReport", "field": "utc_time", "udunits": "s"},
+               {"type": "lamss.core.LegacyNodeReport", "field": "time", "udunits": "s"},
+               {"type": "lamss.core.LAMSS_STATUS", "field": "timestamp", "udunits": "s"}]
 
 
 class Replay(Component):
@@ -25,7 +30,8 @@ class Replay(Component):
     # a ::out group is the gateway's input to the MOOSDB, whose translations back are in the
     # recording too; the live gateway would translate it a second time
     params = {"log": None, "rate": 1.0, "start_from_offset": 0, "start_delay": 1, "shift_time": "auto",
-              "group_regex": "(?!.*::out$).*", "group_map": {}, "gateway_plugin": "auto"}
+              "group_regex": "(?!.*::out$).*", "group_map": {}, "gateway_plugin": "auto",
+              "time_fields": TIME_FIELDS}
     plugs = ["goby_playback.pb.cfg.j2"]
     # ends with the recording; its first positional argument would be the log, not the configuration
     processes = [Process("goby_playback", "goby_playback -c goby_playback.pb.cfg", autorestart=False,

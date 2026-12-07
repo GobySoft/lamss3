@@ -111,7 +111,7 @@ bool HydroMAN_LAMSS::OnStartUp()
     if (m_MissionReader.GetConfigurationParam("hydroman_gateway_ip", sVal))
     {
         boost::system::error_code ec;
-        boost::asio::ip::address::from_string(sVal, ec);
+        boost::asio::ip::make_address(sVal, ec);
         if (ec)
         {
             std::cout << "hydroman_gateway_ip is not an IP address: " << ec.message() << std::endl;
