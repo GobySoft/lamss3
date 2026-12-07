@@ -283,7 +283,7 @@ lamss_log_convert: .../converted/20200311T233013/macrura.goby: 16292275 entries 
 ```
 
 - `lamss-cruise-data` bucket: scrubbed logs, a `manifest.yml` with SHA-256s; `lm data fetch` caches them locally
-- `lamss_log_convert`: 2020 `.goby` and `.alog` files to today's types and groups, by **per-era YAML rules** (`2016-moos`, `2019-2020-hybrid`) and converter plugins:
+- `lamss_log_convert`: 2020 `.goby` and `.alog` files to today's types and groups, by **per-era YAML rules** and converter plugins; from `2019-2020-hybrid`:
 
 ```yaml
 - match: {scheme: PROTOBUF, type: LAMSS_STATUS}
@@ -339,8 +339,26 @@ lm m replay icex20 --from icex20 --check            # a simulation's own log, pl
 
 ## The same run on Liaison, live <span class="review">in review: #148, #149</span>
 
-<!-- TODO: replace with a screenshot of sea_dragon's Liaison map during `lm m replay icex20 untethered` -->
-![fig w:1000](figs/liaison-replay-placeholder.svg)
+<div class="cols" style="grid-template-columns: 1fr 2.3fr; gap: 20px;">
+<div>
+
+```sh
+lm m replay icex20 untethered \
+  --start-from 1800 --rate 8
+```
+
+- Sea Dragon's own `goby_liaison`, as in a live mission
+- Buoys, camp and Macrura from their recorded reports, with depths
+- The tracker's recorded range circles from the buoys, meeting at Macrura
+- Commander offers no commands in a replay
+
+</div>
+<div>
+
+![fig w:800](figs/icex20-untethered-liaison.png)
+
+</div>
+</div>
 
 ---
 

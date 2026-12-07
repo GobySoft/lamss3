@@ -65,4 +65,5 @@ Keep figures small (each committed file under 1 MB) and their sources beside the
 |---|---|
 | `mission-hierarchy.svg` | `dot -Tsvg mission-hierarchy.dot -o mission-hierarchy.svg` |
 | `icex20-subsystems.svg` | `lm m visualize icex20 --depth subsystem`, with the icex toolbox active |
+| `icex20-untethered-liaison.png` | a Playwright screenshot of Sea Dragon's Liaison map (the `.leaflet-container` element, after *Fit all*) about four minutes into `lm m replay icex20 untethered --start-from 1800 --rate 8` |
 | `icex20-untethered-map.png` | `lm data convert 2020-03-icex20 20200311T230306 20200311T233013`, then `goby_log_tool --format DEBUG_TEXT` on the converted `sea_dragon.goby` (loading the `liblamss_*_protobuf.so` libraries), then `python3 figs/plot_session.py <text> icex20-untethered-map.png "ICEX20 untethered run"` (matplotlib) |
