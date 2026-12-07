@@ -15,6 +15,9 @@
 
 namespace lamss::core::log_convert
 {
+// Entry::scheme of a MOOS variable read from an alog; not a Goby marshalling scheme. Rules call it MOOS.
+constexpr int MOOS_SCHEME{-10};
+
 // One recorded message: a Goby log entry, or a MOOS variable read from an alog (scheme MOOS).
 struct Entry
 {
