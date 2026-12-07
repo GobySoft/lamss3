@@ -17,17 +17,22 @@ from missions.component.bellhop import Bellhop
 from missions.component.health import Health
 from missions.component.icex_optimizer import IcexOptimizer
 from missions.component.icex_sim import IcexSim
-from missions.component.icex_tracker import IcexTracker
+from missions.component.icex_tracker import TRACKING_TIME_FIELDS, IcexTracker
 from missions.component.interprocess import Interprocess
 from missions.component.logging import Logging
 from missions.component.modem_range import ModemRange
 from missions.component.moos_link import MoosLink
 from missions.component.net_sim import NetSim
+from missions.component.replay import TIME_FIELDS, Replay
 from missions.platform.topside import Topside
 
 GATEWAY_PLUGINS = ["liblamss_virtual_ocean_moos_gateway_plugin.so", "liblamss_icex_moos_gateway_plugin.so"]
 LIAISON_PLUGINS = ["liblamss_icex_liaison.so"]
 NET_SIM_LINK = MoosLink(inputs=["PERFORMANCE_REQUEST"], outputs=["TRANSMISSION_GRP_VEL", "PERFORMANCE_RESPONSE"])
+ICEX_TIME_FIELDS = TRACKING_TIME_FIELDS + [
+    {"type": "netsim.protobuf.ObjFuncRequest", "field": "request_time", "udunits": "s"},
+    {"type": "netsim.protobuf.ObjFuncResponse", "field": "request_time", "udunits": "s"},
+    {"type": "lamss.virtual_ocean.TransmitGroupVelocity", "field": "timestamp", "udunits": "s"}]
 
 
 class SeaDragon(Topside):
@@ -38,3 +43,4 @@ class SeaDragon(Topside):
     subsystems = Topside.subsystems + [Subsystem("net_sim", [
         Interprocess, Health, Logging, NetSim(networks=["25khz"]), Bellhop,
         ModemRange(mobile_nodes=["macrura"], modem_moorings=["h1", "h2", "h3", "h4"]), NET_SIM_LINK], mode="sim")]
+    replay_components = replace(Topside.replay_components, Replay, Replay(time_fields=TIME_FIELDS + ICEX_TIME_FIELDS))

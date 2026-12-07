@@ -1,0 +1,65 @@
+/* @theme lamss */
+/* Colours from the GobySoft logo (gobysoft_logo.svg) */
+
+@import 'default';
+
+:root {
+  --goby-orange: #e34c2c;
+  --goby-blue: #45a0d0;
+  --goby-ink: #1f1d1c;
+  --goby-grey: #a8a9a9;
+  --goby-muted: #6b6a69;
+  --goby-wash: #f3f2f1;
+}
+
+section {
+  font-family: "Gentium Basic", "Gentium Plus", Gentium, serif;
+  font-size: 26px;
+  color: var(--goby-ink);
+  background: #fff;
+  padding: 50px 64px;
+}
+h1 { color: var(--goby-ink); font-size: 40px; margin-bottom: 12px; }
+h2 { color: var(--goby-ink); font-size: 32px; margin: 0 0 18px 0; padding-bottom: 6px; border-bottom: 2px solid var(--goby-grey); }
+h2::before { content: ""; display: inline-block; width: 6px; height: 0.9em; margin-right: 12px; vertical-align: -0.1em; background: var(--goby-blue); }
+code { background: var(--goby-wash); color: var(--goby-ink); font-family: "DejaVu Sans Mono", monospace; font-size: 0.75em; padding: 0.1em 0.3em; }
+pre { background: var(--goby-wash); border-left: 4px solid var(--goby-grey); border-radius: 0; padding: 8px 12px; margin: 8px 0; }
+pre code { background: none; font-size: 15px; line-height: 1.35; }
+table { font-size: 22px; }
+th { background: var(--goby-ink); color: #fff; }
+ul { margin-top: 6px; }
+li { margin: 3px 0; }
+li::marker { color: var(--goby-blue); }
+strong { color: var(--goby-ink); }
+a { color: var(--goby-blue); text-decoration: none; }
+mark { background: #d9ecf6; color: inherit; padding: 0 3px; border-radius: 3px; }
+footer { font-size: 15px; color: var(--goby-grey); }
+section::after { color: var(--goby-grey); font-size: 15px; }
+
+.small { font-size: 20px; color: var(--goby-muted); }
+.accent { color: var(--goby-blue); }
+.credit { font-size: 15px; color: var(--goby-muted); text-align: right; margin-top: 4px; }
+/* work not yet on main */
+.review { font-size: 16px; color: var(--goby-orange); border: 1px solid var(--goby-orange); border-radius: 3px; padding: 0 5px; vertical-align: 0.15em; }
+
+img[alt~="fig"] { display: block; margin: 8px auto 0 auto; }
+
+/* two columns: <div class="cols"><div>...</div><div>...</div></div> */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.cols.wide-left { grid-template-columns: 3fr 2fr; }
+.cols.wide-right { grid-template-columns: 2fr 3fr; }
+.cols > div > :first-child { margin-top: 0; }
+.cols > div { min-width: 0; }
+
+section.tight { font-size: 22px; }
+section.tight li { margin: 1px 0; }
+section.tight h2 { margin-bottom: 10px; }
+section.compact table { font-size: 17px; }
+section.compact td { padding: 4px 10px; }
+
+section.title { justify-content: center; border-left: 14px solid var(--goby-orange); }
+section.title h1 { font-size: 60px; margin-bottom: 4px; }
+section.title .subtitle { font-size: 30px; color: var(--goby-muted); margin-top: 0; }
+section.title .byline { font-size: 22px; color: var(--goby-muted); margin-top: 40px; }
+section.title .ai-note { font-size: 17px; color: var(--goby-orange); margin-top: 10px; }
+section.title img[alt~="logo"] { position: absolute; right: 64px; bottom: 50px; }

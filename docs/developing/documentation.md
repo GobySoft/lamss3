@@ -14,6 +14,7 @@ This site is built by [`lamss docs`](../tool/docs.md) from Markdown kept next to
 | a library | `<toolbox>/src/doc/libraries/<library>.md` |
 | an IvP behavior | `<toolbox>/src/doc/behaviors/<behavior>.md` |
 | guides for a toolbox | `<toolbox>/src/doc/guide/` |
+| a slide deck (Marp, built with `make`, not by MkDocs) | `docs/presentations/<deck>/`; see [Presentations](../presentations/README.md) |
 
 New pages under a toolbox appear in the navigation by themselves; site-wide pages are listed in [`docs/nav.yml`](../nav.yml).
 

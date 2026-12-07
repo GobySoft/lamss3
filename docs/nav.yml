@@ -36,6 +36,7 @@
     - developing/testing.md
     - developing/documentation.md
 - Project:
+    - Presentations: presentations/README.md
     - Plan: core/plan/core.md
     - Detailed plans: "@dir:core/plan/claude"
     - Sources: "@dir:core/plan/sources"
