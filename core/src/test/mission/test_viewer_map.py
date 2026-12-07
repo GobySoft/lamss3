@@ -128,3 +128,14 @@ def test_auto_follows_the_installed_goby_liaison(tmp_path, monkeypatch):
 def test_map_overlays_must_be_auto_true_or_false(tmp_path):
     with pytest.raises(MissionError, match="map_overlays must be auto, true or false"):
         resolve(registry(tmp_path), "example", sets=[f"{VIEWER}.map_overlays=sometimes"])
+
+
+def test_commander_sends_nothing_in_a_replay(tmp_path):
+    """The Commander offers the cruise's commands where the subsystem has acomms, never in a replay."""
+    from types import SimpleNamespace
+    for mode, commander in (("sim", True), ("replay", False)):
+        mission = resolve(registry(tmp_path), "example", mode=mode)
+        subsystem = next(s for p in mission.platforms if p.name == "topside" for s in p.resolved_subsystems)
+        viewer = next(c for c in subsystem.components if c.name == "viewer")
+        subsystem.components.append(SimpleNamespace(name="acomms"))
+        assert viewer.derived()["commander"] is commander

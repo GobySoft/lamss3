@@ -1,6 +1,9 @@
 // Copyright 2019-2026 Massachusetts Institute of Technology
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <chrono>
+#include <optional>
+
 #include <dccl/binary.h>
 
 #include "goby/acomms/protobuf/modem_message.pb.h"
@@ -10,6 +13,7 @@
 #include "goby/moos/moos_protobuf_helpers.h"
 #include "goby/moos/moos_translator.h"
 #include "goby/moos/protobuf/pAcommsHandler_config.pb.h"
+#include "goby/time/steady_clock.h"
 #include "goby/zeromq/application/multi_thread.h"
 
 #include "lamss/core/moos_translator.h"
@@ -20,7 +24,7 @@ using goby::apps::moos::protobuf::GobyMOOSGatewayConfig;
 namespace groups = lamss::icex::groups;
 
 // The receive depths the topside's simulated buoys report, and pAcommsHandler's state for the
-// Liaison ICEX tab
+// Liaison ICEX tab, which in a replay comes from the recording
 class ICEXTranslation : public lamss::core::Translator
 {
   public:
@@ -41,7 +45,34 @@ class ICEXTranslation : public lamss::core::Translator
 
         goby().interprocess().subscribe<groups::acomms_config_request, std::string>(
             [this](const std::string& request)
-            { comms().Notify("ACOMMS_CONFIG_REQUEST", request); });
+            {
+                comms().Notify("ACOMMS_CONFIG_REQUEST", request);
+                if (recorded_config_ && !pAcommsHandler_answers_)
+                    goby().interprocess().publish<groups::acomms_config_response>(
+                        *recorded_config_);
+            });
+
+        // a replay has no pAcommsHandler, so the recorded configuration answers the Liaison tab
+        goby()
+            .interprocess()
+            .subscribe<groups::acomms_config_response,
+                       goby::apps::moos::protobuf::pAcommsHandlerConfig>(
+                [this](const goby::apps::moos::protobuf::pAcommsHandlerConfig& acomms_config)
+                {
+                    if (!pAcommsHandler_answers_)
+                        recorded_config_ = acomms_config;
+                });
+
+        // asked for once pAcommsHandler is up, so the configuration is in every recording
+        add_trigger("PACOMMSHANDLER_STATUS",
+                    [this](const CMOOSMsg&)
+                    {
+                        auto now = goby::time::SteadyClock::now();
+                        if (pAcommsHandler_answers_ || now < next_config_request_)
+                            return;
+                        comms().Notify("ACOMMS_CONFIG_REQUEST", "goby_moos_gateway");
+                        next_config_request_ = now + std::chrono::seconds(5);
+                    });
 
         goby()
             .interprocess()
@@ -61,6 +92,7 @@ class ICEXTranslation : public lamss::core::Translator
                     {
                         goby::apps::moos::protobuf::pAcommsHandlerConfig acomms_config;
                         acomms_config.ParseFromString(dccl::b64_decode(msg.GetString()));
+                        pAcommsHandler_answers_ = true;
                         goby().interprocess().publish<groups::acomms_config_response>(
                             acomms_config);
                     });
@@ -102,6 +134,11 @@ class ICEXTranslation : public lamss::core::Translator
                         goby().interprocess().publish<groups::acomms_modem_receive>(rx_msg);
                     });
     }
+
+  private:
+    bool pAcommsHandler_answers_{false};
+    std::optional<goby::apps::moos::protobuf::pAcommsHandlerConfig> recorded_config_;
+    goby::time::SteadyClock::time_point next_config_request_{};
 };
 
 extern "C"

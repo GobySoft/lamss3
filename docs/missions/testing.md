@@ -164,13 +164,16 @@ endif()
 ```
 
 *This paragraph written by Claude*
-`lamss_add_replay_test(NAME <test name> CRUISE <cruise> [VARIANT <variant>] FROM <instance> [SET ...] [TIMEOUT <seconds>])` plays back what the mission test `FROM` recorded, with `lamss mission replay --check`. Make it require `FROM`'s fixture, as icex20's does:
+`lamss_add_replay_test(NAME <test name> CRUISE <cruise> [VARIANT <variant>] FROM <instance> [TEST <file>] [SET ...] [TIMEOUT <seconds>] [RERUN <apps>])` plays back what the mission test `FROM` recorded, with `lamss mission replay --check` (or, with `TEST`, `--test-file <file>`; and `--rerun <apps>`). Make it require `FROM`'s fixture, as icex20's does:
 
 ```cmake
 lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20
   FROM lamss_icex_mission_icex20 TIMEOUT 300)
 set_tests_properties(lamss_icex_mission_icex20_replay PROPERTIES FIXTURES_REQUIRED icex20_logs)
 ```
+
+*This paragraph written by Claude*
+With `TEST <file>` it runs that goby test file against the replay instead (`lamss mission replay --test-file`), as `lamss_add_mission_test` does against a simulation: icex20's `replay_display.yml` expects what sea_dragon's Liaison draws while the recording plays.
 
 The CI jobs that run `lamss build --test` run these tests with the rest of ctest ([Testing and CI](../developing/testing.md)).
 

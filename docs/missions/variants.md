@@ -44,6 +44,7 @@ Anything its class can set:
 
   `replace(entries, old, new)` puts `new` in `old`'s place, which also swaps one implementation for another (another `frontseat/` component for `BluefinFrontseat`). Both raise an error when `old` is not in the list.
 - **methods**, like any subclass.
+- *This item written by Claude.* **a recording**: a cruise variant's `recording` names a session recorded at sea, whose datum and other parameters it sets and whose logs `lamss mission replay` plays ([Recordings](concepts.md#recordings)). `icex20`'s `tethered` and `untethered` are such variants.
 
 A spec that a variant adds (`Unicorn(topside="resolution")`) is in the variant layer; an entry it inherits from its base keeps the base's precedence.
 

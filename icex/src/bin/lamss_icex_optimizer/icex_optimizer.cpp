@@ -360,16 +360,18 @@ void lamss::ICEXOptimizer::handle_performance_response(
 
             if (selection.SerializeAsString() != last_selection_.SerializeAsString())
             {
-                if (automatic_mode_)
+                if (automatic_mode_ && cfg().publish_selection())
                 {
                     last_selection_ = selection;
                     interprocess().publish<lamss::icex::groups::icex_selection_request>(selection);
                 }
                 else
                 {
-                    glog.is_debug2() && glog << group(glog_selection_)
-                                             << "Not in automatic mode, so not sending selection."
-                                             << std::endl;
+                    glog.is_debug2() &&
+                        glog << group(glog_selection_)
+                             << "Not in automatic mode or publish_selection is false, so "
+                                "not sending selection."
+                             << std::endl;
                 }
             }
             else

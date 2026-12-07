@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable, ClassVar, Optional as Opt, Sequence, Union
 
 from .errors import MissionError
+from .recording import Recording
 
 MODES = ("sim", "run", "replay")
 
@@ -173,6 +174,9 @@ class Component(Concept):
     # command or simulate opt in; one listed in a by_mode(replay=...) entry or in a platform's
     # replay_components runs whatever this says
     in_replay: ClassVar[bool] = False
+    # the groups a recording holds this component's output on, which a replay running it again
+    # (`--rerun`) moves to lamss::replay::reference::<group>; None: it cannot be run on a recording
+    replay_outputs: ClassVar[Opt[Sequence[str]]] = None
     # templates; *.moos.j2 and *.bhv.j2 plugs are assembled into the subsystem's
     # last.moos and <platform>__<subsystem>.bhv, any other plug is a file of its own
     plugs: ClassVar[Sequence[str]] = []
@@ -306,6 +310,9 @@ class Cruise(Concept):
     fleet: ClassVar[Union[type[Fleet], Fleet, str, None]] = None
     environment: ClassVar[Union[type[Environment], Environment, str, None]] = None
     overrides: ClassVar[dict[str, Any]] = {}
+    # a recorded session this cruise (usually a variant of it) plays back in replay mode; its
+    # parameters are a layer below the class's own `params`
+    recording: ClassVar[Opt[Recording]] = None
 
     # None in run mode, which has no environment
     resolved_environment: Opt[Environment]

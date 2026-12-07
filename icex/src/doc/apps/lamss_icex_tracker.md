@@ -36,7 +36,7 @@ script keeps "Meaning" and "Notes", and any cell the code does not determine (a 
 <!-- BEGIN GENERATED subscribes -->
 | Name | Transport | Type / format | Handler | Meaning | Notes |
 |---|---|---|---|---|---|
-| `lamss::icex::groups::icex_tracker_mm_rx` | Goby interthread | lamss::core::NamedModemTransmission | `icex_tracker.cpp` | Receptions on each buoy or hydrohole modem, tagged with its driver index **[code]** | relayed to pAcommsHandler over UDP; PPS-synchronous one-way travel times are recorded |
+| `lamss::icex::groups::icex_tracker_mm_rx` | Goby interthread, Goby interprocess | lamss::core::NamedModemTransmission | `icex_tracker.cpp` | Receptions on each buoy or hydrohole modem, tagged with its driver index **[code]** | relayed to pAcommsHandler over UDP; PPS-synchronous one-way travel times are recorded |
 | `lamss::icex::groups::icex_tracker_udp_rx` | Goby interthread | goby::middleware::protobuf::IOData | `icex_tracker.cpp` | pAcommsHandler's transmissions, from its UDP driver **[code]** | sent out on the selected transmit buoy's modem |
 | `lamss::core::groups::acomms_mac_slot_start` | Goby interprocess | ModemTransmission | `icex_tracker.cpp` | Start of a vehicle's TDMA slot **[code]** | clears that vehicle's travel times and drawings; its transmission is taken to be 1 s later, on the next PPS |
 | `lamss::core::groups::lamss_status_in` | Goby interprocess | lamss::core::LAMSS_STATUS | `icex_tracker.cpp` | The vehicle's status, received from it over acomms **[code]** | triggers a fix from the travel times recorded for that transmission |
@@ -76,10 +76,12 @@ GetConfigurationParam / m_MissionReader calls. -->
 | `interprocess` | InterProcessPortalConfig |  | no |  |
 | `topside_modem_id` | uint32 |  | yes |  |
 | `vehicle_modem_id` | repeated uint32 |  | no |  |
-| `udp` | UDPPointToPointConfig |  | yes |  |
+| `udp` | UDPPointToPointConfig |  | no |  |
 | `driver_cfg` | repeated DriverConfig |  | no |  |
 | `initial_tx_rx` | TransmitSelection |  | no |  |
 | `omit_range_index` | repeated uint32 |  | no |  |
+| `start_modems` | bool | `true` | no |  |
+| `drawing_tag` | string |  | no |  |
 | `beacon_position_expire` | double | `60` | no |  |
 | `avg_sound_speed` | double | `1500` | no |  |
 | `camp_history_elements` | int32 | `5` | no |  |
@@ -125,6 +127,12 @@ ProcessConfig = <app>
 ## Running it
 
 No mission component launches it yet; the `icex20` cruise will. `lamss_icex_trilateration_test` checks its trilateration on synthetic geometry and reproduces, to within 1 cm, all 90 fixes it made in two ICEX20 topside logs when it still used Python **[test]**.
+
+## Running on a recording
+
+*This section written by Claude*
+
+With `start_modems: false` it starts no modem drivers and no UDP link to pAcommsHandler, and takes the buoys' receptions from `icex_tracker_mm_rx` on interprocess, as a recording plays them; `driver_cfg` then only names the modems and the driver type they were recorded with (`DRIVER_WHOI_MICROMODEM` at sea, where the travel time is the reception time less the slot start plus 1 s; `DRIVER_UDP` in simulation, where it is netsim's). It transmits nothing: its `TrackingResult`s go to `pAcommsHandler_multiplex`, which no pAcommsHandler reads in a replay. `drawing_tag` is appended to its map features, layers and node reports so they stand beside the recorded ones. `lm m replay icex20 --from <instance> --rerun tracker` runs it this way, and `python3 -m lamss_icex.compare_tracking` compares its fixes with the recorded ones **[code]**.
 
 ## Known issues and open questions
 

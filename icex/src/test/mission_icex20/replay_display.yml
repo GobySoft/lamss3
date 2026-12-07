@@ -1,0 +1,47 @@
+# Copyright 2026 GobySoft, LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# What sea_dragon's Liaison draws while lamss_icex_mission_icex20's recording plays back: the
+# tracking range on the map and the ICEX tab's pAcommsHandler state, with no tracker, optimizer,
+# simulator or pAcommsHandler running.
+test:
+  name: icex20 replay on sea_dragon's Liaison
+  default_timeout: 10
+  require_app:
+    - { endpoint: sea_dragon_main, name: [gobyd, goby_logger, goby_moos_gateway, goby_liaison], require_ok: true, timeout: 30 }
+  run:
+    - name: the map and the ICEX tab fill
+      expect:
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::frontseat::node_status$',
+            type: goby.middleware.frontseat.protobuf.NodeStatus, match: 'name: "hydrohole"', timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::frontseat::node_status$',
+            type: goby.middleware.frontseat.protobuf.NodeStatus, match: 'name: "h1"', timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::frontseat::node_status$',
+            type: goby.middleware.frontseat.protobuf.NodeStatus, match: 'name: "h2"', timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::frontseat::node_status$',
+            type: goby.middleware.frontseat.protobuf.NodeStatus, match: 'name: "h3"', timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::frontseat::node_status$',
+            type: goby.middleware.frontseat.protobuf.NodeStatus, match: 'name: "h4"', timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::frontseat::node_status$',
+            type: goby.middleware.frontseat.protobuf.NodeStatus, match: 'name: "macrura"', timeout: 60 }
+        # the recorded tracker's drawings, and macrura's view objects as sea_dragon received them
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::map::feature$',
+            type: goby.middleware.protobuf.map.Feature, match: 'layer: "ICEX ranges" entity: "macrura"',
+            timeout: 240 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::map::feature$',
+            type: goby.middleware.protobuf.map.Feature, match: 'layer: "ICEX fixes" entity: "macrura"',
+            timeout: 240 }
+        - { endpoint: sea_dragon_main, group: '^goby::middleware::map::feature$',
+            type: goby.middleware.protobuf.map.Feature, match: 'layer: "Helm" entity: "macrura"',
+            timeout: 240 }
+        # the ICEX tab's queue, AMAC and tracker panels
+        - { endpoint: sea_dragon_main, group: '^lamss::icex::acomms_queue_size$',
+            type: goby.acomms.protobuf.QueueSize, timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^lamss::moos::ACOMMS_MAC_SLOT_START$',
+            type: goby.acomms.protobuf.ModemTransmission, timeout: 60 }
+        - { endpoint: sea_dragon_main, group: '^icex_tracker_mm_rx$',
+            type: lamss.core.NamedModemTransmission, timeout: 120 }
+        # pAcommsHandler's configuration, as recorded; `goby test` cannot send the tab's string request
+        - { endpoint: sea_dragon_main, group: '^lamss::icex::acomms_config_response$',
+            type: goby.apps.moos.protobuf.pAcommsHandlerConfig, condition: [{ field: modem_id, op: EQ, value: 1 }],
+            timeout: 60 }

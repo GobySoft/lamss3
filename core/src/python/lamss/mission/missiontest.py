@@ -126,9 +126,10 @@ def endpoints(renderer: render.Renderer) -> list[dict[str, Any]]:
     return out
 
 
-def fixture(mission: Mission, layout: render.Layout, sim_args: Sequence[str], wait: float) -> dict[str, Any]:
+def fixture(mission: Mission, layout: render.Layout, sim_args: Sequence[str], wait: float,
+            mode: str = "sim") -> dict[str, Any]:
     package_dir = str(Path(__file__).resolve().parents[2])
-    command = [sys.executable, "-m", "lamss.mission", "sim", *sim_args, "--instance", layout.instance,
+    command = [sys.executable, "-m", "lamss.mission", mode, *sim_args, "--instance", layout.instance,
                "--execute", "--foreground", "--wait", f"{wait:g}"]
     return {
         "name": f"mission {layout.instance}",
@@ -148,12 +149,12 @@ def _yaml(data: Any) -> str:
 
 
 def write(mission: Mission, layout: render.Layout, selection: Sequence[render.Selected],
-          files: Sequence[Path], sim_args: Sequence[str], wait: float) -> list[Path]:
+          files: Sequence[Path], sim_args: Sequence[str], wait: float, mode: str = "sim") -> list[Path]:
     """Writes the include and one wrapper per test file; returns the wrappers."""
     test_dir = layout.build / "test"
     test_dir.mkdir(parents=True, exist_ok=True)
     renderer = render.Renderer(mission, layout, selection)
-    include = {"endpoint": endpoints(renderer), "fixture": [fixture(mission, layout, sim_args, wait)]}
+    include = {"endpoint": endpoints(renderer), "fixture": [fixture(mission, layout, sim_args, wait, mode)]}
     (test_dir / INCLUDE).write_text(_yaml(include))
     wrappers = []
     for f in files:
@@ -170,11 +171,11 @@ def write(mission: Mission, layout: render.Layout, selection: Sequence[render.Se
 
 def run(mission: Mission, layout: render.Layout, selection: Sequence[render.Selected],
         files: Sequence[Path], sim_args: Sequence[str], wait: float, goby: str,
-        goby_args: Sequence[str]) -> int:
+        goby_args: Sequence[str], mode: str = "sim") -> int:
     if not files:
         raise MissionError(f"cruise {mission.name} has no test files (test/*.yml beside its class); "
                            f"give one with --test-file")
-    wrappers = write(mission, layout, selection, files, sim_args, wait)
+    wrappers = write(mission, layout, selection, files, sim_args, wait, mode)
     values = defines(mission, layout, selection)
     libs = render.proto_libraries(layout.root, layout.prefix, [t.name for t in mission.registry.toolboxes])
     web = supervisor.http_url_of(mission.to_dict()["cruise"])

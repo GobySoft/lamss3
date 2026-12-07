@@ -71,6 +71,7 @@ GetConfigurationParam / m_MissionReader calls. -->
 | `beacon_depth` | repeated BeaconDepth |  | no |  |
 | `request_delay` | double | `5` | no |  |
 | `request_timeout` | double | `5` | no |  |
+| `publish_selection` | bool | `true` | no |  |
 <!-- END GENERATED config -->
 
 Example (from `<app>.moos` / `<app> -e`):
@@ -94,6 +95,12 @@ None **[code]**.
 ## Running it
 
 The `icex_optimizer` component, on the camp in the `icex20` cruise, with uSimModemNetwork in `net_sim` answering its requests. `lamss_icex_mission_icex20_acceptance` switches it to automatic mode and expects it to move the transmitter as the vehicle goes round its loiter **[test]**.
+
+## Running on a recording
+
+*This section written by Claude*
+
+On a recording (`lm m replay ... --rerun optimizer`) the recorded `ObjFuncResponse`s answer it (their `requestor` is `icex_optimizer`), as no virtual ocean runs; its own requests go unanswered. The recorded selection requests are the ones the tracker followed, so with `publish_selection: false` its automatic choices are only reported in `optimizer_data` **[code]**.
 
 ## Known issues and open questions
 

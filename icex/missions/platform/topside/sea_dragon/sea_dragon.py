@@ -8,7 +8,10 @@ reports of each modem stay out of main. The hydrohole's modem is on a second, 25
 Macrura's listen modem, and its ranges are kept: it hears Macrura only on that modem, when its range
 alone still sends Macrura the camp's position, without a fix. pMOOSLink carries the group
 velocities and the optimizer's performance requests between the two. Its pAcommsHandler reaches the
-vehicles through the tracker. With the gui toolbox active its goby_liaison has the ICEX tab."""
+vehicles through the tracker. With the gui toolbox active its goby_liaison has the ICEX tab. In
+replay it keeps its gateway plugins and adds the Display Center; nothing that transmits, tracks or
+simulates runs, unless re-run (`--rerun`). A replay shifts the tracker's fix times with the rest, so a
+re-run tracker's fixes and the recorded ones are of the same vehicle transmissions."""
 
 from lamss.mission import Subsystem, optional, replace
 
@@ -43,4 +46,5 @@ class SeaDragon(Topside):
     subsystems = Topside.subsystems + [Subsystem("net_sim", [
         Interprocess, Health, Logging, NetSim(networks=["25khz"]), Bellhop,
         ModemRange(mobile_nodes=["macrura"], modem_moorings=["h1", "h2", "h3", "h4"]), NET_SIM_LINK], mode="sim")]
-    replay_components = replace(Topside.replay_components, Replay, Replay(time_fields=TIME_FIELDS + ICEX_TIME_FIELDS))
+    replay_components = replace(Topside.replay_components, Replay,
+                                Replay(time_fields=TIME_FIELDS + ICEX_TIME_FIELDS)) + [optional("displays")]

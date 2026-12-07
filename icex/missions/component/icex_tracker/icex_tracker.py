@@ -8,7 +8,11 @@ the hydrohole are the cruise's `icex.buoys` and `icex.hydrohole`, which must als
 one-way travel times the tracker reads; a modem whose `acomms.network` entry has a `netsim_network`
 is on that network of net_sim's instead (the hydrohole's 25 kHz modem). `omit_hydrohole` leaves out
 the hydrohole's ranges. Its Goby side needs icex's and virtual_ocean's gateway plugins in the
-interprocess component's `gateway_plugins`."""
+interprocess component's `gateway_plugins`.
+
+Run again on a recording (`lamss mission replay --rerun tracker`) it drives no modems and takes the
+buoys' receptions as recorded, from drivers of `replay_driver_type` (DRIVER_UDP for lamss3's own
+simulations, DRIVER_WHOI_MICROMODEM at sea); its drawings and node reports are tagged `rerun`."""
 
 from lamss.mission import Component, MissionError
 
@@ -23,9 +27,22 @@ class IcexTracker(Component):
     # avg_sound_speed (m/s): for paths without a group velocity from uSimModemRange, as in ICEX20
     params = {"avg_sound_speed": 1430, "two_modem_stdev": 50, "min_lbl_stdev": 5, "omit_hydrohole": True,
               "initial_selection": {"mode": "TRANSMIT_SELECTION_MANUAL", "beacon": "TRANSMIT_H1",
-                                    "rx_layer": "RECEIVE_SHALLOW"}}
+                                    "rx_layer": "RECEIVE_SHALLOW"},
+              "replay_driver_type": "DRIVER_UDP"}
     ports = ["icex_tracker_udp", "icex_hydrohole", "icex_h1", "icex_h2", "icex_h3", "icex_h4"]
     plugs = ["lamss_icex_tracker.pb.cfg.j2"]
+    # its fixes to the vehicles, its transmit selections and what it gave the buoys to transmit
+    replay_outputs = ["lamss::goby::pAcommsHandler_multiplex", "icex_transmit_change_notification",
+                      "icex_tracker_mm_tx"]
+
+    def active_ports(self):
+        return [] if self.mode == "replay" else self.ports
+
+    def active_plugs(self):
+        # in simulation the acomms component writes the modem ID lookup
+        if self.mode == "replay" and not any(c.name == "acomms" for c in self.subsystem.components):
+            return self.plugs + ["modemidlookup.txt.j2"]
+        return list(self.plugs)
 
     def icex(self):
         cruise = self.platform.parent.parent
@@ -50,13 +67,15 @@ class IcexTracker(Component):
                 for m in self.icex()]
 
     def derived(self):
+        vehicles = [p.params["modem_id"] for p in self.platform.parent.resolved_platforms
+                    if p.params.get("topside") == self.platform.name and p.params.get("modem_id")]
+        if self.mode == "replay":
+            return {"modems": self.icex(), "vehicle_modem_ids": vehicles}
         net_sims = [c for p in self.platform.parent.resolved_platforms for s in p.resolved_subsystems
                     for c in s.components if c.name == "net_sim"]
         if len(net_sims) != 1:
             raise MissionError(f"{self.path}: needs exactly one net_sim component in the fleet")
         net_sim = net_sims[0]
-        vehicles = [p.params["modem_id"] for p in self.platform.parent.resolved_platforms
-                    if p.params.get("topside") == self.platform.name and p.params.get("modem_id")]
         ports = net_sim.subsystem.allocated_ports
         for m in self.icex():
             if m["network"] and m["network"] not in net_sim.params["networks"]:

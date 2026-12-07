@@ -1,0 +1,11 @@
+# All-MOOS logs, 2016 and older
+era: 2016-moos
+rules:
+  # a replay must not reach the apps it feeds: health queries, terminate and logger requests
+  - match: {group_regex: '^goby::health::.*'}
+    drop: true
+  - match: {group_regex: '^goby::terminate::.*'}
+    drop: true
+  - match: {group_regex: '^goby::logger::.*'}
+    drop: true
+default: {goby: keep, moos: drop}
