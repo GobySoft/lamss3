@@ -353,7 +353,7 @@ lm m replay icex20 --from icex20 --check            # a simulation's own log, pl
 </div>
 </div>
 
-<p class="small">The tracker's vehicles, range circles and waypoint are switched off, and the map is fitted to the plot's extent. Imagery: GEBCO; chart: NOAA Office of Coast Survey, not for navigation.</p>
+<p class="small">The tracker's vehicles, range circles and waypoint are switched off, and the map is fitted to the plot's extent. Liaison draws Macrura's statuses as they arrive, and acomms delivers some minutes late, so its trail doubles back; the plot orders them by send time. Imagery: GEBCO; chart: NOAA Office of Coast Survey, not for navigation.</p>
 
 ---
 
