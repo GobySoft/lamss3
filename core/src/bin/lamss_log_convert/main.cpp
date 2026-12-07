@@ -30,7 +30,8 @@ const char* usage =
     "Converts one node's recorded logs (.goby version 2 with its goby_logger index, .goby version\n"
     "3+, and whatever inputs plugins add) into one timed .goby log of today's types and groups,\n"
     "following the era's rules (<dir>/<era>/*.yml; default: the installed rules). --index belongs\n"
-    "to the --input before it. Plugins also come from $LAMSS_LOG_CONVERT_PLUGINS (colon separated)\n"
+    "to the --input before it. Plugins also come from $LAMSS_LOG_CONVERT_PLUGINS (colon "
+    "separated)\n"
     "and from each rule file's plugins list.\n";
 
 double number(const std::string& option, const std::string& value)
@@ -121,7 +122,8 @@ Options parse(int argc, char* argv[])
         else if (arg == "--index")
         {
             if (o.inputs.empty() || !o.inputs.back().index.empty())
-                throw std::runtime_error("--index " + value + " must follow the --input it indexes");
+                throw std::runtime_error("--index " + value +
+                                         " must follow the --input it indexes");
             o.inputs.back().index = value;
         }
         else if (arg == "--output")
