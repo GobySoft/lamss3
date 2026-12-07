@@ -34,6 +34,7 @@
 #include "goby/zeromq/application/simple_thread.h"
 
 #include "lamss/core/groups.h"
+#include "lamss/core/map/node_report.h"
 #include "lamss/core/moos_translator.h"
 #include "lamss/core/node_status.pb.h"
 #include "lamss/core/status.pb.h"
@@ -46,7 +47,7 @@
 #ifdef LAMSS_HAS_GOBY_MAP
 #include "goby/middleware/map/groups.h"
 
-#include "map_feature.h"
+#include "lamss/core/map/feature.h"
 #endif
 
 using goby::glog;
@@ -57,11 +58,6 @@ lamss::core::LAMSS_STATUS unused;
 
 using goby::apps::moos::protobuf::GobyMOOSGatewayConfig;
 using lamss::core::Translator;
-
-// LegacyNodeReport's MOOS form; goby::moos::MOOSTranslator would do the same, but each one
-// fills a process-wide algorithm table without a lock, as goby's coroner plugin does on its thread
-using KeyValuePairs = goby::moos::MOOSTranslation<
-    goby::moos::protobuf::TranslatorEntry::TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS>;
 
 class pAcommsHandlerMultiplexTranslation : public Translator
 {
@@ -195,26 +191,13 @@ class NodeReportTranslation : public Translator
         add_trigger("NODE_REPORT",
                     [this](const CMOOSMsg& moos_msg)
                     {
-                        auto nr = std::make_shared<lamss::core::LegacyNodeReport>();
-                        KeyValuePairs::parse(moos_msg.GetString(), nr.get());
-
-                        if (nr->has_time() && !nr->has_utc_time())
-                            nr->set_utc_time(nr->time());
-                        else if (nr->has_utc_time() && !nr->has_time())
-                            nr->set_time(nr->utc_time());
-                        // pNodeReporter writes DEP rather than DEPTH
-                        double depth;
-                        if (!nr->has_depth() &&
-                            goby::moos::val_from_string(depth, moos_msg.GetString(), "DEP"))
-                            nr->set_depth(depth);
-
+                        auto nr = std::make_shared<lamss::core::LegacyNodeReport>(
+                            lamss::core::map::parse_node_report(moos_msg.GetString()));
                         this->goby().interprocess().publish<lamss::core::groups::node_report>(nr);
-                        if (nr->has_lat() && nr->has_lon() && std::isfinite(nr->lat()) &&
-                            std::isfinite(nr->lon()))
+                        if (auto status = lamss::core::map::node_status(*nr))
                             this->goby()
                                 .interprocess()
-                                .publish<goby::middleware::frontseat::groups::node_status>(
-                                    node_status(*nr));
+                                .publish<goby::middleware::frontseat::groups::node_status>(*status);
                     });
 
         this->goby()
@@ -222,44 +205,13 @@ class NodeReportTranslation : public Translator
             .subscribe<lamss::core::groups::node_report_out, lamss::core::LegacyNodeReport>(
                 [this](const lamss::core::LegacyNodeReport& nr)
                 {
-                    std::string serialized;
-                    KeyValuePairs::serialize(&serialized, nr);
                     CMOOSMsg moos_msg = goby::moos::MOOSTranslator::make_moos_msg(
-                        "NODE_REPORT", serialized, false,
+                        "NODE_REPORT", lamss::core::map::serialize_node_report(nr), false,
                         goby::moos::protobuf::TranslatorEntry::
                             TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS,
                         nr.GetDescriptor()->full_name());
                     comms().Post(moos_msg);
                 });
-    }
-
-  private:
-    // For Goby clients of node positions, such as goby_liaison's map
-    static goby::middleware::frontseat::protobuf::NodeStatus
-    node_status(const lamss::core::LegacyNodeReport& nr)
-    {
-        goby::middleware::frontseat::protobuf::NodeStatus status;
-        status.set_time(nr.time());
-        status.set_name(nr.name());
-        std::string type = nr.type();
-        boost::algorithm::to_upper(type);
-        goby::middleware::frontseat::protobuf::VehicleType vehicle_type;
-        if (goby::middleware::frontseat::protobuf::VehicleType_Parse(type, &vehicle_type))
-            status.set_type(vehicle_type);
-        status.mutable_global_fix()->set_lat(nr.lat());
-        status.mutable_global_fix()->set_lon(nr.lon());
-        if (nr.has_depth())
-            status.mutable_global_fix()->set_depth(nr.depth());
-        if (nr.has_x() && nr.has_y())
-        {
-            status.mutable_local_fix()->set_x(nr.x());
-            status.mutable_local_fix()->set_y(nr.y());
-            if (nr.has_depth())
-                status.mutable_local_fix()->set_z(-nr.depth());
-        }
-        status.mutable_pose()->set_heading(nr.hdg());
-        status.mutable_speed()->set_over_ground(nr.spd());
-        return status;
     }
 };
 

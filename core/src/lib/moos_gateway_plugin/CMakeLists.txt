@@ -13,27 +13,10 @@ lamss_add_library(moos_gateway_plugin
     goby_zeromq
     goby_moos
     lamss::core_protobuf
+    lamss::core_map
     lamss::core_moos_translator
     IvP::geometry
     IvP::mbutil)
-
-# goby3 3.8.0 (3.0 branch from f0a744e0) draws goby.middleware.protobuf.map.Feature in goby_liaison
-get_target_property(_goby_include_dirs goby INTERFACE_INCLUDE_DIRECTORIES)
-set(LAMSS_HAS_GOBY_MAP OFF)
-foreach(_dir IN LISTS _goby_include_dirs)
-  if(EXISTS "${_dir}/goby/middleware/protobuf/map.pb.h")
-    set(LAMSS_HAS_GOBY_MAP ON)
-  endif()
-endforeach()
-message(STATUS "lamss_core moos_gateway_plugin map features (goby map.proto): ${LAMSS_HAS_GOBY_MAP}")
-if(LAMSS_HAS_GOBY_MAP)
-  add_library(lamss_core_moos_gateway_map OBJECT map_feature.cpp)
-  set_target_properties(lamss_core_moos_gateway_map PROPERTIES POSITION_INDEPENDENT_CODE ON)
-  target_include_directories(lamss_core_moos_gateway_map PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-  target_compile_definitions(lamss_core_moos_gateway_map PUBLIC LAMSS_HAS_GOBY_MAP)
-  target_link_libraries(lamss_core_moos_gateway_map PUBLIC goby)
-  target_link_libraries(lamss_core_moos_gateway_plugin PRIVATE lamss_core_moos_gateway_map)
-endif()
 
 file(RELATIVE_PATH LAMSS_BIN_TO_LIB_DIR
   "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_LIBDIR}")

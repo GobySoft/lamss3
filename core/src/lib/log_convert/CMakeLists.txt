@@ -10,6 +10,7 @@ endif()
 
 lamss_add_library(log_convert
   SOURCES
+    alog_input.cpp
     convert.cpp
     core_plugin.cpp
     descriptor_check.cpp
@@ -21,7 +22,7 @@ lamss_add_library(log_convert
     plugins.cpp
     registry.cpp
     rules.cpp
-  LINK_LIBRARIES goby lamss::core_protobuf ${_yaml} ${CMAKE_DL_LIBS})
+  LINK_LIBRARIES goby lamss::core_protobuf lamss::core_map ${_yaml} ${CMAKE_DL_LIBS})
 target_include_directories(lamss_core_log_convert PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/lamss/core/log_convert>)

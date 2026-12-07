@@ -1,8 +1,8 @@
 // Copyright 2026 GobySoft, LLC
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LAMSS_CORE_MOOS_GATEWAY_PLUGIN_MAP_FEATURE_H
-#define LAMSS_CORE_MOOS_GATEWAY_PLUGIN_MAP_FEATURE_H
+#ifndef LAMSS_CORE_MAP_FEATURE_H
+#define LAMSS_CORE_MAP_FEATURE_H
 
 #include <optional>
 #include <string>

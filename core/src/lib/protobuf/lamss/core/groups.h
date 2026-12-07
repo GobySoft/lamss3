@@ -29,6 +29,9 @@ constexpr goby::middleware::Group acomms_raw_out{"lamss::moos::acomms_raw_out"};
 
 constexpr goby::middleware::Group hydroman_health{"lamss::groups::hydroman_health"};
 
+// recorded MOOS variables (lamss.core.MOOSVariable), on this group or a subgroup "<group>::<name>"
+constexpr goby::middleware::Group replay_moos{"lamss::replay::moos"};
+
 } // namespace groups
 } // namespace core
 } // namespace lamss

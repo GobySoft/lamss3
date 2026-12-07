@@ -8,4 +8,62 @@ rules:
     drop: true
   - match: {group_regex: '^goby::logger::.*'}
     drop: true
+
+  # --- map: goby_liaison's map inputs, as each node's gateway publishes them today ---
+  # Converted rather than carried to a MOOSDB, so they are not published twice. A MOOS entry's
+  # group is the client that posted it.
+  # The topside .goby has the same NODE_REPORTs as its alog; the alog is the source for every node
+  - match: {scheme: PROTOBUF, group: lamss::moos::NODE_REPORT}
+    drop: true
+  - match: {scheme: MOOS, type: NODE_REPORT}
+    convert: node_report_to_node_status
+  # the gateway's own posts of view_geometry, which the .goby has and the replay's gateway draws
+  - match: {scheme: MOOS, type: VIEW_CIRCLE, group_regex: '^(goby::moos::Translator|lamss::moos_gateway_plugin)::.*'}
+    drop: true
+  - match: {scheme: MOOS, type: OLD_VIEW_POLYGON, group_regex: '^(goby::moos::Translator|lamss::moos_gateway_plugin)::.*'}
+    drop: true
+  - match: {scheme: MOOS, type: VIEW_CIRCLE}
+    convert: view_circle_to_feature
+  - match: {scheme: MOOS, type: OLD_VIEW_POINT}
+    convert: old_view_point_to_feature
+  - match: {scheme: MOOS, type: OLD_VIEW_POLYGON}
+    convert: old_view_polygon_to_feature
+  - match: {scheme: MOOS, type: OLD_VIEW_SEGLIST}
+    convert: old_view_seglist_to_feature
+  # --- end map ---
+  # --- moos: recorded MOOS variables carried for the MOOS apps a replay runs ---
+  # Posted to the MOOSDB by the replay gateway plugin. Not carried: what the topside's gateway
+  # translates to Goby groups already in its .goby (NODE_REPORT, LAMSS_STATUS_IN, ACOMMS_*,
+  # HYDROMAN_HEALTH_IN), what replay-mode apps post again (OUT_VIEW_*, OLD_VIEW_* from pViewMessage,
+  # DB_*, MOOS_TIME, LOGGER_DIRECTORY), status and iteration counters, NAV_DATA, IFS_* and
+  # HYDROMAN_NAV_DATA (typed NodeStatus), and DAQ_BINARY_DATA (its .blog is not archived).
+  # The 2020 gateway's own posts: their Goby form is in the .goby (view_geometry, NODE_REPORT::out)
+  - match: {scheme: MOOS, group_regex: '^goby::moos::Translator::.*$'}
+    drop: true
+  # pViewMessage: the view objects it turns into OLD_VIEW_* (and so map features), and what it
+  # labels them with; pMarineViewer draws the VIEW_* too
+  - match: {scheme: MOOS, type_regex: '^(VIEW_(POINT|POLYGON|SEGLIST)|MISSION_STATE|VEHICLE_NAME|LAT_ORIGIN|LONG_ORIGIN)$'}
+    convert: moos_variable
+  # pMarineViewer's own vehicle and the vehicle's dense track
+  - match: {scheme: MOOS, type_regex: '^(NODE_REPORT_LOCAL|NAV_(X|Y|DEPTH|HEADING|SPEED|LAT|LONG))$'}
+    convert: moos_variable
+  # mission state as the mission manager and helm set it; neither runs in replay
+  - match: {scheme: MOOS, type_regex: '^(LAMSS_)?DEPLOY_.*$'}
+    convert: moos_variable
+  # the tracker's fixes as the vehicle received them, pICEXNav's input
+  - match: {scheme: MOOS, type_regex: '^ICEX(20|_LEGACY)_TRACKING_VEHICLE_POS_IN$'}
+    convert: moos_variable
+  # the displays' inputs (small_uVis, eeof_plot, tloss_display, btr_plot)
+  - match: {scheme: MOOS, type_regex: '^(SOUND_SPEED|CTD_SOUND_VELOCITY|BATHY_Z|SVP_RESPONSE|TLOSS_(TARGET|VEHICLE)|AEL_HEADING|ARRAY_[XYZ]|CABLE_SHAPE_[XYZ]|BEAM_DATA|BEAM_ANGLES|CONTACT_REPORT_IN|IN_BTR_DB)$'}
+    convert: moos_variable
+  # HydroMAN's solution, health and tracker corrections, on a group a re-run withholds; no
+  # replay-mode app reads its per-model intermediates (HYDROMAN_IFS_*, HYDROMAN_BASIC_*, ...)
+  - match: {scheme: MOOS, type_regex: '^HYDROMAN_(FUSED|FUSED_SPEED|ERROR_FUSED|VS_TRACKER|ICEX_TRACK_UPDATE|CORRECTED_LBL|CORRECTED_LBL_X|CORRECTED_LBL_Y|HEALTH_OUT|WARNING|COMMAND_IN|SENSOR_FUSION_RESET)$'}
+    convert: moos_variable
+    args: {group: 'lamss::replay::moos::hydroman'}
+  # the sonar chain's outputs, on a group a re-run withholds
+  - match: {scheme: MOOS, type_regex: '^(BEARING_STAT|BEARING_TRACKS|CONTACT_REPORT)$'}
+    convert: moos_variable
+    args: {group: 'lamss::replay::moos::sonar'}
+  # --- end moos ---
 default: {goby: keep, moos: drop}

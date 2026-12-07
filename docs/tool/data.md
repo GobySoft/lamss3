@@ -57,6 +57,13 @@ default: {goby: keep, moos: drop}                 # entries no rule matches
 
 Run `lamss_log_convert --help` for its own options (`--rules-dir` for rules outside the install, `--plugin` and `$LAMSS_LOG_CONVERT_PLUGINS` for more converter or type libraries).
 
+### MOOS logs
+
+*This section written by Claude*
+
+- **`.alog` input:** each record is an entry of scheme `MOOS` whose type is the variable and whose group is the client that posted it, so `group_regex: '^goby::moos::Translator::.*$'` matches what a 2019–2020 gateway posted. Values keep their newlines and binary bytes; a value is a double when pLogger padded it as one. Records are put in time order (pLogger writes them as they arrive). The `._moos` beside the alog must have the session's `LatOrigin` and `LongOrigin`, or conversion stops.
+- **Carried variables:** `convert: moos_variable` writes a MOOS variable as `lamss.core.MOOSVariable` on `lamss::replay::moos`, or on the group its `args: {group: ...}` names. In replay, `liblamss_replay_moos_gateway_plugin.so` in the gateway posts those on `lamss::replay::moos` and its subgroups to the MOOSDB, under their own key, with the recorded client as the source aux. The lamss gateway translators ignore its posts, so carry only what a replay's MOOS apps read, not what the gateway would publish to Goby a second time. A subgroup per app (`::hydroman`, `::sonar`) lets a replay that runs the app again withhold the recorded values.
+
 ## Publishing
 
 Publishing is three steps, and the originals are only read:
