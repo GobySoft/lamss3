@@ -4,7 +4,8 @@
 
 import pytest
 
-from lamss.mission import Component, MissionError, Platform, VariantConflict, remove, replace, variant
+from lamss.mission import (Component, MissionError, Platform, VariantConflict, by_mode, remove, replace,
+                           variant)
 from lamss.mission.variant import merge_lists, variant_target
 
 
@@ -13,6 +14,7 @@ class B(Component): pass
 class C(Component): pass
 class D(Component): pass
 class E(Component): pass
+class F(Component): params = {"x": 0}
 
 
 class Base(Platform):
@@ -129,3 +131,9 @@ def test_variant_must_decorate_a_concept():
 
 def test_merge_keeps_additions_in_order():
     assert merge_lists([A, B], [("p", [A, C, D, B]), ("q", [A, B, E])]) == [A, C, D, B, E]
+
+
+def test_conflicting_by_mode_additions_are_described():
+    """Two parents adding the same by_mode entry with different specs name it in the conflict."""
+    with pytest.raises(VariantConflict, match=r"by_mode\(sim=D, run=F\) is added differently by p and q"):
+        merge_lists([A], [("p", [A, by_mode(sim=D, run=F(x=1))]), ("q", [A, by_mode(sim=D, run=F(x=2))])])
