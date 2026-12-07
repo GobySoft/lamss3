@@ -129,7 +129,8 @@ std::optional<Record> Reader::next()
     }
 }
 
-Writer::Writer(const std::string& path) : path_(path), out_(path, std::ios::binary | std::ios::trunc)
+Writer::Writer(const std::string& path)
+    : path_(path), out_(path, std::ios::binary | std::ios::trunc)
 {
     if (!out_)
         throw std::runtime_error(path + ": cannot write");
@@ -164,9 +165,8 @@ void Writer::write(int scheme, const std::string& group, const std::string& type
     write_record(scheme, g, t, time, data);
 }
 
-void Writer::write_record(std::uint16_t scheme, std::uint16_t group_index,
-                          std::uint16_t type_index, goby::time::SystemClock::time_point time,
-                          const std::string& data)
+void Writer::write_record(std::uint16_t scheme, std::uint16_t group_index, std::uint16_t type_index,
+                          goby::time::SystemClock::time_point time, const std::string& data)
 {
     const std::uint32_t size = fixed_bytes + timestamp_bytes + data.size();
     std::string header = magic + to_net(size) + to_net(scheme) + to_net(group_index) +

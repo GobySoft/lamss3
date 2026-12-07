@@ -201,9 +201,9 @@ class Conversion
         auto& reg = registry();
         load_core_converters(reg);
         std::vector<std::string> plugin_names = options_.plugins;
-        const auto dirs =
-            options_.rules_dirs.empty() ? std::vector<std::string>{installed_rules_dir()}
-                                        : options_.rules_dirs;
+        const auto dirs = options_.rules_dirs.empty()
+                              ? std::vector<std::string>{installed_rules_dir()}
+                              : options_.rules_dirs;
         rules_ = RuleSet::load(options_.era, dirs);
         for (const auto& p : rules_.plugins()) plugin_names.push_back(p);
         for (const auto& p : plugin_names)
@@ -371,15 +371,18 @@ class Conversion
         if (!then)
         {
             if (renamed)
-                throw std::runtime_error(where + recorded + " -> " + current + ": the recording has no descriptor for " + recorded);
+                throw std::runtime_error(where + recorded + " -> " + current +
+                                         ": the recording has no descriptor for " + recorded);
             return;
         }
         const auto diffs = wire_differences(then, now);
         if (diffs.empty())
             return;
-        std::string msg = where + (renamed ? recorded + " -> " + current
-                                           : recorded + " (kept, and compiled in today with another definition)") +
-                          ": the recorded bytes would not parse as today's type:";
+        std::string msg =
+            where +
+            (renamed ? recorded + " -> " + current
+                     : recorded + " (kept, and compiled in today with another definition)") +
+            ": the recorded bytes would not parse as today's type:";
         for (const auto& d : diffs) msg += "\n  " + d;
         throw std::runtime_error(msg);
     }
@@ -397,9 +400,8 @@ class Conversion
         j["plugins"] = plugins_;
         j["inputs"] = json::array();
         for (const auto& s : sources_)
-            j["inputs"].push_back({{"path", s.spec.path},
-                                   {"index", s.spec.index},
-                                   {"entries", s.entries}});
+            j["inputs"].push_back(
+                {{"path", s.spec.path}, {"index", s.spec.index}, {"entries", s.entries}});
         if (first_)
         {
             j["first"] = iso(*first_);
@@ -454,8 +456,5 @@ class Conversion
 };
 } // namespace
 
-Totals convert(const Options& options, std::ostream& log)
-{
-    return Conversion(options, log).run();
-}
+Totals convert(const Options& options, std::ostream& log) { return Conversion(options, log).run(); }
 } // namespace lamss::core::log_convert
