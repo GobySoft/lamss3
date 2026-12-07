@@ -150,7 +150,7 @@ def test_replay_converts_only_what_is_missing(tree, tmp_path, monkeypatch):
     topside = recording["nodes"][0]
     recordings.converted_log(tmp_path, recording["archive"], topside).parent.mkdir(parents=True)
     recordings.converted_log(tmp_path, recording["archive"], topside).write_bytes(b"")
-    cli.convert_recording(recording, tmp_path, force=False)
+    assert cli.convert_recording(recording, tmp_path, force=False) == recording["nodes"]
     assert calls == [["--help"], ["2030-01-trial", "20300101T115900", "--node", "glider-stand-in"]]
     calls.clear()
     cli.convert_recording(recording, tmp_path, force=False)
@@ -180,3 +180,28 @@ def test_a_check_compares_only_what_a_start_offset_plays():
     assert played_from(entries, -10) == entries
     assert [e.text for e in played_from(entries, 2.5)] == ["3", "4"]
     assert played_from([Entry("g", "T", "x")], 5) == [Entry("g", "T", "x")]
+
+
+def test_a_node_that_does_not_convert_is_left_out(tree, tmp_path, monkeypatch, capsys):
+    m = dive(tree, "replay")
+    recording = m.to_dict()["cruise"]["recording"]
+    topside, glider = recording["nodes"]
+
+    def run(command, **kwargs):
+        if "topside" in command:
+            path = recordings.converted_log(tmp_path, recording["archive"], topside)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"")
+            return subprocess.CompletedProcess(command, 0)
+        return subprocess.CompletedProcess(command, 0 if "--help" in command else 1)
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    assert cli.convert_recording(recording, tmp_path, force=False) == [topside]
+    assert "glider-stand-in 20300101T115900 did not convert" in capsys.readouterr().err
+    sets = recordings.replay_sets(m, tmp_path, nodes=[topside])
+    assert [s.split("=")[0] for s in sets] == ["platform.topside.subsystem.main.component.replay.log",
+                                              "platform.topside.subsystem.main.component.replay.start_from_offset"]
+    monkeypatch.setattr(cli.subprocess, "run", lambda command, **kwargs: subprocess.CompletedProcess(
+        command, 0 if "--help" in command else 1))
+    with pytest.raises(MissionError, match="none of the logs of 2030-01-trial 20300101T120000"):
+        cli.convert_recording(recording, tmp_path / "empty", force=False)

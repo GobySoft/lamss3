@@ -267,16 +267,15 @@ def recorded_logs(source: str, mission: Mission) -> list[str]:
     return sets
 
 
-def convert_recording(recording: dict[str, Any], cache: Path, force: bool) -> None:
+def convert_recording(recording: dict[str, Any], cache: Path, force: bool) -> list[dict[str, Any]]:
     """Runs `lamss data convert` for each recorded node whose converted log is missing, or for
-    every node with `force`."""
+    every node with `force`, and returns the nodes that have a converted log. A node that does not
+    convert is left out with a note, so that the rest of the session still plays."""
     archive = recording["archive"]
     nodes = [n for n in recording["nodes"]
              if force or not recordings.converted_log(cache, archive, n).is_file()]
-    if not nodes:
-        return
     convert = [sys.executable, "-m", "lamss.data", "convert"]
-    if subprocess.run(convert + ["--help"], capture_output=True).returncode != 0:
+    if nodes and subprocess.run(convert + ["--help"], capture_output=True).returncode != 0:
         missing = ", ".join(str(recordings.converted_log(cache, archive, n)) for n in nodes)
         raise MissionError(f"this lamss has no `lamss data convert` to convert {archive} "
                            f"{recording['session']} for replay (missing: {missing}); "
@@ -286,10 +285,13 @@ def convert_recording(recording: dict[str, Any], cache: Path, force: bool) -> No
         print(style.note(f"lamss data convert {' '.join(command[4:])}", sys.stderr), file=sys.stderr,
               flush=True)
         status = subprocess.run(command).returncode
-        if status != 0:
-            raise MissionError(f"lamss data convert {' '.join(command[4:])} failed (exit status {status})")
-        if not recordings.converted_log(cache, archive, n).is_file():
-            raise MissionError(f"lamss data convert wrote no {recordings.converted_log(cache, archive, n)}")
+        if status != 0 or not recordings.converted_log(cache, archive, n).is_file():
+            style.print_note(f"{n['node']} {n['session']} did not convert (lamss data convert exit status "
+                             f"{status}), so {n['platform']} plays nothing")
+    playable = [n for n in recording["nodes"] if recordings.converted_log(cache, archive, n).is_file()]
+    if not playable:
+        raise MissionError(f"none of the logs of {archive} {recording['session']} could be converted")
+    return playable
 
 
 def recording_logs(args: argparse.Namespace, mission: Mission) -> list[str]:
@@ -303,14 +305,14 @@ def recording_logs(args: argparse.Namespace, mission: Mission) -> list[str]:
         raise MissionError(f"replay needs --from INSTANCE or a variant of {mission.name} with a "
                            f"recording" + (f" ({', '.join(named)})" if named else ""))
     cache = oceandata.CRUISE_DATA.cache_dir()
-    convert_recording(recording, cache, args.convert)
+    playable = convert_recording(recording, cache, args.convert)
     minutes = recording["duration"] / 60
     print(style.good(f"replaying {recording['archive']} {recording['session']}: "
                      f"{recording['start']}, {minutes:.0f} min", sys.stderr), file=sys.stderr)
-    for n in recording["nodes"]:
+    for n in playable:
         print(f"  {n['node']} {n['session']} -> {n['platform']}"
               + (f" ({n['label']})" if n["label"] else ""), file=sys.stderr)
-    return recordings.replay_sets(mission, cache, args.start_from)
+    return recordings.replay_sets(mission, cache, args.start_from, playable)
 
 
 def cmd_replay(args: argparse.Namespace) -> int:
