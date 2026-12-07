@@ -13,11 +13,9 @@ footer: 'LAMSS3: Overview / Dec 2026'
 
 # LAMSS3: Overview
 
-<p class="subtitle">Missions, toolboxes, and ICEX20 played back into the live system</p>
-
+<p class="subtitle">LAMSS: Autonomous Marine Sensing Systems</p>
+<p class="subtitle"><a href="https://lamss.dev">lamss.dev</a></p>
 <p class="byline">GobySoft, LLC · 2026-12-07</p>
-
-<p class="ai-note">Written by Claude; for human review</p>
 
 ![logo w:300](../theme/gobysoft_logo.svg)
 
@@ -25,10 +23,10 @@ footer: 'LAMSS3: Overview / Dec 2026'
 
 ## What LAMSS3 is
 
-- Version 3 of the MIT **Laboratory for Autonomous Marine Sensing Systems** software: apps, IvP behaviors, simulators and mission configuration for AUVs, moorings and topsides
-- One open-source repository, [GobySoft/lamss3](https://github.com/GobySoft/lamss3), replacing `lamss`, `lamss-shared`, `lamss-internal` and `missions-lamss`
-- Built on **Goby 3.9** (middleware, acomms, Liaison) and **DCCL**; MOOS-IvP apps keep running behind `goby_moos_gateway`
-- One tool, `lamss` (`lm`), for everything a developer or operator does:
+- Version 3 of the MIT **Laboratory for Autonomous Marine Sensing Systems** (PI Prof Henrik Schmidt) software: apps, IvP behaviors, simulators and mission configuration for AUVs, moorings and topsides
+- Built on 15+ years from the lab's work with extensive sea trials, converted (with substantial assistance from Claude AI) into an ongoing distributed open source project.
+- One public repository, [GobySoft/lamss3](https://github.com/GobySoft/lamss3), replacing `lamss`, `lamss-shared`, `lamss-internal` and `missions-lamss`, with git submodules for external additions.
+- Command line tool `lamss` (shorthand `lm`), e.g.,:
 
 ```sh
 ./init.sh                     # builds the lamss tool, sets up the shell, installs dependencies
@@ -36,7 +34,7 @@ lm tb activate icex           # lamss toolbox: icex and all it requires
 lm dep install && lm b        # its packages; configure, build, install into build/usr
 lm m sim icex20               # lamss mission: generate and start a cruise
 lm data list                  # lamss data: the recorded cruise archive
-lm docs serve                 # the documentation site, built from pages beside the code
+lm docs serve                 # the documentation site (also served at https://lamss.dev)
 ```
 
 ---
@@ -48,16 +46,16 @@ lm docs serve                 # the documentation site, built from pages beside 
 | Toolbox | Brings | Requires |
 |---|---|---|
 | **core** | `lamss` tool, mission engine, shared messages, Goby–MOOS gateway, replay | |
-| **autonomy** | mission manager, IvP behaviors, frontseat interfaces, `Propellor` AUVs | core |
-| **sonar** | passive sonar: beamforming (`pLamssCBF`), bearing and track management | core, autonomy |
+| **autonomy** | mission manager, IvP behaviors, frontseat interfaces | core |
+| **sonar** | passive sonar: beamforming, bearing and track management | core, autonomy |
 | **virtual_ocean** | vehicle, target, modem and sonar simulators; ocean models; netsim and Bellhop | core |
 | **gui** | the `viewer` (goby_liaison or pMarineViewer) and the Display Center | core |
 | **mit** | MIT's cruises and platforms: `mbat`, `irminger`, Macrura, Unicorn, Resolution | autonomy, virtual_ocean, sonar |
 | **hydroman** | HydroMAN 3 model-aided navigation (private, optional) | core, autonomy |
 | **icex** | the ICEX20 ice camp: tracker, optimizer, `pICEXNav`, log conversion rules | mit, hydroman, (gui) |
 
-- Each toolbox is a CMake project with its own `missions/`, `src/doc/` and `dependencies.yml`; `.lamss/toolboxes` lists the active ones
-- Private code stays out of the core: nothing imports `hydroman` except a toolbox that requires it, and CI builds `icex` in its own job
+- Each toolbox is a CMake project with its own `missions/`, `src/doc/` and `dependencies.yml`
+- A toolbox can either be part of the `lamss3` repo or its own submodule. Only `active` toolboxes are compiled or searched for missions, managing complexity.
 
 ---
 
@@ -65,9 +63,9 @@ lm docs serve                 # the documentation site, built from pages beside 
 
 ![fig w:1120](figs/mission-hierarchy.svg)
 
-- **Inheritance** is the taxonomy (`MacruraIce` is a `Macrura`); **composition** assembles the mission (a fleet lists platforms, a platform lists components)
+- **Inheritance** is the taxonomy (`Macrura` is a `Bluefin21`); **composition** assembles the mission (a fleet lists platforms, a platform lists components)
 - One directory, one class: `icex/missions/platform/auv/macrura_ice/macrura_ice.py`; toolboxes extend each other's trees, merged into one `missions` package
-- A **variant** is a named subclass in a file beside its concept, applied only when asked for: `lm m sim icex20 hydroman`
+- A **variant** is a named subclass in a file beside its concept. A single variant can optionally be given at launch time: `lm m sim icex20 <variant>`.
 
 ---
 
@@ -94,14 +92,14 @@ class SeaDragon(Topside):
     replay_components = replace(Topside.replay_components, Replay, Replay(time_fields=...)) + [optional("displays")]
 ```
 
-- Lists are edited, not copied: `replace`, `remove`, `optional("viewer")` (only if a toolbox defines it), `by_mode(sim=..., run=..., replay=...)`
+- Lists are edited, not copied: `replace`, `remove`, `optional("<component name>")` (only if a toolbox defines it), `by_mode(sim=..., run=..., replay=...)`
 - Each component renders Jinja plugs (`.moos`, `.bhv`, `.pb.cfg`) into one `supervisord` group per subsystem
 
 ---
 
 <!-- _class: tight -->
 
-## Parameters in layers | `lm m show --explain`
+## Parameters in layers | `lamss mission show --explain`
 
 default → platform → fleet → cruise → **variant** → `.lamss/node.yml` → `--set`: every layer is kept, so any value can say where it came from.
 
@@ -125,19 +123,17 @@ platform.sea_dragon.modem_id = 1  <- platform  SeaDragon.params (icex/missions/p
 platform.macrura.modem_id = 4     <- platform  Macrura.params (mit/missions/platform/auv/propellor/bluefin21/macrura/macrura.py:12)
 ```
 
-- A typo is an error that lists the known keys; `--explain-all` accounts for the whole mission
-
 ---
 
 <!-- _class: tight -->
 
-## Three modes, one CLI | `lm m`
+## Three modes, one CLI | `lamss mission`
 
 | Mode | Runs |
 |---|---|
 | `sim` | every platform on this machine, with the environment and the `sim_only` simulators |
-| `run` | one platform (`--platform`, or `.lamss/node.yml`) on its own computer, with its real devices |
-| `replay` | only components marked `in_replay`: nothing that transmits, commands or simulates |
+| `run` | one platform (`--platform`, or `.lamss/node.yml`) for a real deployment |
+| `replay` | replay historic cruise data in today's LAMSS |
 
 <div class="cols">
 <div>
@@ -153,7 +149,7 @@ lm m visualize icex20 --depth subsystem
 lm m test icex20
 ```
 
-- Output: `build/<instance>/` (regenerated, diffable), `run/`, and a `log/` directory per launch; one `supervisord` per instance
+- Output: `build/<instance>/`, `run/`, and a `log/` directory per launch; one `supervisord` per instance
 
 </div>
 <div>
@@ -212,7 +208,7 @@ test:
 <div>
 
 - Declarative `goby test` files beside the cruise; endpoints are each subsystem's `gobyd`
-- `lm m test` starts a fresh instance on free ports for each file, then stops it
+- `lm m test` runs the actual test
 - `lamss_add_mission_test(NAME ... CRUISE icex20 TEST ...)` registers it with ctest; Python checks then read the logs (fix error, camp following, HydroMAN)
 - CI (CircleCI): format, docs, standalone toolbox builds, Ubuntu 22.04/24.04/26.04 on amd64 and arm64, and mission tests in parallel jobs
 
@@ -229,10 +225,10 @@ test:
 <div>
 
 - **Ice Camp Sea Dragon**, Beaufort Sea, March 2020
-- **Macrura**, a Bluefin-21, under drifting ice
-- **Buoys h1–h4**, 1.5 km out, and a **hydrohole** modem
-- `sim`: netsim acoustic network, Bellhop, ETOPO1 bathymetry, EEOF sound speed
-- `run`: the same classes, the real modems
+- **Macrura**, a Bluefin-21, under (potentially) drifting ice
+- **Comms Buoys h1–h4**, and a **hydrohole** Micro-Modem, all at 10 kHz
+- `sim`: netsim acoustic network, Bellhop, bathymetry, EEOF sound speed
+- `run`: real system (reusing same classes as `sim`)
 
 </div>
 <div>
@@ -252,7 +248,7 @@ test:
 
 - **`lamss_icex_tracker`** relays acomms through a buoy's modem, times Macrura's transmissions at every buoy, trilaterates, and sends a `TrackingResult` (64-byte Micro-Modem frame, DCCL 5128)
 - **`lamss_icex_optimizer`** picks the transmitting buoy and receive depth from the virtual ocean's predicted performance
-- **25 kHz network**: the camp can move Macrura to its 25 kHz modem, heard only by the hydrohole (`VehicleTransmitSelection` from Liaison's Commander)
+- **25 kHz network**: the camp can switch Macrura to its 25 kHz backup modem (only in the hydrohole)
 - **`pICEXNav`** on Macrura: follows the drifting camp (op region and abort point move with it), and feeds fixes and the camp's drift to HydroMAN
 - **Liaison**: the map's *ICEX ranges* and *ICEX fixes* layers, and the ICEXAcomms tab (queues, MAC cycle, driver, tracker modems)
 
@@ -266,7 +262,7 @@ test:
 
 <!-- _class: tight -->
 
-## Real data: archive and conversion <span class="review">conversion in review: #143–#145</span>
+## Real data: archive and conversion <span class="review">in progress</span>
 
 ```
 $ lm data list
@@ -282,7 +278,7 @@ lamss_log_convert: .../converted/20200311T233013/macrura.goby: 16292275 entries 
     (14064649 dropped, 0 renamed, 2227626 converted), 0 failures
 ```
 
-- `lamss-cruise-data` bucket: scrubbed logs, a `manifest.yml` with SHA-256s; `lm data fetch` caches them locally
+- `lamss-cruise-data` AWS S3 bucket: logs, a `manifest.yml` with SHA-256s; `lm data fetch` caches them locally
 - `lamss_log_convert`: 2020 `.goby` and `.alog` files to today's types and groups, by **per-era YAML rules** and converter plugins; from `2019-2020-hybrid`:
 
 ```yaml
@@ -295,7 +291,7 @@ lamss_log_convert: .../converted/20200311T233013/macrura.goby: 16292275 entries 
 
 <!-- _class: tight -->
 
-## Recorded sessions are variants <span class="review">in review: #146–#149</span>
+## Recorded sessions are variants <span class="review">in progress</span>
 
 ```python
 @variant("untethered")
@@ -337,7 +333,7 @@ lm m replay icex20 --from icex20 --check            # a simulation's own log, pl
 
 <!-- _class: tight -->
 
-## The same run on Liaison, live <span class="review">in review: #148, #149</span>
+## The same run on Liaison, live <span class="review">in progress</span>
 
 <div style="position: relative; height: 440px; margin-bottom: 16px;">
 <img src="figs/icex20-untethered-liaison.png" style="position: absolute; left: 249px; top: 31px; width: 454px; height: 350px; box-sizing: border-box; border: 1px solid #b0b0b0;">
@@ -346,27 +342,9 @@ lm m replay icex20 --from icex20 --check            # a simulation's own log, pl
 <pre style="margin: 0 0 12px 0;"><code>lm m replay icex20 untethered --rate 16</code></pre>
 <ul style="margin: 0; padding-left: 1.1em;">
 <li>Buoys, camp and Macrura from their recorded reports, with depths</li>
-<li>Macrura's trail over the whole run, played in 16 minutes</li>
-<li>The helm's survey polygons, from the recording</li>
-<li>Commander offers no commands in a replay</li>
 </ul>
 </div>
 </div>
-
-<p class="small">The tracker's vehicles, range circles and waypoint are switched off, and the map is fitted to the plot's extent. Liaison draws Macrura's statuses as they arrive, and acomms delivers some minutes late, so its trail doubles back; the plot orders them by send time. Imagery: GEBCO; chart: NOAA Office of Coast Survey, not for navigation.</p>
-
----
-
-<!-- _class: tight -->
-
-## Where things stand
-
-- **On `main`**: toolboxes and the `lamss` tool, the mission engine (variants, layered parameters, `--explain`, `visualize`), `sim`/`run`/`replay` modes, mission and replay tests, the cruise data archive, ICEX20 in simulation with HydroMAN and the 25 kHz network
-- **In review** (stacked PRs #142–#149): log conversion, the ICEX 2020 rules, `.alog` input, recordings as variants, `--rerun`, the replay's map and ICEX tab
-- **Base**: Goby 3.9 and DCCL from the GobySoft continuous packages; MOOS-IvP 24.8; netsim for acoustic networks; HydroMAN 3 as an optional private toolbox
-- **Docs**: an MkDocs site built by `lm docs` from pages beside the code; app pages inferred from the code are marked until reviewed; `lm docs check` keeps their interface tables in step with the code
-
-<p class="small">Start here: <code>docs/getting-started.md</code>, <code>docs/missions/</code>, and <code>icex/src/doc/missions/icex20.md</code>.</p>
 
 ---
 
@@ -376,8 +354,8 @@ lm m replay icex20 --from icex20 --check            # a simulation's own log, pl
 
 | Today in lamss3 | Becomes |
 |---|---|
-| 21 `GobyMOOSApp` apps: `pLamssMissionManager`, `uSimModemNetwork`, `pICEXNav`, … | native Goby3 apps; mechanical, as they already use protobuf |
-| 18 `CMOOSApp` apps: `pTetraHoming`, `uSimTowedArray`, … | rebuilt on a `CMOOSApp` shim over Goby3, or retired |
+| `GobyMOOSApp` apps: `pLamssMissionManager`, `uSimModemNetwork`, `pICEXNav`, … | native Goby3 apps; mechanical, as they already use protobuf |
+| `CMOOSApp` apps: `pTetraHoming`, `uSimTowedArray`, … | rebuilt on a `CMOOSApp` shim over Goby3 |
 | `pAcommsHandler`; `pHelmIvP` | `gobyd` intervehicle (configuration, not code); IvPico (next slide) |
 | MOOSDB + `goby_moos_gateway` in every subsystem | gone, but for HydroMAN's `nav` subsystem until HydroMAN moves |
 
@@ -395,14 +373,10 @@ interprocess().publish<groups::var>(msg);
 </div>
 <div>
 
-- One app per PR; mission tests and replays are the regression harness
-- The gateway keeps migrated and unmigrated apps talking meanwhile
-- Already native: `lamss_icex_tracker`, `lamss_icex_optimizer`
+- Mission tests and replays to avoid regressions
 
 </div>
 </div>
-
-<p class="small">Plan: <code>core/src/doc/plan/claude/05-middleware-moos-to-goby3.md</code></p>
 
 ---
 
@@ -413,11 +387,10 @@ interprocess().publish<groups::var>(msg);
 <div class="cols wide-right">
 <div>
 
-- [IvPico](https://github.com/GobySoft/IvPico): the IvP helm for middlewares other than MOOS
+- [IvPico](https://github.com/GobySoft/IvPico): the IvP helm for middlewares other than MOOS (initially Goby3 and ROS2).
 - Its `ivp.proto` is the whole helm contract; nav and setpoints are `openocean.Navigation` and `ControlSetpoint`
-- The mission manager codes to `ivp.interface` now; a thin adapter feeds pHelmIvP until the swap
 - LAMSS behaviors (`BHV_OptAcoustDepth`, `BHV_GlideSlopeSpeed`, …) load as IvP plugins, unchanged
-- lamss3 contributes upstream: the Goby app, a `Visualization` → Liaison plugin, the `openocean` fields LAMSS nav needs
+- IvPico uses standard MOOS-IvP with small patches to allow libraries to build independently of MOOS (upstream PR under review).
 
 </div>
 <div>
@@ -452,9 +425,8 @@ interprocess().publish<groups::var>(msg);
 
 - **All-MOOS era:** `2016-moos` keeps only Goby traffic today; add rules that turn 2016 `.alog` variables into today's types, as `2019-2020-hybrid` does
 - **Recordings as variants** for MBAT 2016 and 2019 (`mit` cruises), as `icex20_recordings.py` does for ICEX20
-- **ICEX20 vehicle runs of 9–10 March:** held for review before they are published
 - **Older cruises:** the same `lm data scrub → verify → publish` path, one era's rules each
-- **Replay controls:** pause, seek and status in `goby_playback` (proposed)
+- **Replay controls:** pause, seek and status in `goby_playback` (to be built)
 
 </div>
 </div>
