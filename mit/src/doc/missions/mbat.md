@@ -20,7 +20,7 @@ Open goby_liaison, which runs on resolution, and select the Map tab. About 30 s 
 
 macrura's `sensor_sim` has a goby_liaison too, the third `map:` address: it shows the simulated targets (`tgt_<n>_sim`) where they really are, beside macrura, as the old configuration's sensor_sim pMarineViewer did.
 
-To turn macrura's sonar on, send a deploy command from goby_liaison's Commander: `lamss.autonomy.LAMSS_DEPLOY` with `_rcv_id: 4`, `Sonar_Control: SONAR_CONTROL_ON`, `Sonar_Process: SONAR_PROCESS_ON`, and the loiter values above. Within a few minutes the track `macrura_track_0` appears on the map, north-east of macrura.
+To turn macrura's sonar on, send a deploy command from goby_liaison's Commander: `lamss.autonomy.LAMSS_DEPLOY` with `_rcv_id: 4`, `Sonar { Control: SONAR_CONTROL_ON Process: SONAR_PROCESS_ON }`, and the loiter values above. Within a few minutes the track `macrura_track_0` appears on the map, north-east of macrura.
 
 ```sh
 lm m status mbat                                  # every process RUNNING
@@ -100,7 +100,7 @@ lm dep install                                    # also Bokeh and websockets fr
 lm m sim mbat displays                            # prints `displays: http://localhost:50001/`
 ```
 
-Open the page and select AUV: macrura's track appears within seconds. Its BTR appears once the sonar is on (a deploy with `Sonar_Control: SONAR_CONTROL_ON` and `Sonar_Process: SONAR_PROCESS_ON`). The Topside BTR and TLoss panels stay empty: mbat's acomms carry no BTR (`IN_BTR_DB`), and nothing answers tloss_display's `BELLHOP_REQUEST`s until the `bellhop` variant. `lamss_mit_mission_mbat_generate` checks the variant generates reproducibly when `gui` is active.
+Open the page and select AUV: macrura's track appears within seconds. Its BTR appears once the sonar is on (a deploy with `Sonar { Control: SONAR_CONTROL_ON Process: SONAR_PROCESS_ON }`). The Topside BTR and TLoss panels stay empty: mbat's acomms carry no BTR (`IN_BTR_DB`), and nothing answers tloss_display's `BELLHOP_REQUEST`s until the `bellhop` variant. `lamss_mit_mission_mbat_generate` checks the variant generates reproducibly when `gui` is active.
 
 ## Hybrid UUVs
 
@@ -220,7 +220,7 @@ ctest registers them as `lamss_mit_mission_mbat_spermwhale_hydroman` and `_morph
 
 MIT's messages for the [`acomms`](../../../../core/src/doc/missions/components.md#acomms) component, which a cruise names in `acomms.messages`, are in [`missions/component/acomms/messages/`](../../../missions/component/acomms/messages):
 
-- [`lamss_status`](../../../missions/component/acomms/messages/lamss_status.pb.cfg.j2) is the `missions-lamss` `LAMSS_STATUS` entry, sent every 5 s on demand. Where it is received it posts `LAMSS_STATUS_IN`, `NODE_REPORT`, `<NAME>_NAV_*` and the rest the old topside read. The publishes of the thermocline fields that `lamss.core.LAMSS_STATUS` no longer has are dropped.
+- [`lamss_status`](../../../missions/component/acomms/messages/lamss_status.pb.cfg.j2) is the `missions-lamss` `LAMSS_STATUS` entry, sent every 5 s on demand. Where it is received it posts `LAMSS_STATUS_IN`, `NODE_REPORT`, `<NAME>_NAV_*` and the rest the old topside read. The publishes of the thermocline fields that `lamss.core.LAMSS_STATUS` no longer has are dropped. Its `deploy_mode` and `depth_mode` take the same values as `LAMSS_DEPLOY`'s `Deploy_Mode` and `Depth_Mode`, so every mode the vehicle runs is reported.
 - [`lamss_deploy`](../../../missions/component/acomms/messages/lamss_deploy.pb.cfg.j2) carries `lamss.autonomy.LAMSS_DEPLOY` from `LAMSS_DEPLOY_OUT` to the receiver's `LAMSS_DEPLOY_IN`, which `pLamssMissionManager` acts on. A topside queues it to send (`NO_MANIP`); a vehicle only loops its own back (`LOOPBACK`, `NO_QUEUE`), as in `missions-lamss`. `pLamssMissionManager` also sets the startup variables `pInitializer` used to set: `LAT_ORIGIN`, `LONG_ORIGIN`, `OP_BOX` and `SONAR_CONTROL`/`SONAR_PROCESS` `OFF`.
 - [`lamss_track`](../../../missions/component/acomms/messages/lamss_track.pb.cfg.j2) carries pLamssTrackManager's `TRACK_REPORT`. Where it is received it posts `LAMSS_TRACK_IN` and `NODE_REPORT`s of the vehicle and of the track (`<vehicle>_track_<n>`, type `track`), so the topside's goby_liaison map shows the track. The vehicle's own `pLamssTrackManager` posts the track as `priority_trk`.
 

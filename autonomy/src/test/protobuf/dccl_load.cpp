@@ -46,19 +46,19 @@ int main()
         LAMSS_DEPLOY deploy;
         deploy.set_deploy_mode(mode);
         deploy.set_depth_mode(depth_mode);
-        deploy.set_sonar_control(LAMSS_DEPLOY::SONAR_CONTROL_ON);
+        deploy.mutable_sonar()->set_control(LAMSS_DEPLOY::SonarParams::SONAR_CONTROL_ON);
         deploy.set_deploy_latitude(42.36);
         deploy.set_deploy_longitude(-71.09);
         deploy.set_deploy_speed(1.2);
         deploy.set_deploy_upper_depth(11);
         deploy.set_deploy_lower_depth(33);
         deploy.set_deploy_altitude(7);
-        deploy.set_loiter_radius(150);
-        deploy.set_loiter_segments(8);
-        deploy.set_survey_heading(45);
-        deploy.set_survey_length(600);
-        deploy.set_survey_width(120);
-        deploy.set_survey_period(210);
+        deploy.mutable_loiter()->set_radius(150);
+        deploy.mutable_loiter()->set_segments(8);
+        deploy.mutable_survey()->set_heading(45);
+        deploy.mutable_survey()->set_length(600);
+        deploy.mutable_survey()->set_width(120);
+        deploy.mutable_survey()->set_period(210);
         deploy.set_clockwise(false);
         deploy.set_collaborator(LAMSS_DEPLOY::unicorn);
         deploy.set_gps_interval(600);
@@ -79,31 +79,36 @@ int main()
     auto loiter =
         round_trip(full(LAMSS_DEPLOY::DEPLOY_MODE_LOITER, LAMSS_DEPLOY::DEPTH_MODE_SINGLE));
     LAMSS_CHECK(loiter.deploy_latitude() == 42.36 && loiter.deploy_longitude() == -71.09);
-    LAMSS_CHECK(loiter.loiter_radius() == 150 && loiter.loiter_segments() == 8 &&
+    LAMSS_CHECK(loiter.loiter().radius() == 150 && loiter.loiter().segments() == 8 &&
                 !loiter.clockwise());
     LAMSS_CHECK(loiter.deploy_upper_depth() == 11 && loiter.deploy_speed() == 1.2);
-    LAMSS_CHECK(!loiter.has_survey_length() && !loiter.has_survey_heading() &&
-                !loiter.has_deploy_lower_depth() && !loiter.has_deploy_altitude() &&
-                !loiter.has_collaborator() && !loiter.has_homing_enabled());
-    LAMSS_CHECK(loiter.sonar_control() == LAMSS_DEPLOY::SONAR_CONTROL_ON &&
+    LAMSS_CHECK(!loiter.has_survey() && !loiter.has_deploy_lower_depth() &&
+                !loiter.has_deploy_altitude() && !loiter.has_collaborator() &&
+                !loiter.has_homing_enabled());
+    LAMSS_CHECK(loiter.sonar().control() == LAMSS_DEPLOY::SonarParams::SONAR_CONTROL_ON &&
                 loiter.gps_interval() == 600 && loiter.deploy_duration() == 3600 &&
                 loiter.auto_prosecute());
 
     auto racetrack =
         round_trip(full(LAMSS_DEPLOY::DEPLOY_MODE_RACETRACK, LAMSS_DEPLOY::DEPTH_MODE_DUAL));
-    LAMSS_CHECK(racetrack.survey_heading() == 45 && racetrack.survey_length() == 600 &&
-                racetrack.survey_width() == 120 && !racetrack.clockwise());
+    LAMSS_CHECK(racetrack.survey().heading() == 45 && racetrack.survey().length() == 600 &&
+                racetrack.survey().width() == 120 && !racetrack.clockwise());
     LAMSS_CHECK(racetrack.deploy_lower_depth() == 33);
-    LAMSS_CHECK(!racetrack.has_survey_period() && !racetrack.has_loiter_radius());
+    LAMSS_CHECK(!racetrack.survey().has_period() && !racetrack.has_loiter());
 
     auto adaptive = round_trip(
         full(LAMSS_DEPLOY::DEPLOY_MODE_ZIGZAG, LAMSS_DEPLOY::DEPTH_MODE_ADAPTIVE_ACOMMS));
     LAMSS_CHECK(adaptive.collaborator() == LAMSS_DEPLOY::unicorn &&
-                adaptive.survey_period() == 210);
+                adaptive.survey().period() == 210);
 
     auto abort = round_trip(full(LAMSS_DEPLOY::DEPLOY_MODE_ABORT, LAMSS_DEPLOY::DEPTH_MODE_YOYO));
     LAMSS_CHECK(abort.homing_enabled() && !abort.has_depth_mode() && !abort.has_deploy_latitude() &&
                 !abort.has_deploy_speed() && !abort.has_deploy_duration());
+
+    auto helix = round_trip(full(LAMSS_DEPLOY::DEPLOY_MODE_HELIX, LAMSS_DEPLOY::DEPTH_MODE_SINGLE));
+    LAMSS_CHECK(helix.loiter().radius() == 150 && !helix.loiter().has_segments());
+    LAMSS_CHECK(helix.survey().heading() == 45 && helix.survey().period() == 210 &&
+                !helix.survey().has_length() && !helix.survey().has_width());
 
     // a mode that keeps fewer fields is smaller on the wire
     std::string loiter_bytes, abort_bytes;

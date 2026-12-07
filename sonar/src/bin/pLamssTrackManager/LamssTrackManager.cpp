@@ -332,7 +332,8 @@ void LamssTrackManager::handle_deploy(const CMOOSMsg& msg)
     if (deploy_cmd._rcv_id() == vehicle_id_)
     {
         last_deploy_cmd_ = deploy_cmd;
-        sonar_on_ = (last_deploy_cmd_.sonar_control() == LAMSS_DEPLOY::SONAR_CONTROL_ON);
+        sonar_on_ =
+            (last_deploy_cmd_.sonar().control() == LAMSS_DEPLOY::SonarParams::SONAR_CONTROL_ON);
         reset_tracking();
         // queue another reset after delay to have array behavors settling
         reset_time_ = MOOSTime();

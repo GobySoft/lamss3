@@ -39,14 +39,14 @@ ProcessConfig = pLamssMissionManager
     Deploy_Upper_Depth: {{ deploy.upper_depth }}
     Deploy_Lower_Depth: {{ deploy.lower_depth }}
     Deploy_Altitude: {{ deploy.altitude }}
-    Sonar_Control: SONAR_CONTROL_OFF
-    Sonar_Process: SONAR_PROCESS_OFF
-    Loiter_Radius: {{ deploy.loiter_radius }}
-    Loiter_Segments: {{ deploy.loiter_segments }}
-    Survey_Heading: {{ deploy.survey_heading }}
-    Survey_Length: {{ deploy.survey_length }}
-    Survey_Width: {{ deploy.survey_width }}
-    Survey_Period: {{ deploy.survey_period }}
+    Sonar { Control: SONAR_CONTROL_OFF Process: SONAR_PROCESS_OFF }
+    Loiter { Radius: {{ deploy.loiter_radius }} Segments: {{ deploy.loiter_segments }} }
+    Survey {
+      Heading: {{ deploy.survey_heading }}
+      Length: {{ deploy.survey_length }}
+      Width: {{ deploy.survey_width }}
+      Period: {{ deploy.survey_period }}
+    }
     Clockwise: {{ "true" if deploy.clockwise else "false" }}
     Collaborator: DEFAULT
     Deploy_Duration: {{ mm.deploy_duration }}
