@@ -7,7 +7,8 @@ import "dccl/option_extensions.proto";
 
 package lamss.core;
 
-// A recorded MOOS variable, carried in a converted log for the MOOS apps that still read it
+// A recorded MOOS variable, carried in a converted log for the MOOS apps that
+// still read it
 message MOOSVariable
 {
     option (dccl.msg).unit_system = "si";
