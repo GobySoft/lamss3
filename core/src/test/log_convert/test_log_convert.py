@@ -137,16 +137,53 @@ def test_converts_with_index_times_renames_and_drops(tmp_path):
     assert s["undescribed_types"] == []
 
 
-def test_descriptors_precede_each_type(tmp_path):
-    from google.protobuf import descriptor_pb2
+def wire_fields(b):
+    """(field number, value) of each varint or length-delimited field of a serialized message."""
+    pos, out = 0, []
 
+    def varint():
+        nonlocal pos
+        v = shift = 0
+        while True:
+            c = b[pos]
+            pos += 1
+            v |= (c & 0x7F) << shift
+            shift += 7
+            if c < 0x80:
+                return v
+
+    while pos < len(b):
+        key = varint()
+        number, wire = key >> 3, key & 7
+        if wire == 0:
+            out.append((number, varint()))
+        elif wire == 2:
+            n = varint()
+            out.append((number, b[pos:pos + n]))
+            pos += n
+        elif wire in (1, 5):
+            pos += 8 if wire == 1 else 4
+        else:
+            raise ValueError(f"wire type {wire}")
+    return out
+
+
+def described_messages(file_descriptor):
+    """Top-level message full names of a serialized FileDescriptorProto (package 2, message_type 4,
+    DescriptorProto.name 1)."""
+    fields = wire_fields(file_descriptor)
+    package = next((v.decode() for n, v in fields if n == 2), "")
+    names = [next(v.decode() for n2, v in wire_fields(m) if n2 == 1) for n, m in fields if n == 4]
+    return {f"{package}.{name}" if package else name for name in names}
+
+
+def test_descriptors_precede_each_type(tmp_path):
     result, out, _ = run(tmp_path)
     assert result.returncode == 0, result.stderr
     described = set()
     for scheme, group, type_, _, data in read_goby(out)[1]:
         if group == "goby::log::ProtobufFileDescriptor":
-            f = descriptor_pb2.FileDescriptorProto.FromString(data)
-            described |= {f"{f.package}.{m.name}" if f.package else m.name for m in f.message_type}
+            described |= described_messages(data)
         else:
             assert type_ in described, f"{type_} written before its descriptor"
 
