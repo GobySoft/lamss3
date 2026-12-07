@@ -125,22 +125,30 @@ MoosFile read_moos_file(const std::string& path)
     MoosFile moos;
     std::string line;
     static const std::regex setting{R"(^\s*(\w+)\s*=\s*(.*)$)"};
-    // the global settings are those before the first ProcessConfig block
+    // global settings are those outside every ProcessConfig block, wherever they are
+    int depth = 0;
     while (std::getline(in, line))
     {
+        line = line.substr(0, line.find("//"));
         std::smatch match;
-        if (!std::regex_match(line, match, setting))
-            continue;
-        const std::string name = match[1];
-        const std::string value = match[2];
-        if (name == "ProcessConfig")
-            break;
-        if (name == "Community")
-            moos.community = trim(value.substr(0, value.find("//")));
-        else if (name == "LatOrigin")
-            moos.lat_origin = leading_number(value);
-        else if (name == "LongOrigin")
-            moos.lon_origin = leading_number(value);
+        if (depth == 0 && std::regex_match(line, match, setting))
+        {
+            const std::string name = match[1];
+            const std::string value = match[2];
+            if (name == "Community")
+                moos.community = trim(value);
+            else if (name == "LatOrigin")
+                moos.lat_origin = leading_number(value);
+            else if (name == "LongOrigin")
+                moos.lon_origin = leading_number(value);
+        }
+        for (char c : line)
+        {
+            if (c == '{')
+                ++depth;
+            else if (c == '}' && depth > 0)
+                --depth;
+        }
     }
     return moos;
 }

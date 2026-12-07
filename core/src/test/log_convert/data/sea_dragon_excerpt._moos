@@ -1,4 +1,10 @@
-// The global settings of the session's ._moos, as pLogger copied it (an include comment follows LongOrigin)
+// The global settings of the session's ._moos, as pLogger copied it: they may follow a
+// ProcessConfig block, and an include comment follows LongOrigin
+ProcessConfig = pAcommsHandler
+{
+  LatOrigin = 0
+  modem_id = 1
+}
 Community  = sea_dragon
 MagneticOffset = 0.0
 LatOrigin = 71.17911
@@ -6,5 +12,5 @@ LongOrigin = -142.40474/// -- include 23 global_plugs/globals.plug 2 --
 
 ProcessConfig = pLogger
 {
-  LatOrigin = 0
+  LongOrigin = 0
 }
