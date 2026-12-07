@@ -32,7 +32,7 @@ lamss::tool::Command lamss::tool::data_command()
 {
     Command data{"data",
                  {},
-                 "Scrub, verify and publish cruise logs to the lamss-cruise-data bucket (`lamss data --help`)",
+                 "Fetch and publish recorded cruise logs (`lamss data --help`)",
                  {},
                  {{"args", "Passed to python3 -m lamss.data", false, true}},
                  {},

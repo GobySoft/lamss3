@@ -17,7 +17,6 @@ import yaml
 from .archive import DataError
 
 BUCKET = "lamss-cruise-data"
-BUCKET_URL = "https://lamss-cruise-data.s3.us-east-1.amazonaws.com/"
 
 
 _THROTTLED = ("Rate exceeded", "SlowDown", "Throttling", "(429)", "(503)")

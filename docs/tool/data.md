@@ -2,7 +2,25 @@
 
 *This page written by Claude*
 
-`lamss data` puts recorded cruise logs in the public [`lamss-cruise-data`](https://lamss-cruise-data.s3.us-east-1.amazonaws.com/2016-02-icex16-mbat/README.md) bucket, so they can be replayed. Publishing is three steps, and the originals are only read:
+`lamss data` puts recorded cruise logs in the public [`lamss-cruise-data`](https://lamss-cruise-data.s3.us-east-1.amazonaws.com/2016-02-icex16-mbat/README.md) bucket, so they can be replayed, and downloads them again.
+
+## Downloading
+
+*This section written by Claude*
+
+```sh
+lamss data list                                   # the cruises
+lamss data list 2016-02-icex16-mbat               # its sessions: node, tier, start, length, size
+lamss data fetch 2016-02-icex16-mbat 20160215T184419 20160215T174909 --decompress
+```
+
+- **list** reads each cruise's `manifest.yml`. The bucket refuses listing, so the cruises are those with rules in the source tree (`$LAMSS_ROOT`).
+- **fetch** downloads the files of the sessions named (default: all), narrowed by `--node` and `--tier` (`raw` or `reference`), and prints their local paths. Each download must match its manifest entry's size and SHA-256, or it is discarded. `--decompress` also writes each file beside it without `.zst`, checked against the uncompressed SHA-256.
+- **Cache:** files are downloaded once into `~/.cache/lamss/cruise-data` (or `$XDG_CACHE_HOME`), laid out as in the bucket. `$LAMSS_CRUISE_DATA_CACHE` moves it, and `$LAMSS_CRUISE_DATA_URL` replaces the bucket's address, for a mirror or a local copy (`file:///...`). The manifest is downloaded every time, since publishing can add to it; offline, the cached copy is used.
+
+## Publishing
+
+Publishing is three steps, and the originals are only read:
 
 ```sh
 lamss data scrub <originals> <staging> --rules mit/cruise-data/2016-02-icex16-mbat/scrub.yml
