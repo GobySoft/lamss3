@@ -197,8 +197,7 @@ class NodeReportTranslation : public Translator
                         if (auto status = lamss::core::map::node_status(*nr))
                             this->goby()
                                 .interprocess()
-                                .publish<goby::middleware::frontseat::groups::node_status>(
-                                    *status);
+                                .publish<goby::middleware::frontseat::groups::node_status>(*status);
                     });
 
         this->goby()

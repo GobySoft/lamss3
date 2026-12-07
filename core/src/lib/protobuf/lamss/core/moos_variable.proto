@@ -1,0 +1,29 @@
+// Copyright 2026 GobySoft, LLC
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+syntax = "proto2";
+
+import "dccl/option_extensions.proto";
+
+package lamss.core;
+
+// A recorded MOOS variable, carried in a converted log for the MOOS apps that
+// still read it
+message MOOSVariable
+{
+    option (dccl.msg).unit_system = "si";
+
+    required string key = 1;
+    oneof value
+    {
+        double dvalue = 2;
+        // MOOS strings may hold binary data, such as serialized protobuf
+        bytes svalue = 3;
+    }
+    // the client that posted it
+    optional string source = 4;
+    // the MOOS community it was recorded in
+    optional string community = 5;
+    // when it was posted, as recorded
+    optional double time = 6 [(dccl.field).units = { base_dimensions: "T" }];
+}

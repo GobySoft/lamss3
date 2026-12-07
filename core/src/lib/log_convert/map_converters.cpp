@@ -44,7 +44,8 @@ std::vector<Entry> node_report_to_node_status(const Entry& in, const Context& /*
     auto report = lamss::core::map::parse_node_report(moos_value(in));
     std::vector<Entry> out{protobuf_entry(in, lamss::core::groups::node_report, report)};
     if (auto status = lamss::core::map::node_status(report))
-        out.push_back(protobuf_entry(in, goby::middleware::frontseat::groups::node_status, *status));
+        out.push_back(
+            protobuf_entry(in, goby::middleware::frontseat::groups::node_status, *status));
     return out;
 }
 
@@ -71,12 +72,12 @@ void lamss::core::log_convert::register_map_converters(Registry& registry)
 #ifdef LAMSS_HAS_GOBY_MAP
     using namespace lamss::core::map;
     registry.add("old_view_point_to_feature", feature_converter(from_old_view_point));
-    registry.add("old_view_polygon_to_feature",
-                 feature_converter([](const std::string& s)
-                                   { return from_old_view_seglist(s, true); }));
-    registry.add("old_view_seglist_to_feature",
-                 feature_converter([](const std::string& s)
-                                   { return from_old_view_seglist(s, false); }));
+    registry.add(
+        "old_view_polygon_to_feature",
+        feature_converter([](const std::string& s) { return from_old_view_seglist(s, true); }));
+    registry.add(
+        "old_view_seglist_to_feature",
+        feature_converter([](const std::string& s) { return from_old_view_seglist(s, false); }));
     registry.add("view_circle_to_feature", feature_converter(from_view_circle));
 #endif
 }

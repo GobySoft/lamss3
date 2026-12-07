@@ -10,6 +10,7 @@ endif()
 
 lamss_add_library(log_convert
   SOURCES
+    alog_input.cpp
     convert.cpp
     core_plugin.cpp
     descriptor_check.cpp

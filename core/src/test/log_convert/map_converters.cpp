@@ -190,8 +190,9 @@ int one_feature(const std::vector<Entry>& out, const Entry& in, Feature& feature
 
 int view_point()
 {
-    auto in = moos("OLD_VIEW_POINT",
-                   "active,true:label,macrura_WAYPOINT:type,WAYPOINT:source,macrura_WAYPOINT:-200,0 ");
+    auto in =
+        moos("OLD_VIEW_POINT",
+             "active,true:label,macrura_WAYPOINT:type,WAYPOINT:source,macrura_WAYPOINT:-200,0 ");
     Feature f;
     CHECK(one_feature(convert("old_view_point_to_feature", in), in, f) == 0);
     CHECK(f.id() == "macrura_WAYPOINT" && f.active() && f.entity() == "macrura");
@@ -269,8 +270,7 @@ int view_circle()
     CHECK(f.part(0).circle().center().y() == -364.47);
     CHECK(f.part(0).circle().radius() == 1441.23);
 
-    auto erase =
-        moos("VIEW_CIRCLE", "x=0,y=0,radius=0,duration=0,active=false,label=h4_veh4 ");
+    auto erase = moos("VIEW_CIRCLE", "x=0,y=0,radius=0,duration=0,active=false,label=h4_veh4 ");
     CHECK(one_feature(convert("view_circle_to_feature", erase, {{"layer", "Recorded"}}), erase,
                       f) == 0);
     CHECK(f.id() == "h4_veh4" && !f.active() && f.part_size() == 0 && !f.has_layer());
@@ -281,7 +281,8 @@ int rules()
 {
     namespace fs = std::filesystem;
     const std::string era{"2019-2020-hybrid"};
-    const fs::path dir = fs::temp_directory_path() / ("lamss_map_rules_" + std::to_string(getpid()));
+    const fs::path dir =
+        fs::temp_directory_path() / ("lamss_map_rules_" + std::to_string(getpid()));
     fs::create_directories(dir / era);
     fs::copy_file(fs::path(LAMSS_CORE_RULES_DIR) / (era + ".yml"), dir / era / "core.yml",
                   fs::copy_options::overwrite_existing);
