@@ -1,6 +1,8 @@
 # lamss data scrub <drive>/icex_2020_arctic_data <out> --rules scrub.yml
 cruise: 2020-03-icex20
 title: ICEX 2020 acoustic tracking and navigation of the Bluefin-21 macrura under Arctic ice, 19 February to 12 March 2020
+# lamss data convert: which lamss_log_convert rules (share/lamss/log_convert/<era>/) read these logs
+convert: {era: 2019-2020-hybrid}
 binary: ["*.goby", "*.h5", "*.pdf", "*.rsk"]
 sessions:
   - id: 20200310T173011

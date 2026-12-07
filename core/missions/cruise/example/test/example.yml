@@ -22,3 +22,16 @@ test:
           type: lamss.core.LegacyNodeReport
           match: 'name: "${LAMSS_INSTANCE}"'
           condition: [{ field: x, op: EQ, value: 10 }, { field: y, op: EQ, value: 20 }]
+    - name: a NODE_REPORT with a position is also a NodeStatus, for goby_liaison's map
+      publish:
+        - endpoint: topside_main
+          group: 'lamss::moos::NODE_REPORT::out'
+          type: PROTOBUF/lamss.core.LegacyNodeReport
+          value: 'name: "${LAMSS_INSTANCE}_auv" type: "auv" x: 10 y: 20 lat: 42.5 lon: -70.5 depth: 5 time: 1800000000'
+          delay: 1
+      expect:
+        - endpoint: topside_main
+          group: '^goby::middleware::frontseat::node_status$'
+          type: goby.middleware.frontseat.protobuf.NodeStatus
+          match: 'name: "${LAMSS_INSTANCE}_auv" type: AUV'
+          condition: [{ field: global_fix.lat, op: EQ, value: 42.5 }, { field: local_fix.z, op: EQ, value: -5 }]

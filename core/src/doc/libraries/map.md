@@ -42,10 +42,11 @@ A value that cannot be drawn gives no output, as the gateway publishes nothing f
 argument `layer` moves active features to another layer of the map.
 
 In the `2019-2020-hybrid` rules (`core/src/lib/log_convert/rules/`) these variables come from each
-node's alog and are not carried to a MOOSDB, so the replay's gateway does not draw them a second
-time. For the same reason the topside `.goby`'s `lamss::moos::NODE_REPORT` (the same reports as the
-alog's) is dropped, and `lamss::moos::NODE_REPORT::out` and `lamss::moos::view_geometry`, which the
-gateway would post to MOOS and draw again, move to `lamss::replay::reference::`.
+node's alog and are not carried to a MOOSDB, so they are published once. The topside `.goby`'s
+`lamss::moos::NODE_REPORT` holds the same reports as its alog and is dropped. The topside alog's
+`VIEW_CIRCLE` and `OLD_VIEW_POLYGON` posted by the 2020 gateway are dropped too: they are its copies
+of the tracker's `lamss::moos::view_geometry`, which the `.goby` keeps and the replay's gateway
+draws. A MOOS entry's group is the client that posted it, which is how those rules tell them apart.
 
 Tests: `lamss_core_map_feature` (the string conversions) and `lamss_core_log_convert_map_converters`
 (each converter by name, on values from the ICEX 2020 alogs).

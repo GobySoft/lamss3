@@ -3,20 +3,22 @@
 
 #include "log_convert.h"
 
-void lamss::core::log_convert::Registry::add(const std::string& name, Converter converter)
+namespace lamss::core::log_convert
+{
+void Registry::add(const std::string& name, Converter converter)
 {
     converters_[name] = std::move(converter);
 }
 
-const lamss::core::log_convert::Converter*
-lamss::core::log_convert::Registry::find(const std::string& name) const
+const Converter* Registry::find(const std::string& name) const
 {
     auto it = converters_.find(name);
     return it == converters_.end() ? nullptr : &it->second;
 }
 
-lamss::core::log_convert::Registry& lamss::core::log_convert::registry()
+Registry& registry()
 {
-    static Registry registry;
-    return registry;
+    static Registry r;
+    return r;
 }
+} // namespace lamss::core::log_convert

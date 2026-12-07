@@ -1,31 +1,34 @@
-# Copyright 2026 GobySoft, LLC
-# SPDX-License-Identifier: GPL-3.0-or-later
-#
-# core's rules for the 2019-2020 hybrid era: vehicle MOOS; topside MOOS + Goby3 (log version 2).
+# Topside logs of 2019 and 2020: MOOS beside Goby 3 (.goby log version 2, .alog)
 era: 2019-2020-hybrid
-plugins: [liblamss_core_log_convert.so]
 rules:
-  # --- map: goby_liaison's map inputs, converted here rather than carried as MOOS variables ---
-  # Each node's alog is the source for these drawings: every NODE_REPORT, OLD_VIEW_* and
-  # VIEW_CIRCLE its MOOSDB saw, published as its gateway publishes them today. Keep these out of
-  # the MOOS carry list, and keep this block above it.
+  # a replay must not reach the apps it feeds: health queries, terminate and logger requests
+  - match: {group_regex: '^goby::health::.*'}
+    drop: true
+  - match: {group_regex: '^goby::terminate::.*'}
+    drop: true
+  - match: {group_regex: '^goby::logger::.*'}
+    drop: true
+
+  # --- map: goby_liaison's map inputs, as each node's gateway publishes them today ---
+  # Converted rather than carried to a MOOSDB, so they are not published twice. A MOOS entry's
+  # group is the client that posted it.
+  # The topside .goby has the same NODE_REPORTs as its alog; the alog is the source for every node
+  - match: {scheme: PROTOBUF, group: lamss::moos::NODE_REPORT}
+    drop: true
   - match: {scheme: MOOS, type: NODE_REPORT}
     convert: node_report_to_node_status
+  # the gateway's own posts of view_geometry, which the .goby has and the replay's gateway draws
+  - match: {scheme: MOOS, type: VIEW_CIRCLE, group_regex: '^(goby::moos::Translator|lamss::moos_gateway_plugin)::.*'}
+    drop: true
+  - match: {scheme: MOOS, type: OLD_VIEW_POLYGON, group_regex: '^(goby::moos::Translator|lamss::moos_gateway_plugin)::.*'}
+    drop: true
+  - match: {scheme: MOOS, type: VIEW_CIRCLE}
+    convert: view_circle_to_feature
   - match: {scheme: MOOS, type: OLD_VIEW_POINT}
     convert: old_view_point_to_feature
   - match: {scheme: MOOS, type: OLD_VIEW_POLYGON}
     convert: old_view_polygon_to_feature
   - match: {scheme: MOOS, type: OLD_VIEW_SEGLIST}
     convert: old_view_seglist_to_feature
-  - match: {scheme: MOOS, type: VIEW_CIRCLE}
-    convert: view_circle_to_feature
-  # The topside .goby holds the same NODE_REPORTs as its alog, which the rule above converts
-  - match: {scheme: PROTOBUF, group: lamss::moos::NODE_REPORT}
-    drop: true
-  # Played on their live groups these would reach the replay's gateway, which posts them to MOOS
-  # and draws them a second time; the alog already has the 2020 gateway's posts of them
-  - match: {group: lamss::moos::NODE_REPORT::out}
-    group: lamss::replay::reference::NODE_REPORT::out
-  - match: {group: lamss::moos::view_geometry}
-    group: lamss::replay::reference::view_geometry
   # --- end map ---
+default: {goby: keep, moos: drop}

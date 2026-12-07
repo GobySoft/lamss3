@@ -13,11 +13,17 @@
 //   the tracker's error ellipse, an empty polygon and an erased circle (no output, or an inactive
 //   feature);
 // - old_view_seglist_to_feature: no 2020 log has OLD_VIEW_SEGLIST, so the op box drawn open;
-// - a `layer` argument replaces the layer of active features only.
+// - a `layer` argument replaces the layer of active features only;
+// - core's 2019-2020-hybrid rules send each of these variables, by the client that posted it, to
+//   its converter or drop it (the 2020 gateway's copies of view_geometry, the .goby's duplicate
+//   NODE_REPORTs), and every converter they name is registered.
 
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <iostream>
+
+#include <unistd.h>
 
 #include "goby/middleware/marshalling/interface.h"
 #include "goby/middleware/protobuf/frontseat_data.pb.h"
@@ -29,6 +35,7 @@
 #endif
 
 #include "core_converters.h"
+#include "rules.h"
 
 #define CHECK(condition)                                                              \
     do {                                                                              \
@@ -270,6 +277,50 @@ int view_circle()
     return 0;
 }
 #endif
+int rules()
+{
+    namespace fs = std::filesystem;
+    const std::string era{"2019-2020-hybrid"};
+    const fs::path dir = fs::temp_directory_path() / ("lamss_map_rules_" + std::to_string(getpid()));
+    fs::create_directories(dir / era);
+    fs::copy_file(fs::path(LAMSS_CORE_RULES_DIR) / (era + ".yml"), dir / era / "core.yml",
+                  fs::copy_options::overwrite_existing);
+    auto set = RuleSet::load(era, {dir.string()});
+    fs::remove_all(dir);
+    set.resolve(registry_);
+
+    auto outcome = [&](int scheme, const std::string& type, const std::string& group)
+    {
+        Entry entry;
+        entry.scheme = scheme;
+        entry.type = type;
+        entry.group = group;
+        auto o = set.apply(entry);
+        if (o.action != Rule::Action::convert)
+            return std::string(o.action == Rule::Action::drop ? "drop" : "keep");
+        return o.rule->converter_name;
+    };
+    const std::string gateway{"goby::moos::Translator::140504058545920"};
+    CHECK(outcome(MOOS_SCHEME, "NODE_REPORT", "pEchoVar") == "node_report_to_node_status");
+    CHECK(outcome(MOOS_SCHEME, "NODE_REPORT", gateway) == "node_report_to_node_status");
+    CHECK(outcome(MOOS_SCHEME, "NODE_REPORT", "pLamssMissionManager") ==
+          "node_report_to_node_status");
+    CHECK(outcome(MOOS_SCHEME, "VIEW_CIRCLE", gateway) == "drop");
+    CHECK(outcome(MOOS_SCHEME, "VIEW_CIRCLE", "lamss::moos_gateway_plugin::1405") == "drop");
+    CHECK(outcome(MOOS_SCHEME, "VIEW_CIRCLE", "pHelmIvP") == "view_circle_to_feature");
+    CHECK(outcome(MOOS_SCHEME, "OLD_VIEW_POLYGON", gateway) == "drop");
+    CHECK(outcome(MOOS_SCHEME, "OLD_VIEW_POLYGON", "pAcommsHandler") ==
+          "old_view_polygon_to_feature");
+    CHECK(outcome(MOOS_SCHEME, "OLD_VIEW_POINT", "pAcommsHandler") == "old_view_point_to_feature");
+    CHECK(outcome(MOOS_SCHEME, "OLD_VIEW_SEGLIST", "pAcommsHandler") ==
+          "old_view_seglist_to_feature");
+    CHECK(outcome(MOOS_SCHEME, "VIEW_SEGLIST", gateway) == "drop");
+    CHECK(outcome(goby::middleware::MarshallingScheme::PROTOBUF, "lamss.protobuf.LegacyNodeReport",
+                  "lamss::moos::NODE_REPORT") == "drop");
+    CHECK(outcome(goby::middleware::MarshallingScheme::PROTOBUF, "lamss.protobuf.ViewCircle",
+                  "lamss::moos::view_geometry") == "keep");
+    return 0;
+}
 } // namespace
 
 int main()
@@ -278,7 +329,7 @@ int main()
     if (node_report())
         return 1;
 #ifdef LAMSS_HAS_GOBY_MAP
-    if (view_point() || view_polygon() || view_circle())
+    if (view_point() || view_polygon() || view_circle() || rules())
         return 1;
 #else
     CHECK(!registry_.find("view_circle_to_feature"));
