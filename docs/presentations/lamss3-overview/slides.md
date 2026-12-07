@@ -372,3 +372,96 @@ lm m replay icex20 untethered \
 - **Docs**: an MkDocs site built by `lm docs` from pages beside the code; app pages inferred from the code are marked until reviewed; `lm docs check` keeps their interface tables in step with the code
 
 <p class="small">Start here: <code>docs/getting-started.md</code>, <code>docs/missions/</code>, and <code>icex/src/doc/missions/icex20.md</code>.</p>
+
+---
+
+<!-- _class: tight compact -->
+
+## Next: Goby all the way down | Phase 4, milestone M4
+
+| Today in lamss3 | Becomes |
+|---|---|
+| 21 `GobyMOOSApp` apps: `pLamssMissionManager`, `uSimModemNetwork`, `pICEXNav`, … | native Goby3 apps; mechanical, as they already use protobuf |
+| 18 `CMOOSApp` apps: `pTetraHoming`, `uSimTowedArray`, … | rebuilt on a `CMOOSApp` shim over Goby3, or retired |
+| `pAcommsHandler`; `pHelmIvP` | `gobyd` intervehicle (configuration, not code); IvPico (next slide) |
+| MOOSDB + `goby_moos_gateway` in every subsystem | gone, but for HydroMAN's `nav` subsystem until HydroMAN moves |
+
+<div class="cols">
+<div>
+
+```cpp
+subscribe("VAR", &App::handle);       // GobyMOOSApp
+publish("VAR", msg);
+interprocess().subscribe<groups::var>(  // Goby3
+    [](const Msg& m) { ... });
+interprocess().publish<groups::var>(msg);
+```
+
+</div>
+<div>
+
+- One app per PR; mission tests and replays are the regression harness
+- The gateway keeps migrated and unmigrated apps talking meanwhile
+- Already native: `lamss_icex_tracker`, `lamss_icex_optimizer`
+
+</div>
+</div>
+
+<p class="small">Plan: <code>core/src/doc/plan/claude/05-middleware-moos-to-goby3.md</code></p>
+
+---
+
+<!-- _class: tight -->
+
+## Next: pHelmIvP → IvPico
+
+<div class="cols wide-right">
+<div>
+
+- [IvPico](https://github.com/GobySoft/IvPico): the IvP helm for middlewares other than MOOS
+- Its `ivp.proto` is the whole helm contract; nav and setpoints are `openocean.Navigation` and `ControlSetpoint`
+- The mission manager codes to `ivp.interface` now; a thin adapter feeds pHelmIvP until the swap
+- LAMSS behaviors (`BHV_OptAcoustDepth`, `BHV_GlideSlopeSpeed`, …) load as IvP plugins, unchanged
+- lamss3 contributes upstream: the Goby app, a `Visualization` → Liaison plugin, the `openocean` fields LAMSS nav needs
+
+</div>
+<div>
+
+![fig w:620](figs/ivpico.svg)
+
+</div>
+</div>
+
+---
+
+<!-- _class: tight -->
+
+## Next: more of the past, played back
+
+<div class="cols">
+<div>
+
+**In the archive today** (`lm data list`)
+
+| Cruise | Sessions | Era rules | Replayable |
+|---|---|---|---|
+| 2015-12 ICEX16 lake test | 105 | `2016-moos` | not yet |
+| 2016-02 ICEX16 MBAT | 51 | `2016-moos` | not yet |
+| 2019-12 MBAT sea test | 154 | `2019-2020-hybrid` | not yet |
+| 2020-03 ICEX20 | 143 | `2019-2020-hybrid` | six sessions |
+
+</div>
+<div>
+
+**Steps**
+
+- **All-MOOS era:** `2016-moos` keeps only Goby traffic today; add rules that turn 2016 `.alog` variables into today's types, as `2019-2020-hybrid` does
+- **Recordings as variants** for MBAT 2016 and 2019 (`mit` cruises), as `icex20_recordings.py` does for ICEX20
+- **ICEX20 vehicle runs of 9–10 March:** held for review before they are published
+- **Older cruises:** the same `lm data scrub → verify → publish` path, one era's rules each
+- **Replay controls:** pause, seek and status in `goby_playback` (proposed)
+
+</div>
+</div>
+
+<p class="small">Each new cruise is a regression test: replay it after every change and compare.</p>

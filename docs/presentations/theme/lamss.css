@@ -49,6 +49,7 @@ img[alt~="fig"] { display: block; margin: 8px auto 0 auto; }
 .cols.wide-left { grid-template-columns: 3fr 2fr; }
 .cols.wide-right { grid-template-columns: 2fr 3fr; }
 .cols > div > :first-child { margin-top: 0; }
+.cols > div { min-width: 0; }
 
 section.tight { font-size: 22px; }
 section.tight li { margin: 1px 0; }
