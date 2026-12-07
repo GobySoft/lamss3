@@ -23,7 +23,8 @@ class Icex20(Cruise):
                            {"type": "lamss.icex.TransmitSelection", "group": "icex_selection_request"},
                            {"type": "lamss.icex.VehicleTransmitSelection",
                             "group": "lamss::goby::pAcommsHandler_multiplex"}],
-              "acomms": {"messages": ["lamss_status", "lamss_deploy", "tracking_result", "vehicle_transmit_selection"],
+              "acomms": {"messages": ["lamss_status", "lamss_deploy", "tracking_result", "vehicle_transmit_selection",
+                                      "view_point", "view_polygon", "view_seglist"],
                          "slots": [{"src": 1, "dest": -1, "rate": 0, "seconds": 15},
                                    {"src": 4, "dest": 1, "rate": 1, "seconds": 15}],
                          # driven by sea_dragon's lamss_icex_tracker
