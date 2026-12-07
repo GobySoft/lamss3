@@ -18,6 +18,45 @@ lamss data fetch 2016-02-icex16-mbat 20160215T184419 20160215T174909 --decompres
 - **fetch** downloads the files of the sessions named (default: all), narrowed by `--node` and `--tier` (`raw` or `reference`), and prints their local paths. Each download must match its manifest entry's size and SHA-256, or it is discarded. `--decompress` also writes each file beside it without `.zst`, checked against the uncompressed SHA-256.
 - **Cache:** files are downloaded once into `~/.cache/lamss/cruise-data` (or `$XDG_CACHE_HOME`), laid out as in the bucket. `$LAMSS_CRUISE_DATA_CACHE` moves it, and `$LAMSS_CRUISE_DATA_URL` replaces the bucket's address, for a mirror or a local copy (`file:///...`). The manifest is downloaded every time, since publishing can add to it; offline, the cached copy is used.
 
+## Converting for replay
+
+*This section written by Claude*
+
+```sh
+lamss data convert 2020-03-icex20 20200310T232646 20200310T232812
+lamss data convert 2020-03-icex20 20200310T232646 --node sea_dragon --force
+```
+
+- **convert** turns each node's raw logs of the sessions named into one current-format `.goby` log (log version 3, every entry timed, today's types and groups), which `goby_playback` plays: `~/.cache/lamss/cruise-data/<cruise>/converted/<session>/<node>.goby`, with `<node>.json` beside it counting what went in, came out, was dropped or converted, and what failed. It fetches the raw files it needs like `fetch`, decompresses them into a temporary directory, and runs `lamss_log_convert` once per node with the session's datum and start from `manifest.yml`. A node that is already converted is left alone unless `--force`; `--node` narrows to some nodes. It prints each output's path.
+- **Era:** the `convert: {era: ...}` line of the cruise's `scrub.yml` names the rules that read its logs: `2019-2020-hybrid` (MOOS beside Goby 3: ICEX 2020, MBAT 2019) or `2016-moos` (all MOOS: 2016 and older).
+- **Inputs:** `.goby` logs of version 2 (2019, 2020) store no entry times, so each is read with its `goby_logger_<start>.txt`, which has one line per entry, in order, with the time it was logged; conversion stops if the two do not pair up (count, type, group or size). Version 3 logs carry their times. Files the installed `lamss_log_convert` cannot read yet (`lamss_log_convert --list-inputs`) are left out with a message.
+
+### Rules
+
+*This section written by Claude*
+
+Each toolbox installs its rules for an era as `share/lamss/log_convert/<era>/<toolbox>.yml` (source: `<toolbox>/src/lib/log_convert/rules/<era>.yml`). `lamss_log_convert` reads every file of the era, `core.yml` first and then the others by name, and the first rule that matches an entry decides what happens to it:
+
+```yaml
+era: 2019-2020-hybrid
+plugins: [liblamss_icex_log_convert.so]           # libraries whose converters these rules use
+rules:
+  - match: {group_regex: '^goby::health::.*'}     # scheme, type, type_regex, group, group_regex
+    drop: true
+  - match: {type_regex: '^lamss\.icex\.protobuf\.(.*)$'}
+    type: 'lamss.icex.\1'                         # rename the type and/or the group; bytes unchanged
+  - match: {scheme: MOOS, type: OLD_VIEW_POLYGON}
+    convert: old_view_polygon_to_feature          # a converter a plugin registered
+    args: {layer: Helm}
+default: {goby: keep, moos: drop}                 # entries no rule matches
+```
+
+- A regular expression must match the whole type or group; `\1`.. in a rename take its groups. `scheme` is `PROTOBUF`, `DCCL`, `CSTR`, `MOOS` or `any`; `keep: true` stops later rules from matching.
+- A type that is renamed, or kept while a loaded library defines it today, is checked once against the recording's own descriptor: when the recorded bytes would not parse the same (a field gone, or with another type or label), conversion stops and lists the differences. Goby's health messages are why `core.yml` drops them: their `thread_id` changed type after 2020.
+- The output holds the descriptor of every protobuf type in it, today's where a loaded library defines the type and the recording's otherwise. Recorded descriptor files that clash with today's (the summary's `descriptor_conflicts` and `descriptors_left_out`) are left out, so every reader can load the rest.
+
+Run `lamss_log_convert --help` for its own options (`--rules-dir` for rules outside the install, `--plugin` and `$LAMSS_LOG_CONVERT_PLUGINS` for more converter or type libraries).
+
 ## Publishing
 
 Publishing is three steps, and the originals are only read:

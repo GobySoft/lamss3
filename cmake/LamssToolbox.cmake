@@ -439,10 +439,11 @@ endfunction()
 
 # Plays the logs that the mission test FROM recorded back into CRUISE's replay mode and checks that
 # every recorded message was published again (`lamss mission replay --check`) or, with TEST, runs
-# that goby test file against the replay; the caller makes it require FROM's fixture.
+# that goby test file against the replay; RERUN names the components that run again on the
+# recording (`--rerun`). The caller makes it require FROM's fixture.
 function(lamss_add_replay_test)
   _lamss_require_toolbox(lamss_add_replay_test)
-  cmake_parse_arguments(_A "" "NAME;CRUISE;VARIANT;FROM;TEST;TIMEOUT" "SET" ${ARGN})
+  cmake_parse_arguments(_A "" "NAME;CRUISE;VARIANT;FROM;TEST;TIMEOUT;RERUN" "SET" ${ARGN})
   foreach(_required NAME CRUISE FROM)
     if(NOT _A_${_required})
       message(FATAL_ERROR "lamss_add_replay_test: ${_required} is required")
@@ -477,6 +478,9 @@ function(lamss_add_replay_test)
   foreach(_set IN LISTS _A_SET)
     list(APPEND _args --set ${_set})
   endforeach()
+  if(_A_RERUN)
+    list(APPEND _args --rerun ${_A_RERUN})
+  endif()
   add_test(NAME ${_A_NAME}
     COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${_pythonpath} PYTHONDONTWRITEBYTECODE=1
       LAMSS_ROOT=${LAMSS_ROOT} LAMSS_PREFIX=${CMAKE_INSTALL_PREFIX}

@@ -1,6 +1,6 @@
 {# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
 {%- set optimizer = component.icex_optimizer %}
-{%- set selection = component.icex_tracker.initial_selection %}
+{%- set selection = optimizer.initial_selection %}
 {%- set app_geodesy = cruise.datum %}
 {% include "app.pb.cfg.j2" %}
 initial_selection { mode: {{ selection.mode }} beacon: {{ selection.beacon }} rx_layer: {{ selection.rx_layer }} }
@@ -11,3 +11,6 @@ beacon_depth { transmit: {{ buoy.transmit_depth }} receive_shallow: {{ buoy.rece
 {%- endfor %}
 request_delay: {{ optimizer.request_delay }}
 request_timeout: {{ optimizer.request_timeout }}
+{%- if mode == "replay" %}
+publish_selection: false
+{%- endif %}

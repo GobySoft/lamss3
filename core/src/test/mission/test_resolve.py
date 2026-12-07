@@ -717,3 +717,40 @@ def test_replay_subsystem(tree):
                                .platform("glider").resolved_subsystems]
     assert subsystems("replay") == ["main", "player"]
     assert subsystems("sim") == subsystems("run") == ["main"]
+
+
+def rerun_glider() -> dict:
+    """The replay glider with a sim-only tracker that can run again on a recording."""
+    return {**replay_glider("[GliderTracker]"), "extra/missions/component/glider_tracker/glider_tracker.py": """
+        class GliderTracker(Component):
+            sim_only = True
+            replay_outputs = ["fixes"]
+        """, "extra/missions/platform/auv/glider/glider.py": """
+            from missions.platform.auv import Auv
+            from missions.component.acomms.udp import Udp
+            from missions.component.health import Health
+            from missions.component.sim_only_thing import SimOnlyThing
+            from missions.component.glider_tracker import GliderTracker
+            class Glider(Auv):
+                params = {"max_depth": 200, "speed": 0.3}
+                components = Auv.components + [Health, SimOnlyThing, GliderTracker]
+            """}
+
+
+def test_rerun_keeps_the_named_components_in_replay(tree):
+    registry = tree(rerun_glider())
+    assert glider_components(resolve(registry, "trial", mode="replay")) == ["interprocess"]
+    for name in ("tracker", "glider_tracker"):
+        m = resolve(registry, "trial", mode="replay", rerun=[name])
+        assert glider_components(m) == ["interprocess", "glider_tracker"]
+        assert m.platform("glider").resolved_subsystems[0].components[1].mode == "replay"
+
+
+def test_rerun_only_what_can_run_on_a_recording(tree):
+    registry = tree(rerun_glider())
+    with pytest.raises(MissionError, match="sim_only_thing .SimOnlyThing. cannot run on a recording"):
+        resolve(registry, "trial", mode="replay", rerun=["sim_only_thing"])
+    with pytest.raises(MissionError, match="--rerun nothing: no component of cruise trial"):
+        resolve(registry, "trial", mode="replay", rerun=["tracker", "nothing"])
+    with pytest.raises(MissionError, match="only a replay"):
+        resolve(registry, "trial", rerun=["tracker"])

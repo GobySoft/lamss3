@@ -64,6 +64,16 @@ pb_map_config {
     part { point { x: {{ cruise.gateway_buoy.x }} y: {{ cruise.gateway_buoy.y }} } }
   }
 {%- endif %}
+{%- for label in component.viewer.labels %}
+  feature {
+    id: {{ ("recording_" ~ label.platform) | pb_string }}
+    label: {{ label.label | pb_string }}
+    layer: "Recording"
+    entity: {{ label.platform | pb_string }}
+    style { label_colour: "#b35900" vertex_size: 0 }
+    part { point { relative_to: {{ label.platform | pb_string }} x: 0 y: 0 } }
+  }
+{%- endfor %}
   grid { spacing: {{ component.viewer.grid.spacing }} extent: {{ component.viewer.grid.extent }} }
 {%- endif %}
 }

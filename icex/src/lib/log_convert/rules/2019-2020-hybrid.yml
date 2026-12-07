@@ -1,0 +1,77 @@
+# Goby side of the 2019-2020 hybrid topside (.goby beside MOOS) to today's types and groups.
+# Checked against the six ICEX 2020 sessions of 10-11 March; see icex/src/doc/libraries/log_convert.md.
+era: 2019-2020-hybrid
+plugins: [liblamss_icex_log_convert.so]
+rules:
+  # requests and status of the apps that run again in replay
+  - match: {group_regex: '^goby::health::.*'}
+    drop: true
+  - match: {group: goby::log::ProtobufFileDescriptor}
+    drop: true
+  - match: {group: lamss::icex::acomms_config_request}
+    drop: true
+  - match: {scheme: PROTOBUF, group: lamss::icex::acomms_queue_flush}
+    drop: true
+
+  # the gateway posts it to MOOS and publishes it again on lamss::moos::NODE_REPORT
+  - match: {scheme: PROTOBUF, group: lamss::moos::NODE_REPORT::out}
+    group: lamss::replay::reference::lamss::moos::NODE_REPORT::out
+    type: lamss.core.LegacyNodeReport
+
+  # no current type; only the 2020 acomms queue table showed them
+  - match: {scheme: PROTOBUF, type: LAMSS_STATUS_FILL_IN}
+    drop: true
+  - match: {scheme: PROTOBUF, type: lamss.hydroman.protobuf.HydromanHealth}
+    drop: true
+
+  # local x/y are longitude/latitude today
+  - match: {scheme: PROTOBUF, type: LAMSS_STATUS}
+    convert: icex_retype
+    args: {type: lamss.core.LAMSS_STATUS}
+  - match: {scheme: PROTOBUF, type: LAMSS_CONTACT}
+    convert: icex_retype
+    args: {type: lamss.sonar.LAMSS_CONTACT}
+  - match: {scheme: PROTOBUF, group: lamss::icex::acomms_queue_receive, type: VIEW_POINT}
+    convert: icex_retype
+    args: {type: lamss.core.VIEW_POINT}
+  - match: {scheme: PROTOBUF, group: lamss::icex::acomms_queue_receive, type: VIEW_POLYGON}
+    convert: icex_retype
+    args: {type: lamss.core.VIEW_POLYGON}
+  - match: {scheme: PROTOBUF, group: lamss::icex::acomms_queue_receive, type: VIEW_SEGLIST}
+    convert: icex_retype
+    args: {type: lamss.core.VIEW_SEGLIST}
+
+  # renumbered or removed fields
+  - match: {scheme: PROTOBUF, type: ObjFuncRequest}
+    convert: icex_retype
+    args: {type: netsim.protobuf.ObjFuncRequest}
+  - match: {scheme: PROTOBUF, type: ObjFuncResponse}
+    convert: icex_retype
+    args: {type: netsim.protobuf.ObjFuncResponse}
+  - match: {scheme: PROTOBUF, type: lamss.protobuf.ICEXOptimizerData}
+    convert: icex_retype
+    args: {type: lamss.icex.ICEXOptimizerData}
+  - match: {scheme: PROTOBUF, type: LAMSS_DEPLOY}
+    convert: icex_retype
+    args: {type: lamss.autonomy.LAMSS_DEPLOY}
+
+  # type names and DCCL ids inside Goby's acomms messages
+  - match: {scheme: PROTOBUF, type: goby.apps.moos.protobuf.pAcommsHandlerConfig}
+    convert: icex_acomms_config
+  - match: {scheme: PROTOBUF, type: goby.acomms.protobuf.QueueSize}
+    convert: icex_queue_size
+
+  # renamed, fields identical
+  - match: {scheme: PROTOBUF, type_regex: '^lamss\.icex\.protobuf\.(.*)$'}
+    type: 'lamss.icex.\1'
+  - match: {scheme: PROTOBUF, type_regex: '^lamss\.protobuf\.(LegacyNodeReport|NamedModemTransmission|NamedModemRaw|ViewCircle)$'}
+    type: 'lamss.core.\1'
+  # the tracker's drawings on view_geometry: local x/y, as the gateway reads them today
+  - match: {scheme: PROTOBUF, group: lamss::moos::view_geometry, type: VIEW_SEGLIST}
+    type: lamss.core.VIEW_SEGLIST
+  - match: {scheme: PROTOBUF, type: LAMSS_ENVIRONMENT_UPDATE}
+    type: lamss.core.LAMSS_ENVIRONMENT_UPDATE
+  - match: {scheme: PROTOBUF, type: lamss.protobuf.BTR}
+    type: lamss.sonar.BTR
+  - match: {scheme: PROTOBUF, type: TransmitGroupVelocity}
+    type: lamss.virtual_ocean.TransmitGroupVelocity

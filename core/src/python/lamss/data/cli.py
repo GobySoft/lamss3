@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """`lamss data`: the lamss-cruise-data bucket of recorded cruise logs.
 
-list and fetch download from it. scrub writes a new tree from the originals, verify must report
+list and fetch download from it, and convert turns a session's raw logs into current-format .goby
+logs for replay. scrub writes a new tree from the originals, verify must report
 nothing, and publish uploads it."""
 
 import argparse
@@ -11,6 +12,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from . import convert as converting
 from . import fetch as cruise_data
 from .archive import DataError, Rules, scrub, secrets_from, verify
 from .publish import BUCKET, publish
@@ -83,6 +85,15 @@ def _fetch(args):
     return 0
 
 
+def _convert(args):
+    root = os.environ.get("LAMSS_ROOT")
+    if not root:
+        raise DataError("LAMSS_ROOT is not set, so the cruise's rules can't be found (run lamss data)")
+    for path in converting.convert(Path(root), args.cruise, args.session, args.node, args.force):
+        print(path)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="lamss data", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -103,6 +114,12 @@ def main(argv=None):
     p.add_argument("--node", action="append", default=[], help="only this node [repeatable]")
     p.add_argument("--tier", action="append", default=[], choices=["raw", "reference"])
     p.add_argument("--decompress", action="store_true", help="also decompress each file beside it")
+
+    p = sub.add_parser("convert", help="convert sessions' raw logs to one current .goby log per node")
+    p.add_argument("cruise")
+    p.add_argument("session", nargs="+", help="session IDs")
+    p.add_argument("--node", action="append", default=[], help="only this node [repeatable]")
+    p.add_argument("--force", action="store_true", help="convert again even if already converted")
 
     p = sub.add_parser("scrub", help="write a scrubbed, compressed tree from the originals")
     p.add_argument("source", help="directory the rules' session paths are relative to")
@@ -129,6 +146,8 @@ def main(argv=None):
             return _list(args)
         if args.command == "fetch":
             return _fetch(args)
+        if args.command == "convert":
+            return _convert(args)
         if args.command == "scrub":
             tree = scrub(Rules.load(Path(args.rules)), Path(args.source), Path(args.out), args.level,
                          add=args.add)

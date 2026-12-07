@@ -15,6 +15,9 @@ from .errors import MissionError
 
 VIRTUAL_OCEAN = Store("lamss-virtual-ocean", "https://lamss-virtual-ocean.s3.ap-southeast-2.amazonaws.com/",
                       "virtual-ocean", "LAMSS_DATA_CACHE", "LAMSS_DATA_URL")
+# recorded cruise logs; `lamss data` downloads and converts them, replay reads the converted ones
+CRUISE_DATA = Store("lamss-cruise-data", "https://lamss-cruise-data.s3.us-east-1.amazonaws.com/",
+                    "cruise-data", "LAMSS_CRUISE_DATA_CACHE", "LAMSS_CRUISE_DATA_URL")
 
 
 def cache_dir() -> Path:

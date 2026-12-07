@@ -7,6 +7,13 @@ topside_modem_id: {{ platform.modem_id }}
 {%- for id in tracker.vehicle_modem_ids %}
 vehicle_modem_id: {{ id }}
 {%- endfor %}
+{%- if mode == "replay" %}
+start_modems: false
+drawing_tag: "rerun"
+{%- for modem in tracker.modems %}
+driver_cfg { driver_type: {{ tracker.replay_driver_type }} modem_id: {{ modem.modem_id }} }
+{%- endfor %}
+{%- else %}
 udp { bind_port: {{ subsystem.ports.icex_tracker_udp }} remote_address: "127.0.0.1" remote_port: {{ subsystem.ports.acomms }} }
 {%- for modem in tracker.modems %}
 driver_cfg {
@@ -20,6 +27,7 @@ driver_cfg {
   }
 }
 {%- endfor %}
+{%- endif %}
 initial_tx_rx {
   mode: {{ tracker.initial_selection.mode }}
   beacon: {{ tracker.initial_selection.beacon }}
@@ -35,8 +43,10 @@ hydrohole_depth: {{ icex.hydrohole.depth }}
 {%- for buoy in icex.buoys %}
 beacon_depth { transmit: {{ buoy.transmit_depth }} receive_shallow: {{ buoy.receive_shallow }} receive_deep: {{ buoy.receive_deep }} }
 {%- endfor %}
+{%- if mode != "replay" %}
 # netsim_udp delivers on the main channel only
 bypass_setting_receive_mask: true
+{%- endif %}
 modem_id_lookup_path: {{ (paths.build ~ "/modemidlookup.txt") | pb_string }}
 avg_sound_speed: {{ tracker.avg_sound_speed }}
 two_modem_stdev: {{ tracker.two_modem_stdev }}

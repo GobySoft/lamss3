@@ -87,6 +87,12 @@ class ICEXTrackerConfigurator
                 exit(EXIT_FAILURE);
             }
         }
+
+        if (cfg.start_modems() && !cfg.has_udp())
+        {
+            std::cerr << "udp is required when start_modems is true" << std::endl;
+            exit(EXIT_FAILURE);
+        }
     }
 };
 
@@ -134,6 +140,16 @@ class ICEXTracker : public goby::zeromq::MultiThreadApplication<lamss::icex::ICE
 
     void publish_range(int vehicle_id, int beacon_id, double x, double y, double range, double owtt,
                        bool from_group_velocity);
+    std::string tagged(const std::string& name)
+    {
+        return cfg().has_drawing_tag() ? name + "_" + cfg().drawing_tag() : name;
+    }
+#ifdef LAMSS_ICEX_HAS_GOBY_MAP
+    std::string tagged_layer(const std::string& layer)
+    {
+        return cfg().has_drawing_tag() ? layer + " (" + cfg().drawing_tag() + ")" : layer;
+    }
+#endif
     void clear_drawings(int vehicle_id);
     // the vehicle's node name, as Liaison's map knows it, when the modem ID lookup has it
     std::string vehicle_name(int vehicle_id)
@@ -233,17 +249,28 @@ lamss::ICEXTracker::ICEXTracker()
         glog.is_debug1() && glog << id_lookup_output << std::flush;
     }
 
-    // forward incoming data from Micro-Modems to the UDP Driver
-    interthread()
-        .subscribe<lamss::icex::groups::icex_tracker_mm_rx, lamss::core::NamedModemTransmission>(
-            [this](const lamss::core::NamedModemTransmission& indexed_message)
-            { data_to_udp(indexed_message); });
+    auto receive = [this](const lamss::core::NamedModemTransmission& indexed_message)
+    { data_to_udp(indexed_message); };
+    if (cfg().start_modems())
+    {
+        // forward incoming data from Micro-Modems to the UDP Driver
+        interthread()
+            .subscribe<lamss::icex::groups::icex_tracker_mm_rx,
+                       lamss::core::NamedModemTransmission>(receive);
 
-    // forward incoming data from the UDP Driver to the appropriate Tx Micro-Modem
-    interthread()
-        .subscribe<lamss::icex::groups::icex_tracker_udp_rx, goby::middleware::protobuf::IOData>(
-            [this](const goby::middleware::protobuf::IOData& io_msg)
-            { data_to_micromodem(io_msg); });
+        // forward incoming data from the UDP Driver to the appropriate Tx Micro-Modem
+        interthread()
+            .subscribe<lamss::icex::groups::icex_tracker_udp_rx,
+                       goby::middleware::protobuf::IOData>(
+                [this](const goby::middleware::protobuf::IOData& io_msg)
+                { data_to_micromodem(io_msg); });
+    }
+    else
+    {
+        interprocess()
+            .subscribe<lamss::icex::groups::icex_tracker_mm_rx,
+                       lamss::core::NamedModemTransmission>(receive);
+    }
 
     // record expect start of vehicle transmit
     interprocess().subscribe<lamss::core::groups::acomms_mac_slot_start, ModemTransmission>(
@@ -308,7 +335,7 @@ lamss::ICEXTracker::ICEXTracker()
 
                     // provide a node report for the hydrohole
                     lamss::core::LegacyNodeReport hydrohole_nr;
-                    hydrohole_nr.set_name("hydrohole");
+                    hydrohole_nr.set_name(tagged("hydrohole"));
                     hydrohole_nr.set_type("icehole");
                     hydrohole_nr.set_x_with_units(nr.x_with_units() +
                                                   cfg().hydrohole_dx_with_units());
@@ -379,26 +406,29 @@ lamss::ICEXTracker::ICEXTracker()
                                          << std::endl;
             });
 
-    int driver_index = 0;
-    launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(driver_index++));
-    usleep(100000); // for cleanliness of display
-    launch_thread<lamss::ICEXTrackerMicroModemThread<1>>(cfg().driver_cfg(driver_index++));
-    usleep(100000);
-    launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(driver_index++));
-    usleep(100000);
-    launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(driver_index++));
-
-    if (cfg().driver_cfg_size() == max_beacon_count)
+    if (cfg().start_modems())
     {
+        int driver_index = 0;
+        launch_thread<lamss::ICEXTrackerMicroModemThread<0>>(cfg().driver_cfg(driver_index++));
+        usleep(100000); // for cleanliness of display
+        launch_thread<lamss::ICEXTrackerMicroModemThread<1>>(cfg().driver_cfg(driver_index++));
         usleep(100000);
-        launch_thread<lamss::ICEXTrackerMicroModemThread<4>>(cfg().driver_cfg(driver_index++));
-    }
+        launch_thread<lamss::ICEXTrackerMicroModemThread<2>>(cfg().driver_cfg(driver_index++));
+        usleep(100000);
+        launch_thread<lamss::ICEXTrackerMicroModemThread<3>>(cfg().driver_cfg(driver_index++));
 
-    usleep(100000);
-    launch_thread<goby::middleware::io::UDPPointToPointThread<
-        lamss::icex::groups::icex_tracker_udp_rx, lamss::icex::groups::icex_tracker_udp_tx,
-        goby::middleware::io::PubSubLayer::INTERTHREAD,
-        goby::middleware::io::PubSubLayer::INTERTHREAD>>(cfg().udp());
+        if (cfg().driver_cfg_size() == max_beacon_count)
+        {
+            usleep(100000);
+            launch_thread<lamss::ICEXTrackerMicroModemThread<4>>(cfg().driver_cfg(driver_index++));
+        }
+
+        usleep(100000);
+        launch_thread<goby::middleware::io::UDPPointToPointThread<
+            lamss::icex::groups::icex_tracker_udp_rx, lamss::icex::groups::icex_tracker_udp_tx,
+            goby::middleware::io::PubSubLayer::INTERTHREAD,
+            goby::middleware::io::PubSubLayer::INTERTHREAD>>(cfg().udp());
+    }
 
     set_tx_rx_config(cfg().initial_tx_rx());
 }
@@ -609,9 +639,12 @@ void lamss::ICEXTracker::data_to_udp(const lamss::core::NamedModemTransmission& 
             }
         }
 
-        auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
-        msg.SerializeToString(io_msg->mutable_data());
-        interthread().publish<lamss::icex::groups::icex_tracker_udp_tx>(io_msg);
+        if (cfg().start_modems())
+        {
+            auto io_msg = std::make_shared<goby::middleware::protobuf::IOData>();
+            msg.SerializeToString(io_msg->mutable_data());
+            interthread().publish<lamss::icex::groups::icex_tracker_udp_tx>(io_msg);
+        }
     }
 }
 
@@ -816,8 +849,8 @@ void lamss::ICEXTracker::do_lbl_computation(int vehicle_id, const lamss::core::L
 
         // provide a node report for the track solution
         lamss::core::LegacyNodeReport track_nr;
-        track_nr.set_name("veh" + std::to_string(vehicle_id) + "_track_" +
-                          std::to_string(beacons.size()) + "bcn");
+        track_nr.set_name(tagged("veh" + std::to_string(vehicle_id) + "_track_" +
+                                 std::to_string(beacons.size()) + "bcn"));
         track_nr.set_type("auv");
         track_nr.set_x_with_units(auv_pos.x);
         track_nr.set_y_with_units(auv_pos.y);
@@ -941,8 +974,8 @@ void lamss::ICEXTracker::publish_error_ellipse(
     using namespace goby::middleware::protobuf::map;
     std::string vehicle = "veh" + std::to_string(vehicle_id);
     Feature feature;
-    feature.set_id(vehicle + "_track_" + std::to_string(num_beacons) + "bcn");
-    feature.set_layer(fixes_layer);
+    feature.set_id(tagged(vehicle + "_track_" + std::to_string(num_beacons) + "bcn"));
+    feature.set_layer(tagged_layer(fixes_layer));
     feature.set_entity(vehicle_name(vehicle_id));
     feature.set_duration(drawing_duration);
     std::stringstream label;
@@ -985,8 +1018,9 @@ void lamss::ICEXTracker::publish_error_ellipse(
     }
 
     lamss::core::VIEW_SEGLIST seglist;
-    seglist.set_label("veh" + std::to_string(vehicle_id) + "_track_" + std::to_string(num_beacons) +
-                      "bcn_error");
+    seglist.set_label(tagged("veh" + std::to_string(vehicle_id) + "_track_" +
+                             std::to_string(num_beacons) + "bcn") +
+                      "_error");
     for (auto xy : ellipse_points)
     {
         seglist.add_point_x(xy.first);
@@ -1003,12 +1037,12 @@ void lamss::ICEXTracker::publish_range(int vehicle_id, int beacon_id, double x, 
                                        [[maybe_unused]] bool from_group_velocity)
 {
     std::string beacon = beacon_name_from_modem_id(beacon_id);
-    std::string id = beacon + "_veh" + std::to_string(vehicle_id);
+    std::string id = tagged(beacon + "_veh" + std::to_string(vehicle_id));
 #ifdef LAMSS_ICEX_HAS_GOBY_MAP
     using namespace goby::middleware::protobuf::map;
     Feature feature;
     feature.set_id(id);
-    feature.set_layer(ranges_layer);
+    feature.set_layer(tagged_layer(ranges_layer));
     feature.set_entity(vehicle_name(vehicle_id));
     feature.set_duration(drawing_duration);
     std::stringstream label;
@@ -1040,12 +1074,12 @@ void lamss::ICEXTracker::clear_drawings(int vehicle_id)
     std::vector<std::string> ids;
     for (auto it = modem_id_to_driver_.right.begin(), end = modem_id_to_driver_.right.end();
          it != end; ++it)
-        ids.push_back(beacon_name_from_driver_index(it->first) + "_veh" +
-                      std::to_string(vehicle_id));
+        ids.push_back(
+            tagged(beacon_name_from_driver_index(it->first) + "_veh" + std::to_string(vehicle_id)));
     std::vector<std::string> fixes;
     for (int num_beacons = 2; num_beacons <= max_beacon_count; ++num_beacons)
-        fixes.push_back("veh" + std::to_string(vehicle_id) + "_track_" +
-                        std::to_string(num_beacons) + "bcn");
+        fixes.push_back(tagged("veh" + std::to_string(vehicle_id) + "_track_" +
+                               std::to_string(num_beacons) + "bcn"));
 
 #ifdef LAMSS_ICEX_HAS_GOBY_MAP
     for (const auto& id : ids)

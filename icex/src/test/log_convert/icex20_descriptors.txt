@@ -1,0 +1,7672 @@
+file {
+  name: "google/protobuf/descriptor.proto"
+  package: "google.protobuf"
+  message_type {
+    name: "FileDescriptorSet"
+    field {
+      name: "file"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.FileDescriptorProto"
+    }
+  }
+  message_type {
+    name: "FileDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "package"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "dependency"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+    }
+    field {
+      name: "public_dependency"
+      number: 10
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+    }
+    field {
+      name: "weak_dependency"
+      number: 11
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+    }
+    field {
+      name: "message_type"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.DescriptorProto"
+    }
+    field {
+      name: "enum_type"
+      number: 5
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.EnumDescriptorProto"
+    }
+    field {
+      name: "service"
+      number: 6
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.ServiceDescriptorProto"
+    }
+    field {
+      name: "extension"
+      number: 7
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.FieldDescriptorProto"
+    }
+    field {
+      name: "options"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.FileOptions"
+    }
+    field {
+      name: "source_code_info"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.SourceCodeInfo"
+    }
+    field {
+      name: "syntax"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+  }
+  message_type {
+    name: "DescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "field"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.FieldDescriptorProto"
+    }
+    field {
+      name: "extension"
+      number: 6
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.FieldDescriptorProto"
+    }
+    field {
+      name: "nested_type"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.DescriptorProto"
+    }
+    field {
+      name: "enum_type"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.EnumDescriptorProto"
+    }
+    field {
+      name: "extension_range"
+      number: 5
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.DescriptorProto.ExtensionRange"
+    }
+    field {
+      name: "oneof_decl"
+      number: 8
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.OneofDescriptorProto"
+    }
+    field {
+      name: "options"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.MessageOptions"
+    }
+    field {
+      name: "reserved_range"
+      number: 9
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.DescriptorProto.ReservedRange"
+    }
+    field {
+      name: "reserved_name"
+      number: 10
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+    }
+    nested_type {
+      name: "ExtensionRange"
+      field {
+        name: "start"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+      field {
+        name: "end"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+    }
+    nested_type {
+      name: "ReservedRange"
+      field {
+        name: "start"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+      field {
+        name: "end"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+    }
+  }
+  message_type {
+    name: "FieldDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "number"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "label"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".google.protobuf.FieldDescriptorProto.Label"
+    }
+    field {
+      name: "type"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".google.protobuf.FieldDescriptorProto.Type"
+    }
+    field {
+      name: "type_name"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "extendee"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "default_value"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "oneof_index"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "json_name"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "options"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.FieldOptions"
+    }
+    enum_type {
+      name: "Type"
+      value {
+        name: "TYPE_DOUBLE"
+        number: 1
+      }
+      value {
+        name: "TYPE_FLOAT"
+        number: 2
+      }
+      value {
+        name: "TYPE_INT64"
+        number: 3
+      }
+      value {
+        name: "TYPE_UINT64"
+        number: 4
+      }
+      value {
+        name: "TYPE_INT32"
+        number: 5
+      }
+      value {
+        name: "TYPE_FIXED64"
+        number: 6
+      }
+      value {
+        name: "TYPE_FIXED32"
+        number: 7
+      }
+      value {
+        name: "TYPE_BOOL"
+        number: 8
+      }
+      value {
+        name: "TYPE_STRING"
+        number: 9
+      }
+      value {
+        name: "TYPE_GROUP"
+        number: 10
+      }
+      value {
+        name: "TYPE_MESSAGE"
+        number: 11
+      }
+      value {
+        name: "TYPE_BYTES"
+        number: 12
+      }
+      value {
+        name: "TYPE_UINT32"
+        number: 13
+      }
+      value {
+        name: "TYPE_ENUM"
+        number: 14
+      }
+      value {
+        name: "TYPE_SFIXED32"
+        number: 15
+      }
+      value {
+        name: "TYPE_SFIXED64"
+        number: 16
+      }
+      value {
+        name: "TYPE_SINT32"
+        number: 17
+      }
+      value {
+        name: "TYPE_SINT64"
+        number: 18
+      }
+    }
+    enum_type {
+      name: "Label"
+      value {
+        name: "LABEL_OPTIONAL"
+        number: 1
+      }
+      value {
+        name: "LABEL_REQUIRED"
+        number: 2
+      }
+      value {
+        name: "LABEL_REPEATED"
+        number: 3
+      }
+    }
+  }
+  message_type {
+    name: "OneofDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "options"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.OneofOptions"
+    }
+  }
+  message_type {
+    name: "EnumDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "value"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.EnumValueDescriptorProto"
+    }
+    field {
+      name: "options"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.EnumOptions"
+    }
+  }
+  message_type {
+    name: "EnumValueDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "number"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "options"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.EnumValueOptions"
+    }
+  }
+  message_type {
+    name: "ServiceDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "method"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.MethodDescriptorProto"
+    }
+    field {
+      name: "options"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.ServiceOptions"
+    }
+  }
+  message_type {
+    name: "MethodDescriptorProto"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "input_type"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "output_type"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "options"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.MethodOptions"
+    }
+    field {
+      name: "client_streaming"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "server_streaming"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+  }
+  message_type {
+    name: "FileOptions"
+    field {
+      name: "java_package"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "java_outer_classname"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "java_multiple_files"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "java_generate_equals_and_hash"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "java_string_check_utf8"
+      number: 27
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "optimize_for"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".google.protobuf.FileOptions.OptimizeMode"
+      default_value: "SPEED"
+    }
+    field {
+      name: "go_package"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "cc_generic_services"
+      number: 16
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "java_generic_services"
+      number: 17
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "py_generic_services"
+      number: 18
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "deprecated"
+      number: 23
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "cc_enable_arenas"
+      number: 31
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "objc_class_prefix"
+      number: 36
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "csharp_namespace"
+      number: 37
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    enum_type {
+      name: "OptimizeMode"
+      value {
+        name: "SPEED"
+        number: 1
+      }
+      value {
+        name: "CODE_SIZE"
+        number: 2
+      }
+      value {
+        name: "LITE_RUNTIME"
+        number: 3
+      }
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+    reserved_range {
+      start: 38
+      end: 39
+    }
+  }
+  message_type {
+    name: "MessageOptions"
+    field {
+      name: "message_set_wire_format"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "no_standard_descriptor_accessor"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "deprecated"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "map_entry"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "FieldOptions"
+    field {
+      name: "ctype"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".google.protobuf.FieldOptions.CType"
+      default_value: "STRING"
+    }
+    field {
+      name: "packed"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "jstype"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".google.protobuf.FieldOptions.JSType"
+      default_value: "JS_NORMAL"
+    }
+    field {
+      name: "lazy"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "deprecated"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "weak"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    enum_type {
+      name: "CType"
+      value {
+        name: "STRING"
+        number: 0
+      }
+      value {
+        name: "CORD"
+        number: 1
+      }
+      value {
+        name: "STRING_PIECE"
+        number: 2
+      }
+    }
+    enum_type {
+      name: "JSType"
+      value {
+        name: "JS_NORMAL"
+        number: 0
+      }
+      value {
+        name: "JS_STRING"
+        number: 1
+      }
+      value {
+        name: "JS_NUMBER"
+        number: 2
+      }
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "OneofOptions"
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "EnumOptions"
+    field {
+      name: "allow_alias"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "deprecated"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "EnumValueOptions"
+    field {
+      name: "deprecated"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "ServiceOptions"
+    field {
+      name: "deprecated"
+      number: 33
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "MethodOptions"
+    field {
+      name: "deprecated"
+      number: 33
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "uninterpreted_option"
+      number: 999
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption"
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "UninterpretedOption"
+    field {
+      name: "name"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.UninterpretedOption.NamePart"
+    }
+    field {
+      name: "identifier_value"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "positive_int_value"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+    }
+    field {
+      name: "negative_int_value"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_INT64
+    }
+    field {
+      name: "double_value"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "string_value"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_BYTES
+    }
+    field {
+      name: "aggregate_value"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    nested_type {
+      name: "NamePart"
+      field {
+        name: "name_part"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_STRING
+      }
+      field {
+        name: "is_extension"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_BOOL
+      }
+    }
+  }
+  message_type {
+    name: "SourceCodeInfo"
+    field {
+      name: "location"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.SourceCodeInfo.Location"
+    }
+    nested_type {
+      name: "Location"
+      field {
+        name: "path"
+        number: 1
+        label: LABEL_REPEATED
+        type: TYPE_INT32
+        options {
+          packed: true
+        }
+      }
+      field {
+        name: "span"
+        number: 2
+        label: LABEL_REPEATED
+        type: TYPE_INT32
+        options {
+          packed: true
+        }
+      }
+      field {
+        name: "leading_comments"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "trailing_comments"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "leading_detached_comments"
+        number: 6
+        label: LABEL_REPEATED
+        type: TYPE_STRING
+      }
+    }
+  }
+  message_type {
+    name: "GeneratedCodeInfo"
+    field {
+      name: "annotation"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".google.protobuf.GeneratedCodeInfo.Annotation"
+    }
+    nested_type {
+      name: "Annotation"
+      field {
+        name: "path"
+        number: 1
+        label: LABEL_REPEATED
+        type: TYPE_INT32
+        options {
+          packed: true
+        }
+      }
+      field {
+        name: "source_file"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "begin"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+      field {
+        name: "end"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+    }
+  }
+  options {
+    java_package: "com.google.protobuf"
+    java_outer_classname: "DescriptorProtos"
+    optimize_for: SPEED
+    go_package: "descriptor"
+    java_generate_equals_and_hash: true
+    objc_class_prefix: "GPB"
+    csharp_namespace: "Google.Protobuf.Reflection"
+  }
+}
+file {
+  name: "dccl/option_extensions.proto"
+  package: "dccl"
+  dependency: "google/protobuf/descriptor.proto"
+  message_type {
+    name: "DCCLFieldOptions"
+    field {
+      name: "codec"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "dccl.default2"
+    }
+    field {
+      name: "omit"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "in_head"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "precision"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "0"
+    }
+    field {
+      name: "min"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+    }
+    field {
+      name: "max"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+    }
+    field {
+      name: "num_days"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1"
+    }
+    field {
+      name: "static_value"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: ""
+    }
+    field {
+      name: "max_length"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "0"
+    }
+    field {
+      name: "max_repeat"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1"
+    }
+    field {
+      name: "packed_enum"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "description"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "units"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".dccl.DCCLFieldOptions.Units"
+    }
+    nested_type {
+      name: "Units"
+      field {
+        name: "base_dimensions"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "derived_dimensions"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "system"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "si"
+      }
+      field {
+        name: "relative_temperature"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_BOOL
+        default_value: "false"
+      }
+      field {
+        name: "unit"
+        number: 5
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "prefix"
+        number: 6
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+  }
+  message_type {
+    name: "DCCLMessageOptions"
+    field {
+      name: "id"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "max_bytes"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "codec"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "dccl.default2"
+    }
+    field {
+      name: "codec_group"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "dccl.default2"
+    }
+    field {
+      name: "codec_version"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "2"
+    }
+    field {
+      name: "unit_system"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "si"
+    }
+  }
+  extension {
+    name: "field"
+    extendee: ".google.protobuf.FieldOptions"
+    number: 1012
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".dccl.DCCLFieldOptions"
+  }
+  extension {
+    name: "msg"
+    extendee: ".google.protobuf.MessageOptions"
+    number: 1012
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".dccl.DCCLMessageOptions"
+  }
+}
+file {
+  name: "goby/middleware/protobuf/coroner.proto"
+  package: "goby.middleware.protobuf"
+  dependency: "dccl/option_extensions.proto"
+  message_type {
+    name: "HealthRequest"
+  }
+  message_type {
+    name: "ThreadHealth"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "thread_id"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "state"
+      number: 10
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.middleware.protobuf.HealthState"
+    }
+    field {
+      name: "child"
+      number: 11
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.middleware.protobuf.ThreadHealth"
+    }
+    field {
+      name: "error"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.middleware.protobuf.Error"
+    }
+    field {
+      name: "error_message"
+      number: 21
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+  }
+  message_type {
+    name: "ProcessHealth"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "pid"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "main"
+      number: 10
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".goby.middleware.protobuf.ThreadHealth"
+    }
+  }
+  message_type {
+    name: "VehicleHealth"
+    field {
+      name: "time"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "platform"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "state"
+      number: 10
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.middleware.protobuf.HealthState"
+    }
+    field {
+      name: "process"
+      number: 11
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.middleware.protobuf.ProcessHealth"
+    }
+    options {
+    }
+  }
+  enum_type {
+    name: "HealthState"
+    value {
+      name: "HEALTH__OK"
+      number: 1
+    }
+    value {
+      name: "HEALTH__DEGRADED"
+      number: 2
+    }
+    value {
+      name: "HEALTH__FAILED"
+      number: 3
+    }
+  }
+  enum_type {
+    name: "Error"
+    value {
+      name: "ERROR__PROCESS_DIED"
+      number: 1
+    }
+  }
+}
+file {
+  name: "dccl/protobuf/option_extensions.proto"
+  package: "dccl"
+  dependency: "dccl/option_extensions.proto"
+  public_dependency: 0
+}
+file {
+  name: "icex_tracking_20.proto"
+  package: "lamss.icex.protobuf"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  message_type {
+    name: "TrackingResult"
+    field {
+      name: "vehicle_tx_time"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "dest"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "vehicle_pos"
+      number: 10
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TrackingResult.VehicleCorrection"
+    }
+    field {
+      name: "hydrohole_pos"
+      number: 20
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TrackingResult.XYPoint"
+    }
+    field {
+      name: "hydrohole_drift"
+      number: 21
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TrackingResult.DriftVector"
+    }
+    field {
+      name: "modem_pos"
+      number: 30
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TrackingResult.ModemRelativePos"
+      options {
+      }
+    }
+    field {
+      name: "rx_layer"
+      number: 40
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.ReceptionLayer"
+    }
+    nested_type {
+      name: "VehicleCorrection"
+      field {
+        name: "dx"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+      field {
+        name: "x_stdev"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+      field {
+        name: "dy"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+      field {
+        name: "y_stdev"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+      field {
+        name: "corr_xy"
+        number: 5
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+    }
+    nested_type {
+      name: "XYPoint"
+      field {
+        name: "x"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+      field {
+        name: "y"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+    }
+    nested_type {
+      name: "DriftVector"
+      field {
+        name: "heading"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        default_value: "0"
+        options {
+        }
+      }
+      field {
+        name: "speed"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        default_value: "0"
+        options {
+        }
+      }
+    }
+    nested_type {
+      name: "ModemRelativePos"
+      field {
+        name: "dx"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+      field {
+        name: "dy"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+      field {
+        name: "z"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "-100"
+        options {
+        }
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "TransmitSelection"
+    field {
+      name: "mode"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.SelectionMode"
+      default_value: "TRANSMIT_SELECTION_MANUAL"
+    }
+    field {
+      name: "beacon"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.TransmitBeacon"
+      default_value: "TRANSMIT_H1"
+    }
+    field {
+      name: "rx_layer"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.ReceptionLayer"
+      default_value: "RECEIVE_SHALLOW"
+    }
+    field {
+      name: "metric"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.OptimizeMetric"
+      default_value: "OPTIMIZE_SNR"
+    }
+  }
+  message_type {
+    name: "TransmitChangeNotification"
+    field {
+      name: "mode"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.SelectionMode"
+    }
+    field {
+      name: "beacon"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.TransmitBeacon"
+    }
+    field {
+      name: "rx_layer"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.ReceptionLayer"
+    }
+    field {
+      name: "metric"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.OptimizeMetric"
+    }
+    field {
+      name: "transmit_depth"
+      number: 10
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "receive"
+      number: 11
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TransmitChangeNotification.ReceiveDepth"
+    }
+    nested_type {
+      name: "ReceiveDepth"
+      field {
+        name: "beacon"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_ENUM
+        type_name: ".lamss.icex.protobuf.ReceiveBeacon"
+      }
+      field {
+        name: "depth"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "VehicleTransmitSelection"
+    field {
+      name: "time"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "dest"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "modem"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".lamss.icex.protobuf.VehicleTransmitSelection.TransmitModem"
+      default_value: "TRANSMIT_10KHZ"
+    }
+    enum_type {
+      name: "TransmitModem"
+      value {
+        name: "TRANSMIT_10KHZ"
+        number: 0
+      }
+      value {
+        name: "TRANSMIT_25KHZ"
+        number: 1
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "BeaconDepth"
+    field {
+      name: "transmit"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "receive_shallow"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "30"
+      options {
+      }
+    }
+    field {
+      name: "receive_deep"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "100"
+      options {
+      }
+    }
+    options {
+    }
+  }
+  enum_type {
+    name: "SelectionMode"
+    value {
+      name: "TRANSMIT_SELECTION_MANUAL"
+      number: 1
+    }
+    value {
+      name: "TRANSMIT_SELECTION_AUTOMATIC"
+      number: 2
+    }
+  }
+  enum_type {
+    name: "TransmitBeacon"
+    value {
+      name: "TRANSMIT_HYDROHOLE"
+      number: 0
+    }
+    value {
+      name: "TRANSMIT_H1"
+      number: 1
+    }
+    value {
+      name: "TRANSMIT_H2"
+      number: 2
+    }
+    value {
+      name: "TRANSMIT_H3"
+      number: 3
+    }
+    value {
+      name: "TRANSMIT_H4"
+      number: 4
+    }
+  }
+  enum_type {
+    name: "ReceiveBeacon"
+    value {
+      name: "RECEIVE_HYDROHOLE"
+      number: 0
+    }
+    value {
+      name: "RECEIVE_H1"
+      number: 1
+    }
+    value {
+      name: "RECEIVE_H2"
+      number: 2
+    }
+    value {
+      name: "RECEIVE_H3"
+      number: 3
+    }
+    value {
+      name: "RECEIVE_H4"
+      number: 4
+    }
+  }
+  enum_type {
+    name: "ReceptionLayer"
+    value {
+      name: "RECEIVE_SHALLOW"
+      number: 0
+    }
+    value {
+      name: "RECEIVE_DEEP"
+      number: 1
+    }
+    value {
+      name: "RECEIVE_ALL_ARRAY"
+      number: 2
+    }
+    value {
+      name: "RECEIVE_MAIN_CHANNEL"
+      number: 3
+    }
+  }
+  enum_type {
+    name: "OptimizeMetric"
+    value {
+      name: "OPTIMIZE_SNR"
+      number: 1
+    }
+    value {
+      name: "OPTIMIZE_MPP"
+      number: 2
+    }
+    value {
+      name: "OPTIMIZE_MAE"
+      number: 3
+    }
+  }
+}
+file {
+  name: "goby/protobuf/option_extensions.proto"
+  package: "goby"
+  dependency: "google/protobuf/descriptor.proto"
+  message_type {
+    name: "GobyFieldOptions"
+    field {
+      name: "description"
+      number: 100
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "example"
+      number: 101
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "moos_global"
+      number: 102
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "cfg"
+      number: 200
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.GobyFieldOptions.ConfigurationOptions"
+    }
+    nested_type {
+      name: "ConfigurationOptions"
+      field {
+        name: "cli_short"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "action"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.GobyFieldOptions.ConfigurationOptions.ConfigAction"
+        default_value: "ALWAYS"
+      }
+      enum_type {
+        name: "ConfigAction"
+        value {
+          name: "ALWAYS"
+          number: 1
+        }
+        value {
+          name: "NEVER"
+          number: 2
+        }
+        value {
+          name: "ADVANCED"
+          number: 3
+        }
+      }
+    }
+  }
+  message_type {
+    name: "GobyMessageOptions"
+  }
+  extension {
+    name: "field"
+    extendee: ".google.protobuf.FieldOptions"
+    number: 1009
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".goby.GobyFieldOptions"
+  }
+  extension {
+    name: "msg"
+    extendee: ".google.protobuf.MessageOptions"
+    number: 1009
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".goby.GobyMessageOptions"
+  }
+}
+file {
+  name: "goby/acomms/protobuf/modem_message.proto"
+  package: "goby.acomms.protobuf"
+  dependency: "dccl/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "ModemTransmission"
+    field {
+      name: "src"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "-1"
+      options {
+      }
+    }
+    field {
+      name: "dest"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "-1"
+      options {
+      }
+    }
+    field {
+      name: "time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "time_source"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.ModemTransmission.TimeSource"
+      default_value: "GOBY_TIME"
+      options {
+      }
+    }
+    field {
+      name: "rate"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "type"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.ModemTransmission.TransmissionType"
+      default_value: "DATA"
+      options {
+      }
+    }
+    field {
+      name: "max_num_frames"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1"
+      options {
+      }
+    }
+    field {
+      name: "max_frame_bytes"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      options {
+      }
+    }
+    field {
+      name: "ack_requested"
+      number: 13
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "frame"
+      number: 14
+      label: LABEL_REPEATED
+      type: TYPE_BYTES
+      options {
+      }
+    }
+    field {
+      name: "frame_start"
+      number: 15
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "acked_frame"
+      number: 20
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "slot_seconds"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "10"
+      options {
+      }
+    }
+    field {
+      name: "unique_id"
+      number: 31
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      options {
+      }
+    }
+    field {
+      name: "always_initiate"
+      number: 32
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "slot_index"
+      number: 33
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    enum_type {
+      name: "TimeSource"
+      value {
+        name: "MODEM_TIME"
+        number: 1
+      }
+      value {
+        name: "GOBY_TIME"
+        number: 2
+      }
+    }
+    enum_type {
+      name: "TransmissionType"
+      value {
+        name: "DATA"
+        number: 1
+      }
+      value {
+        name: "ACK"
+        number: 2
+      }
+      value {
+        name: "DRIVER_SPECIFIC"
+        number: 10
+      }
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "ModemRaw"
+    field {
+      name: "raw"
+      number: 7
+      label: LABEL_REQUIRED
+      type: TYPE_BYTES
+    }
+    field {
+      name: "description"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+  }
+}
+file {
+  name: "tagged_acomms.proto"
+  package: "lamss.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "goby/acomms/protobuf/modem_message.proto"
+  message_type {
+    name: "NamedModemTransmission"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "index"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "msg"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.ModemTransmission"
+    }
+  }
+  message_type {
+    name: "NamedModemRaw"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "index"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "msg"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.ModemRaw"
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/manipulator.proto"
+  package: "goby.acomms.protobuf"
+  enum_type {
+    name: "Manipulator"
+    value {
+      name: "NO_MANIP"
+      number: 1
+    }
+    value {
+      name: "NO_QUEUE"
+      number: 4
+    }
+    value {
+      name: "NO_DEQUEUE"
+      number: 11
+    }
+    value {
+      name: "LOOPBACK"
+      number: 5
+    }
+    value {
+      name: "ON_DEMAND"
+      number: 6
+    }
+    value {
+      name: "LOOPBACK_AS_SENT"
+      number: 9
+    }
+    value {
+      name: "PROMISCUOUS"
+      number: 10
+    }
+    value {
+      name: "NO_ENCODE"
+      number: 4
+    }
+    value {
+      name: "NO_DECODE"
+      number: 11
+    }
+    options {
+      allow_alias: true
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/queue.proto"
+  package: "goby.acomms.protobuf"
+  dependency: "dccl/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "goby/acomms/protobuf/manipulator.proto"
+  message_type {
+    name: "QueuedMessageEntry"
+    field {
+      name: "protobuf_name"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "ack"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "blackout_time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "0"
+    }
+    field {
+      name: "max_queue"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "100"
+    }
+    field {
+      name: "newest_first"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "ttl"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "1800"
+    }
+    field {
+      name: "value_base"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1"
+    }
+    field {
+      name: "manipulator"
+      number: 10
+      label: LABEL_REPEATED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.Manipulator"
+      options {
+      }
+    }
+    field {
+      name: "role"
+      number: 20
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.QueuedMessageEntry.Role"
+      options {
+      }
+    }
+    nested_type {
+      name: "Role"
+      field {
+        name: "type"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_ENUM
+        type_name: ".goby.acomms.protobuf.QueuedMessageEntry.RoleType"
+      }
+      field {
+        name: "setting"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.acomms.protobuf.QueuedMessageEntry.Role.RoleSetting"
+        default_value: "FIELD_VALUE"
+      }
+      field {
+        name: "field"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "static_value"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+      enum_type {
+        name: "RoleSetting"
+        value {
+          name: "STATIC"
+          number: 1
+        }
+        value {
+          name: "FIELD_VALUE"
+          number: 2
+        }
+      }
+    }
+    enum_type {
+      name: "RoleType"
+      value {
+        name: "SOURCE_ID"
+        number: 1
+      }
+      value {
+        name: "DESTINATION_ID"
+        number: 2
+      }
+      value {
+        name: "TIMESTAMP"
+        number: 3
+      }
+    }
+  }
+  message_type {
+    name: "QueueManagerConfig"
+    field {
+      name: "modem_id"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "message_entry"
+      number: 10
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.QueuedMessageEntry"
+    }
+    field {
+      name: "on_demand_skew_seconds"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1"
+    }
+    field {
+      name: "minimum_ack_wait_seconds"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+    }
+    field {
+      name: "skip_decoding"
+      number: 21
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+      options {
+      }
+    }
+    field {
+      name: "make_network_ack_for_src_id"
+      number: 30
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+    }
+    field {
+      name: "route_for_additional_modem_id"
+      number: 40
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "encrypt_rule"
+      number: 50
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.QueueManagerConfig.DCCLEncryptRule"
+    }
+    nested_type {
+      name: "DCCLEncryptRule"
+      field {
+        name: "id"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+      }
+      field {
+        name: "crypto_passphrase"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_STRING
+      }
+    }
+  }
+  message_type {
+    name: "QueueSize"
+    field {
+      name: "dccl_id"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "size"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+  }
+  message_type {
+    name: "QueueFlush"
+    field {
+      name: "dccl_id"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+  }
+  message_type {
+    name: "QueuedMessageMeta"
+    field {
+      name: "non_repeated_size"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "ack_requested"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "src"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "dest"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "time"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "last_sent_time"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "encoded_message"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_BYTES
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/driver_base.proto"
+  package: "goby.acomms.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "DriverConfig"
+    field {
+      name: "driver_type"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.DriverType"
+      default_value: "DRIVER_NONE"
+      options {
+      }
+      oneof_index: 0
+    }
+    field {
+      name: "driver_name"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+      oneof_index: 0
+    }
+    field {
+      name: "modem_id"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "connection_type"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.DriverConfig.ConnectionType"
+      default_value: "CONNECTION_SERIAL"
+      options {
+      }
+    }
+    field {
+      name: "line_delimiter"
+      number: 21
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "\r\n"
+      options {
+      }
+    }
+    field {
+      name: "serial_port"
+      number: 22
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "serial_baud"
+      number: 23
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      options {
+      }
+    }
+    field {
+      name: "tcp_server"
+      number: 24
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "tcp_port"
+      number: 25
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      options {
+      }
+    }
+    field {
+      name: "reconnect_interval"
+      number: 26
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "10"
+      options {
+      }
+    }
+    field {
+      name: "raw_log"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    enum_type {
+      name: "ConnectionType"
+      value {
+        name: "CONNECTION_SERIAL"
+        number: 1
+      }
+      value {
+        name: "CONNECTION_TCP_AS_CLIENT"
+        number: 2
+      }
+      value {
+        name: "CONNECTION_TCP_AS_SERVER"
+        number: 3
+      }
+    }
+    extension_range {
+      start: 1000
+      end: 536870912
+    }
+    oneof_decl {
+      name: "driver"
+    }
+  }
+  enum_type {
+    name: "DriverType"
+    value {
+      name: "DRIVER_NONE"
+      number: 1
+    }
+    value {
+      name: "DRIVER_WHOI_MICROMODEM"
+      number: 2
+    }
+    value {
+      name: "DRIVER_ABC_EXAMPLE_MODEM"
+      number: 3
+    }
+    value {
+      name: "DRIVER_UFIELD_SIM_DRIVER"
+      number: 4
+    }
+    value {
+      name: "DRIVER_UDP"
+      number: 6
+    }
+    value {
+      name: "DRIVER_BLUEFIN_MOOS"
+      number: 7
+    }
+    value {
+      name: "DRIVER_IRIDIUM"
+      number: 8
+    }
+    value {
+      name: "DRIVER_IRIDIUM_SHORE"
+      number: 9
+    }
+    value {
+      name: "DRIVER_BENTHOS_ATM900"
+      number: 10
+    }
+    value {
+      name: "DRIVER_UDP_MULTICAST"
+      number: 11
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/mm_driver.proto"
+  package: "goby.acomms.micromodem.protobuf"
+  dependency: "goby/acomms/protobuf/driver_base.proto"
+  dependency: "goby/acomms/protobuf/modem_message.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "dccl/option_extensions.proto"
+  message_type {
+    name: "NarrowBandLBLParams"
+    field {
+      name: "transmit_freq"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "transmit_ping_ms"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "receive_freq"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "receive_ping_ms"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "turnaround_ms"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "transmit_flag"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "lbl_max_range"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "2000"
+    }
+  }
+  message_type {
+    name: "REMUSLBLParams"
+    field {
+      name: "enable_beacons"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "15"
+    }
+    field {
+      name: "turnaround_ms"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "50"
+    }
+    field {
+      name: "lbl_max_range"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1000"
+    }
+  }
+  message_type {
+    name: "GenericLBLParams"
+    field {
+      name: "transmit_freq"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "n_bits"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "transmit_seq_code"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+    }
+    field {
+      name: "receive_freq"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "receive_seq_code"
+      number: 5
+      label: LABEL_REPEATED
+      type: TYPE_UINT64
+    }
+    field {
+      name: "bandwidth"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "turnaround_ms"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+    field {
+      name: "lbl_max_range"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "2000"
+    }
+  }
+  message_type {
+    name: "FMSweepParams"
+    field {
+      name: "start_freq"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "stop_freq"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "duration_ms"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "number_repetitions"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1"
+    }
+    field {
+      name: "repetition_period_ms"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1000"
+    }
+  }
+  message_type {
+    name: "MSequenceParams"
+    field {
+      name: "seqlen_bits"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "number_repetitions"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "carrier_cycles_per_chip"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "carrier_freq"
+      number: 4
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+    }
+  }
+  message_type {
+    name: "Config"
+    field {
+      name: "reset_nvram"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "nvram_cfg"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+    }
+    field {
+      name: "hydroid_gateway_id"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "0"
+    }
+    field {
+      name: "narrowband_lbl"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.NarrowBandLBLParams"
+    }
+    field {
+      name: "remus_lbl"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.REMUSLBLParams"
+    }
+    field {
+      name: "keep_alive_seconds"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "10"
+    }
+    field {
+      name: "allowed_skew_ms"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "1000"
+    }
+    field {
+      name: "generic_lbl"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.GenericLBLParams"
+    }
+    field {
+      name: "fm_sweep"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.FMSweepParams"
+    }
+    field {
+      name: "m_sequence"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.MSequenceParams"
+    }
+    field {
+      name: "use_application_acks"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "additional_application_ack_modem_id"
+      number: 21
+      label: LABEL_REPEATED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "query_cfg_on_startup"
+      number: 22
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "revision"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.Config.Revision"
+    }
+    field {
+      name: "use_base64_fdp"
+      number: 40
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    nested_type {
+      name: "Revision"
+      field {
+        name: "mm_major"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_INT32
+      }
+      field {
+        name: "mm_minor"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_INT32
+      }
+      field {
+        name: "mm_patch"
+        number: 3
+        label: LABEL_REQUIRED
+        type: TYPE_INT32
+      }
+    }
+  }
+  message_type {
+    name: "RangingReply"
+    field {
+      name: "one_way_travel_time"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "ambiguity"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.RangingReply.OWTTAmbiguity"
+      default_value: "OWTT_EXACT"
+    }
+    field {
+      name: "is_one_way_synchronous"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "receiver_clk_mode"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.ClockMode"
+      default_value: "NO_SYNC_TO_PPS_AND_CCCLK_BAD"
+    }
+    field {
+      name: "sender_clk_mode"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.ClockMode"
+      default_value: "NO_SYNC_TO_PPS_AND_CCCLK_BAD"
+    }
+    enum_type {
+      name: "OWTTAmbiguity"
+      value {
+        name: "OWTT_EXACT"
+        number: 1
+      }
+      value {
+        name: "OWTT_SECOND_AMBIGUOUS"
+        number: 2
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "ReceiveStatistics"
+    field {
+      name: "mode"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.ReceiveMode"
+    }
+    field {
+      name: "time"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "clock_mode"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.ClockMode"
+    }
+    field {
+      name: "mfd_peak"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "mfd_power"
+      number: 5
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "mfd_ratio"
+      number: 6
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "spl"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "shf_agn"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "shf_ainpshift"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "shf_ainshift"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "shf_mfdshift"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "shf_p2bshift"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "rate"
+      number: 13
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "source"
+      number: 14
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "dest"
+      number: 15
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "psk_error_code"
+      number: 16
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.PSKErrorCode"
+    }
+    field {
+      name: "packet_type"
+      number: 17
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.PacketType"
+    }
+    field {
+      name: "number_frames"
+      number: 18
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "number_bad_frames"
+      number: 19
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "snr_rss"
+      number: 20
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "snr_in"
+      number: 21
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "snr_out"
+      number: 22
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "snr_symbols"
+      number: 23
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "mse_equalizer"
+      number: 24
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "data_quality_factor"
+      number: 25
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "doppler"
+      number: 26
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "stddev_noise"
+      number: 27
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "carrier_freq"
+      number: 28
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "bandwidth"
+      number: 29
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "version"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "date"
+      number: 31
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "pcm"
+      number: 32
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "TransmitStatistics"
+    field {
+      name: "date"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "time"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "clock_mode"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.ClockMode"
+    }
+    field {
+      name: "mode"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.TransmitMode"
+    }
+    field {
+      name: "probe_length"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "bandwidth"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "carrier_freq"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "rate"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "source"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "dest"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "ack_requested"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "number_frames_expected"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "number_frames_sent"
+      number: 13
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "packet_type"
+      number: 14
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.PacketType"
+    }
+    field {
+      name: "number_bytes"
+      number: 15
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "version"
+      number: 100
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "0"
+    }
+  }
+  message_type {
+    name: "HardwareControl"
+    field {
+      name: "line"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.HardwareLine"
+    }
+    field {
+      name: "mode"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.HardwareControlMode"
+    }
+    field {
+      name: "arg"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.HardwareControlArgument"
+      default_value: "MODE0_ARG"
+    }
+  }
+  message_type {
+    name: "HardwareControlCommand"
+    field {
+      name: "command_src"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "command_dest"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "hw_ctl_dest"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "control"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.HardwareControl"
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "Transmission"
+    field {
+      name: "type"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.micromodem.protobuf.TransmissionType"
+      default_value: "BASE_TYPE"
+      options {
+      }
+    }
+    field {
+      name: "narrowband_lbl"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.NarrowBandLBLParams"
+      options {
+      }
+    }
+    field {
+      name: "remus_lbl"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.REMUSLBLParams"
+      options {
+      }
+    }
+    field {
+      name: "ranging_reply"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.RangingReply"
+      options {
+      }
+    }
+    field {
+      name: "receive_stat"
+      number: 5
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.ReceiveStatistics"
+      options {
+      }
+    }
+    field {
+      name: "transmit_stat"
+      number: 6
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.TransmitStatistics"
+      options {
+      }
+    }
+    field {
+      name: "frame_with_bad_crc"
+      number: 7
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "hw_ctl"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.HardwareControl"
+      options {
+      }
+    }
+    field {
+      name: "generic_lbl"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.GenericLBLParams"
+      options {
+      }
+    }
+    field {
+      name: "fm_sweep"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.FMSweepParams"
+      options {
+      }
+    }
+    field {
+      name: "m_sequence"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.MSequenceParams"
+      options {
+      }
+    }
+  }
+  message_type {
+    name: "MMApplicationAck"
+    field {
+      name: "part"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.MMApplicationAck.AckPart"
+      options {
+      }
+    }
+    field {
+      name: "ack_requested"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_BOOL
+    }
+    field {
+      name: "frame_start"
+      number: 4
+      label: LABEL_REQUIRED
+      type: TYPE_UINT32
+      options {
+      }
+    }
+    nested_type {
+      name: "AckPart"
+      field {
+        name: "ack_dest"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_INT32
+        options {
+        }
+      }
+      field {
+        name: "acked_frames"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_UINT32
+        options {
+        }
+      }
+    }
+    options {
+    }
+  }
+  enum_type {
+    name: "ClockMode"
+    value {
+      name: "INVALID_CLOCK_MODE"
+      number: -1
+    }
+    value {
+      name: "NO_SYNC_TO_PPS_AND_CCCLK_BAD"
+      number: 0
+    }
+    value {
+      name: "NO_SYNC_TO_PPS_AND_CCCLK_GOOD"
+      number: 1
+    }
+    value {
+      name: "SYNC_TO_PPS_AND_CCCLK_BAD"
+      number: 2
+    }
+    value {
+      name: "SYNC_TO_PPS_AND_CCCLK_GOOD"
+      number: 3
+    }
+  }
+  enum_type {
+    name: "PacketType"
+    value {
+      name: "PACKET_TYPE_UNKNOWN"
+      number: -1
+    }
+    value {
+      name: "FSK"
+      number: 1
+    }
+    value {
+      name: "FSK_MINI"
+      number: 2
+    }
+    value {
+      name: "PSK"
+      number: 3
+    }
+    value {
+      name: "PSK_MINI"
+      number: 4
+    }
+    value {
+      name: "FLEXIBLE_DATA_PACKET"
+      number: 5
+    }
+  }
+  enum_type {
+    name: "ReceiveMode"
+    value {
+      name: "INVALID_RECEIVE_MODE"
+      number: -1
+    }
+    value {
+      name: "RECEIVE_GOOD"
+      number: 0
+    }
+    value {
+      name: "BAD_CRC"
+      number: 1
+    }
+    value {
+      name: "PACKET_TIMEOUT"
+      number: 2
+    }
+  }
+  enum_type {
+    name: "PSKErrorCode"
+    value {
+      name: "INVALID_PSK_ERROR_CODE"
+      number: -1
+    }
+    value {
+      name: "NO_ERROR"
+      number: 0
+    }
+    value {
+      name: "BAD_MODULATION_HEADER"
+      number: 1
+    }
+    value {
+      name: "BAD_CRC_DATA_HEADER"
+      number: 2
+    }
+    value {
+      name: "BAD_CRC_AT_LEAST_ONE_FRAME"
+      number: 3
+    }
+    value {
+      name: "ERROR_ACCESSING_COPROC"
+      number: 4
+    }
+    value {
+      name: "EQUALIZER_TIMEOUT"
+      number: 5
+    }
+    value {
+      name: "MISSED_START_OF_PSK_PACKET"
+      number: 6
+    }
+  }
+  enum_type {
+    name: "TransmitMode"
+    value {
+      name: "INVALID_TRANSMIT_MODE"
+      number: -1
+    }
+    value {
+      name: "TRANSMIT_SUCCESSFUL"
+      number: 0
+    }
+    value {
+      name: "FETS_TOO_HOT"
+      number: 1
+    }
+    value {
+      name: "EXTSYNC_TIMEOUT"
+      number: 2
+    }
+    value {
+      name: "TX_INHIBITED"
+      number: 3
+    }
+    value {
+      name: "DATA_TIMEOUT"
+      number: 4
+    }
+  }
+  enum_type {
+    name: "TransmissionType"
+    value {
+      name: "BASE_TYPE"
+      number: 0
+    }
+    value {
+      name: "MICROMODEM_TWO_WAY_PING"
+      number: 1
+    }
+    value {
+      name: "MICROMODEM_REMUS_LBL_RANGING"
+      number: 2
+    }
+    value {
+      name: "MICROMODEM_NARROWBAND_LBL_RANGING"
+      number: 3
+    }
+    value {
+      name: "MICROMODEM_MINI_DATA"
+      number: 4
+    }
+    value {
+      name: "MICROMODEM_FLEXIBLE_DATA"
+      number: 5
+    }
+    value {
+      name: "MICROMODEM_HARDWARE_CONTROL"
+      number: 6
+    }
+    value {
+      name: "MICROMODEM_HARDWARE_CONTROL_REPLY"
+      number: 7
+    }
+    value {
+      name: "MICROMODEM_GENERIC_LBL_RANGING"
+      number: 8
+    }
+    value {
+      name: "MICROMODEM_FM_SWEEP"
+      number: 9
+    }
+    value {
+      name: "MICROMODEM_M_SEQUENCE"
+      number: 10
+    }
+  }
+  enum_type {
+    name: "HardwareLine"
+    value {
+      name: "MM2_GPIO1"
+      number: 5
+    }
+    value {
+      name: "MM2_GPIO2"
+      number: 6
+    }
+    value {
+      name: "MM2_GPIO3"
+      number: 3
+    }
+    value {
+      name: "MM2_GPIO4"
+      number: 2
+    }
+    value {
+      name: "MM2_GPIO5"
+      number: 4
+    }
+    value {
+      name: "MM1_EXTSEL1"
+      number: 1
+    }
+    value {
+      name: "MM1_EXTSEL2"
+      number: 2
+    }
+    value {
+      name: "MM1_GPIO"
+      number: 3
+    }
+    value {
+      name: "MM1_COM1"
+      number: 7
+    }
+    value {
+      name: "MM1_COM2"
+      number: 8
+    }
+    options {
+      allow_alias: true
+    }
+  }
+  enum_type {
+    name: "HardwareControlMode"
+    value {
+      name: "READ_LINE"
+      number: 0
+    }
+    value {
+      name: "SET_VALUE"
+      number: 1
+    }
+    value {
+      name: "TOGGLE_HIGH"
+      number: 2
+    }
+    value {
+      name: "TOGGLE_LOW"
+      number: 3
+    }
+  }
+  enum_type {
+    name: "HardwareControlArgument"
+    value {
+      name: "MODE1_OFF"
+      number: 0
+    }
+    value {
+      name: "MODE1_ON"
+      number: 1
+    }
+    value {
+      name: "TOGGLE_1MS"
+      number: 0
+    }
+    value {
+      name: "TOGGLE_HALF_SEC"
+      number: 1
+    }
+    value {
+      name: "TOGGLE_1_SEC"
+      number: 2
+    }
+    value {
+      name: "TOGGLE_2_SEC"
+      number: 3
+    }
+    value {
+      name: "TOGGLE_6_SEC"
+      number: 4
+    }
+    value {
+      name: "TOGGLE_10_SEC"
+      number: 5
+    }
+    value {
+      name: "TOGGLE_20_SEC"
+      number: 6
+    }
+    value {
+      name: "TOGGLE_30_SEC"
+      number: 7
+    }
+    value {
+      name: "MODE0_ARG"
+      number: 0
+    }
+    options {
+      allow_alias: true
+    }
+  }
+  extension {
+    name: "config"
+    extendee: ".goby.acomms.protobuf.DriverConfig"
+    number: 1000
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".goby.acomms.micromodem.protobuf.Config"
+  }
+  extension {
+    name: "transmission"
+    extendee: ".goby.acomms.protobuf.ModemTransmission"
+    number: 1000
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".goby.acomms.micromodem.protobuf.Transmission"
+  }
+}
+file {
+  name: "modem_sim.proto"
+  dependency: "dccl/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "goby/acomms/protobuf/mm_driver.proto"
+  message_type {
+    name: "ImpulseResponse"
+    field {
+      name: "source"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "receiver"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "number_array_elements"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "1"
+    }
+    field {
+      name: "raytrace"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".ImpulseResponse.RayTrace"
+    }
+    field {
+      name: "noise_level"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "receiver_sound_speed"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1500"
+    }
+    field {
+      name: "surface_sound_speed"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1500"
+    }
+    field {
+      name: "bottom_sound_speed"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1500"
+    }
+    field {
+      name: "covariance_file"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "request_id"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "request_time"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "range"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+    nested_type {
+      name: "RayTrace"
+      field {
+        name: "amplitude"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+      field {
+        name: "doppler"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "1"
+        options {
+        }
+      }
+      field {
+        name: "elevation"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "0"
+        options {
+        }
+      }
+      field {
+        name: "surface_bounces"
+        number: 5
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+        options {
+        }
+      }
+      field {
+        name: "bottom_bounces"
+        number: 6
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+        options {
+        }
+      }
+      field {
+        name: "element"
+        number: 7
+        label: LABEL_REPEATED
+        type: TYPE_MESSAGE
+        type_name: ".ImpulseResponse.RayTrace.ArrayElementDelay"
+      }
+      nested_type {
+        name: "ArrayElementDelay"
+        field {
+          name: "delay"
+          number: 1
+          label: LABEL_REQUIRED
+          type: TYPE_DOUBLE
+        }
+      }
+    }
+  }
+  message_type {
+    name: "ImpulseRequest"
+    field {
+      name: "source"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "receiver"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "sampling_frequency"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "12000"
+    }
+    field {
+      name: "nfft"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "2048"
+    }
+    field {
+      name: "request_id"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "request_time"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+  }
+  message_type {
+    name: "TransmitResponse"
+    field {
+      name: "source"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "receiver"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "pingtime"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "timestamp"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "file"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "channels"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "samples"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+  }
+  message_type {
+    name: "TransmitRequest"
+    field {
+      name: "source"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "receiver"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "pingtime"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "replica_path"
+      number: 4
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+  }
+  message_type {
+    name: "ArrayGain"
+    field {
+      name: "beam_gain"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".ArrayGain.BeamGain"
+    }
+    nested_type {
+      name: "BeamGain"
+      field {
+        name: "elevation"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+      field {
+        name: "gain_db"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+    }
+  }
+  message_type {
+    name: "ObjFuncRequest"
+    field {
+      name: "contact"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "request_id"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "request_time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "receiver"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".ObjFuncRequest.Receiver"
+    }
+    field {
+      name: "requestor"
+      number: 5
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    nested_type {
+      name: "Receiver"
+      field {
+        name: "node"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "range"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+      }
+      field {
+        name: "depth"
+        number: 3
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "ObjFuncResponse"
+    field {
+      name: "contact"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "contact_depth"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "request_id"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+    }
+    field {
+      name: "request_time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "receiver"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".ObjFuncResponse.Receiver"
+    }
+    field {
+      name: "requestor"
+      number: 5
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    nested_type {
+      name: "Receiver"
+      field {
+        name: "node"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "range"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+      }
+      field {
+        name: "depth"
+        number: 3
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+      }
+      field {
+        name: "metric_db"
+        number: 4
+        label: LABEL_REQUIRED
+        type: TYPE_DOUBLE
+      }
+      field {
+        name: "snr"
+        number: 5
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+      }
+      field {
+        name: "mpp"
+        number: 6
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "NavUpdate"
+    field {
+      name: "modem_tcp_port"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "time"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "lat"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "lon"
+      number: 4
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "depth"
+      number: 5
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "speed"
+      number: 6
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "heading"
+      number: 7
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+  }
+  message_type {
+    name: "ReceiveStats"
+    field {
+      name: "modem_tcp_port"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "tx_modem_tcp_port"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "packet_success"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_BOOL
+    }
+    field {
+      name: "mm_stats"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.micromodem.protobuf.ReceiveStatistics"
+    }
+  }
+  message_type {
+    name: "NetSimManagerRequest"
+    field {
+      name: "id"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "nav"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".NavUpdate"
+    }
+    field {
+      name: "stats"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".ReceiveStats"
+    }
+  }
+  message_type {
+    name: "NetSimManagerResponse"
+    field {
+      name: "request_id"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "status"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_ENUM
+      type_name: ".NetSimManagerResponse.Status"
+    }
+    enum_type {
+      name: "Status"
+      value {
+        name: "UPDATE_ACCEPTED"
+        number: 1
+      }
+      value {
+        name: "UPDATE_FAILED_INVALID_MODEM_TCP_PORT"
+        number: 2
+      }
+      value {
+        name: "UPDATE_FAILED_INVALID_SOURCE_ADDRESS"
+        number: 3
+      }
+      value {
+        name: "UPDATE_FAILED_OUT_OF_DEFINED_REGION"
+        number: 4
+      }
+    }
+  }
+  message_type {
+    name: "EnvironmentNavUpdate"
+    field {
+      name: "environment_id"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "nav"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".NavUpdate"
+    }
+  }
+  message_type {
+    name: "EnvironmentImpulseRequest"
+    field {
+      name: "environment_id"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+    }
+    field {
+      name: "req"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_MESSAGE
+      type_name: ".ImpulseRequest"
+    }
+  }
+  message_type {
+    name: "TransmitGroupVelocity"
+    field {
+      name: "timestamp"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "source"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "receiver"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "range"
+      number: 4
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "delay"
+      number: 5
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "group_velocity"
+      number: 6
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "group_velocity_std"
+      number: 7
+      label: LABEL_REQUIRED
+      type: TYPE_DOUBLE
+    }
+  }
+}
+file {
+  name: "lamss_status.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "LAMSS_STATUS"
+    field {
+      name: "timestamp"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "node"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "_dest_id"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "messagetype"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "LAMSS_STATUS"
+      options {
+      }
+    }
+    field {
+      name: "nav_x"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "nav_y"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "speed"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "heading"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "depth"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "altitude"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "pitch"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "roll"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "mission_state"
+      number: 13
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".Mission_StateEnum"
+    }
+    field {
+      name: "deploy_mode"
+      number: 14
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_STATUS.Deploy_ModeEnum"
+    }
+    field {
+      name: "depth_mode"
+      number: 15
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_STATUS.Depth_ModeEnum"
+    }
+    field {
+      name: "prosecute_type"
+      number: 16
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_STATUS.Prosecute_TypeEnum"
+    }
+    field {
+      name: "collaboration_mode"
+      number: 17
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_STATUS.Collaboration_ModeEnum"
+    }
+    field {
+      name: "sonar_control"
+      number: 18
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_STATUS.Sonar_ControlEnum"
+    }
+    field {
+      name: "secs_to_gps"
+      number: 19
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "secs_to_abort"
+      number: 23
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "hydroman_status_fused"
+      number: 24
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "nan"
+      options {
+      }
+    }
+    field {
+      name: "homing_x"
+      number: 25
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "homing_y"
+      number: 26
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "homing_lock"
+      number: 27
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    enum_type {
+      name: "Deploy_ModeEnum"
+      value {
+        name: "DEPLOY_MODE_LOITER"
+        number: 0
+      }
+      value {
+        name: "DEPLOY_MODE_RETURN"
+        number: 1
+      }
+      value {
+        name: "DEPLOY_MODE_RACETRACK"
+        number: 2
+      }
+      value {
+        name: "DEPLOY_MODE_ZIGZAG"
+        number: 3
+      }
+      value {
+        name: "DEPLOY_MODE_LAWNMOWER"
+        number: 4
+      }
+      value {
+        name: "DEPLOY_MODE_TRAIL"
+        number: 5
+      }
+      value {
+        name: "DEPLOY_MODE_STATION_KEEP"
+        number: 6
+      }
+      value {
+        name: "DEPLOY_ABORT"
+        number: 7
+      }
+    }
+    enum_type {
+      name: "Depth_ModeEnum"
+      value {
+        name: "DEPTH_MODE_SINGLE"
+        number: 0
+      }
+      value {
+        name: "DEPTH_MODE_DUAL"
+        number: 1
+      }
+      value {
+        name: "DEPTH_MODE_YOYO"
+        number: 2
+      }
+      value {
+        name: "DEPTH_MODE_ADAPTIVE_YOYO"
+        number: 3
+      }
+      value {
+        name: "DEPTH_MODE_ADAPTIVE_ACOMMS"
+        number: 4
+      }
+      value {
+        name: "DEPTH_MODE_BOTTOM_FOLLOWING"
+        number: 5
+      }
+    }
+    enum_type {
+      name: "Prosecute_TypeEnum"
+      value {
+        name: "PROSECUTE_TYPE_ADAPTIVE"
+        number: 0
+      }
+      value {
+        name: "PROSECUTE_TYPE_TMA_ZIGZAG"
+        number: 1
+      }
+      value {
+        name: "PROSECUTE_TYPE_POLYGON"
+        number: 2
+      }
+      value {
+        name: "PROSECUTE_TYPE_unknown"
+        number: 3
+      }
+    }
+    enum_type {
+      name: "Collaboration_ModeEnum"
+      value {
+        name: "COLLABORATION_MODE_OFF"
+        number: 0
+      }
+      value {
+        name: "COLLABORATION_MODE_SYNCH"
+        number: 1
+      }
+      value {
+        name: "COLLABORATION_MODE_COLLABORATING"
+        number: 2
+      }
+    }
+    enum_type {
+      name: "Sonar_ControlEnum"
+      value {
+        name: "SONAR_CONTROL_ON"
+        number: 0
+      }
+      value {
+        name: "SONAR_CONTROL_OFF"
+        number: 1
+      }
+    }
+    options {
+    }
+  }
+  enum_type {
+    name: "Mission_StateEnum"
+    value {
+      name: "MISSION_STATE_ALLSTOP"
+      number: 0
+    }
+    value {
+      name: "MISSION_STATE_IDLE"
+      number: 1
+    }
+    value {
+      name: "MISSION_STATE_MISSION"
+      number: 2
+    }
+    value {
+      name: "MISSION_STATE_DIVING"
+      number: 3
+    }
+    value {
+      name: "MISSION_STATE_DEPLOY"
+      number: 4
+    }
+    value {
+      name: "MISSION_STATE_PROSECUTE"
+      number: 5
+    }
+    value {
+      name: "MISSION_STATE_ABORT"
+      number: 6
+    }
+    value {
+      name: "MISSION_STATE_DRIFTING"
+      number: 7
+    }
+    value {
+      name: "MISSION_STATE_SURFACING"
+      number: 8
+    }
+  }
+  enum_type {
+    name: "BearingTrackEnum"
+    value {
+      name: "TRACKING_IDLE"
+      number: 0
+    }
+    value {
+      name: "TRACKING_DCLT"
+      number: 1
+    }
+    value {
+      name: "TRACKING_NO_TRACK"
+      number: 2
+    }
+    value {
+      name: "TRACKING_AMBIGUOUS"
+      number: 3
+    }
+    value {
+      name: "TRACKING_TRACKING"
+      number: 4
+    }
+    value {
+      name: "TRACKING_CLASSIFYING"
+      number: 5
+    }
+  }
+}
+file {
+  name: "optimizer_data.proto"
+  package: "lamss.protobuf"
+  dependency: "dccl/option_extensions.proto"
+  dependency: "icex_tracking_20.proto"
+  dependency: "modem_sim.proto"
+  dependency: "goby/acomms/protobuf/modem_message.proto"
+  dependency: "lamss_status.proto"
+  message_type {
+    name: "ICEXOptimizerData"
+    field {
+      name: "time"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "performance_request"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".ObjFuncRequest"
+    }
+    field {
+      name: "predicted_performance"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".ObjFuncResponse"
+    }
+    field {
+      name: "actual_selection"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TransmitSelection"
+    }
+    field {
+      name: "actual_notification"
+      number: 21
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".lamss.icex.protobuf.TransmitChangeNotification"
+    }
+    field {
+      name: "automatic"
+      number: 30
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.protobuf.ICEXOptimizerData.AutomaticSelection"
+    }
+    field {
+      name: "status"
+      number: 40
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".LAMSS_STATUS"
+    }
+    field {
+      name: "actual_rx"
+      number: 50
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".lamss.protobuf.ICEXOptimizerData.RxMessage"
+    }
+    nested_type {
+      name: "AutomaticSelection"
+      field {
+        name: "metric"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_ENUM
+        type_name: ".lamss.icex.protobuf.OptimizeMetric"
+      }
+      field {
+        name: "selection"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_MESSAGE
+        type_name: ".lamss.icex.protobuf.TransmitSelection"
+      }
+    }
+    nested_type {
+      name: "RxMessage"
+      field {
+        name: "beacon_id"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_INT32
+      }
+      field {
+        name: "msg"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_MESSAGE
+        type_name: ".goby.acomms.protobuf.ModemTransmission"
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "view_circle.proto"
+  package: "lamss.protobuf"
+  dependency: "dccl/option_extensions.proto"
+  message_type {
+    name: "ViewCircle"
+    field {
+      name: "label"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "active"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "center_x"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "center_y"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "radius"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "view_seglist.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "VIEW_SEGLIST"
+    field {
+      name: "_time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "vehicle_name"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "destination"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "active"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "mission"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".VIEW_SEGLIST.MissionEnum"
+    }
+    field {
+      name: "point_x"
+      number: 6
+      label: LABEL_REPEATED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "point_y"
+      number: 7
+      label: LABEL_REPEATED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "label"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "polytype"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".VIEW_SEGLIST.PolyType"
+    }
+    enum_type {
+      name: "MissionEnum"
+      value {
+        name: "MISSION_UNKNOWN"
+        number: 0
+      }
+      value {
+        name: "MISSION_DEPLOY"
+        number: 1
+      }
+      value {
+        name: "MISSION_PROSECUTE"
+        number: 2
+      }
+      value {
+        name: "MISSION_RETURN"
+        number: 3
+      }
+      value {
+        name: "MISSION_TRANSIT"
+        number: 4
+      }
+    }
+    enum_type {
+      name: "PolyType"
+      value {
+        name: "POLYTYPE_NORMAL"
+        number: 0
+      }
+      value {
+        name: "POLYTYPE_OPBOX"
+        number: 1
+      }
+      value {
+        name: "POLYTYPE_OBSTACLE"
+        number: 2
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "goby/util/protobuf/debug_logger.proto"
+  package: "goby.util.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "GLogConfig"
+    field {
+      name: "tty_verbosity"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.util.protobuf.GLogConfig.Verbosity"
+      default_value: "QUIET"
+      options {
+      }
+    }
+    field {
+      name: "show_gui"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+      options {
+      }
+    }
+    field {
+      name: "file_log"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.util.protobuf.GLogConfig.FileLog"
+      options {
+      }
+    }
+    nested_type {
+      name: "FileLog"
+      field {
+        name: "file_name"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_STRING
+        options {
+        }
+      }
+      field {
+        name: "verbosity"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.util.protobuf.GLogConfig.Verbosity"
+        default_value: "VERBOSE"
+        options {
+        }
+      }
+    }
+    enum_type {
+      name: "Verbosity"
+      value {
+        name: "QUIET"
+        number: 1
+      }
+      value {
+        name: "WARN"
+        number: 2
+      }
+      value {
+        name: "VERBOSE"
+        number: 3
+      }
+      value {
+        name: "DEBUG1"
+        number: 5
+      }
+      value {
+        name: "DEBUG2"
+        number: 6
+      }
+      value {
+        name: "DEBUG3"
+        number: 7
+      }
+    }
+  }
+}
+file {
+  name: "goby/moos/protobuf/translator.proto"
+  package: "goby.moos.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "TranslatorEntry"
+    field {
+      name: "protobuf_name"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "trigger"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.moos.protobuf.TranslatorEntry.Trigger"
+    }
+    field {
+      name: "create"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.moos.protobuf.TranslatorEntry.CreateParser"
+    }
+    field {
+      name: "publish"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.moos.protobuf.TranslatorEntry.PublishSerializer"
+    }
+    field {
+      name: "use_short_enum"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    nested_type {
+      name: "Trigger"
+      field {
+        name: "type"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.moos.protobuf.TranslatorEntry.Trigger.Type"
+        default_value: "TRIGGER_PUBLISH"
+      }
+      field {
+        name: "moos_var"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "period"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_UINT32
+      }
+      field {
+        name: "mandatory_content"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      enum_type {
+        name: "Type"
+        value {
+          name: "TRIGGER_PUBLISH"
+          number: 1
+        }
+        value {
+          name: "TRIGGER_TIME"
+          number: 2
+        }
+      }
+    }
+    nested_type {
+      name: "CreateParser"
+      field {
+        name: "technique"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.moos.protobuf.TranslatorEntry.ParserSerializerTechnique"
+        default_value: "TECHNIQUE_PROTOBUF_TEXT_FORMAT"
+      }
+      field {
+        name: "moos_var"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_STRING
+      }
+      field {
+        name: "format"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "repeated_delimiter"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: ","
+      }
+      field {
+        name: "algorithm"
+        number: 5
+        label: LABEL_REPEATED
+        type: TYPE_MESSAGE
+        type_name: ".goby.moos.protobuf.TranslatorEntry.CreateParser.Algorithm"
+      }
+      nested_type {
+        name: "Algorithm"
+        field {
+          name: "name"
+          number: 1
+          label: LABEL_REQUIRED
+          type: TYPE_STRING
+        }
+        field {
+          name: "primary_field"
+          number: 2
+          label: LABEL_REQUIRED
+          type: TYPE_INT32
+        }
+      }
+    }
+    nested_type {
+      name: "PublishSerializer"
+      field {
+        name: "technique"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.moos.protobuf.TranslatorEntry.ParserSerializerTechnique"
+        default_value: "TECHNIQUE_PROTOBUF_TEXT_FORMAT"
+      }
+      field {
+        name: "moos_var"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_STRING
+      }
+      field {
+        name: "format"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+      }
+      field {
+        name: "repeated_delimiter"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: ","
+      }
+      field {
+        name: "algorithm"
+        number: 5
+        label: LABEL_REPEATED
+        type: TYPE_MESSAGE
+        type_name: ".goby.moos.protobuf.TranslatorEntry.PublishSerializer.Algorithm"
+      }
+      nested_type {
+        name: "Algorithm"
+        field {
+          name: "name"
+          number: 1
+          label: LABEL_REQUIRED
+          type: TYPE_STRING
+        }
+        field {
+          name: "output_virtual_field"
+          number: 2
+          label: LABEL_REQUIRED
+          type: TYPE_INT32
+        }
+        field {
+          name: "primary_field"
+          number: 3
+          label: LABEL_REQUIRED
+          type: TYPE_INT32
+        }
+        field {
+          name: "reference_field"
+          number: 4
+          label: LABEL_REPEATED
+          type: TYPE_INT32
+        }
+      }
+    }
+    enum_type {
+      name: "ParserSerializerTechnique"
+      value {
+        name: "TECHNIQUE_PROTOBUF_TEXT_FORMAT"
+        number: 1
+      }
+      value {
+        name: "TECHNIQUE_PROTOBUF_NATIVE_ENCODED"
+        number: 2
+      }
+      value {
+        name: "TECHNIQUE_COMMA_SEPARATED_KEY_EQUALS_VALUE_PAIRS"
+        number: 3
+      }
+      value {
+        name: "TECHNIQUE_FORMAT"
+        number: 4
+      }
+      value {
+        name: "TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT"
+        number: 5
+      }
+      value {
+        name: "TECHNIQUE_PROTOBUF_NATIVE_HEX"
+        number: 6
+      }
+      value {
+        name: "TECHNIQUE_PREFIXED_PROTOBUF_NATIVE_HEX"
+        number: 7
+      }
+      value {
+        name: "TECHNIQUE_PREFIXED_PROTOBUF_NATIVE_ENCODED"
+        number: 8
+      }
+    }
+  }
+}
+file {
+  name: "goby/moos/protobuf/goby_moos_app.proto"
+  package: "goby.moos.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "goby/util/protobuf/debug_logger.proto"
+  dependency: "goby/moos/protobuf/translator.proto"
+  message_type {
+    name: "GobyMOOSAppConfig"
+    field {
+      name: "log"
+      number: 100
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+      options {
+      }
+    }
+    field {
+      name: "log_path"
+      number: 101
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "./"
+      options {
+      }
+    }
+    field {
+      name: "log_verbosity"
+      number: 105
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.util.protobuf.GLogConfig.Verbosity"
+      default_value: "DEBUG2"
+      options {
+      }
+    }
+    field {
+      name: "community"
+      number: 102
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "lat_origin"
+      number: 103
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "lon_origin"
+      number: 104
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "time_warp_multiplier"
+      number: 106
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1"
+      options {
+      }
+    }
+    field {
+      name: "server_host"
+      number: 107
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "server_port"
+      number: 108
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "app_tick"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "10"
+      options {
+      }
+    }
+    field {
+      name: "comm_tick"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "10"
+      options {
+      }
+    }
+    field {
+      name: "verbosity"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.util.protobuf.GLogConfig.Verbosity"
+      default_value: "VERBOSE"
+      options {
+      }
+    }
+    field {
+      name: "show_gui"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+      options {
+      }
+    }
+    field {
+      name: "use_binary_protobuf"
+      number: 109
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+      options {
+      }
+    }
+    field {
+      name: "moos_parser_technique"
+      number: 110
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.moos.protobuf.TranslatorEntry.ParserSerializerTechnique"
+      default_value: "TECHNIQUE_PREFIXED_PROTOBUF_TEXT_FORMAT"
+      options {
+      }
+    }
+    field {
+      name: "initializer"
+      number: 10
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.moos.protobuf.GobyMOOSAppConfig.Initializer"
+      options {
+      }
+    }
+    nested_type {
+      name: "Initializer"
+      field {
+        name: "type"
+        number: 1
+        label: LABEL_REQUIRED
+        type: TYPE_ENUM
+        type_name: ".goby.moos.protobuf.GobyMOOSAppConfig.Initializer.Type"
+        options {
+        }
+      }
+      field {
+        name: "moos_var"
+        number: 2
+        label: LABEL_REQUIRED
+        type: TYPE_STRING
+        options {
+        }
+      }
+      field {
+        name: "global_cfg_var"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        options {
+        }
+      }
+      field {
+        name: "dval"
+        number: 4
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+      field {
+        name: "sval"
+        number: 5
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        options {
+        }
+      }
+      field {
+        name: "trim"
+        number: 6
+        label: LABEL_OPTIONAL
+        type: TYPE_BOOL
+        default_value: "true"
+        options {
+        }
+      }
+      enum_type {
+        name: "Type"
+        value {
+          name: "INI_DOUBLE"
+          number: 1
+        }
+        value {
+          name: "INI_STRING"
+          number: 2
+        }
+      }
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/amac_config.proto"
+  package: "goby.acomms.protobuf"
+  dependency: "dccl/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "goby/acomms/protobuf/modem_message.proto"
+  message_type {
+    name: "MACConfig"
+    field {
+      name: "modem_id"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "type"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.MACType"
+      default_value: "MAC_NONE"
+      options {
+      }
+    }
+    field {
+      name: "slot"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.ModemTransmission"
+      options {
+      }
+    }
+    field {
+      name: "start_cycle_in_middle"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+      options {
+      }
+    }
+    field {
+      name: "ref_time_type"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".goby.acomms.protobuf.MACConfig.MACRefTime"
+      default_value: "REFERENCE_START_OF_DAY"
+    }
+    field {
+      name: "fixed_ref_time"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    enum_type {
+      name: "MACRefTime"
+      value {
+        name: "REFERENCE_START_OF_DAY"
+        number: 1
+      }
+      value {
+        name: "REFERENCE_FIXED"
+        number: 2
+      }
+    }
+    options {
+    }
+  }
+  enum_type {
+    name: "MACType"
+    value {
+      name: "MAC_NONE"
+      number: 1
+    }
+    value {
+      name: "MAC_FIXED_DECENTRALIZED"
+      number: 2
+    }
+    value {
+      name: "MAC_POLLED"
+      number: 4
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/dccl.proto"
+  package: "goby.acomms.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "DCCLConfig"
+    field {
+      name: "crypto_passphrase"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "skip_crypto_for_id"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_UINT32
+      options {
+      }
+    }
+    field {
+      name: "id_codec"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+  }
+  message_type {
+    name: "ArithmeticModel"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "frequency"
+      number: 10
+      label: LABEL_REPEATED
+      type: TYPE_UINT32
+    }
+    field {
+      name: "eof_frequency"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "1"
+    }
+    field {
+      name: "out_of_range_frequency"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "0"
+    }
+    field {
+      name: "value_bound"
+      number: 20
+      label: LABEL_REPEATED
+      type: TYPE_DOUBLE
+    }
+    field {
+      name: "is_adaptive"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+  }
+}
+file {
+  name: "goby/acomms/protobuf/route.proto"
+  package: "goby.acomms.protobuf"
+  dependency: "goby/protobuf/option_extensions.proto"
+  dependency: "dccl/option_extensions.proto"
+  message_type {
+    name: "StaticRoute"
+    field {
+      name: "hop"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+  }
+  message_type {
+    name: "RouteManagerConfig"
+    field {
+      name: "route"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.StaticRoute"
+    }
+    field {
+      name: "subnet_mask"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+      default_value: "4294967040"
+    }
+    field {
+      name: "default_gateway"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT32
+    }
+  }
+  message_type {
+    name: "RouteCommand"
+    field {
+      name: "src"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "dest"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_UINT64
+      options {
+      }
+    }
+    field {
+      name: "new_route"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.StaticRoute"
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "goby/moos/protobuf/pAcommsHandler_config.proto"
+  package: "goby.apps.moos.protobuf"
+  dependency: "goby/moos/protobuf/goby_moos_app.proto"
+  dependency: "goby/acomms/protobuf/driver_base.proto"
+  dependency: "goby/acomms/protobuf/queue.proto"
+  dependency: "goby/acomms/protobuf/amac_config.proto"
+  dependency: "goby/acomms/protobuf/dccl.proto"
+  dependency: "goby/acomms/protobuf/route.proto"
+  dependency: "goby/moos/protobuf/translator.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "pAcommsHandlerConfig"
+    field {
+      name: "common"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.moos.protobuf.GobyMOOSAppConfig"
+      options {
+      }
+    }
+    field {
+      name: "modem_id"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "driver_cfg"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.DriverConfig"
+      options {
+      }
+    }
+    field {
+      name: "listen_driver_cfg"
+      number: 31
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.DriverConfig"
+      options {
+      }
+    }
+    field {
+      name: "driver_failure_approach"
+      number: 32
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.apps.moos.protobuf.pAcommsHandlerConfig.DriverFailureApproach"
+      options {
+      }
+    }
+    field {
+      name: "mac_cfg"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.MACConfig"
+      options {
+      }
+    }
+    field {
+      name: "queue_cfg"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.QueueManagerConfig"
+      options {
+      }
+    }
+    field {
+      name: "dccl_cfg"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.DCCLConfig"
+      options {
+      }
+    }
+    field {
+      name: "route_cfg"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.acomms.protobuf.RouteManagerConfig"
+      options {
+      }
+    }
+    field {
+      name: "moos_var"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".goby.apps.moos.protobuf.pAcommsHandlerConfig.MOOSVariables"
+    }
+    field {
+      name: "load_shared_library"
+      number: 20
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "load_proto_file"
+      number: 21
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "translator_entry"
+      number: 22
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".goby.moos.protobuf.TranslatorEntry"
+      options {
+      }
+    }
+    field {
+      name: "multiplex_create_moos_var"
+      number: 23
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "dccl_frontseat_forward_name"
+      number: 24
+      label: LABEL_REPEATED
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "modem_id_lookup_path"
+      number: 101
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    nested_type {
+      name: "DriverFailureApproach"
+      field {
+        name: "technique"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_ENUM
+        type_name: ".goby.apps.moos.protobuf.pAcommsHandlerConfig.DriverFailureApproach.DriverFailureTechnique"
+        default_value: "CONTINUALLY_RESTART_DRIVER"
+      }
+      field {
+        name: "driver_backoff_sec"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+        default_value: "60"
+        options {
+        }
+      }
+      field {
+        name: "new_driver_backoff_sec"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+        default_value: "5"
+        options {
+        }
+      }
+      enum_type {
+        name: "DriverFailureTechnique"
+        value {
+          name: "CONTINUALLY_RESTART_DRIVER"
+          number: 1
+        }
+        value {
+          name: "MOVE_LISTEN_DRIVER_TO_PRIMARY"
+          number: 2
+        }
+        value {
+          name: "DISABLE_AND_MOVE_LISTEN_DRIVER_TO_PRIMARY"
+          number: 3
+        }
+      }
+    }
+    nested_type {
+      name: "MOOSVariables"
+      field {
+        name: "prefix"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "ACOMMS_"
+        options {
+        }
+      }
+      field {
+        name: "driver_raw_in"
+        number: 10
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "NMEA_IN"
+      }
+      field {
+        name: "driver_raw_out"
+        number: 11
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "NMEA_OUT"
+      }
+      field {
+        name: "driver_raw_msg_in"
+        number: 12
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "RAW_INCOMING"
+      }
+      field {
+        name: "driver_raw_msg_out"
+        number: 13
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "RAW_OUTGOING"
+      }
+      field {
+        name: "driver_receive"
+        number: 14
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "MODEM_RECEIVE"
+      }
+      field {
+        name: "driver_transmit"
+        number: 15
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "MODEM_TRANSMIT"
+      }
+      field {
+        name: "driver_cfg_update"
+        number: 16
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "DRIVER_CONFIG_UPDATE"
+      }
+      field {
+        name: "queue_receive"
+        number: 100
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "QUEUE_RECEIVE"
+      }
+      field {
+        name: "queue_transmit"
+        number: 101
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "QUEUE_TRANSMIT"
+      }
+      field {
+        name: "queue_ack_transmission"
+        number: 102
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "ACK"
+      }
+      field {
+        name: "queue_ack_original_msg"
+        number: 103
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "ACK_ORIGINAL"
+      }
+      field {
+        name: "queue_expire"
+        number: 104
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "EXPIRE"
+      }
+      field {
+        name: "queue_size"
+        number: 105
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "QSIZE"
+      }
+      field {
+        name: "queue_flush"
+        number: 106
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "FLUSH_QUEUE"
+      }
+      field {
+        name: "mac_cycle_update"
+        number: 200
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "MAC_CYCLE_UPDATE"
+      }
+      field {
+        name: "mac_initiate_transmission"
+        number: 201
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "MAC_INITIATE_TRANSMISSION"
+      }
+      field {
+        name: "mac_slot_start"
+        number: 202
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "MAC_SLOT_START"
+      }
+      field {
+        name: "config_file"
+        number: 300
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "CONFIG"
+      }
+      field {
+        name: "config_file_request"
+        number: 301
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "CONFIG_REQUEST"
+      }
+      field {
+        name: "driver_reset"
+        number: 400
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "DRIVER_RESET"
+      }
+      field {
+        name: "ifrontseat_data_out"
+        number: 500
+        label: LABEL_OPTIONAL
+        type: TYPE_STRING
+        default_value: "IFS_DATA_OUT"
+      }
+    }
+  }
+}
+file {
+  name: "option_extensions.proto"
+  package: "lamss"
+  dependency: "google/protobuf/descriptor.proto"
+  message_type {
+    name: "LamssFieldOptions"
+    field {
+      name: "description"
+      number: 100
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "example"
+      number: 101
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "units"
+      number: 102
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+  }
+  message_type {
+    name: "LamssMessageOptions"
+  }
+  extension {
+    name: "field"
+    extendee: ".google.protobuf.FieldOptions"
+    number: 50042
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".lamss.LamssFieldOptions"
+  }
+  extension {
+    name: "msg"
+    extendee: ".google.protobuf.MessageOptions"
+    number: 50042
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".lamss.LamssMessageOptions"
+  }
+}
+file {
+  name: "dccl/arithmetic/protobuf/arithmetic_extensions.proto"
+  dependency: "dccl/option_extensions.proto"
+  message_type {
+    name: "ArithmeticOptions"
+    field {
+      name: "model"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_STRING
+    }
+    field {
+      name: "debug_assert"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+  }
+  extension {
+    name: "arithmetic"
+    extendee: ".dccl.DCCLFieldOptions"
+    number: 1001
+    label: LABEL_OPTIONAL
+    type: TYPE_MESSAGE
+    type_name: ".ArithmeticOptions"
+  }
+}
+file {
+  name: "node_status.proto"
+  package: "lamss.protobuf"
+  dependency: "option_extensions.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "dccl/arithmetic/protobuf/arithmetic_extensions.proto"
+  message_type {
+    name: "LegacyNodeReport"
+    field {
+      name: "name"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "type"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+    }
+    field {
+      name: "moosdb_time"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "utc_time"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "x"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "y"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "lat"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "lon"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "spd"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "hdg"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "depth"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "time"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "MinimalNodeStatus"
+    field {
+      name: "t"
+      number: 1
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "x"
+      number: 2
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "y"
+      number: 3
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "z"
+      number: 4
+      label: LABEL_REQUIRED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "u"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "nan"
+      options {
+      }
+    }
+    field {
+      name: "v"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "nan"
+      options {
+      }
+    }
+    field {
+      name: "w"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "nan"
+      options {
+      }
+    }
+    options {
+    }
+  }
+  message_type {
+    name: "MinimalNodeStatusDifference"
+    field {
+      name: "dx"
+      number: 1
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "dy"
+      number: 2
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "dz"
+      number: 3
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "hydroman_health.proto"
+  package: "lamss.hydroman.protobuf"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  message_type {
+    name: "HydromanHealth"
+    field {
+      name: "time"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "dvl_inversion_fault"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".lamss.hydroman.protobuf.HydromanHealth.DVL_Inversion_Fault"
+    }
+    field {
+      name: "minutes_since_dvl_lost"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "nan"
+      options {
+      }
+    }
+    field {
+      name: "large_bias"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_MESSAGE
+      type_name: ".lamss.hydroman.protobuf.HydromanHealth.LargeBias"
+    }
+    nested_type {
+      name: "DVL_Inversion_Fault"
+      field {
+        name: "surge"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_BOOL
+        default_value: "false"
+      }
+      field {
+        name: "sway"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_BOOL
+        default_value: "false"
+      }
+      field {
+        name: "heave"
+        number: 3
+        label: LABEL_OPTIONAL
+        type: TYPE_BOOL
+        default_value: "false"
+      }
+    }
+    nested_type {
+      name: "LargeBias"
+      field {
+        name: "ins_vel_bias"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+      field {
+        name: "model_vel_bias"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        default_value: "nan"
+        options {
+        }
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "status_fillin.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "LAMSS_STATUS_FILL_IN"
+    field {
+      name: "time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "Node"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "Destination"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "Type"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_STATUS_FILL_IN.TypeEnum"
+    }
+    field {
+      name: "nav_x"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "nav_y"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "Depth"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    enum_type {
+      name: "TypeEnum"
+      value {
+        name: "TYPE_kayak"
+        number: 0
+      }
+      value {
+        name: "TYPE_asc"
+        number: 1
+      }
+      value {
+        name: "TYPE_auv"
+        number: 2
+      }
+      value {
+        name: "TYPE_ship"
+        number: 3
+      }
+      value {
+        name: "TYPE_buoy"
+        number: 4
+      }
+      value {
+        name: "TYPE_glider"
+        number: 5
+      }
+      value {
+        name: "TYPE_usv"
+        number: 6
+      }
+      value {
+        name: "TYPE_unknown"
+        number: 7
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "view_polygon.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "VIEW_POLYGON"
+    field {
+      name: "_time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "vehicle_name"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "destination"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "active"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "mission"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".VIEW_POLYGON.MissionEnum"
+    }
+    field {
+      name: "point_x"
+      number: 6
+      label: LABEL_REPEATED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "point_y"
+      number: 7
+      label: LABEL_REPEATED
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "label"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      options {
+      }
+    }
+    field {
+      name: "polytype"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".VIEW_POLYGON.PolyType"
+    }
+    enum_type {
+      name: "MissionEnum"
+      value {
+        name: "MISSION_UNKNOWN"
+        number: 0
+      }
+      value {
+        name: "MISSION_DEPLOY"
+        number: 1
+      }
+      value {
+        name: "MISSION_PROSECUTE"
+        number: 2
+      }
+      value {
+        name: "MISSION_RETURN"
+        number: 3
+      }
+      value {
+        name: "MISSION_TRANSIT"
+        number: 4
+      }
+    }
+    enum_type {
+      name: "PolyType"
+      value {
+        name: "POLYTYPE_NORMAL"
+        number: 0
+      }
+      value {
+        name: "POLYTYPE_OPBOX"
+        number: 1
+      }
+      value {
+        name: "POLYTYPE_OBSTACLE"
+        number: 2
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "view_point.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "VIEW_POINT"
+    field {
+      name: "_time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "vehicle_name"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "destination"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "active"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+    }
+    field {
+      name: "type"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".VIEW_POINT.TypeEnum"
+    }
+    field {
+      name: "point_x"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "point_y"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    enum_type {
+      name: "TypeEnum"
+      value {
+        name: "TYPE_WAYPOINT"
+        number: 0
+      }
+      value {
+        name: "TYPE_TRAILPOINT"
+        number: 1
+      }
+      value {
+        name: "TYPE_ATTRACTOR"
+        number: 2
+      }
+      value {
+        name: "TYPE_STATION"
+        number: 3
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "lamss_deploy.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "LAMSS_DEPLOY"
+    field {
+      name: "_time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "_src_id"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "_rcv_id"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "MessageType"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "LAMSS_DEPLOY"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Mode"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_DEPLOY.Deploy_ModeEnum"
+      default_value: "DEPLOY_MODE_LOITER"
+    }
+    field {
+      name: "Depth_Mode"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_DEPLOY.Depth_ModeEnum"
+      default_value: "DEPTH_MODE_SINGLE"
+    }
+    field {
+      name: "Sonar_Control"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_DEPLOY.Sonar_ControlEnum"
+      default_value: "SONAR_CONTROL_ON"
+    }
+    field {
+      name: "Sonar_Process"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_DEPLOY.Sonar_ProcessEnum"
+      default_value: "SONAR_PROCESS_ON"
+    }
+    field {
+      name: "Deploy_X"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Y"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Speed"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1.5"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Upper_Depth"
+      number: 13
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "10"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Lower_Depth"
+      number: 14
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "20"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Altitude"
+      number: 15
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "10"
+      options {
+      }
+    }
+    field {
+      name: "Loiter_Radius"
+      number: 16
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "100"
+      options {
+      }
+    }
+    field {
+      name: "Loiter_Segments"
+      number: 17
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      default_value: "6"
+      options {
+      }
+    }
+    field {
+      name: "Survey_Heading"
+      number: 18
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "Survey_Length"
+      number: 19
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "500"
+      options {
+      }
+    }
+    field {
+      name: "Survey_Width"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "100"
+      options {
+      }
+    }
+    field {
+      name: "Survey_Period"
+      number: 21
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "200"
+      options {
+      }
+    }
+    field {
+      name: "Clockwise"
+      number: 22
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "Collaborator"
+      number: 23
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_DEPLOY.ContactEnum"
+    }
+    field {
+      name: "Trail_Range"
+      number: 24
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "Trail_Angle"
+      number: 25
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "Trail_Angle_Type"
+      number: 26
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_DEPLOY.Trail_Angle_TypeEnum"
+      default_value: "TRAIL_ANGLE_TYPE_relative"
+    }
+    field {
+      name: "GPS_Interval"
+      number: 27
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "0"
+      options {
+      }
+    }
+    field {
+      name: "Deploy_Duration"
+      number: 28
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      default_value: "1800"
+      options {
+      }
+    }
+    field {
+      name: "Homing_Enabled"
+      number: 29
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    field {
+      name: "Auto_Prosecute"
+      number: 30
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "false"
+    }
+    enum_type {
+      name: "Deploy_ModeEnum"
+      value {
+        name: "DEPLOY_MODE_LOITER"
+        number: 0
+      }
+      value {
+        name: "DEPLOY_MODE_RETURN"
+        number: 1
+      }
+      value {
+        name: "DEPLOY_MODE_RACETRACK"
+        number: 2
+      }
+      value {
+        name: "DEPLOY_MODE_ZIGZAG"
+        number: 3
+      }
+      value {
+        name: "DEPLOY_MODE_LAWNMOWER"
+        number: 4
+      }
+      value {
+        name: "DEPLOY_MODE_TRAIL"
+        number: 5
+      }
+      value {
+        name: "DEPLOY_MODE_STATION_KEEP"
+        number: 6
+      }
+      value {
+        name: "DEPLOY_MODE_SPIRAL"
+        number: 7
+      }
+      value {
+        name: "DEPLOY_MODE_TRACK_FRONT"
+        number: 8
+      }
+      value {
+        name: "DEPLOY_MODE_SAMPLETARFIELD"
+        number: 9
+      }
+      value {
+        name: "DEPLOY_MODE_HELIX"
+        number: 10
+      }
+      value {
+        name: "DEPLOY_MODE_DRIFT"
+        number: 11
+      }
+      value {
+        name: "DEPLOY_MODE_ABORT"
+        number: 12
+      }
+      value {
+        name: "DEPLOY_MODE_RECOVERY"
+        number: 13
+      }
+      value {
+        name: "DEPLOY_MODE_SANDSHARK"
+        number: 14
+      }
+    }
+    enum_type {
+      name: "Depth_ModeEnum"
+      value {
+        name: "DEPTH_MODE_SINGLE"
+        number: 0
+      }
+      value {
+        name: "DEPTH_MODE_DUAL"
+        number: 1
+      }
+      value {
+        name: "DEPTH_MODE_YOYO"
+        number: 2
+      }
+      value {
+        name: "DEPTH_MODE_ADAPTIVE_YOYO"
+        number: 3
+      }
+      value {
+        name: "DEPTH_MODE_TOGGLE_DEPTH_YOYO"
+        number: 4
+      }
+      value {
+        name: "DEPTH_MODE_ADAPTIVE_SINGLE"
+        number: 5
+      }
+      value {
+        name: "DEPTH_MODE_ADAPTIVE_ACOMMS"
+        number: 6
+      }
+      value {
+        name: "DEPTH_MODE_BOTTOM_FOLLOWING"
+        number: 7
+      }
+      value {
+        name: "DEPTH_MODE_HELIX"
+        number: 8
+      }
+    }
+    enum_type {
+      name: "Sonar_ControlEnum"
+      value {
+        name: "SONAR_CONTROL_ON"
+        number: 0
+      }
+      value {
+        name: "SONAR_CONTROL_OFF"
+        number: 1
+      }
+    }
+    enum_type {
+      name: "Sonar_ProcessEnum"
+      value {
+        name: "SONAR_PROCESS_ON"
+        number: 0
+      }
+      value {
+        name: "SONAR_PROCESS_OFF"
+        number: 1
+      }
+    }
+    enum_type {
+      name: "ContactEnum"
+      value {
+        name: "macrura"
+        number: 0
+      }
+      value {
+        name: "unicorn"
+        number: 1
+      }
+      value {
+        name: "resolution"
+        number: 2
+      }
+      value {
+        name: "hydrohole"
+        number: 3
+      }
+      value {
+        name: "h1"
+        number: 4
+      }
+      value {
+        name: "h2"
+        number: 5
+      }
+      value {
+        name: "h3"
+        number: 6
+      }
+      value {
+        name: "h4"
+        number: 7
+      }
+    }
+    enum_type {
+      name: "Trail_Angle_TypeEnum"
+      value {
+        name: "TRAIL_ANGLE_TYPE_relative"
+        number: 0
+      }
+      value {
+        name: "TRAIL_ANGLE_TYPE_absolute"
+        number: 1
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "lamss_environment_update.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "LAMSS_ENVIRONMENT_UPDATE"
+    field {
+      name: "_time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "_src_id"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "_rcv_id"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "MessageType"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "LAMSS_ENVIRONMENT_UPDATE"
+      options {
+      }
+    }
+    field {
+      name: "eof_coef"
+      number: 5
+      label: LABEL_REPEATED
+      type: TYPE_MESSAGE
+      type_name: ".LAMSS_ENVIRONMENT_UPDATE.EOFCoef"
+      options {
+      }
+    }
+    nested_type {
+      name: "EOFCoef"
+      field {
+        name: "num"
+        number: 1
+        label: LABEL_OPTIONAL
+        type: TYPE_INT32
+        options {
+        }
+      }
+      field {
+        name: "coef"
+        number: 2
+        label: LABEL_OPTIONAL
+        type: TYPE_DOUBLE
+        options {
+        }
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "lamss_contact.proto"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "LAMSS_CONTACT"
+    field {
+      name: "time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "node"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "_dest_id"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "MessageType"
+      number: 4
+      label: LABEL_OPTIONAL
+      type: TYPE_STRING
+      default_value: "LAMSS_CONTACT"
+      options {
+      }
+    }
+    field {
+      name: "nav_x"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "nav_y"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "nav_hdg"
+      number: 7
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "nav_spd"
+      number: 8
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "nav_dep"
+      number: 9
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "collaboration_mode"
+      number: 10
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_CONTACT.Collaboration_modeEnum"
+    }
+    field {
+      name: "sonar_control"
+      number: 11
+      label: LABEL_OPTIONAL
+      type: TYPE_ENUM
+      type_name: ".LAMSS_CONTACT.Sonar_controlEnum"
+    }
+    field {
+      name: "track"
+      number: 12
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "priority"
+      number: 13
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "template"
+      number: 14
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "ael_x"
+      number: 15
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "ael_y"
+      number: 16
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "bearing"
+      number: 17
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "bearing_error"
+      number: 18
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "rate"
+      number: 19
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "rate_error"
+      number: 20
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "snr"
+      number: 21
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    enum_type {
+      name: "Collaboration_modeEnum"
+      value {
+        name: "COLLABORATION_MODE_OFF"
+        number: 0
+      }
+      value {
+        name: "COLLABORATION_MODE_SYNCH"
+        number: 1
+      }
+      value {
+        name: "COLLABORATION_MODE_COLLABORATING"
+        number: 2
+      }
+    }
+    enum_type {
+      name: "Sonar_controlEnum"
+      value {
+        name: "SONAR_CONTROL_ON"
+        number: 0
+      }
+      value {
+        name: "SONAR_CONTROL_OFF"
+        number: 1
+      }
+    }
+    options {
+    }
+  }
+}
+file {
+  name: "lamss_btr.proto"
+  package: "lamss.protobuf"
+  dependency: "dccl/protobuf/option_extensions.proto"
+  dependency: "goby/protobuf/option_extensions.proto"
+  message_type {
+    name: "BTR"
+    field {
+      name: "time"
+      number: 1
+      label: LABEL_OPTIONAL
+      type: TYPE_DOUBLE
+      options {
+      }
+    }
+    field {
+      name: "src"
+      number: 2
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "dest"
+      number: 3
+      label: LABEL_OPTIONAL
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "beam_power_db"
+      number: 4
+      label: LABEL_REPEATED
+      type: TYPE_INT32
+      options {
+      }
+    }
+    field {
+      name: "wavenumber"
+      number: 5
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    field {
+      name: "ambiguous"
+      number: 6
+      label: LABEL_OPTIONAL
+      type: TYPE_BOOL
+      default_value: "true"
+    }
+    options {
+    }
+  }
+}
