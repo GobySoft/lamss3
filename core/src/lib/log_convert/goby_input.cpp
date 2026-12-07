@@ -108,7 +108,8 @@ class GobyInput : public Input
         }
         else if (!spec.index.empty())
         {
-            throw std::runtime_error(spec.path + ": --index is only for version 2 logs; this is version " +
+            throw std::runtime_error(spec.path +
+                                     ": --index is only for version 2 logs; this is version " +
                                      std::to_string(reader_.version()));
         }
     }
@@ -123,10 +124,10 @@ class GobyInput : public Input
                 if (index_)
                 {
                     if (auto extra = index_->next())
-                        throw std::runtime_error(
-                            spec_.path + " has " + std::to_string(entries_) + " entries but " +
-                            index_->path() + " has more index lines, the first at line " +
-                            std::to_string(extra->line));
+                        throw std::runtime_error(spec_.path + " has " + std::to_string(entries_) +
+                                                 " entries but " + index_->path() +
+                                                 " has more index lines, the first at line " +
+                                                 std::to_string(extra->line));
                 }
                 return std::nullopt;
             }
@@ -171,20 +172,21 @@ class GobyInput : public Input
         const std::string entry = "entry " + std::to_string(entries_) + " (byte " +
                                   std::to_string(record.offset) + ") of " + spec_.path;
         if (!l)
-            throw std::runtime_error(entry + " has no line in " + index_->path() +
-                                     ", which has " + std::to_string(entries_) + " entry lines");
+            throw std::runtime_error(entry + " has no line in " + index_->path() + ", which has " +
+                                     std::to_string(entries_) + " entry lines");
         if (l->scheme != record.scheme || l->type != record.type || l->group != record.group ||
             l->size != record.data.size())
         {
-            auto describe = [](int scheme, const std::string& type, const std::string& group,
-                               std::size_t size)
+            auto describe =
+                [](int scheme, const std::string& type, const std::string& group, std::size_t size)
             {
                 return "[" + std::to_string(scheme) + ", " + type + ", " + group + ", " +
                        std::to_string(size) + " bytes]";
             };
             throw std::runtime_error(
-                entry + " is " + describe(record.scheme, record.type, record.group, record.data.size()) +
-                " but " + index_->path() + ":" + std::to_string(l->line) + " is " +
+                entry + " is " +
+                describe(record.scheme, record.type, record.group, record.data.size()) + " but " +
+                index_->path() + ":" + std::to_string(l->line) + " is " +
                 describe(l->scheme, l->type, l->group, l->size));
         }
         return l->time;

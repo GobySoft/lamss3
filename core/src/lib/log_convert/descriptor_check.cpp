@@ -32,8 +32,8 @@ void compare_enums(const EnumDescriptor* recorded, const EnumDescriptor* current
     {
         const auto* v = recorded->value(i);
         if (!current->FindValueByNumber(v->number()))
-            out.push_back(path + ": enum value " + v->name() + " = " +
-                          std::to_string(v->number()) + " is not in " + current->full_name());
+            out.push_back(path + ": enum value " + v->name() + " = " + std::to_string(v->number()) +
+                          " is not in " + current->full_name());
     }
 }
 
@@ -46,7 +46,8 @@ void compare(const Descriptor* recorded, const Descriptor* current, const std::s
     for (int i = 0; i < recorded->field_count(); ++i)
     {
         const auto* r = recorded->field(i);
-        const std::string field_path = path + "." + r->name() + " (" + std::to_string(r->number()) + ")";
+        const std::string field_path =
+            path + "." + r->name() + " (" + std::to_string(r->number()) + ")";
         const auto* c = current->FindFieldByNumber(r->number());
         if (!c)
         {
@@ -56,12 +57,12 @@ void compare(const Descriptor* recorded, const Descriptor* current, const std::s
         }
         if (c->type() != r->type())
         {
-            out.push_back(field_path + ": " + r->type_name() + " is now " + c->type_name() +
-                          " (" + c->name() + ")");
+            out.push_back(field_path + ": " + r->type_name() + " is now " + c->type_name() + " (" +
+                          c->name() + ")");
             continue;
         }
-        if (c->label() != r->label() &&
-            !(r->label() == FieldDescriptor::LABEL_REQUIRED && c->label() == FieldDescriptor::LABEL_OPTIONAL))
+        if (c->label() != r->label() && !(r->label() == FieldDescriptor::LABEL_REQUIRED &&
+                                          c->label() == FieldDescriptor::LABEL_OPTIONAL))
             out.push_back(field_path + ": " + label(r) + " is now " + label(c));
         if (r->is_packed() != c->is_packed() && r->is_repeated())
             out.push_back(field_path + ": packed encoding changed");
