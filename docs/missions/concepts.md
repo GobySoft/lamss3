@@ -114,7 +114,7 @@ A mission is resolved in mode `sim` (the default), `run` or `replay`. The mode d
 - which components are dropped: `sim_only = True` components (simulators such as `BluefinFrontseatSim` and `PassiveSonarSim`) exist only in `sim`, `run_only = True` only in `run`.
 
 *This paragraph written by Claude*
-`replay` plays a recorded cruise back to the apps that display or re-process it. Nothing that transmits, commands or simulates may start, so replay keeps a component only when it says it may: its class sets `in_replay = True` (`Interprocess`, `Health`, `Logging`, `ViewMessage`, `MoosLink`, `Viewer`, `Displays`), or the platform lists it in `replay_components` or in a `by_mode(replay=...)` entry. Settings for a component that replay leaves out, from `overrides`, `.lamss/node.yml` or `--set`, apply to nothing and are skipped.
+`replay` plays a recorded cruise back to the apps that display or re-process it. Nothing that transmits, commands or simulates may start, so replay keeps a component only when it says it may: its class sets `in_replay = True` (`Interprocess`, `Health`, `Logging`, `ViewMessage`, `MoosLink`, `Viewer`, `Displays`), or the platform lists it in `replay_components` or in a `by_mode(replay=...)` entry. Settings for a component that replay leaves out, from `overrides`, `.lamss/node.yml` or `--set`, apply to nothing and are skipped. Core's platforms list `Replay` (`goby_playback`) in `replay_components`; it plays nothing until given a `log`, which [`lamss mission replay --from`](cli.md#replay) sets.
 
 Every resolved concept knows the mode as `self.mode`, and the mission dictionary has it at the top.
 

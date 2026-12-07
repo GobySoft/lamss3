@@ -71,5 +71,9 @@ if(LAMSS_SUPERVISORD AND LAMSS_GOBYD AND LAMSS_MOOSDB)
         ${PROJECT_SOURCE_DIR}/missions/log/lamss_icex_mission_icex20 --tolerance 10 --count 3 ${_map}
         -l ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/liblamss_core_protobuf.so)
     set_tests_properties(lamss_icex_mission_icex20_tracking PROPERTIES FIXTURES_REQUIRED icex20_logs)
+    # the same run played back: every message each node recorded is published to it again
+    lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20
+      FROM lamss_icex_mission_icex20 TIMEOUT 300)
+    set_tests_properties(lamss_icex_mission_icex20_replay PROPERTIES FIXTURES_REQUIRED icex20_logs)
   endif()
 endif()

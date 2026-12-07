@@ -2,7 +2,7 @@
 
 *This page written by Claude*
 
-`lamss mission` (`lm m`) lists, generates, starts, watches, tests and stops missions.
+`lamss mission` (`lm m`) lists, generates, starts, watches, tests, replays and stops missions.
 
 ```sh
 lm m list                              # cruises and the variants that apply to each
@@ -12,6 +12,7 @@ lm m status
 lm m tail -f shore_main:daemon
 lm m stop
 lm m test pair                         # the cruise's goby test files against a fresh instance
+lm m replay harbor --from harbor       # play back what the harbor instance recorded
 lm m visualize harbor                  # draw it: harbor.svg
 ```
 
@@ -120,6 +121,25 @@ The same in `run` mode, for a vehicle or topside computer: no environment, `run`
 ```sh
 lm m run harbor --platform buoy --subsystem main
 ```
+
+## replay
+
+*This section written by Claude*
+
+```
+lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--check] (options as for sim)
+```
+
+Starts the fleet in `replay` mode, where only the components that may run on recorded data are started ([Modes](concepts.md#modes-simulation-run-time-and-replay)). Each subsystem's `replay` component then plays back the newest `goby_logger` file that subsystem recorded in `INSTANCE`. `INSTANCE` is an instance name, its run directory or that directory's `log/`. The replay is an instance of its own, `<cruise>[_<variant>]_replay`, with its own logs.
+
+```sh
+lm m sim icex20 && lm m stop icex20            # record
+lm m replay icex20 --from icex20               # play it back; Liaison shows the recorded fleet
+```
+
+Where `goby_playback` supports it (GobySoft/goby3#543), the times inside the messages are shifted so the recording starts now. `--rate` plays faster or slower. The component's parameters (`platform.<p>.subsystem.<s>.component.replay.*`) also set `start_from_offset`, `group_regex` and a `group_map` of recorded groups to publish elsewhere. By default the `::out` groups are withheld, because they are the gateway's inputs to the MOOSDB and their translations are already in the recording.
+
+`--check` is for tests. It moves the instance to free ports, waits for every recording to end (`--check-timeout`, default 600 s), stops, and compares each played subsystem's new log with what it recorded: every recorded message must have been published again, in the same order, unchanged except for shifted times. It exits 1 if not.
 
 ## test
 
