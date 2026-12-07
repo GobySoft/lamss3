@@ -4,9 +4,8 @@
 there is a display to show it on (or `marine_viewer: true`). Liaison's Commander offers the cruise's
 commands only in a subsystem with acomms. With `map_overlays` the Map tab also draws the cruise's op
 box, gateway buoy and an x/y grid, the features the gateway publishes and, in a replay, the labels
-of the cruise's recording; `auto` turns them on when
-the installed goby_liaison supports them. `liaison_plugins` (library file names) adds a toolbox's
-Liaison tabs."""
+of the cruise's recording; `auto` turns them on when the installed goby_liaison supports them.
+`liaison_plugins` (library file names) adds a toolbox's Liaison tabs."""
 
 import functools
 import math

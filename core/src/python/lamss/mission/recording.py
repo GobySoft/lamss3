@@ -134,15 +134,16 @@ def converted_log(cache: Path, archive: str, node: dict[str, Any]) -> Path:
     return cache / archive / "converted" / node["session"] / f"{node['node']}.goby"
 
 
-def replay_sets(mission: "Mission", cache: Path, start_from: float = 0) -> list[str]:
-    """`--set` entries that play each recorded node's converted log in its subsystem, every log
-    aligned to the session's start, `start_from` seconds into it."""
+def replay_sets(mission: "Mission", cache: Path, start_from: float = 0,
+                nodes: Optional[Sequence[dict[str, Any]]] = None) -> list[str]:
+    """`--set` entries that play each recorded node's converted log (of `nodes` only, when given) in
+    its subsystem, every log aligned to the session's start, `start_from` seconds into it."""
     recording = of(mission)
     if recording is None:
         raise MissionError(f"cruise {mission.name}{' variant ' + mission.variant if mission.variant else ''} "
                            f"names no recording")
     sets = []
-    for node in recording["nodes"]:
+    for node in recording["nodes"] if nodes is None else nodes:
         key = f"{subsystem_of(mission, node).path}.component.replay"
         sets += [f"{key}.log={converted_log(cache, recording['archive'], node)}",
                  f"{key}.start_from_offset={start_from - node['offset']:g}"]

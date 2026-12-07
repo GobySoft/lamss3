@@ -134,7 +134,7 @@ lamss mission replay cruise [variant] --from INSTANCE [--rate R] [--start-from S
 
 Starts the fleet in `replay` mode, where only the components that may run on recorded data are started ([Modes](concepts.md#modes-simulation-run-time-and-replay)), and each subsystem's `replay` component plays back a log. The replay is an instance of its own, `<cruise>[_<variant>]_replay`, with its own logs.
 
-- **A recorded session**: the variant names a [recording](concepts.md#recordings), and each of its nodes' converted logs plays into its platform, `~/.cache/lamss/cruise-data/<archive>/converted/<session>/<node>.goby` (`$LAMSS_CRUISE_DATA_CACHE` moves the cache). Logs that are missing are first made with `lamss data convert <archive> <session> --node <node>`, which downloads what it needs; `--convert` makes them again. Every log is aligned to the session's start, so a node whose log starts earlier has its beginning skipped.
+- **A recorded session**: the variant names a [recording](concepts.md#recordings), and each of its nodes' converted logs plays into its platform, `~/.cache/lamss/cruise-data/<archive>/converted/<session>/<node>.goby` (`$LAMSS_CRUISE_DATA_CACHE` moves the cache). Logs that are missing are first made with `lamss data convert <archive> <session> --node <node>`, which downloads what it needs; `--convert` makes them again. A node whose log does not convert is left out with a note, and the others play. Every log is aligned to the session's start, so a node whose log starts earlier has its beginning skipped.
 - **`--from INSTANCE`**: each subsystem plays the newest `goby_logger` file it recorded in `INSTANCE`, an instance name, its run directory or that directory's `log/`.
 
 ```sh
