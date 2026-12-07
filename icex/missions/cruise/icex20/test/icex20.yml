@@ -36,6 +36,19 @@ test:
                       { field: hydrohole_pos.x, op: GT, value: -100 }, { field: hydrohole_pos.x, op: LT, value: 100 }]
           min_count: 3
           timeout: 240
+    # macrura's pViewMessage objects, sent over acomms and drawn by sea_dragon's gateway
+    - name: sea_dragon's map shows macrura's helm polygon and next waypoint
+      expect:
+        - endpoint: sea_dragon_main
+          group: '^goby::middleware::map::feature$'
+          type: goby.middleware.protobuf.map.Feature
+          match: 'layer: "Helm" entity: "macrura"'
+          timeout: 180
+        - endpoint: sea_dragon_main
+          group: '^goby::middleware::map::feature$'
+          type: goby.middleware.protobuf.map.Feature
+          match: 'layer: "Waypoints" entity: "macrura"'
+          timeout: 180
     - name: the optimizer reports on each of macrura's slots
       expect:
         - endpoint: sea_dragon_main
