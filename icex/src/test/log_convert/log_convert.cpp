@@ -550,11 +550,11 @@ int test_rules()
             if (m["type"] && m["type"].as<std::string>() != type)
                 continue;
             if (m["group_regex"] &&
-                !std::regex_search(group, group_match,
-                                   std::regex(m["group_regex"].as<std::string>())))
+                !std::regex_match(group, group_match,
+                                  std::regex(m["group_regex"].as<std::string>())))
                 continue;
             if (m["type_regex"] &&
-                !std::regex_search(type, type_match, std::regex(m["type_regex"].as<std::string>())))
+                !std::regex_match(type, type_match, std::regex(m["type_regex"].as<std::string>())))
                 continue;
 
             if (rule["drop"] && rule["drop"].as<bool>())
