@@ -137,3 +137,5 @@ def test_conflicting_by_mode_additions_are_described():
     """Two parents adding the same by_mode entry with different specs name it in the conflict."""
     with pytest.raises(VariantConflict, match=r"by_mode\(sim=D, run=F\) is added differently by p and q"):
         merge_lists([A], [("p", [A, by_mode(sim=D, run=F(x=1))]), ("q", [A, by_mode(sim=D, run=F(x=2))])])
+    with pytest.raises(VariantConflict, match=r"by_mode\(sim=D, replay=F\) is added differently"):
+        merge_lists([A], [("p", [A, by_mode(sim=D, replay=F(x=1))]), ("q", [A, by_mode(sim=D, replay=F(x=2))])])

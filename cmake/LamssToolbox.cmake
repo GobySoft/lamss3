@@ -437,6 +437,39 @@ function(lamss_add_mission_test)
   set_tests_properties(${_A_NAME} PROPERTIES TIMEOUT ${_A_TIMEOUT})
 endfunction()
 
+# Plays the logs that the mission test FROM recorded back into CRUISE's replay mode and checks that
+# every recorded message was published again (`lamss mission replay --check`); the caller makes it
+# require FROM's fixture.
+function(lamss_add_replay_test)
+  _lamss_require_toolbox(lamss_add_replay_test)
+  cmake_parse_arguments(_A "" "NAME;CRUISE;VARIANT;FROM;TIMEOUT" "SET" ${ARGN})
+  foreach(_required NAME CRUISE FROM)
+    if(NOT _A_${_required})
+      message(FATAL_ERROR "lamss_add_replay_test: ${_required} is required")
+    endif()
+  endforeach()
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  if(IS_DIRECTORY "${LAMSS_CMAKE_DIR}/../core/src/python/lamss/mission")
+    get_filename_component(_pythonpath "${LAMSS_CMAKE_DIR}/../core/src/python" ABSOLUTE)
+  else()
+    set(_pythonpath "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/python3/dist-packages")
+  endif()
+  if(NOT _A_TIMEOUT)
+    set(_A_TIMEOUT 600)
+  endif()
+  math(EXPR _check_timeout "${_A_TIMEOUT} - 60")
+  set(_args ${_A_CRUISE} ${_A_VARIANT} --from ${_A_FROM} --instance ${_A_NAME} --check
+    --check-timeout ${_check_timeout})
+  foreach(_set IN LISTS _A_SET)
+    list(APPEND _args --set ${_set})
+  endforeach()
+  add_test(NAME ${_A_NAME}
+    COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${_pythonpath} PYTHONDONTWRITEBYTECODE=1
+      LAMSS_ROOT=${LAMSS_ROOT} LAMSS_PREFIX=${CMAKE_INSTALL_PREFIX}
+      ${Python3_EXECUTABLE} -m lamss.mission replay ${_args})
+  set_tests_properties(${_A_NAME} PROPERTIES TIMEOUT ${_A_TIMEOUT})
+endfunction()
+
 # Test executables are part of lamss_<tb>_all so `lamss build --toolbox <tb> --test` builds them.
 function(lamss_add_test name)
   _lamss_require_toolbox(lamss_add_test)

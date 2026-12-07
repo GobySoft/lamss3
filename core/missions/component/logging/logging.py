@@ -9,6 +9,7 @@ from missions.component.interprocess import Interprocess
 
 
 class Logging(Component):
+    in_replay = True
     requires = [Interprocess]
     params = {"group_regex": ".*", "type_regex": ".*", "moos_wildcard": True}
     plugs = ["goby_logger.pb.cfg.j2", "pLogger.moos.j2"]

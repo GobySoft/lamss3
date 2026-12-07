@@ -8,13 +8,15 @@ import argparse
 import fnmatch
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
 import yaml
 
 from .. import style
-from . import graph, missiontest, render, supervisor, workspace
+from . import graph, missiontest, render, replaytest, supervisor, workspace
+from .concept import MODES
 from .errors import MissionError
 from .registry import Registry
 from .resolve import Mission, resolve
@@ -175,7 +177,7 @@ def _generate(args: argparse.Namespace, mode: str, suffix: Optional[str] = None,
     for note in mission.notes:
         style.print_note(note)
     layout = _layout(args, mission, suffix)
-    if getattr(args, "func", None) in (cmd_sim, cmd_run, cmd_test) and not args.generate and supervisor.running(layout):
+    if getattr(args, "func", None) in (cmd_sim, cmd_run, cmd_replay, cmd_test) and not args.generate and supervisor.running(layout):
         raise MissionError(f"{layout.instance} is already running; `lamss mission stop {layout.instance}` first")
     if not getattr(args, "execute", False):
         render.generate(mission, layout, args.platform, args.subsystem)
@@ -199,11 +201,13 @@ def launch(args: argparse.Namespace, mission: Mission, layout: render.Layout) ->
     supervisor.prepare(layout, [(s.platform.name, s.subsystem.name) for s in selected])
     url = supervisor.record_http_url(layout, mission.to_dict()["cruise"])
     conf = layout.supervisord_conf(mission.mode)
+    finishes = {p.name for s in selected for c in s.subsystem.components for p in c.active_processes()
+                if p.autorestart is False}
     if args.foreground:
         print(f"  web:     {style.command(url)}", flush=True)
         render.print_links(selected)
-        return supervisor.run_foreground(layout, conf, args.wait)
-    programs = supervisor.start(layout, conf, args.wait)
+        return supervisor.run_foreground(layout, conf, args.wait, finishes)
+    programs = supervisor.start(layout, conf, args.wait, finishes)
     print(style.good(f"{layout.instance}: {len(programs)} processes RUNNING"))
     print(f"  web:     {style.command(url)}")
     render.print_links(selected)
@@ -223,6 +227,71 @@ def cmd_run(args: argparse.Namespace) -> int:
         raise MissionError("run needs --platform, or platform: in .lamss/node.yml")
     mission, layout = _generate(args, "run")
     return 0 if args.generate else launch(args, mission, layout)
+
+
+def recorded_logs(source: str, mission: Mission) -> list[str]:
+    """`--set` entries that play, in each subsystem with a replay component, the newest goby_logger
+    file that subsystem recorded in `source`: an instance's name, its run directory or that run
+    directory's log directory."""
+    log_dir = Path(source).expanduser()
+    if not log_dir.is_dir():
+        root = workspace.find_root()
+        runs = [t.missions / "run" / source for t in workspace.toolboxes(root)]
+        log_dir = next((r for r in runs if r.is_dir()), log_dir)
+    if (log_dir / "log").is_dir():
+        log_dir = log_dir / "log"
+    if not log_dir.is_dir():
+        raise MissionError(f"--from {source}: no such instance or directory")
+    sets = []
+    for platform in mission.platforms:
+        for subsystem in platform.resolved_subsystems:
+            if not any(c.name == "replay" for c in subsystem.components):
+                continue
+            log = replaytest.newest_log(log_dir / platform.name / subsystem.name)
+            if log:
+                sets.append(f"{subsystem.path}.component.replay.log={log}")
+    if not sets:
+        raise MissionError(f"--from {source}: {log_dir} has no goby_logger file of a subsystem "
+                           f"that {mission.name} replays")
+    return sets
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    probe = resolve(load_registry(), args.cruise, args.variant, "replay", args.sets, _node("replay"))
+    sets = recorded_logs(args.source, probe)
+    if args.rate is not None:
+        sets += [s.split(".component.replay.", 1)[0] + f".component.replay.rate={args.rate}" for s in sets]
+    if args.check:
+        sets += _free_ports(probe, list(args.sets) + sets)
+        args.generate = args.foreground = False
+    mission, layout = _generate(args, "replay", "replay", sets)
+    if args.generate:
+        return 0
+    status = launch(args, mission, layout)
+    return check_replay(args, mission, layout) if args.check and status == 0 else status
+
+
+def check_replay(args: argparse.Namespace, mission: Mission, layout: render.Layout) -> int:
+    deadline = time.monotonic() + args.check_timeout
+    playing: list[str] = []
+    try:
+        while time.monotonic() < deadline:
+            active = (supervisor.GOOD,) + supervisor.STARTING
+            playing = [s.name for s in supervisor.states(layout) or []
+                       if s.name.endswith(":goby_playback") and s.state in active]
+            if not playing:
+                break
+            time.sleep(1)
+    finally:
+        supervisor.stop(layout)
+    if playing:
+        raise MissionError(f"--check: still playing after {args.check_timeout:g} s: {', '.join(playing)}")
+    toolboxes = [t.name for t in mission.registry.toolboxes]
+    libraries = render.proto_libraries(layout.root, layout.prefix, toolboxes)
+    lines = replaytest.check(mission, layout.run / "log", libraries)
+    for line in lines:
+        print(style.good(line) if line.startswith("ok ") else style.error(line, sys.stdout))
+    return 0 if lines and all(line.startswith("ok ") for line in lines) else 1
 
 
 def _running_layout(instance: Optional[str]) -> render.Layout:
@@ -288,15 +357,22 @@ def cmd_tail(args: argparse.Namespace) -> int:
                                     capture=False).returncode
 
 
-def cmd_test(args: argparse.Namespace) -> int:
-    sets = list(args.sets)
+def _free_ports(probe: Mission, sets: Sequence[str]) -> list[str]:
+    """`--set` entries that move every port range not set in `sets` to free ports, so tests never
+    meet other missions on this machine."""
     given = {s.split("=", 1)[0].strip().removeprefix("cruise.") for s in sets}
-    probe = resolve(load_registry(), args.cruise, args.variant, "sim", sets, _node("sim"))
-    # every range moves to free ports, so tests never meet other missions on this machine
+    out = []
     for port_range, count in missiontest.ports_needed(probe).items():
         key = "port_base" if port_range is None else f"port_ranges.{port_range}"
         if key not in given:
-            sets.append(f"{key}={missiontest.free_port_base(count)}")
+            out.append(f"{key}={missiontest.free_port_base(count)}")
+    return out
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    sets = list(args.sets)
+    probe = resolve(load_registry(), args.cruise, args.variant, "sim", sets, _node("sim"))
+    sets += _free_ports(probe, sets)
     args.generate = False
     mission, layout = _generate(args, "sim", "test", sets[len(args.sets):])
     selection = render.select(mission, args.platform, args.subsystem)
@@ -368,7 +444,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("show", help="print the resolved mission, or where parameters come from")
     _mission_arguments(s)
-    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--mode", choices=MODES, default="sim")
     s.add_argument("--explain", metavar="KEY", action="append", default=[],
                    help="print where KEY's value comes from: every layer of a parameter, or why a "
                         "concept is there; a pattern (platform.*.speed) prints one line per match "
@@ -379,7 +455,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("generate", help="write the configuration without starting anything")
     _mission_arguments(s)
-    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--mode", choices=MODES, default="sim")
     _selection_arguments(s)
     s.add_argument("--explain", metavar="KEY", action="append", default=[],
                    help="print where KEY's value comes from instead of generating (repeatable)")
@@ -397,6 +473,21 @@ def parser() -> argparse.ArgumentParser:
     _launch_arguments(s)
     s.set_defaults(func=cmd_run)
 
+    s = sub.add_parser("replay", help="generate and start the fleet on what it recorded: the "
+                                      "logs of another instance played back as if recorded now")
+    _mission_arguments(s)
+    s.add_argument("--from", dest="source", required=True, metavar="INSTANCE",
+                   help="the instance whose logs to play: its name, run directory or log directory")
+    s.add_argument("--rate", type=float, metavar="R", help="playback rate (default 1)")
+    s.add_argument("--check", action="store_true",
+                   help="on free ports, wait for the recordings to end, stop, and check that each "
+                        "subsystem logged every recorded message again; for tests")
+    s.add_argument("--check-timeout", type=float, default=600, metavar="SECONDS",
+                   help="how long the recordings may take to play with --check (default 600)")
+    _selection_arguments(s)
+    _launch_arguments(s)
+    s.set_defaults(func=cmd_replay)
+
     s = sub.add_parser("test", help="run the cruise's goby test files against it; "
                                     "arguments after -- go to `goby test run`",
                        usage="%(prog)s [options] cruise [variant] [-- goby test run options]")
@@ -411,7 +502,7 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("visualize", help="draw the resolved mission as a Graphviz graph")
     _mission_arguments(s)
-    s.add_argument("--mode", choices=("sim", "run"), default="sim")
+    s.add_argument("--mode", choices=MODES, default="sim")
     s.add_argument("--platform", action="append", default=[], metavar="P",
                    help="only this platform (repeatable)")
     s.add_argument("--subsystem", action="append", default=[], metavar="S",

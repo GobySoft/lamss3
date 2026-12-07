@@ -101,11 +101,11 @@ def test_node_yml_sets_this_machines_values_under_set(tmp_path, monkeypatch, cap
     assert "<- wins" in out.splitlines()[-1]
 
 
-def test_node_yml_must_use_sim_and_run(tmp_path, monkeypatch, capsys):
+def test_node_yml_settings_go_under_a_mode(tmp_path, monkeypatch, capsys):
     write_tree(tmp_path, BASIC)
     (tmp_path / ".lamss" / "node.yml").write_text("warp: 4\n")
     status, _, err = run(tmp_path, monkeypatch, capsys, "show", "trial")
-    assert status != 0 and "the settings under sim: and run:" in err
+    assert status != 0 and "the settings under sim:, run:, replay:" in err
 
 
 def test_node_yml_platform_is_the_default_platform_at_run_time(tmp_path, monkeypatch, capsys):

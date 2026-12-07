@@ -163,6 +163,15 @@ if(LAMSS_GOBYD)
 endif()
 ```
 
+*This paragraph written by Claude*
+`lamss_add_replay_test(NAME <test name> CRUISE <cruise> [VARIANT <variant>] FROM <instance> [SET ...] [TIMEOUT <seconds>])` plays back what the mission test `FROM` recorded, with `lamss mission replay --check`. Make it require `FROM`'s fixture, as icex20's does:
+
+```cmake
+lamss_add_replay_test(NAME lamss_icex_mission_icex20_replay CRUISE icex20
+  FROM lamss_icex_mission_icex20 TIMEOUT 300)
+set_tests_properties(lamss_icex_mission_icex20_replay PROPERTIES FIXTURES_REQUIRED icex20_logs)
+```
+
 The CI jobs that run `lamss build --test` run these tests with the rest of ctest ([Testing and CI](../developing/testing.md)).
 
 The engine's own tests are pytest suites in [`core/src/test/mission/`](../../core/src/test/mission), registered with `lamss_add_pytest(<name> <file> PYTHONPATH <dirs>)`, which runs `python3 -m pytest` on the source tree, without installing, and is skipped with a note when pytest is missing. Those that need `supervisord`, `gobyd` or `goby test` skip themselves when they are not installed.

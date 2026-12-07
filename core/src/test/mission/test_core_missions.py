@@ -3,12 +3,13 @@
 """The real core (and gui) missions trees: the example cruise resolves and renders, with and
 without the viewer, and the MOOS half of the interprocess component can be turned off."""
 
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from lamss.mission import MissionError, Registry, Toolbox, render, resolve
+from lamss.mission import MissionError, Registry, Toolbox, cli, render, resolve
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -142,6 +143,69 @@ def test_marine_viewer_auto_is_for_topsides_only(monkeypatch):
     assert viewer.marine_viewer()
     viewer.platform.params["type"] = "auv"
     assert not viewer.marine_viewer()
+
+
+def recorded(tmp_path, platform="topside", subsystem="main"):
+    """A run directory as `lamss mission sim` leaves it, with two goby_logger files of which the
+    newer is played."""
+    log_dir = tmp_path / "run" / "log" / platform / subsystem
+    log_dir.mkdir(parents=True)
+    for name, mtime in (("topside_20990101T000000.goby", 1), ("topside_20990101T010000.goby", 2)):
+        (log_dir / name).write_bytes(b"")
+        os.utime(log_dir / name, (mtime, mtime))
+    return tmp_path / "run"
+
+
+def test_replay_plays_what_each_subsystem_recorded(tmp_path):
+    reg = registry("gui")
+    probe = resolve(reg, "example", mode="replay")
+    sets = cli.recorded_logs(str(recorded(tmp_path)), probe)
+    assert sets == [f"platform.topside.subsystem.main.component.replay.log="
+                    f"{tmp_path}/run/log/topside/main/topside_20990101T010000.goby"]
+    m = resolve(reg, "example", mode="replay", sets=sets)
+    assert processes(m) == ["gobyd", "MOOSDB", "goby_moos_gateway", "goby_coroner", "goby_logger",
+                            "pLogger", "pViewMessage", "goby_liaison", "goby_playback"]
+    config = write(m, tmp_path)[Path("topside/main/goby_playback.pb.cfg")]
+    assert 'input_file: "' + sets[0].split("=", 1)[1] + '"' in config
+    from missions.component.replay import replay
+    assert ("shift_time: true" in config) == replay.playback_shifts_time(replay.shutil.which("goby_playback"))
+
+
+def test_replay_without_a_log_plays_nothing():
+    assert "goby_playback" not in processes(resolve(registry(), "example", mode="replay"))
+
+
+def test_replay_needs_a_recording(tmp_path):
+    with pytest.raises(MissionError, match="no goby_logger file"):
+        cli.recorded_logs(str(recorded(tmp_path, "macrura")), resolve(registry(), "example", mode="replay"))
+    with pytest.raises(MissionError, match="no such instance or directory"):
+        cli.recorded_logs(str(tmp_path / "nothing"), resolve(registry(), "example", mode="replay"))
+
+
+def test_replay_time_shift_and_group_map_need_the_extended_goby_playback(tmp_path):
+    log = recorded(tmp_path) / "log/topside/main/topside_20990101T010000.goby"
+    key = "platform.topside.subsystem.main.component.replay"
+    from missions.component.replay import replay
+    replay._playback_shifts_time.cache_clear()
+    if replay.playback_shifts_time(replay.shutil.which("goby_playback")):
+        pytest.skip("this goby_playback has shift_time")
+    with pytest.raises(MissionError, match="need a goby_playback with them"):
+        resolve(registry(), "example", mode="replay", sets=[f"{key}.log={log}", f"{key}.shift_time=true"])
+
+
+def test_replay_check_compares_each_played_group_in_order():
+    """The middleware's own traffic and withheld groups are left out; a message replayed twice,
+    or with its recorded times when they were to be shifted, is reported."""
+    from lamss.mission.replaytest import Entry, compare
+    fix = lambda t: Entry("nav", "NodeStatus", f"time: {t} x: 1")
+    recorded = [Entry("goby::health::response", "H", "a"), fix(1796600157.26),
+                Entry("lamss::moos::NODE_REPORT::out", "R", "b"), fix(1796600158.26)]
+    assert compare(recorded, [fix(1796600157.26), fix(1796600158.26)], False, "(?!.*::out$).*") == (2, [])
+    assert compare(recorded, [fix(1796700000.5), fix(1796700001.5)], True, "(?!.*::out$).*") == (2, [])
+    count, problems = compare(recorded, [fix(1796600157.26)] * 3, False, "(?!.*::out$).*")
+    assert problems == ["nav: 2 recorded, 3 replayed, first difference at message 2"]
+    _, problems = compare(recorded, [fix(1796600157.26), fix(1796600158.26)], True, "(?!.*::out$).*")
+    assert problems == ["nav: replayed with the recorded times"]
 
 
 def test_viewer_loads_liaison_plugins(tmp_path):

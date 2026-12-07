@@ -8,6 +8,7 @@ from missions.component.interprocess import Interprocess
 
 
 class ViewMessage(Component):
+    in_replay = True
     requires = [Interprocess]
     params = {"generate_view_objects": True, "destination": 1}
     plugs = ["pViewMessage.moos.j2"]

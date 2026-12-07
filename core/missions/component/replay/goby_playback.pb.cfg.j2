@@ -1,0 +1,16 @@
+{# Copyright 2026 GobySoft, LLC; SPDX-License-Identifier: GPL-3.0-or-later -#}
+{% include "app.pb.cfg.j2" %}
+input_file: {{ component.replay.log | pb_string }}
+rate: {{ component.replay.rate }}
+playback_start_delay: {{ component.replay.start_delay }}
+start_from_offset: {{ component.replay.start_from_offset }}
+group_regex: {{ component.replay.group_regex | pb_string }}
+{%- for regex, format in component.replay.group_map.items() %}
+group_map { regex: {{ regex | pb_string }} format: {{ format | pb_string }} }
+{%- endfor %}
+{%- if component.replay.shift %}
+shift_time: true
+{%- endif %}
+{%- for lib in paths.proto_libs %}
+load_shared_library: {{ lib | pb_string }}
+{%- endfor %}

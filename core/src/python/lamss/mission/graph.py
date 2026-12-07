@@ -152,6 +152,8 @@ class _Drawing:
                 return "sim"
             if cls.run_only or (origin.listed or "").endswith(".run_components"):
                 return "run"
+            if (origin.listed or "").endswith(".replay_components"):
+                return "replay"
         return None
 
     def parameters(self, key: str) -> list[str]:

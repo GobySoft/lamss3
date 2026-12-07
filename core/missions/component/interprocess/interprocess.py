@@ -12,6 +12,7 @@ from lamss.mission.render import socket_path
 
 
 class Interprocess(Component):
+    in_replay = True
     params = {"moos": True, "verbosity": "WARN", "gateway_plugins": []}
     ports = ["moosdb"]
 

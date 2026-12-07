@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Collection, Optional, Sequence
 
 from .. import style
 from .errors import MissionError
@@ -110,8 +110,20 @@ def http_url(layout: Layout) -> Optional[str]:
     return path.read_text().strip() if path.is_file() else None
 
 
-def wait_running(layout: Layout, timeout: float, process: Optional[subprocess.Popen] = None) -> list[ProgramState]:
-    """Waits until every program is RUNNING; raises MissionError when one fails or time runs out."""
+def _finished(layout: Layout, state: ProgramState, finishes: Collection[str]) -> bool:
+    """Whether `state` is one of the programs that end on their own (named in `finishes`), ended
+    with an expected exit status."""
+    name = state.name.split(":")[-1]
+    if state.state != "EXITED" or name not in finishes:
+        return False
+    exits = [line for line in unexpected_exits(layout) if f" exited: {name} " in line]
+    return bool(exits) and all("; expected)" in line for line in exits)
+
+
+def wait_running(layout: Layout, timeout: float, process: Optional[subprocess.Popen] = None,
+                 finishes: Collection[str] = ()) -> list[ProgramState]:
+    """Waits until every program is RUNNING, or has finished if it is one of `finishes`; raises
+    MissionError when one fails or time runs out."""
     deadline = time.monotonic() + timeout
     last: Optional[list[ProgramState]] = None
     while time.monotonic() < deadline:
@@ -120,18 +132,19 @@ def wait_running(layout: Layout, timeout: float, process: Optional[subprocess.Po
                                f"{layout.run / 'log' / 'supervisord.log'}")
         last = states(layout)
         if last:
-            failed = [s for s in last if s.state not in (GOOD,) + STARTING]
+            failed = [s for s in last
+                      if s.state not in (GOOD,) + STARTING and not _finished(layout, s, finishes)]
             if failed:
                 raise MissionError("not running: " + ", ".join(f"{s.name} {s.state}" for s in failed)
                                    + f" (logs in {layout.run / 'log'})")
-            if all(s.state == GOOD for s in last):
+            if all(s.state == GOOD or _finished(layout, s, finishes) for s in last):
                 return last
         time.sleep(0.25)
     pending = ", ".join(f"{s.name} {s.state}" for s in last or [] if s.state != GOOD) or "supervisord"
     raise MissionError(f"not RUNNING after {timeout:g} s: {pending}")
 
 
-def start(layout: Layout, conf: Path, timeout: float) -> list[ProgramState]:
+def start(layout: Layout, conf: Path, timeout: float, finishes: Collection[str] = ()) -> list[ProgramState]:
     if running(layout):
         raise MissionError(f"{layout.instance} is already running; `lamss mission stop {layout.instance}` first")
     if layout.socket.exists():
@@ -140,13 +153,13 @@ def start(layout: Layout, conf: Path, timeout: float) -> list[ProgramState]:
     if result.returncode != 0:
         raise MissionError(f"supervisord failed: {(result.stderr or result.stdout).strip()}")
     try:
-        return wait_running(layout, timeout)
+        return wait_running(layout, timeout, finishes=finishes)
     except MissionError:
         stop(layout)
         raise
 
 
-def run_foreground(layout: Layout, conf: Path, timeout: float) -> int:
+def run_foreground(layout: Layout, conf: Path, timeout: float, finishes: Collection[str] = ()) -> int:
     """Runs supervisord in the foreground, prints a line once every program is RUNNING, and stops
     it on SIGINT or SIGTERM; the readiness line is what test fixtures wait for."""
     if running(layout):
@@ -165,7 +178,7 @@ def run_foreground(layout: Layout, conf: Path, timeout: float) -> int:
     signal.signal(signal.SIGINT, forward)
     signal.signal(signal.SIGTERM, forward)
     try:
-        programs = wait_running(layout, timeout, process)
+        programs = wait_running(layout, timeout, process, finishes)
         print("lamss mission: " + style.good(f"{layout.instance}: all {len(programs)} processes RUNNING"),
               flush=True)
     except MissionError as e:

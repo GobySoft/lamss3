@@ -12,14 +12,14 @@ from __future__ import annotations
 
 from typing import Any, Callable, Sequence, TypeVar
 
-from .concept import Concept, entry_key
+from .concept import MODES, Concept, entry_key
 from .errors import MissionError, VariantConflict
 from .params import flatten
 
 T = TypeVar("T", bound=type)
 
-LIST_ATTRIBUTES = ("components", "sim_components", "run_components", "subsystems", "platforms",
-                   "processes", "templates", "requires")
+LIST_ATTRIBUTES = ("components", "sim_components", "run_components", "replay_components", "subsystems",
+                   "platforms", "processes", "templates", "requires")
 DICT_ATTRIBUTES = ("params", "overrides")
 _VARIANT = "_lamss_variant"
 _TARGET = "_lamss_target"
@@ -236,7 +236,7 @@ def merge_lists(base: list[Any], changed: Sequence[tuple[str, list[Any]]]) -> li
 
 def _describe(key: Any) -> str:
     if key[0] == "by_mode":
-        modes = (f"{mode}={_describe(k)}" for mode, k in zip(("sim", "run"), key[1:]) if k != ("value", None))
+        modes = (f"{mode}={_describe(k)}" for mode, k in zip(MODES, key[1:]) if k != ("value", None))
         return f"by_mode({', '.join(modes)})"
     kind, name = key
     if isinstance(kind, type):
