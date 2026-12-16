@@ -31,6 +31,10 @@ lm b                       # lamss build: configure, build and install into buil
 
 `lm` is a shell alias for `lamss`, defined when no other `lm` exists. Every command takes `--help`.
 
+*This section written by Claude*
+
+lamss3 needs Goby 3.9 or newer, from the GobySoft `continuous` packages that step 5 installs. Another Goby on the machine, such as an older one built from source into `/usr/local`, would be picked up ahead of it: its headers by the compiler, its `gobyd` and other applications from `PATH` when a mission runs. `lm b` stops at configure if it finds one, naming its files; remove that installation (for a source build, `sudo xargs rm < install_manifest.txt` in its build directory) and build again.
+
 ## Add toolboxes
 
 A fresh clone builds only `core`. To add more:

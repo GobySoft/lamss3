@@ -149,6 +149,54 @@ function(_lamss_require_toolbox fn)
   endif()
 endfunction()
 
+set(LAMSS_GOBY_VERSION 3.9)
+
+# Another Goby installation (typically an older one built into /usr/local) can shadow the one lamss3
+# builds against: its headers come first in the compiler's default search path, and its applications
+# first on PATH, which missions run.
+function(_lamss_check_goby_installation name)
+  string(REGEX MATCH "^[0-9]+\\.[0-9]+" _found "${${name}_VERSION}")
+  set(_conflicts "")
+
+  # an -I directory comes before every default one, so only a default directory can be shadowed
+  set(_shadowing "")
+  foreach(_dir IN LISTS CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES)
+    if(_dir STREQUAL GOBY_INCLUDE_DIR)
+      set(_shadowing ${_before})
+      break()
+    endif()
+    list(APPEND _before "${_dir}")
+  endforeach()
+  foreach(_dir IN LISTS _shadowing)
+    if(EXISTS "${_dir}/goby/version.h")
+      file(STRINGS "${_dir}/goby/version.h" _lines REGEX "define GOBY_VERSION_(MAJOR|MINOR) ")
+      string(REGEX REPLACE ".*MAJOR ([0-9]+).*MINOR ([0-9]+).*" "\\1.\\2" _version "${_lines}")
+      list(APPEND _conflicts "  ${_dir}/goby (headers, Goby ${_version})")
+    endif()
+  endforeach()
+
+  foreach(_app gobyd goby_liaison goby_logger goby_terminate goby_playback)
+    unset(_path)
+    find_program(_path ${_app} PATHS ENV PATH NO_DEFAULT_PATH NO_CACHE)
+    if(NOT _path)
+      continue()
+    endif()
+    execute_process(COMMAND "${_path}" --version OUTPUT_VARIABLE _out ERROR_QUIET TIMEOUT 10)
+    if(_out MATCHES "Version ([0-9]+\\.[0-9]+)" AND NOT CMAKE_MATCH_1 STREQUAL _found)
+      list(APPEND _conflicts "  ${_path} (Goby ${CMAKE_MATCH_1})")
+    endif()
+  endforeach()
+
+  if(_conflicts)
+    list(JOIN _conflicts "\n" _list)
+    message(FATAL_ERROR
+      "lamss3 builds against Goby ${${name}_VERSION} (${${name}_DIR}), but another Goby would be used "
+      "instead:\n${_list}\n"
+      "Remove that installation (for a source build, `sudo xargs rm < install_manifest.txt` in its "
+      "build directory), then reconfigure with `lamss build`.")
+  endif()
+endfunction()
+
 # goby-config.cmake prints its libraries on every call and ignores QUIET, and lamss3 finds Goby in
 # each directory that uses it (its imported targets are directory-scoped), so report it once.
 function(_lamss_find_goby_package name)
@@ -161,12 +209,13 @@ function(_lamss_find_goby_package name)
     set_property(GLOBAL PROPERTY LAMSS_GOBY_REPORTED TRUE)
     unset(CMAKE_MESSAGE_LOG_LEVEL)
     message(STATUS "Found Goby ${${name}_VERSION}: ${GOBY_INCLUDE_DIR}")
+    _lamss_check_goby_installation(${name})
   endif()
 endfunction()
 
 function(_lamss_find_goby)
   if(NOT TARGET goby)
-    _lamss_find_goby_package(goby 3.6 REQUIRED)
+    _lamss_find_goby_package(goby ${LAMSS_GOBY_VERSION} REQUIRED)
   endif()
 endfunction()
 
@@ -178,7 +227,7 @@ function(lamss_find_moos)
     find_package(MOOS 10 REQUIRED)
   endif()
   if(NOT TARGET goby_moos)
-    _lamss_find_goby_package(GOBY 3.6 REQUIRED COMPONENTS moos)
+    _lamss_find_goby_package(GOBY ${LAMSS_GOBY_VERSION} REQUIRED COMPONENTS moos)
   endif()
   lamss_export_code("lamss_find_moos()")
 endfunction()
@@ -186,7 +235,7 @@ endfunction()
 # Defines goby_zeromq (Goby3's ZeroMQ transport and MultiThreadApplication) with its libzmq link.
 function(lamss_find_goby_zeromq)
   if(NOT TARGET goby_zeromq)
-    _lamss_find_goby_package(GOBY 3.6 REQUIRED COMPONENTS zeromq)
+    _lamss_find_goby_package(GOBY ${LAMSS_GOBY_VERSION} REQUIRED COMPONENTS zeromq)
   endif()
 endfunction()
 
@@ -404,7 +453,7 @@ function(lamss_add_mission_test)
   endforeach()
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   if(NOT GOBY_EXECUTABLE)
-    _lamss_find_goby_package(goby 3.6 QUIET)
+    _lamss_find_goby_package(goby ${LAMSS_GOBY_VERSION} QUIET)
   endif()
   if(GOBY_EXECUTABLE)
     set(_goby "${GOBY_EXECUTABLE}")
@@ -461,7 +510,7 @@ function(lamss_add_replay_test)
   set(_args ${_A_CRUISE} ${_A_VARIANT} --from ${_A_FROM} --instance ${_A_NAME})
   if(_A_TEST)
     if(NOT GOBY_EXECUTABLE)
-      _lamss_find_goby_package(goby 3.6 QUIET)
+      _lamss_find_goby_package(goby ${LAMSS_GOBY_VERSION} QUIET)
     endif()
     if(GOBY_EXECUTABLE)
       set(_goby "${GOBY_EXECUTABLE}")
@@ -520,7 +569,7 @@ function(lamss_toolbox_export)
     "if(NOT CMAKE_MESSAGE_LOG_LEVEL)\n"
     "  set(CMAKE_MESSAGE_LOG_LEVEL NOTICE)\n"
     "endif()\n"
-    "find_dependency(goby 3.6)\n"
+    "find_dependency(goby ${LAMSS_GOBY_VERSION})\n"
     "set(CMAKE_MESSAGE_LOG_LEVEL \"\${_lamss_log_level}\")\n"
     "unset(_lamss_log_level)\n"
     "get_filename_component(_lamss_prefix \"\${CMAKE_CURRENT_LIST_DIR}/${_up}\" ABSOLUTE)\n"
