@@ -252,10 +252,23 @@ void copy_by_name(const Message& src, Message* dst, const CopyContext& cc)
     {
         if (sf->is_extension())
             continue;
+        Message* target = dst;
         const auto* df = dst->GetDescriptor()->FindFieldByName(sf->name());
+        // a flat "<Group>_<Name>" field that now lives in a "<Group>" submessage as "<Name>"
+        if (const auto split = sf->name().find('_'); !df && split != std::string::npos)
+        {
+            const auto* group = dst->GetDescriptor()->FindFieldByName(sf->name().substr(0, split));
+            if (group && !group->is_repeated() &&
+                group->cpp_type() == FieldDescriptor::CPPTYPE_MESSAGE)
+            {
+                df = group->message_type()->FindFieldByName(sf->name().substr(split + 1));
+                if (df)
+                    target = dst->GetReflection()->MutableMessage(dst, group);
+            }
+        }
         if (!df || df->is_repeated() != sf->is_repeated() || df->cpp_type() != sf->cpp_type())
             continue;
-        copy_field(src, sf, dst, df, cc);
+        copy_field(src, sf, target, df, cc);
     }
     local_xy_to_geo(src, dst, cc);
 }
