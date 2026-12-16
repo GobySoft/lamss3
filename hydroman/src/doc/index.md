@@ -19,20 +19,37 @@ The build clones HydroMAN at a pinned commit, builds it with its own CMake under
 | `LAMSS_HYDROMAN_REF` | empty: the pinned commit | Branch, tag or commit to build |
 | `LAMSS_HYDROMAN_UPDATE` | `OFF` | Fetch `LAMSS_HYDROMAN_REF` again at every build, to follow a branch |
 
-Configuring prints the repository and ref it will build. The build needs read access to the repository, and the pinned commit must be in it. Values given with `-D` stay in `build/CMakeCache.txt` until changed:
+Configuring prints the repository and ref it will build, e.g. `-- HydroMAN: https://github.com/GobySoft/hydroman.git at the pinned commit 3e0825fd...`. The build needs read access to the repository.
+
+### Switching branches or forks
+
+*This section written by Claude*
+
+Pass the variables to `lamss build` with `-D`. They stay in `build/CMakeCache.txt`, so later builds keep them until you change them again:
 
 ```sh
-# the MIT repository, over SSH
+# a fork: HTTPS or SSH URL, or the path of a local clone
+lamss build -D LAMSS_HYDROMAN_REPOSITORY=https://github.com/HydroMAN-MIT/HydroMAN.git
 lamss build -D LAMSS_HYDROMAN_REPOSITORY=git@github.com:HydroMAN-MIT/HydroMAN.git
-# a branch of it, following new commits
-lamss build -D LAMSS_HYDROMAN_REF=my-branch -D LAMSS_HYDROMAN_UPDATE=ON
-# a clone you already have
 lamss build -D LAMSS_HYDROMAN_REPOSITORY=$HOME/hydroman
-# back to the pinned commit
-lamss build -D LAMSS_HYDROMAN_REF= -D LAMSS_HYDROMAN_UPDATE=OFF
+
+# a branch, tag or commit of that repository
+lamss build -D LAMSS_HYDROMAN_REF=master
+lamss build -D LAMSS_HYDROMAN_REF=my-branch -D LAMSS_HYDROMAN_UPDATE=ON   # follow new commits
+
+# both at once
+lamss build -D LAMSS_HYDROMAN_REPOSITORY=git@github.com:HydroMAN-MIT/HydroMAN.git \
+            -D LAMSS_HYDROMAN_REF=my-branch
+
+# back to the default repository and the pinned commit
+lamss build -D LAMSS_HYDROMAN_REPOSITORY=https://github.com/GobySoft/hydroman.git \
+            -D LAMSS_HYDROMAN_REF= -D LAMSS_HYDROMAN_UPDATE=OFF
 ```
 
-Without `LAMSS_HYDROMAN_UPDATE`, a branch is fetched once, when first checked out; changing `LAMSS_HYDROMAN_REF` or `LAMSS_HYDROMAN_REPOSITORY` checks out again.
+- With `LAMSS_HYDROMAN_REF` empty the pinned commit is built, so changing only the repository needs a fork that contains that commit. Otherwise checkout fails with `reference is not a tree`: name a branch with `LAMSS_HYDROMAN_REF`.
+- Changing either variable checks HydroMAN out again in `build/hydroman/upstream` and rebuilds it. A branch is fetched only then, unless `LAMSS_HYDROMAN_UPDATE` is `ON`, which fetches it at every build (and so needs network access to build).
+- `grep LAMSS_HYDROMAN build/CMakeCache.txt` shows the current settings.
+- A branch other than the pinned commit may not match `iHydroMAN_LAMSS`'s protobuf interface; the pin is the combination lamss3 is tested with.
 
 ## Contents
 
