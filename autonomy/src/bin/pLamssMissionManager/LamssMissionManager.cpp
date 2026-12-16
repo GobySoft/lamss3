@@ -233,7 +233,8 @@ void LamssMissionManager::slow_loop(double curr_time)
 
     if (descent_state_active_)
     {
-        if ((touchdown_location_reached_ = (loiter_range <= 2 * last_deploy_cmd_.loiter_radius())))
+        if ((touchdown_location_reached_ =
+                 (loiter_range <= 2 * last_deploy_cmd_.loiter().radius())))
             glog.is(VERBOSE) && glog << "Touchdown location range  " << loiter_range << " reached"
                                      << std::endl;
         ;
@@ -967,12 +968,12 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
     publish("DEPTH_MODE", depth_mode_str);
 
     std::string sonar_control_str =
-        LAMSS_DEPLOY::Sonar_ControlEnum_Name(last_deploy_cmd_.sonar_control());
+        LAMSS_DEPLOY::SonarParams::ControlEnum_Name(last_deploy_cmd_.sonar().control());
     MOOSChomp(sonar_control_str, "SONAR_CONTROL_");
     publish("SONAR_CONTROL", sonar_control_str);
 
     std::string sonar_process_str =
-        LAMSS_DEPLOY::Sonar_ProcessEnum_Name(last_deploy_cmd_.sonar_process());
+        LAMSS_DEPLOY::SonarParams::ProcessEnum_Name(last_deploy_cmd_.sonar().process());
     MOOSChomp(sonar_process_str, "SONAR_PROCESS_");
     publish("SONAR_PROCESS", sonar_process_str);
     std::string collab_str;
@@ -991,7 +992,7 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
     ds << "point=" << last_deploy_x_ << "," << last_deploy_y_
        << "#speed=" << last_deploy_cmd_.deploy_speed();
     publish("DEPLOY_STATION", ds.str());
-    publish("ORBIT_RADIUS", last_deploy_cmd_.loiter_radius());
+    publish("ORBIT_RADIUS", last_deploy_cmd_.loiter().radius());
 
     std::string clkw;
     if (last_deploy_cmd_.clockwise())
@@ -1001,7 +1002,7 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
 
     std::stringstream sd;
     sd << "polygon=radial:" << last_deploy_x_ << "," << last_deploy_y_ << ","
-       << last_deploy_cmd_.loiter_radius() << "," << last_deploy_cmd_.loiter_segments()
+       << last_deploy_cmd_.loiter().radius() << "," << last_deploy_cmd_.loiter().segments()
        << "#clockwise=" << clkw << "#speed=" << last_deploy_cmd_.deploy_speed();
     publish("SENSOR_DEPLOY", sd.str());
 
@@ -1010,33 +1011,33 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
     {
         std::stringstream srt;
         srt << "points=" << last_deploy_x_ << "," << last_deploy_y_
-            << "#heading=" << last_deploy_cmd_.survey_heading()
-            << "#track_length=" << last_deploy_cmd_.survey_length()
-            << "#track_width=" << last_deploy_cmd_.survey_width() << "#clockwise=" << clkw
+            << "#heading=" << last_deploy_cmd_.survey().heading()
+            << "#track_length=" << last_deploy_cmd_.survey().length()
+            << "#track_width=" << last_deploy_cmd_.survey().width() << "#clockwise=" << clkw
             << "#speed=" << last_deploy_cmd_.deploy_speed();
         publish("SENSOR_RACETRACK", srt.str());
 
         std::stringstream szc;
-        szc << "heading=" << last_deploy_cmd_.survey_heading()
-            << "#period=" << last_deploy_cmd_.survey_period()
-            << "#amplitude=" << last_deploy_cmd_.survey_width()
+        szc << "heading=" << last_deploy_cmd_.survey().heading()
+            << "#period=" << last_deploy_cmd_.survey().period()
+            << "#amplitude=" << last_deploy_cmd_.survey().width()
             << "#speed=" << last_deploy_cmd_.deploy_speed();
         publish("ZIGZAG_CONFIG", szc.str());
     }
     std::stringstream szs;
     szs << "points=zigzag:" << last_deploy_x_ << "," << last_deploy_y_ << ","
-        << last_deploy_cmd_.survey_heading() << "," << last_deploy_cmd_.survey_length() << ","
-        << last_deploy_cmd_.survey_period() << "," << last_deploy_cmd_.survey_width()
+        << last_deploy_cmd_.survey().heading() << "," << last_deploy_cmd_.survey().length() << ","
+        << last_deploy_cmd_.survey().period() << "," << last_deploy_cmd_.survey().width()
         << "#currix=" << survey_wpt_index;
     //       << "#capture_line=true" ;
     publish("ZIGZAG_STATUS", szs.str());
 
     std::stringstream slm;
     slm << "points=format=lawnmower" << ",x=" << last_deploy_x_ << ",y=" << last_deploy_y_
-        << ",height=" << last_deploy_cmd_.survey_length()
-        << ",width=" << last_deploy_cmd_.survey_width()
-        << ",lane_width=" << last_deploy_cmd_.survey_period()
-        << ",rows=east-west,degs=" << last_deploy_cmd_.survey_heading()
+        << ",height=" << last_deploy_cmd_.survey().length()
+        << ",width=" << last_deploy_cmd_.survey().width()
+        << ",lane_width=" << last_deploy_cmd_.survey().period()
+        << ",rows=east-west,degs=" << last_deploy_cmd_.survey().heading()
         << "#speed=" << last_deploy_cmd_.deploy_speed() << "#currix=" << survey_wpt_index;
     //       << "#capture_line=true" ;
     publish("SURVEY_CONFIG", slm.str());
@@ -1045,7 +1046,7 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
     std::stringstream ssu;
     ssu << "spiral_center_x=" << last_deploy_x_ << "#spiral_center_y=" << last_deploy_y_
         << "#spiral_start_radius="
-        << last_deploy_cmd_.loiter_radius()
+        << last_deploy_cmd_.loiter().radius()
         //      << "#spiral_angle=" << last_deploy_cmd_.trail_angle()
         << "#speed=" << last_deploy_cmd_.deploy_speed();
     publish("SPIRAL_UPDATE", ssu.str());
@@ -1057,17 +1058,17 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
 
     std::stringstream shu;
     shu << "helix_start_x=" << last_deploy_x_ << "#helix_start_y=" << last_deploy_y_
-        << "#helix_radius=" << last_deploy_cmd_.loiter_radius()
-        << "#helix_constant=" << last_deploy_cmd_.survey_period()
+        << "#helix_radius=" << last_deploy_cmd_.loiter().radius()
+        << "#helix_constant=" << last_deploy_cmd_.survey().period()
         << "#helix_ctr_depth=" << last_deploy_cmd_.deploy_upper_depth()
-        << "#helix_hdg=" << last_deploy_cmd_.survey_heading() << "#clockwise=" << clkw
+        << "#helix_hdg=" << last_deploy_cmd_.survey().heading() << "#clockwise=" << clkw
         << "#speed=" << last_deploy_cmd_.deploy_speed();
     publish("DEPLOY_HELIX_UPDATE", shu.str());
 
     std::stringstream sstu;
     sstu << "tgt_x=" << last_deploy_x_ << "#tgt_y=" << last_deploy_y_;
     publish("TGT_TO_CLASS", sstu.str());
-    sstu << "#max_radius=" << last_deploy_cmd_.loiter_radius()
+    sstu << "#max_radius=" << last_deploy_cmd_.loiter().radius()
          << "#min_depth=" << last_deploy_cmd_.deploy_upper_depth()
          << "#max_depth=" << last_deploy_cmd_.deploy_lower_depth();
     publish("SAMPLE_UPDATE", sstu.str());
@@ -1095,7 +1096,7 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
     syy << "min_depth=" << last_deploy_cmd_.deploy_upper_depth()
         << "#max_depth=" << last_deploy_cmd_.deploy_lower_depth();
     publish("SENSOR_YOYO", syy.str());
-    syy << "#period=" << last_deploy_cmd_.survey_period();
+    syy << "#period=" << last_deploy_cmd_.survey().period();
     publish("SMART_YOYO", syy.str());
 
     std::stringstream dsp;
@@ -1103,7 +1104,7 @@ void LamssMissionManager::deploy_behavior_updates(bool new_deploy)
     publish("DEPLOY_SPEED", dsp.str());
 
     std::stringstream shg;
-    shg << "heading=" << last_deploy_cmd_.survey_heading();
+    shg << "heading=" << last_deploy_cmd_.survey().heading();
     publish("SURVEY_HEADING", shg.str());
 
     publish("ADAPTIVE_DEPTH", collab_str);
@@ -1865,10 +1866,10 @@ void LamssMissionManager::update_deploy_parameters()
                 std::stringstream clwnm;
                 clwnm << "points=format=lawnmower,x=" << last_deploy_x_ + ref_x - ref_x_deploy
                       << ",y=" << last_deploy_y_ + ref_y - ref_y_deploy
-                      << ",height=" << last_deploy_cmd_.survey_length()
-                      << ",width=" << last_deploy_cmd_.survey_width()
-                      << ",lane_width=" << last_deploy_cmd_.survey_period()
-                      << ",rows=east-west,degs=" << last_deploy_cmd_.survey_heading()
+                      << ",height=" << last_deploy_cmd_.survey().length()
+                      << ",width=" << last_deploy_cmd_.survey().width()
+                      << ",lane_width=" << last_deploy_cmd_.survey().period()
+                      << ",rows=east-west,degs=" << last_deploy_cmd_.survey().heading()
                       << "#currix=" << survey_wpt_index;
                 //		  << "#capture_line=true";
                 std::string survey_config = clwnm.str();
@@ -1882,9 +1883,10 @@ void LamssMissionManager::update_deploy_parameters()
                 std::stringstream czz;
                 czz << "points=zigzag:" << last_deploy_x_ + ref_x - ref_x_deploy << ","
                     << last_deploy_y_ + ref_y - ref_y_deploy << ","
-                    << last_deploy_cmd_.survey_heading() << "," << last_deploy_cmd_.survey_length()
-                    << "," << last_deploy_cmd_.survey_period() << ","
-                    << last_deploy_cmd_.survey_width() << "#currix=" << survey_wpt_index;
+                    << last_deploy_cmd_.survey().heading() << ","
+                    << last_deploy_cmd_.survey().length() << ","
+                    << last_deploy_cmd_.survey().period() << ","
+                    << last_deploy_cmd_.survey().width() << "#currix=" << survey_wpt_index;
                 //		<< "#capture_line=true" ;
                 std::string zigzag_status = czz.str();
                 //	    publish("SURVEY_CONFIG",zigzag_status);

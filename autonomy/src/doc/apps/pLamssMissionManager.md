@@ -234,8 +234,7 @@ ProcessConfig = pLamssMissionManager
     Deploy_Y: 0
     Deploy_Speed: 1.8
     Deploy_Upper_Depth: 15
-    Loiter_Radius: 200
-    Loiter_Segments: 8
+    Loiter { Radius: 200 Segments: 8 }
   }
 }
 ```
@@ -335,6 +334,33 @@ On a deploy command for this vehicle **[code]**:
 - it resets the comms timer if the sender is `topside_id`;
 - it posts the behavior updates listed under Publishes: station, loiter, racetrack, zigzag, lawnmower, yoyo, depths, speed and the USBL settings;
 - it queues the state events.
+
+### Fields per deploy mode
+
+*This section written by Claude*
+
+Over acomms, `LAMSS_DEPLOY` carries only the fields its `Deploy_Mode` uses (DCCL `dynamic_conditions` in `deploy.proto`), and Liaison's commander shows only those. A field that is not sent reads as its default on the vehicle. `Deploy_Mode`, `Sonar` (`Control`, `Process`), `GPS_Interval` and `Auto_Prosecute` are always sent. Position is `Deploy_X`/`Deploy_Y` or `Deploy_Latitude`/`Deploy_Longitude`. `Loiter` and `Survey` are submessages, sent only for the modes that use them and required (so Liaison opens them) for those; within them, `Loiter.Segments`, `Survey.Length`, `Survey.Width` and `Survey.Period` have their own conditions.
+
+| Mode | Depth mode | Position | Speed | Upper depth | `Loiter` | `Survey` | `Survey.Period` | Clockwise | Duration | Homing |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LOITER, TRAIL, STATION_KEEP, LANDING | ✓ | ✓ | ✓ | ✓ | ✓ | | | ✓ | ✓ | |
+| RACETRACK | ✓ | ✓ | ✓ | ✓ | | ✓ | | ✓ | ✓ | |
+| ZIGZAG, LAWNMOWER | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | | ✓ | |
+| RETURN, RECOVERY | ✓ | ✓ | ✓ | ✓ | | | | | ✓ | ✓ |
+| ABORT | | | | | | | | | | ✓ |
+| SPIRAL | | ✓ | ✓ | | `Radius` | | | | ✓ | |
+| HELIX | | ✓ | ✓ | ✓ | `Radius` | `Heading` | ✓ | ✓ | ✓ | |
+| SAMPLETARFIELD | | ✓ | | ✓ | `Radius` | | | | ✓ | |
+| TRACK_FRONT, DRIFT | | | ✓ (TRACK_FRONT) | ✓ | | | | | ✓ | |
+| SANDSHARK | | ✓ | ✓ | | | | | | ✓ | |
+
+Where a depth mode is sent, it adds:
+
+- `Deploy_Lower_Depth` for `DUAL`, `YOYO`, `ADAPTIVE_YOYO` and `TOGGLE_DEPTH_YOYO`;
+- `Deploy_Altitude` for `BOTTOM_FOLLOWING`;
+- `Collaborator` for `ADAPTIVE_ACOMMS`.
+
+`LANDING` always sends `Deploy_Altitude` (touchdown altitude), `TRAIL` always sends `Collaborator`, and `SAMPLETARFIELD` always sends `Deploy_Lower_Depth`.
 
 ### Abort and homing
 

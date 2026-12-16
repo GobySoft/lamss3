@@ -94,7 +94,15 @@ message LAMSS_STATUS
         DEPLOY_MODE_LAWNMOWER = 4;
         DEPLOY_MODE_TRAIL = 5;
         DEPLOY_MODE_STATION_KEEP = 6;
-        DEPLOY_ABORT = 7;
+        DEPLOY_MODE_SPIRAL = 7;
+        DEPLOY_MODE_TRACK_FRONT = 8;
+        DEPLOY_MODE_SAMPLETARFIELD = 9;
+        DEPLOY_MODE_HELIX = 10;
+        DEPLOY_MODE_DRIFT = 11;
+        DEPLOY_MODE_ABORT = 12;
+        DEPLOY_MODE_RECOVERY = 13;
+        DEPLOY_MODE_SANDSHARK = 14;
+        DEPLOY_MODE_LANDING = 15;
     }
     optional Depth_ModeEnum depth_mode = 15;
     enum Depth_ModeEnum
@@ -103,8 +111,11 @@ message LAMSS_STATUS
         DEPTH_MODE_DUAL = 1;
         DEPTH_MODE_YOYO = 2;
         DEPTH_MODE_ADAPTIVE_YOYO = 3;
-        DEPTH_MODE_ADAPTIVE_ACOMMS = 4;
-        DEPTH_MODE_BOTTOM_FOLLOWING = 5;
+        DEPTH_MODE_TOGGLE_DEPTH_YOYO = 4;
+        DEPTH_MODE_ADAPTIVE_SINGLE = 5;
+        DEPTH_MODE_ADAPTIVE_ACOMMS = 6;
+        DEPTH_MODE_BOTTOM_FOLLOWING = 7;
+        DEPTH_MODE_HELIX = 8;
     }
     optional Prosecute_TypeEnum prosecute_type = 16;
     enum Prosecute_TypeEnum
