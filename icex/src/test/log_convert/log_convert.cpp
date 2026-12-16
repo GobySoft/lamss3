@@ -414,8 +414,12 @@ int test_deploy()
         it->second, {{"type", "lamss.autonomy.LAMSS_DEPLOY"}});
     CHECK(deploy.has_deploy_x() && deploy.deploy_x() == 0);
     CHECK(deploy.collaborator() == lamss::autonomy::LAMSS_DEPLOY::h1);
-    CHECK(deploy.loiter_radius() == 200 && deploy.deploy_duration() == 3600);
-    CHECK(deploy.sonar_process() == lamss::autonomy::LAMSS_DEPLOY::SONAR_PROCESS_OFF);
+    CHECK(deploy.loiter().radius() == 200 && deploy.loiter().segments() == 6 &&
+          deploy.deploy_duration() == 3600);
+    CHECK(deploy.sonar().has_process() &&
+          deploy.sonar().process() ==
+              lamss::autonomy::LAMSS_DEPLOY::SonarParams::SONAR_PROCESS_OFF);
+    CHECK(!deploy.has_survey());
     return 0;
 }
 
