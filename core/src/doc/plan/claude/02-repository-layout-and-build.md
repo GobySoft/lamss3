@@ -145,7 +145,7 @@ For these, the toolbox directory is in-tree and thin, and the foreign repository
 # hydroman/CMakeLists.txt
 lamss_toolbox(NAME hydroman REQUIRES core)
 include(cmake/LamssHydroMAN.cmake)   # ExternalProject_Add: clone LAMSS_HYDROMAN_REPOSITORY at
-                                     # LAMSS_HYDROMAN_COMMIT, build it with its own CMake, install
+                                     # LAMSS_HYDROMAN_REF, build it with its own CMake, install
                                      # its bin/ and lib/ into build/usr
 add_subdirectory(src/lib/protobuf)
 add_subdirectory(src/bin/iHydroMAN_LAMSS)  # links HydroMAN's hydroman_tcp and hydroman_protobuf
@@ -153,7 +153,7 @@ add_subdirectory(src/bin/iHydroMAN_LAMSS)  # links HydroMAN's hydroman_tcp and h
 
 - `lamss toolbox activate hydroman` and `lamss build` fetch and build HydroMAN; a user without access to the repository simply cannot build the toolbox, and nothing else is affected. `LAMSS_HYDROMAN_REPOSITORY` may name a local clone.
 - HydroMAN writes its outputs into its own source tree (`bin/`, `lib/`), so it cannot be an `add_subdirectory`; the clone lives under `build/hydroman/upstream`.
-- The wrapper owns everything lamss3-specific: adapter apps, protos, mission components and templates, and the `dependencies.yml` entries for the foreign project's own needs. Upstream is never patched from lamss3; fixes go to the HydroMAN repository and `LAMSS_HYDROMAN_COMMIT` is bumped.
+- The wrapper owns everything lamss3-specific: adapter apps, protos, mission components and templates, and the `dependencies.yml` entries for the foreign project's own needs. Upstream is never patched from lamss3; fixes go to the HydroMAN repository and the pinned commit is bumped.
 - The dependency points one way: `hydroman` requires only `core`, and other toolboxes use it optionally, by component name (`mit`'s `mbat hydroman` variant), never by import, link or include. `lamss_core_mission_optional_toolboxes` fails if anything outside `hydroman/` refers into it.
 - The same mechanism serves any future foreign dependency that the lab wants selectable as a toolbox (IvPico could be one until it is packaged).
 
