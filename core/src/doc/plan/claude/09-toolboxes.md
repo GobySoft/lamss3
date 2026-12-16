@@ -69,7 +69,7 @@ flowchart LR
 - The `nav` subsystem runs HydroMAN's MOOS apps under supervisord with its own MOOSDB, as `hydroman_ext` did; this is the one subsystem allowed to keep MOOSDB after M4 ([05](05-middleware-moos-to-goby3.md)).
 - Not ported: `iHydroMAN_PHINS` (unused with `hydroman_ext`: nothing reads its `PHINS_DATA`), the pymoos `nav_stub` (simulated track fixes; HydroMAN navigates without them), and the hybrid glider's actuators and modes in `iHydroMAN_LAMSS` (for the `hybrid` variant).
 
-**Risks**: repository access for CI (`hydroman` is not built in lamss3 CI); version coupling between HydroMAN and `iHydroMAN_LAMSS`'s protobuf interface is tracked by `LAMSS_HYDROMAN_COMMIT`.
+**Risks**: repository access for CI (`hydroman` is not built in lamss3 CI); version coupling between HydroMAN and `iHydroMAN_LAMSS`'s protobuf interface is tracked by the commit `LamssHydroMAN.cmake` pins.
 
 ## sonar
 

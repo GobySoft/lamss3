@@ -11,14 +11,28 @@ lamss toolbox activate hydroman
 lamss build
 ```
 
-The build clones HydroMAN at a pinned commit, builds it with its own CMake under `build/hydroman/upstream`, and installs its applications and libraries into `build/usr`. Two CMake cache variables control the clone:
+The build clones HydroMAN at a pinned commit, builds it with its own CMake under `build/hydroman/upstream`, and installs its applications and libraries into `build/usr`. These CMake cache variables control the clone:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `LAMSS_HYDROMAN_REPOSITORY` | `https://github.com/GobySoft/hydroman.git` | Repository to clone: a URL, or the path of a local clone |
-| `LAMSS_HYDROMAN_COMMIT` | the pinned commit | Commit to build |
+| `LAMSS_HYDROMAN_REF` | empty: the pinned commit | Branch, tag or commit to build |
+| `LAMSS_HYDROMAN_UPDATE` | `OFF` | Fetch `LAMSS_HYDROMAN_REF` again at every build, to follow a branch |
 
-The build needs read access to the repository; `lamss build -D LAMSS_HYDROMAN_REPOSITORY=$HOME/hydroman` builds from a clone you already have.
+Configuring prints the repository and ref it will build. The build needs read access to the repository, and the pinned commit must be in it. Values given with `-D` stay in `build/CMakeCache.txt` until changed:
+
+```sh
+# the MIT repository, over SSH
+lamss build -D LAMSS_HYDROMAN_REPOSITORY=git@github.com:HydroMAN-MIT/HydroMAN.git
+# a branch of it, following new commits
+lamss build -D LAMSS_HYDROMAN_REF=my-branch -D LAMSS_HYDROMAN_UPDATE=ON
+# a clone you already have
+lamss build -D LAMSS_HYDROMAN_REPOSITORY=$HOME/hydroman
+# back to the pinned commit
+lamss build -D LAMSS_HYDROMAN_REF= -D LAMSS_HYDROMAN_UPDATE=OFF
+```
+
+Without `LAMSS_HYDROMAN_UPDATE`, a branch is fetched once, when first checked out; changing `LAMSS_HYDROMAN_REF` or `LAMSS_HYDROMAN_REPOSITORY` checks out again.
 
 ## Contents
 

@@ -5,8 +5,34 @@
 # without it.
 set(LAMSS_HYDROMAN_REPOSITORY "https://github.com/GobySoft/hydroman.git" CACHE STRING
   "HydroMAN git repository (a URL, or the path of a local clone)")
-set(LAMSS_HYDROMAN_COMMIT "3e0825fd489b4a62eeee4a5e1924e1142dd221e4" CACHE STRING
-  "HydroMAN commit to build")
+set(LAMSS_HYDROMAN_REF "" CACHE STRING
+  "HydroMAN branch, tag or commit to build (empty: the commit lamss3 is pinned to)")
+option(LAMSS_HYDROMAN_UPDATE "Fetch LAMSS_HYDROMAN_REF from the repository at every build" OFF)
+
+set(_hm_pinned_commit "3e0825fd489b4a62eeee4a5e1924e1142dd221e4")
+
+if(DEFINED CACHE{LAMSS_HYDROMAN_COMMIT})
+  if(NOT LAMSS_HYDROMAN_COMMIT STREQUAL _hm_pinned_commit AND LAMSS_HYDROMAN_REF STREQUAL "")
+    message(DEPRECATION "LAMSS_HYDROMAN_COMMIT is replaced by LAMSS_HYDROMAN_REF; using it as LAMSS_HYDROMAN_REF")
+    set_property(CACHE LAMSS_HYDROMAN_REF PROPERTY VALUE "${LAMSS_HYDROMAN_COMMIT}")
+  endif()
+  unset(LAMSS_HYDROMAN_COMMIT CACHE)
+endif()
+
+if(LAMSS_HYDROMAN_REF STREQUAL "")
+  set(_hm_tag "${_hm_pinned_commit}")
+  message(STATUS "HydroMAN: ${LAMSS_HYDROMAN_REPOSITORY} at the pinned commit ${_hm_tag} "
+    "(-D LAMSS_HYDROMAN_REF=<branch, tag or commit> builds another)")
+else()
+  set(_hm_tag "${LAMSS_HYDROMAN_REF}")
+  message(STATUS "HydroMAN: ${LAMSS_HYDROMAN_REPOSITORY} at ${_hm_tag}")
+endif()
+
+if(LAMSS_HYDROMAN_UPDATE)
+  set(_hm_update_disconnected OFF)
+else()
+  set(_hm_update_disconnected ON)
+endif()
 
 include(ExternalProject)
 include(GNUInstallDirs)
@@ -22,9 +48,9 @@ endforeach()
 # from a clone of its own under this build directory
 ExternalProject_Add(hydroman_upstream
   GIT_REPOSITORY "${LAMSS_HYDROMAN_REPOSITORY}"
-  GIT_TAG "${LAMSS_HYDROMAN_COMMIT}"
+  GIT_TAG "${_hm_tag}"
   GIT_PROGRESS OFF
-  UPDATE_DISCONNECTED ON
+  UPDATE_DISCONNECTED ${_hm_update_disconnected}
   SOURCE_DIR "${_hm_src}"
   BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/upstream-build"
   CMAKE_ARGS
