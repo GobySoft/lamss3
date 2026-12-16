@@ -82,7 +82,7 @@ Exit criterion: `git clone && ./init.sh && lm b` builds an empty `core` on 22.04
 
 - Split `lib_lamss_protobuf` ([07](07-protobuf-split.md)); only the `core` portion is needed first.
 - Port the core apps (`pCoroner`, `pMOOSLink`, `pViewMessage`, `pInitializer` and the shared libraries) with `git mv`-style history preservation ([09](09-toolboxes.md#core)); `iMOOS2SQL`, GEOV's feed, goes to the attic: GEOV is not supported, and Liaison's map takes over its use (decided 2026-12-01).
-- Compile against Goby3 3.6, DCCL 5, Protobuf from the distribution, MOOS-IvP 24.8.1, C++17.
+- Compile against Goby3 3.9, DCCL 5, Protobuf from the distribution, MOOS-IvP 24.8.1, C++17.
 - Run `clang-format` once over the ported tree.
 
 Exit criterion: `core` apps run under `goby_moos_gateway` + MOOSDB in a hand-written test configuration; CI green.
